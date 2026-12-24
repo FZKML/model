@@ -36,10 +36,10 @@ findings. An absent prompt does not mean the question is settled.
 | Same count per file and kind as the OS's own `unsafe-inventory.txt` | Yes, 185 of 185 |
 | Functions without a safety comment of their own | 2, `kernel/src/heap.rs:247` and `:251`. The `unsafe impl` around them has one |
 
-| Pull request | State in Git | Meaning |
+| Pull request | State on 2026-12-24 | Meaning |
 |---|---|---|
-| OS 150, 157 | In main | The trusted check exists on the base branch |
-| OS 181 | **Not in main** | Proposes signing code that is already merged. Its own text says this is not independent review |
+| OS 150, 157 | Merged | The trusted check exists on the base branch |
+| OS 181 | **Open, not merged** | Proposes signing code that is already merged. Its own text says this is not independent review |
 
 At this commit `governance/allowed_signers` lists no key and the gate has `count_reviews = false`. So no
 signature or review can count there yet, whatever colour the check has.
@@ -67,7 +67,6 @@ Expected: `inventory sha256:c59a9acf9aab713184ca14f489f26742d2ad0c419f171540bb14
   missing. The macro definition, `include!` or build script is listed instead.
 - Syntax it does not know is listed as `unsafe_other`. `debug_assertions` is always unknown, because a
   release build differs from what `rustc --print cfg` prints.
-- Pull request states come from Git ancestry. GitHub's own state was not readable.
 - `Reviewers` stands for #6, an open pull request with every role unfilled, `rust_unsafe` included. It
   also needs a path map for the OS, which the OS owners decide.
 - The symbol index of #13 does not record unsafe sites, so this scanner is separate. Its sites could

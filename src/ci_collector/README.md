@@ -40,7 +40,7 @@ A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
 | Jobs, steps, runner labels, checks and their app | Every page, counted against the total | `INCOMPLETE` |
 | Pull request base and head | Run. Shown as they are now. Empty for forks and closed pull requests | `NO_DECISION`, also if the head is not the commit that ran |
 | Artifact names, digests, expiry | Artifact list | Expired gives `NO_DECISION` |
-| Required checks **now** | Branch protection and rulesets, read separately | Unknown, never "none" |
+| Required checks **now** | Branch protection and rulesets, read separately | Unknown, never "none". Only GitHub's explicit "Branch not protected" counts as none |
 | Required checks **then** | Only from equal snapshots before the start and after the end | `policy_at_run` unknown |
 | Lane plan, merge commit, SBOM and attestation contents | Not in metadata | Listed under `unavailable` |
 
@@ -86,21 +86,23 @@ PYTHONPATH=src:. python3 -m ci_collector FZKML/fzkml 51511689797 43ba32a1e23ef7a
 | Run | Result on 2026-12-24 |
 |---|---|
 | Core 51511689797 | Push, 1 attempt, 5 of 5 jobs succeeded, 0 artifacts. Collection `COMPLETE`, outcome `NO_DECISION`: required checks at run time unknown, no independent acceptance |
-| OS 51461571494 | **Not inspected.** The session had no API access to the repository |
+| OS 51461571494 | Push to main at `44a322f956139b5df3884e0f11c539305d2ccea2`, 1 attempt. 14 of 15 jobs succeeded, `fixtures / hosted-baseline` was skipped, 6 artifacts. Collection `COMPLETE`, outcome `NO_DECISION` for the same two reasons |
 
-For the OS run, the skipped `hosted-baseline` was explained from source at
-`44a322f956139b5df3884e0f11c539305d2ccea2` only. `os-fixtures.yml` runs it on `schedule`, or on
-`workflow_dispatch` with `hosted_baseline` set, and `tools/ci/classify.py` lists it as a job that may skip.
-Whether that applied needs the run's event, which was not read.
+**Why `hosted-baseline` was skipped:** the run was a push. `os-fixtures.yml` runs that job only on
+`schedule`, or on `workflow_dispatch` with `hosted_baseline` set, and `tools/ci/classify.py` lists it as a
+job that may skip. So it is a conditional skip, not a missing result. It is also not a pass: this run says
+nothing about the hosted baseline.
+
+The same command takes `FZKML/fzkml-os 51461571494 44a322f956139b5df3884e0f11c539305d2ccea2`.
 
 ## Limits
 
 - No patch digest is recorded, because the metadata has none. Base and head commits fix the patch.
 - Expected artifact digests are compared with what GitHub reports, not with the bytes.
 - A receipt repeats GitHub's statements. It does not show that a job did what its name says.
-- Two assumptions about OS runs were not confirmed on a live one: a skipped lane appears once under its
-  caller's name, and GitHub lists every called workflow, skipped lanes included. If the second is wrong,
-  OS runs end in `contract_unknown`, not in a false pass.
+- GitHub shows a skipped lane once, under its caller's name, and lists every called workflow, skipped lanes
+  included. Seen on live OS pull request runs 51591183995 and 51589950685. If that changes, OS runs end in
+  `contract_unknown`, not in a false pass.
 - A journal keeps the first receipt of an attempt. When a retry is added, the new receipt refers to its
   predecessors by attempt number and by the digest of the later collection.
 - Policy history needs someone to take snapshots regularly. Nothing does yet.

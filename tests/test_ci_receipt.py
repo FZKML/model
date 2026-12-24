@@ -342,6 +342,15 @@ class Policy(Collected):
         self.assertEqual([(item.source, item.contexts) for item in found],
                          [("rulesets", (("ci-summary", 1),))])
 
+    def test_no_protection_is_an_answer_and_no_access_is_not(self) -> None:
+        for message, sources in (("Branch not protected", ["branch_protection", "rulesets"]),
+                                 ("Not Found", ["rulesets"])):
+            transport = mock.Mock()
+            transport.get.side_effect = lambda path, params, message=message: (
+                Response(404, {"message": message}) if path.endswith("protection") else Response(200, []))
+            found = observe_policy(transport, "FZKML/fzkml-os", "main", AFTER)
+            self.assertEqual([(item.source, item.contexts) for item in found], [(name, ()) for name in sources])
+
     def test_policy_is_whole_or_absent(self) -> None:
         class Transport:
             protection: Any = {"required_status_checks": {"contexts": ["governance"]}}

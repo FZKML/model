@@ -119,8 +119,13 @@ def observe_policy(
 
 def _observe(pages: _Pages, repository: str, branch: str, observed_at: str) -> list[PolicySnapshot]:
     found = []
-    protection = pages.one(f"repos/{repository}/branches/{branch}/protection")
-    if isinstance(protection, dict):
+    path = f"repos/{repository}/branches/{branch}/protection"
+    require_metadata(path)
+    status, protection = pages.transport.get(path, {})
+    if status == 404 and isinstance(protection, dict) and protection.get("message") == "Branch not protected":
+        # GitHub's explicit answer that there is none. A plain "Not Found" can also mean no access.
+        found.append(PolicySnapshot(observed_at, "branch_protection", ()))
+    elif status == 200 and isinstance(protection, dict):
         required = protection.get("required_status_checks") or {}
         checks = required.get("checks") or []
         # Older answers list names without their source. That is not the same as no check.

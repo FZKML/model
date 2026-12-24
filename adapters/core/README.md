@@ -43,9 +43,9 @@ Read on 2026-12-24. This can change at any time; #26 records it per run.
 | Repository | Required | Source |
 |---|---|---|
 | Core | `governance`, `dco`, `required-cpu`, all from app 15368, strict, admins included | Live branch protection. Rulesets are empty |
-| OS | `ci-summary` | **Only the repository's own `tools/ci/LANES.md`.** Live policy was not readable |
+| OS | `ci-summary` from app 15368, strict | Live ruleset 29436405. There is no branch protection |
 
-Core requires no approving review, so a merge shows no independent one.
+Neither repository requires an approving review, so a merge shows no independent one.
 
 ## Refusals
 
@@ -90,4 +90,5 @@ At Core `43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf` and OS `44a322f956139b5df3884
 
 - Contracts were written by reading the workflows. They cover job conditions, not every step.
 - Secret detection matches known shapes. It lowers the risk and proves nothing.
-- OS job names come from the workflow files. They were not compared with a live OS run.
+- OS job names of `ci.yml` match live run 51461571494. Those of the other three OS workflows were not
+  compared with a run.
