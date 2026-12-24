@@ -172,6 +172,14 @@ def decide(
         }
         if not any(item["state"] == "SATISFIED" for item in contexts):
             reasons.add("no_required_context_satisfied")
+    # Check ids grow, so a higher one is a later result of the same required check.
+    others = [
+        (check, item["check"])
+        for required, item in zip(receipt["policy"]["contexts"] or (), contexts, strict=True)
+        for check in _trusted(receipt, required) if check["id"] != item["check"]
+    ]
+    if any(check["conclusion"] != "success" and check["id"] > used for check, used in others):
+        reasons.add("newer_check_not_successful")
     if current_head is None:
         reasons.add("head_freshness_unknown")
     elif current_head != receipt["commit"]:
@@ -211,11 +219,7 @@ def decide(
     if earlier:
         reasons.add("earlier_attempt_failed")
     # The same for a required check that another workflow retried.
-    if any(
-        check["conclusion"] == "failure" and check["id"] != item["check"]
-        for required, item in zip(receipt["policy"]["contexts"] or (), contexts, strict=True)
-        for check in _trusted(receipt, required)
-    ):
+    if any(check["conclusion"] == "failure" and check["id"] < used for check, used in others):
         reasons.add("earlier_check_failed")
     if outcome == "PASS":
         reasons.add("required_contexts_accepted")

@@ -20,6 +20,7 @@ Checked from the top.
 | Collection `INCOMPLETE`, or the run itself did not succeed | `NO_DECISION` |
 | Workflow bytes, head freshness or required checks at run time unknown | `NO_DECISION` |
 | A newer attempt or commit exists, or the pull request's base moved or is not supplied | `NO_DECISION` |
+| The same required check has a later result on this commit that is not a success | `NO_DECISION` |
 | An expected artifact is missing, ambiguous or has another digest | `NO_DECISION` |
 | Everything ran as expected, but no independent acceptance | `NO_DECISION` |
 | The same, independently accepted | `PASS` |
@@ -50,7 +51,8 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 - `tests/gen/ci_receipt.py`: `World`, a synthetic GitHub. Change its data to break something.
 - `collect(transport, repository, run_id, observed_at=…, snapshots=…, refuse=…)`: one receipt per attempt.
 - `decide(receipt, created_at=…, contract=…, current_head=…, current_base=…, expected_artifacts=…, lanes=…, other_contracts=…, acceptance=…)`.
-- `Journal(ledger).record(receipts)`: refuses incomplete receipts and any change to a stored attempt.
+- `Journal(ledger).record(receipts)`: refuses incomplete receipts and any change to a stored attempt or its
+  artifacts. Artifacts added by a retry or removed by expiry are not a change.
 - Fixtures: `tests/fixtures/ci_receipt/`.
 
 | Control | Entry point | Here |

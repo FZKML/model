@@ -14,6 +14,18 @@ def _facts(record: Record) -> dict[str, object]:
     return facts
 
 
+def _changed(stored: Record, again: Record) -> bool:
+    if _facts(stored) != _facts(again):
+        return True
+    # GitHub lists artifacts per run, so a retry may add some and expiry may remove some.
+    now = {item["id"]: item for item in again["payload"]["artifacts"]}
+    return any(
+        item[key] != now[item["id"]][key]
+        for item in stored["payload"]["artifacts"] if item["id"] in now
+        for key in ("name", "digest", "bytes")
+    )
+
+
 class Journal:
     def __init__(self, ledger: Ledger) -> None:
         self.ledger = ledger
@@ -30,7 +42,7 @@ class Journal:
                 if payload["collection"]["state"] != "COMPLETE":
                     raise ContractError("incomplete_receipt")
                 head = self.ledger.head(envelope["kind"], envelope["subject"]["id"])
-                if head is not None and _facts(head) != _facts(receipt):
+                if head is not None and _changed(head, receipt):
                     raise ContractError("immutable_attempt")
                 # Collected again after a retry: the stored receipt of this attempt stays the record.
                 if head is None:

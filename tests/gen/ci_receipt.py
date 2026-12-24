@@ -59,7 +59,7 @@ class World:
                        "conclusion": conclusion}],
         }
 
-    def check(self, id: int, name: str, conclusion: str, app: int = APP, head: str = COMMIT) -> dict[str, Any]:
+    def check(self, id: int, name: str, conclusion: str | None, app: int = APP, head: str = COMMIT) -> dict[str, Any]:
         return {"id": id, "name": name, "app": {"id": app}, "head_sha": head, "status": "completed",
                 "conclusion": conclusion}
 

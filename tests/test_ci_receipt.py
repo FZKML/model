@@ -193,6 +193,28 @@ class Retries(Collected):
         self.assertEqual(outcome, "PASS")
         self.assertIn("earlier_check_failed", reasons)
 
+    def test_later_result_of_the_same_required_check(self) -> None:
+        for conclusion, expected in (("failure", "NO_DECISION"), ("cancelled", "NO_DECISION"),
+                                     (None, "NO_DECISION"), ("success", "PASS")):
+            world = World(CPU)
+            world.other_checks = [world.check(999999, "required-cpu", conclusion)]
+            outcome, reasons = self.outcome(world)
+            self.assertEqual(outcome, expected)
+            self.assertNotIn("earlier_check_failed", reasons)
+            self.assertEqual("newer_check_not_successful" in reasons, expected != "PASS")
+
+    def test_journal_refuses_a_changed_artifact(self) -> None:
+        world, journal = World(CPU), Journal(Ledger())
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False,
+                "expires_at": AFTER, "digest": "sha256:" + "0" * 64}
+        world.artifacts = [item]
+        journal.record(world.collect())
+        world.artifacts = [{**item, "digest": "sha256:" + "1" * 64}]
+        self.refused("immutable_attempt", journal.record, world.collect())
+        world.artifacts = [item, {**item, "id": 2}]  # a retry adds to the same list
+        world.attempt()
+        self.assertEqual(journal.record(world.collect()), 1)
+
 
 class Required(Collected):
     def test_optional_skip_is_not_a_missing_result(self) -> None:
