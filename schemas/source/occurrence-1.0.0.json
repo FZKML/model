@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/source/occurrence-1.0.0.json",
+  "title": "Source occurrence payload, version 1.0.0",
+  "description": "One observation of one identity at one origin. Identical bytes seen twice give two occurrences. The purpose is the envelope's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "identity",
+    "owner",
+    "revision",
+    "artifact_digest",
+    "origin",
+    "requested_ref",
+    "within",
+    "alias",
+    "audience",
+    "observed_at",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "identity": {
+      "type": "string",
+      "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+    },
+    "owner": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_:-]{0,255}$"
+    },
+    "artifact_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "origin": {
+      "description": "HTTPS location without credentials, query or fragment.",
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^https://[a-z0-9][a-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._~%!$&'()*+,;=:/-]*)?$"
+    },
+    "requested_ref": {
+      "description": "The movable name that was asked for, such as a tag. Never an identity.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "within": {
+      "description": "Where a Git object was reached: a commit or tree identity and a path.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "identity",
+            "path"
+          ],
+          "properties": {
+            "identity": {
+              "type": "string",
+              "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+            },
+            "path": {
+              "description": "Normalized relative path. source_identity.member_path defines the rules a pattern cannot.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "alias": {
+      "description": "Hash of owner, origin and requested_ref.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "audience": {
+      "enum": [
+        "public",
+        "organization",
+        "named_principals"
+      ]
+    },
+    "observed_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "status": {
+      "enum": [
+        "consistent",
+        "moved_ref",
+        "changed_bytes",
+        "conflicting_metadata"
+      ]
+    }
+  }
+}

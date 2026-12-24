@@ -1,0 +1,57 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed",
+        "source_conflict_reported"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "consistent"
+      ]
+    },
+    "digest": "sha256:f5d8d62ad801a37f1fe895a3ec72a33828fe1285f2d5244006bef161f6bd6349",
+    "inputs": [
+      {
+        "digest": "sha256:ee1f06f941fbe6e21e21d2503745eb525f50c3111a82be38ccc43c077cf0ca7d",
+        "id": "source:git_commit:da8d0d47e6ac382a8b2aab8e61dd2e7bd933613280e8e18bd4cce26f6ed6d29d",
+        "revision": "1",
+        "role": "identity"
+      },
+      {
+        "digest": "sha256:b9c9d5f0343b791d01ec58dfde0faba214d3357ac71c490edcbde47d7170360a",
+        "id": "source:repository:530e0b4ebf636e22c5fc8edef7c6d6f0c68d797dd2733d1882cbc57d3d412418",
+        "revision": "1",
+        "role": "repository"
+      }
+    ],
+    "kind": "source.occurrence",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:64cf84d05d221c1d1c9a2356db14a81d53f661e4cc52e0cad2bfd5bae4e6cdc6",
+      "id": "source:occurrence:5a7a218bc56d17d457bb7585b95552bcd0c50d0b3024770ab6cbb92a3bfd4b25"
+    }
+  },
+  "payload": {
+    "alias": "2f5c00b0fbc235f05aa5dbeeee1c4a869ee78e6334f9e670479bfc957ba3cccf",
+    "artifact_digest": "sha256:aba8fa2d4340aa1242cc6c34547a14e738fe1edbddf7728e6f86e0e222f15187",
+    "audience": "public",
+    "identity": "source:git_commit:da8d0d47e6ac382a8b2aab8e61dd2e7bd933613280e8e18bd4cce26f6ed6d29d",
+    "observed_at": "2030-01-01T00:00:00Z",
+    "origin": "https://git.invalid/alpha",
+    "owner": "org:alpha",
+    "requested_ref": "refs/tags/v1",
+    "revision": "9a3e459fa4137f26f6febfd1c48d0fdd09d6def7",
+    "schema_version": "1.0.0",
+    "status": "consistent",
+    "within": null
+  }
+}

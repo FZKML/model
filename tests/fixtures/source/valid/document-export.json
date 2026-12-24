@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:1bb3c1a9abd943a29cff7a2b6f025cfd22ca6547d33cb15cf38e9ee9d04cd1f5",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:18e0ae37197ae6c846573fc78fd293ee6a55919e1c37182ade963a70baac4843",
+      "id": "source:document_revision:ddfeaf261507ededbfece96293c0e14628174630fa7a1617d3bfc3f0197b8420"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:d46aee08cc49f6d1eb41800c1d6bab4506c960c700cff0efffe490d7cb1de5e3",
+      "size": 6
+    },
+    "coordinate": "9b0cae821ace28467a376c33964e23c02c36e7c1ba7030142dbf82fae61a2fe4",
+    "ecosystem": "drive",
+    "locator": {
+      "document_id": "synthetic-doc",
+      "media_type": "application/pdf",
+      "provider": "drive",
+      "rendition": "export"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "rev-7",
+    "schema_version": "1.0.0",
+    "type": "document_revision"
+  }
+}

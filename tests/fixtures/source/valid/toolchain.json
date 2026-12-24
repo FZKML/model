@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:cc0710fb126a8068ec50a0bd974ba4665ab88dceb07c7202744d45f60779ffc4",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ac78b665271b0aa1a70eccf7435833a928f570ee6040c66659ae116ce7af8792",
+      "id": "source:acquired_artifact:b39af9bee6fddc08bd778fe3875af38d30626e3b2be0c7d11980820c8220f1b3"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:7c9bbe5ec9b3fb774e8fa0f54247e93c34ddf8e5d16fe3073420de0ae81a262d",
+      "size": 4
+    },
+    "coordinate": "c5207cfb9fa7b2e6334f3be355459ebf87e759e500808e2f649143e476f37801",
+    "ecosystem": "synthetic",
+    "locator": {
+      "artifact_class": "toolchain",
+      "name": "cc"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "9.9.9",
+    "schema_version": "1.0.0",
+    "type": "acquired_artifact"
+  }
+}

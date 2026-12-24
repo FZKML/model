@@ -1,0 +1,49 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:56fe2bb7b38675c95493bd588984616b04f95f133036917503a44721418fe082",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:be55f287e2b3471b2eafa608a00b51f8a5a40ae7159304ecc3260c5038ce6f16",
+      "id": "source:git_tree:32e1fef154ff253a1b7c6a3af43913b9c6b550f2a236476bf92e0ee29561642e"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:eddb396e66b4acaa4205f0363ae2151b8328b0c0e253d45944c24b0de64150f2",
+      "size": 33
+    },
+    "coordinate": "af6de8f2ce8ed8d8c855e805a64616a8a96414067ae658c6f649017001f767e6",
+    "ecosystem": "synthetic",
+    "locator": {
+      "object_format": "sha1",
+      "repository": "source:repository:530e0b4ebf636e22c5fc8edef7c6d6f0c68d797dd2733d1882cbc57d3d412418"
+    },
+    "native_digest": {
+      "algorithm": "git-sha1",
+      "value": "227d81c681be417a1aedda8616ee9bd7a02feb3e"
+    },
+    "owner": "org:alpha",
+    "revision": "227d81c681be417a1aedda8616ee9bd7a02feb3e",
+    "schema_version": "1.0.0",
+    "type": "git_tree"
+  }
+}

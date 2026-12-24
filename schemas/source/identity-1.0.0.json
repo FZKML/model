@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/source/identity-1.0.0.json",
+  "title": "Source identity payload, version 1.0.0",
+  "description": "One exact object under one owner. subject.id is derived from type, ecosystem, owner, locator, revision and artifact digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "ecosystem",
+    "owner",
+    "locator",
+    "revision",
+    "native_digest",
+    "artifact",
+    "coordinate"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "type": {
+      "enum": [
+        "repository",
+        "git_commit",
+        "git_tree",
+        "git_blob",
+        "package_version",
+        "document_revision",
+        "archive_member",
+        "acquired_artifact"
+      ]
+    },
+    "ecosystem": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "owner": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "locator": {
+      "description": "Shape depends on type; see $defs."
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_:-]{0,255}$"
+    },
+    "native_digest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "value"
+          ],
+          "properties": {
+            "algorithm": {
+              "enum": [
+                "git-sha1",
+                "git-sha256",
+                "sha512"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40,128}$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "artifact": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "size"
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "size": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coordinate": {
+      "description": "Hash of the identity key without the artifact digest.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "repository"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/repository"
+          },
+          "artifact": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "git_commit"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/git_commit"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "native_digest": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "git_tree"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/git_tree"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "native_digest": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "git_blob"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/git_blob"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "native_digest": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "package_version"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/package_version"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "document_revision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/document_revision"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "archive_member"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/archive_member"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "acquired_artifact"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "locator": {
+            "$ref": "#/$defs/acquired_artifact"
+          },
+          "artifact": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "repository_id"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,252}$"
+        },
+        "repository_id": {
+          "description": "The host's permanent id. Names can be transferred and reused.",
+          "type": "string",
+          "pattern": "^[0-9]{1,20}$"
+        }
+      }
+    },
+    "git_commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "object_format"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "object_format": {
+          "enum": [
+            "sha1",
+            "sha256"
+          ]
+        }
+      }
+    },
+    "git_tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "object_format"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "object_format": {
+          "enum": [
+            "sha1",
+            "sha256"
+          ]
+        }
+      }
+    },
+    "git_blob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "object_format"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "object_format": {
+          "enum": [
+            "sha1",
+            "sha256"
+          ]
+        }
+      }
+    },
+    "package_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "filename"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "filename": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "document_revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "document_id",
+        "rendition",
+        "media_type"
+      ],
+      "properties": {
+        "provider": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "document_id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "rendition": {
+          "description": "Exports of one native revision can differ, so each is its own object.",
+          "enum": [
+            "native",
+            "export"
+          ]
+        },
+        "media_type": {
+          "type": "string",
+          "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+        }
+      }
+    },
+    "archive_member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "path"
+      ],
+      "properties": {
+        "container": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "path": {
+          "description": "Normalized relative path. source_identity.member_path defines the rules a pattern cannot.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      }
+    },
+    "acquired_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "artifact_class"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "artifact_class": {
+          "enum": [
+            "toolchain",
+            "model",
+            "dataset",
+            "paper",
+            "other"
+          ]
+        }
+      }
+    }
+  }
+}

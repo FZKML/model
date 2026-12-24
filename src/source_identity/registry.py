@@ -1,0 +1,156 @@
+"""Append-only registry of identities and the occasions they were observed."""
+
+import hashlib
+from typing import Any
+
+from fzkml_common import ContractError, Ledger, Record, canonical, reference, seal, sha256
+
+from .identity import verify_identity
+from .paths import member_path
+
+IDENTITY = "source.identity"
+OCCURRENCE = "source.occurrence"
+_CONFLICTS = ("changed_bytes", "conflicting_metadata")
+
+
+def _hash(value: Any) -> str:
+    return hashlib.sha256(b"fzkml.occurrence.v1\n" + canonical(value)).hexdigest()
+
+
+class Registry:
+    def __init__(self, ledger: Ledger) -> None:
+        self.ledger = ledger
+
+    def observe(
+        self,
+        identity: Record,
+        *,
+        origin: str,
+        audience: str,
+        requested_ref: str | None = None,
+        within: dict[str, str] | None = None,
+    ) -> Record:
+        """Record one observation. Conflicts are kept as evidence, never resolved silently.
+
+        Purpose, actor and time come from the identity record that the observer built.
+        """
+        verify_identity(identity)
+        envelope, payload = identity["envelope"], identity["payload"]
+        subject = envelope["subject"]["id"]
+        alias = None
+        if requested_ref is not None:
+            alias = _hash({"owner": payload["owner"], "origin": origin, "ref": requested_ref})
+        if within is not None:
+            if payload["type"] not in ("git_blob", "git_tree"):
+                raise ContractError("containment_not_applicable")
+            member_path(within["path"])
+        body: dict[str, Any] = {
+            "schema_version": "1.0.0", "identity": subject, "owner": payload["owner"],
+            "revision": payload["revision"],
+            "artifact_digest": payload["artifact"]["digest"] if payload["artifact"] else None,
+            "origin": origin, "requested_ref": requested_ref, "within": within, "alias": alias,
+            "audience": audience, "observed_at": envelope["created_at"],
+        }
+        # Native digest and size are included so that conflicting reports stay distinct.
+        occurrence = "source:occurrence:" + _hash({
+            **body, "purpose": envelope["purpose"], "actor": envelope["actor"],
+            "native": payload["native_digest"], "artifact": payload["artifact"],
+        })
+        with self.ledger.transaction():
+            repeated = self.ledger.head(OCCURRENCE, occurrence)
+            if repeated:
+                return repeated
+            links = self._parents(payload, within)
+            status, previous = self._status(identity, alias)
+            known = self.ledger.head(IDENTITY, subject)
+            if known is None:
+                self.ledger.append(identity)
+                known = identity
+            links.append(reference("identity", known))
+            if previous:
+                links.append(reference("previous_target", previous))
+            record = seal(
+                kind=OCCURRENCE, subject_id=occurrence, payload={**body, "status": status},
+                purpose=envelope["purpose"], actor=envelope["actor"],
+                policy_epoch=envelope["policy_epoch"], created_at=envelope["created_at"],
+                inputs=links, reasons=[status],
+                invalidated_by=["input_changed", "source_conflict_reported"],
+            )
+            self.ledger.append(record)
+        return record
+
+    def _parents(
+        self, payload: dict[str, Any], within: dict[str, str] | None
+    ) -> list[dict[str, str]]:
+        """Every parent must already be known and unconflicted."""
+        wanted: list[tuple[str, str, tuple[str, ...]]] = []
+        locator = payload["locator"]
+        if payload["type"].startswith("git_"):
+            wanted.append(("repository", locator["repository"], ("repository",)))
+        if payload["type"] == "archive_member":
+            wanted.append(("container", locator["container"], (
+                "acquired_artifact", "archive_member", "document_revision", "git_blob", "package_version",
+            )))
+        if within:
+            wanted.append(("within", within["identity"], ("git_commit", "git_tree")))
+        links = []
+        for role, parent_id, types in wanted:
+            parent = self.require(parent_id)
+            if parent["payload"]["type"] not in types:
+                raise ContractError("wrong_parent_type", role)
+            if role == "container" and payload["revision"] != parent["payload"]["artifact"]["digest"]:
+                raise ContractError("container_mismatch")
+            if role == "within" and parent["payload"]["locator"] != locator:
+                raise ContractError("container_mismatch")
+            links.append(reference(role, parent))
+        return links
+
+    def _status(self, identity: Record, alias: str | None) -> tuple[str, Record | None]:
+        subject, payload = identity["envelope"]["subject"]["id"], identity["payload"]
+        known = self.ledger.head(IDENTITY, subject)
+        if known and known["payload"] != payload:
+            return "conflicting_metadata", None
+        same_name = self.ledger.find(IDENTITY, "coordinate", payload["coordinate"])
+        if any(item["envelope"]["subject"]["id"] != subject for item in same_name):
+            return "changed_bytes", None
+        if alias:
+            seen = self.ledger.find(OCCURRENCE, "alias", alias)
+            if seen:
+                latest = max(seen, key=lambda item: item["payload"]["observed_at"])
+                if latest["payload"]["identity"] != subject:
+                    return "moved_ref", self.ledger.head(IDENTITY, latest["payload"]["identity"])
+        return "consistent", None
+
+    def require(self, identity: str, content: bytes | None = None) -> Record:
+        """Return a known, unconflicted identity, checking bytes when given.
+
+        Names, paths, URLs and tags are not accepted: only an identity id selects an object.
+        """
+        if not identity.startswith("source:") or identity.startswith("source:occurrence:"):
+            raise ContractError("not_an_identity")
+        record = self.ledger.head(IDENTITY, identity)
+        if record is None:
+            raise ContractError("unknown_identity")
+        verify_identity(record)
+        for item in self.ledger.find(IDENTITY, "coordinate", record["payload"]["coordinate"]):
+            seen = self.ledger.find(OCCURRENCE, "identity", item["envelope"]["subject"]["id"])
+            if any(entry["payload"]["status"] in _CONFLICTS for entry in seen):
+                raise ContractError("source_conflict")
+        if content is not None:
+            artifact = record["payload"]["artifact"]
+            if artifact is None:
+                raise ContractError("identity_has_no_bytes")
+            if artifact != {"digest": sha256(content), "size": len(content)}:
+                raise ContractError("artifact_mismatch")
+        return record
+
+    def duplicates(self, artifact_digest: str) -> list[Record]:
+        """Every identity with these bytes. Each keeps its own owner; none is merged."""
+        found = {
+            entry["payload"]["identity"]
+            for entry in self.ledger.find(OCCURRENCE, "artifact_digest", artifact_digest)
+        }
+        return [self.ledger.head(IDENTITY, item) for item in sorted(found)]  # type: ignore[misc]
+
+    def occurrences(self, identity: str) -> list[Record]:
+        return self.ledger.find(OCCURRENCE, "identity", identity)

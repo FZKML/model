@@ -1,0 +1,10 @@
+"""Immutable identity for repositories, revisions and artifacts (#8)."""
+
+from .identity import git_object_id, identity_id, make_identity, verify_identity
+from .paths import check_members, member_path
+from .registry import Registry
+
+__all__ = [
+    "Registry", "check_members", "git_object_id", "identity_id", "make_identity",
+    "member_path", "verify_identity",
+]
