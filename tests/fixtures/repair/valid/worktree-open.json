@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:patches",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "opened"
+      ]
+    },
+    "digest": "sha256:e1076dc6c3c25f3c6371b745af0dc632ce4b2ba774d9f9baf03c40dcac899e2c",
+    "inputs": [],
+    "kind": "repair.worktree",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:afc28fa326459303e2fffc59a7bd55ab11f7d14d3bfc2f9a4adfde76481c436e",
+      "id": "repair:worktree:403c80fd4648cc57138e5a3f6ed4cd1bfe15a2289303e67f1e83e640f223849d"
+    }
+  },
+  "payload": {
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "lease": "lease:403c80fd4648cc57138e5a3f6ed4cd1bfe15a2289303e67f1e83e640f223849d",
+    "reason": "opened",
+    "repository": "git.invalid/alpha/core",
+    "schema_version": "1.0.0",
+    "state": "OPEN"
+  }
+}
