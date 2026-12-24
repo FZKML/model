@@ -10,7 +10,7 @@ _TREES = (
 )
 OWN_REPOSITORY = {
     "github.com/fzkml/model": (
-        "docs/security", "requirements.in", "requirements.txt", "schemas", "specs/worker", "tools",
+        "docs/security", "requirements.in", "requirements.txt", "schemas", "specs", "tools",
         *(f"src/{name}" for name in (
             "broker", "eval_isolation", "fzkml_common", "gateway", "intake", "model_manifest",
             "observability", "parsing", "patches", "policy", "recovery", "remote_evidence", "reviewer",
