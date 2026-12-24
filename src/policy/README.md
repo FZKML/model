@@ -54,7 +54,10 @@ When all permit, conditions add up and the earliest expiry applies.
 each archive around it. A prohibition on a repository covers its files.
 
 **Prohibitions are broad.** They hold for everyone, for every purpose and past their dates, until
-withdrawn. If the reviewer who withdrew one is later revoked, it applies again.
+withdrawn. 
+
+**A revoked reviewer cannot loosen anything.** If they lifted a prohibition, or reinstated a withdrawn or
+disputed grant, the earlier restriction applies again. Restrictions they added stay.
 
 ## Using a decision
 
@@ -63,7 +66,7 @@ with engine.using(decision, principal=…, operation="retrieval", identity=…, 
     ...  # the short action that needs the right
 ```
 
-`using` evaluates everything again, so a cached decision never outlives a change. A withdrawal either
+`using` checks the requester's key again and evaluates everything again, so a cached decision never outlives a change. A withdrawal either
 lands first and stops the use, or waits until the body ends.
 
 ## Limits

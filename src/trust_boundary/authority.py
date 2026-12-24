@@ -53,6 +53,7 @@ class Authority:
             for key in self._keys.values()
         ):
             raise ContractError("invalid_enrolment")
+        self.store.remember_controller(principal.id, principal.controller)
         self._keys[key_id] = _Key(principal, secret, expires_at)
 
     def sign(self, key_id: str, record: Record) -> Statement:
@@ -79,12 +80,28 @@ class Authority:
             raise ContractError("unknown_key")
         return self._keys[key_id].principal
 
-    def controllers(self, principal_ids: Iterable[str]) -> set[str]:
-        """Controllers behind these principals, skipping names that were never enrolled."""
-        wanted = set(principal_ids)
-        return {
-            key.principal.controller for key in self._keys.values() if key.principal.id in wanted
-        }
+    def controllers(self, principals: Iterable[str]) -> set[str]:
+        """Everyone ever enrolled as the controller of any of these, restarts included."""
+        return self.store.controllers(principals)
+
+    def require_live(self, key_id: str, *, principal: str, role: str, now: str) -> Principal:
+        """Check again that a key which authenticated something earlier still may."""
+        parse_time(now)
+        key = self._keys.get(key_id)
+        if key is None:
+            raise ContractError("unknown_key")
+        self._refuse_dead(key_id, key, now)
+        if key.principal.id != principal:
+            raise ContractError("actor_mismatch")
+        if role not in key.principal.roles:
+            raise ContractError("role_not_held")
+        return key.principal
+
+    def _refuse_dead(self, key_id: str, key: _Key, now: str) -> None:
+        if self.store.is_revoked(f"key:{key_id}") or self.store.is_revoked(key.principal.id):
+            raise ContractError("revoked")
+        if now >= key.expires_at or now >= key.principal.expires_at:
+            raise ContractError("expired_authority")
 
     def verify(self, statement: Any, *, kind: str, role: str, now: str) -> Principal:
         """Return the authenticated principal, or raise."""
@@ -101,11 +118,9 @@ class Authority:
         if not hmac.compare_digest(auth["mac"], self._mac(key.secret, auth["key_id"], record)):
             raise ContractError("unauthenticated")
         principal = key.principal
-        for item in (f"key:{auth['key_id']}", principal.id, envelope["digest"]):
-            if self.store.is_revoked(item):
-                raise ContractError("revoked")
-        if now >= key.expires_at or now >= principal.expires_at:
-            raise ContractError("expired_authority")
+        if self.store.is_revoked(envelope["digest"]):
+            raise ContractError("revoked")
+        self._refuse_dead(auth["key_id"], key, now)
         if envelope["actor"]["id"] != principal.id or envelope["actor"]["role"] != role:
             raise ContractError("actor_mismatch")
         if role not in principal.roles:
