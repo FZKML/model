@@ -335,10 +335,12 @@ def accept(
     now: str,
     record: Record,
     actor: dict[str, str],
+    previous: Record | None = None,
 ) -> Record:
     """Seal the decision on one claim. Only support plus an independent review passes.
 
     ``record`` is the sealed ``claim.graph`` holding exactly this graph.
+    ``previous`` is the last decision on this claim, which the new one replaces.
     """
     if record["envelope"]["kind"] != "claim.graph" or record["payload"] != graph.payload:
         raise ContractError("graph_mismatch")
@@ -400,4 +402,5 @@ def accept(
         outcome="PASS" if reviewed else "NO_DECISION",
         reasons=reasons,
         invalidated_by=INVALIDATED_BY,
+        previous=previous,
     )

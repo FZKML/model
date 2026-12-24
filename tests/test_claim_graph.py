@@ -290,6 +290,15 @@ class AcceptTest(ContractTest):
         self.world.store.revoke(self.graph.nodes["synthetic:run"]["digest"])
         self.assertEqual(self.decide(self.review()), ("NO_DECISION", ["evidence_withdrawn"]))
 
+    def test_a_new_decision_replaces_the_old_one(self) -> None:
+        self.decide(self.review())
+        first = self.last
+        later = accept(self.graph, TOP, reviews=[], authority=self.world.authority, now=T2,
+                       record=sealed(self.graph), actor=ACTOR, previous=first)
+        self.world.ledger.append(first)
+        self.world.ledger.append(later)
+        self.refused("stale_revision", self.world.ledger.require_current, first)
+
     def test_graph_record_must_be_this_graph(self) -> None:
         other = sealed(built([claim()]))
         self.refused("graph_mismatch", accept, self.graph, TOP, reviews=[], authority=self.world.authority,
