@@ -204,7 +204,7 @@ class Import(ContractTest):
     def test_edit_behind_a_lost_write_is_noticed_without_a_version_change(self):
         run = self.attempt()
         with self.assertRaises(Interrupted):
-            run.run(stop_at(-5))
+            run.run(stop_at(-258))  # the last row, so no later write would notice
         lost = run.journal[-1]
         self.store.rows[lost["tab"]][lost["key"]] = {"by": "a person"}
         self.refused("concurrent_edit", self.attempt(run.journal).run)
