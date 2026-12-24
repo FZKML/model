@@ -18,6 +18,11 @@ Payload = dict[str, Any]
 Scope = tuple[str, str]
 STAGES = ("eligible", "invited", "completed", "verified", "accepted", "released")
 ALL: Scope = ("all", "")
+# Signs that somebody may have chosen among results. They turn "supported" into "incomplete".
+SELECTIVE = {
+    "attempt_omitted", "depends_on_removed_runs", "exclusion_not_registered", "repeated_after_success",
+    "run_aborted_by_operator",
+}
 
 
 def _scopes(item: Payload) -> dict[Scope, int]:
@@ -38,6 +43,8 @@ def _check_run(run: Payload, item: Payload) -> None:
         raise ContractError("invalid_interval")
     if (run["status"] == "completed") != (run["failure"] is None):
         raise ContractError("failure_mismatch")
+    if run["status"] != "completed" and run["results"]:
+        raise ContractError("results_from_unfinished_run")
     counts = [run["clients"][stage] for stage in STAGES]
     if counts != sorted(counts, reverse=True):
         raise ContractError("client_counts_mismatch", "a later stage cannot hold more clients")
@@ -133,18 +140,25 @@ def analyse(
     usable: dict[tuple[str, int], Payload] = {}
     attempts: dict[tuple[str, int], set[int]] = defaultdict(set)
     excluded: set[int] = set()
+    # The first full result of each planned run, also if it was withdrawn or excluded later.
+    original: dict[tuple[str, int], Payload] = {}
     for run in sorted(runs, key=lambda r: (r.get("arm", ""), r.get("seed", 0), r.get("attempt", 0))):
         _check_run(run, item)
         key = (run["arm"], run["seed"])
         if run["attempt"] in attempts[key]:
             raise ContractError("duplicate_attempt")
         attempts[key].add(run["attempt"])
+        reasons = _reasons(run, item, this, scopes, at) if run["status"] == "completed" else set()
+        if run["status"] == "completed" and not reasons:
+            original.setdefault(key, run)
         if ("run", payload_digest(run)) in withdrawn:
             record("withdrawn", withdrawn["run", payload_digest(run)], run)
             notes.add("run_withdrawn")
         elif run["status"] != "completed":
             record(run["status"], run["failure"], run)
-        elif reasons := _reasons(run, item, this, scopes, at):
+            if run["status"] == "aborted":
+                notes.add("run_aborted_by_operator")
+        elif reasons:
             for reason in sorted(reasons):
                 record("not_usable", reason, run)
             notes |= reasons
@@ -203,6 +217,17 @@ def analyse(
     if ("registration", this) in withdrawn:
         status = "withdrawn"
 
+    def primary_finding(differences: list[int]) -> str:
+        if len(differences) < item["analysis"]["minimum_pairs"]:
+            return "not_estimable"
+        _, low, high = interval(
+            differences, resamples=analysis["resamples"], seed=analysis["resampling_seed"], error=error
+        )
+        return "supported" if low > margin else "worse" if high < min(margin, 0) else "not_shown"
+
+    def main_value(run: Payload, endpoint: str) -> int:
+        return int(next(e["value"] for e in run["results"] if e["endpoint"] == endpoint and e["scope"]["kind"] == "all"))
+
     estimates, findings = [], {}
     values = [
         tuple({(e["endpoint"], e["scope"]["kind"], e["scope"]["id"] or ""): e["value"] for e in side["results"]} for side in pair)
@@ -225,9 +250,18 @@ def analyse(
             if low is None or high is None:
                 finding = "not_estimable"
             elif endpoint["primary"] and scope == ALL:
-                finding = "supported" if low > margin else "worse" if high < min(margin, 0) else "not_shown"
-                # Missing pairs or hidden and repeated attempts could have made the difference.
-                if finding == "supported" and (gone or notes & {"attempt_omitted", "repeated_after_success"}):
+                finding = primary_finding(differences)
+                # The same analysis with every first result put back, whoever removed it and why.
+                restored = primary_finding([
+                    sign * (main_value(original[arms["treatment"], seed], endpoint["id"])
+                            - main_value(original[arms["baseline"], seed], endpoint["id"]))
+                    for seed in sorted(seeds)
+                    if (arms["baseline"], seed) in original and (arms["treatment"], seed) in original
+                ])
+                if finding == "supported" and restored != "supported":
+                    notes.add("depends_on_removed_runs")
+                # Each of these could have made the difference.
+                if finding == "supported" and (gone or notes & SELECTIVE):
                     finding = "incomplete"
             elif endpoint["primary"] and scope[0] == "subgroup" and low < -limits.get(scope[1], 0):
                 # Harm need not be proved. It has to be ruled out.

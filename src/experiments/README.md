@@ -23,7 +23,7 @@ Version 1.0.0 admits synthetic experiments only. Every sealed card is `NO_DECISI
 | `supported` | The whole interval lies above the registered margin |
 | `not_shown` | It does not. This null result is sealed like any other. It does not show equality |
 | `worse` | The whole interval lies on the wrong side |
-| `incomplete` | It would be supported, but pairs are missing, or attempts were hidden or repeated |
+| `incomplete` | It would be supported, but pairs are missing, an operator aborted a run, attempts were hidden or repeated, or it depends on runs that were withdrawn or excluded |
 | `not_estimable` | Fewer complete pairs than registered |
 | `none` | The registration is invalid, withdrawn or superseded. The estimates stay visible |
 
@@ -56,7 +56,8 @@ exact byte agreement are not endpoints here.
 3. Are the subgroup thresholds and the margin meaningful for the endpoint?
 4. Do membership digests identify the same person under different record ids? That cannot be seen
    from digests, and two groups that overlap only partly have different digests.
-5. Do the exclusions depend on the outcome?
+5. Do the exclusions depend on the outcome? The card repeats the analysis with every first result
+   put back. It cannot judge the reasons.
 6. Several registrations of one question need a correction for multiplicity. None is applied.
 
 ## Limits

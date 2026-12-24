@@ -143,6 +143,59 @@ class Findings(ContractTest):
             self.assertEqual(found["finding"], "incomplete")
             self.assertIn(code, found["problems"])
 
+    def test_removing_the_runs_that_lost(self) -> None:
+        item = toy.registration()
+        self.assertEqual(card(item, self.losing(item))["finding"], "not_shown")
+        # Exclude them on one arm, for a registered reason.
+        found = card(item, [
+            {**r, "exclusion": "generator_fault"} if r["arm"] == "federated" and r["seed"] >= 6 else r
+            for r in self.losing(item)
+        ])
+        self.assertEqual(found["finding"], "incomplete")
+        self.assertIn("depends_on_removed_runs", found["problems"])
+        # Withdraw them and try again.
+        lost = [r for r in self.losing(item) if r["arm"] == "federated" and r["seed"] >= 6]
+        again = [toy.run(item, "federated", r["seed"], 20, attempt=2) for r in lost]
+        withdrawals = [
+            {"schema_version": "1.0.0", "subject": payload_digest(r), "kind": "run", "reason": "bug", "at": NOW} for r in lost
+        ]
+        found = card(item, [*self.losing(item), *again], withdrawals=withdrawals)
+        self.assertEqual(found["finding"], "incomplete")
+        self.assertLessEqual({"depends_on_removed_runs", "run_withdrawn"}, set(found["problems"]))
+        # Stop them by hand and try again.
+        stopped = [r for r in self.losing(item) if r not in lost]
+        stopped += [toy.failed(item, "federated", r["seed"], status="aborted", failure="operator_stop") for r in lost]
+        found = card(item, [*stopped, *again])
+        self.assertEqual(found["finding"], "incomplete")
+        self.assertIn("run_aborted_by_operator", found["problems"])
+        # A withdrawal that changes nothing leaves the finding alone.
+        runs = toy.runs(item)
+        withdrawals[0]["subject"] = payload_digest(runs[-1])
+        found = card(item, [*runs, toy.run(item, "federated", 7, 21, attempt=2)], withdrawals=withdrawals[:1])
+        self.assertEqual((found["finding"], found["problems"]), ("supported", ["run_withdrawn"]))
+
+    def losing(self, item):  # type: ignore[no-untyped-def]
+        return [toy.run(item, arm, seed, 20 if seed < 6 else -100) for arm in ("local", "federated") for seed in toy.SEEDS]
+
+    def test_the_remaining_refusals(self) -> None:
+        item = toy.registration()
+        results = toy.run(item, "local", 0)["results"]
+        for change, code in (
+            ({"results": [*results, results[0]]}, "result_repeated"),
+            ({"results": [*results, {**results[1], "scope": {"kind": "site", "id": "site-x"}}]}, "scope_not_registered"),
+        ):
+            found = card(item, [*toy.runs(item)[1:], toy.run(item, "local", 0, **change)])
+            self.assertIn(code, found["problems"])
+            self.assertIn("pairs_missing", found["problems"])
+        loose = copy(toy.run(item, "local", 0))
+        loose["results"][0]["scope"]["id"] = "everyone"
+        self.refused("scope_mismatch", card, item, [loose])
+        self.refused("results_from_unfinished_run", card, item, [toy.failed(item, "local", 0, results=results)])
+        item["approval"]["at"] = "2029-01-01T00:00:00Z"
+        self.assertIn("approval_precedes_registration", problems(item))
+        item["population"]["time"]["test"]["until"] = "2029-07-01T00:00:00Z"
+        self.refused("empty_window", problems, item)
+
     def test_runs_that_do_not_fit_the_registration(self) -> None:
         item = toy.registration()
 
@@ -213,6 +266,8 @@ class History(ContractTest):
         found = card(new, replaced=(old, toy.runs(old)))
         self.assertEqual(found["standing"], "exploratory")
         self.assertIn("endpoints_changed_after_results", found["problems"])
+        claim = Claims().claim(new, found, endpoint="accuracy")
+        self.assertEqual(claim, ["exploratory_only"])
         # Before any run an amendment is an ordinary correction.
         self.assertEqual(card(new, replaced=(old, []))["standing"], "confirmatory")
         # Saying nothing about the earlier runs does not help.
