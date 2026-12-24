@@ -97,10 +97,13 @@ class Parsing:
             raise ContractError("quarantined")
         asked, capability = crossing
         try:
+            action = asked["record"]["payload"]["action"]
             resource = asked["record"]["payload"]["resource"]
             holder = asked["record"]["envelope"]["actor"]["id"]
         except (KeyError, TypeError):
             raise ContractError("schema_violation") from None
+        if action != "parse":
+            raise ContractError("action_mismatch")
         if resource != self.resource(request):
             raise ContractError("resource_mismatch")
         use = {

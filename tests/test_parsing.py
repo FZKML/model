@@ -395,6 +395,7 @@ class Permission(Documents):
     def test_capability_is_for_this_request(self) -> None:
         other = self.world.request(self.source, segments=1)
         self.refused("resource_mismatch", self.parse, crossing=self.world.permit(other))
+        self.refused("action_mismatch", self.parse, crossing=self.world.permit(self.request, edge="e03", action="index"))
         self.refused("capability_expired", self.parse, now=T2,
                      crossing=self.world.permit(self.request, expires_at="2030-01-01T00:04:00Z"))
         crossing, rights = self.world.permit(self.request), self.world.rights(self.source)
