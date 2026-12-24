@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0.0",
+  "profiles": [
+    {
+      "name": "document_parsing",
+      "purpose": "Turn one untrusted document or archive listing into a bounded record.",
+      "required_boundary": "microvm",
+      "commands": [
+        "parse"
+      ],
+      "limits": {
+        "cpu_millis": 1000,
+        "cpu_seconds": 60,
+        "memory_bytes": 536870912,
+        "open_files": 64,
+        "output_bytes": 1048576,
+        "output_files": 4,
+        "pids": 8,
+        "scratch_bytes": 268435456,
+        "wall_seconds": 120
+      }
+    },
+    {
+      "name": "compilation",
+      "purpose": "Compile a pinned source tree with a pinned toolchain.",
+      "required_boundary": "microvm",
+      "commands": [
+        "build"
+      ],
+      "limits": {
+        "cpu_millis": 8000,
+        "cpu_seconds": 7200,
+        "memory_bytes": 17179869184,
+        "open_files": 4096,
+        "output_bytes": 67108864,
+        "output_files": 16,
+        "pids": 512,
+        "scratch_bytes": 34359738368,
+        "wall_seconds": 1800
+      }
+    },
+    {
+      "name": "testing",
+      "purpose": "Run a declared test set against a pinned tree.",
+      "required_boundary": "microvm",
+      "commands": [
+        "test"
+      ],
+      "limits": {
+        "cpu_millis": 8000,
+        "cpu_seconds": 7200,
+        "memory_bytes": 17179869184,
+        "open_files": 4096,
+        "output_bytes": 16777216,
+        "output_files": 16,
+        "pids": 512,
+        "scratch_bytes": 34359738368,
+        "wall_seconds": 1800
+      }
+    },
+    {
+      "name": "proof_checking",
+      "purpose": "Check a proof with a pinned checker.",
+      "required_boundary": "microvm",
+      "commands": [
+        "check"
+      ],
+      "limits": {
+        "cpu_millis": 4000,
+        "cpu_seconds": 7200,
+        "memory_bytes": 34359738368,
+        "open_files": 1024,
+        "output_bytes": 4194304,
+        "output_files": 4,
+        "pids": 64,
+        "scratch_bytes": 8589934592,
+        "wall_seconds": 1800
+      }
+    },
+    {
+      "name": "emulation",
+      "purpose": "Boot a synthetic or built image under software emulation, without KVM.",
+      "required_boundary": "microvm",
+      "commands": [
+        "boot"
+      ],
+      "limits": {
+        "cpu_millis": 4000,
+        "cpu_seconds": 3600,
+        "memory_bytes": 8589934592,
+        "open_files": 1024,
+        "output_bytes": 16777216,
+        "output_files": 8,
+        "pids": 128,
+        "scratch_bytes": 17179869184,
+        "wall_seconds": 1200
+      }
+    }
+  ]
+}

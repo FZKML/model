@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/worker/run-1.0.0.json",
+  "title": "Worker run payload, version 1.0.0",
+  "description": "State of one run. Revisions are its history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job",
+    "decision",
+    "lease",
+    "profile",
+    "state",
+    "reason",
+    "boundary",
+    "settings",
+    "usage",
+    "outputs",
+    "teardown"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "job": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "decision": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "state": {
+      "enum": [
+        "STARTING",
+        "RUNNING",
+        "SUCCEEDED",
+        "REFUSED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "LIMIT_EXCEEDED",
+        "INTERRUPTED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "boundary": {
+      "anyOf": [
+        {
+          "enum": [
+            "mock",
+            "container",
+            "microvm",
+            "physical"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "settings": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "usage": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cpu_seconds",
+            "memory_bytes",
+            "pids",
+            "scratch_bytes",
+            "wall_seconds"
+          ],
+          "properties": {
+            "cpu_seconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "memory_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pids": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scratch_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "wall_seconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "digest",
+          "size"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9]{1,16})?$"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/kind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "teardown": {
+      "description": "UNCLEAN blocks the runner until recovery succeeds.",
+      "enum": [
+        "PENDING",
+        "CLEAN",
+        "UNCLEAN"
+      ]
+    }
+  }
+}

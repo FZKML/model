@@ -1,0 +1,65 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:runner",
+      "role": "runner"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "image_revoked",
+        "input_changed",
+        "profile_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "output_accepted"
+      ]
+    },
+    "digest": "sha256:2342713751a452769c6379d8ae723be5fe4cb9d2437f083a19df5dd09bb17213",
+    "inputs": [
+      {
+        "digest": "sha256:377f70069b1771cd2a20622d9c42bcb1d70f2e39b23a1a17bd176713aa34ec6d",
+        "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
+        "revision": "2",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "worker.run",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 3,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7f255582022decc3c2f0d55b1468b801d6df941360fe4c8671f06f48b245ea9d",
+      "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e"
+    }
+  },
+  "payload": {
+    "boundary": "mock",
+    "decision": "sha256:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
+    "job": "sha256:c95ebbadf22f7376aa546dcf3cd0660024b585aa7ad05895637c656c84b30b6a",
+    "lease": "lease:69c4699d4851f1c85b891a996f442e2386814219e2e248b59d0fb3c4a3112fda",
+    "outputs": [
+      {
+        "digest": "sha256:ee359826697d0c7de6fcf01dd0c6f12948c7cb58d0762054b9223f36ba2de0ce",
+        "kind": "common.note",
+        "name": "report.json",
+        "size": 785
+      }
+    ],
+    "profile": "testing",
+    "reason": "output_accepted",
+    "schema_version": "1.0.0",
+    "settings": "sha256:a0644b3b395b4a2620dc642eeb54791cf8f602fb5d1ed5d6fde9278ce311e040",
+    "state": "SUCCEEDED",
+    "teardown": "CLEAN",
+    "usage": {
+      "cpu_seconds": 1,
+      "memory_bytes": 1048576,
+      "pids": 1,
+      "scratch_bytes": 0,
+      "wall_seconds": 1
+    }
+  }
+}
