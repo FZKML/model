@@ -264,7 +264,7 @@ class Readiness:
             raise ContractError("review_covers_other_evidence")
         if domain not in body["domains"]:
             raise ContractError("review_domain_missing")
-        if self.authority.principal(owner).controller in self.authority.controllers(body["authors"]):
+        if self.authority.principal(owner).controller in self.authority.store.controllers(body["authors"]):
             raise ContractError("self_approval")
 
     def _resolves(self, record: Record, now: str, authenticated: bool = False) -> None:
@@ -276,7 +276,7 @@ class Readiness:
         if found.outcome != "PASS" or payload["event"] not in body["evidence"]:
             raise ContractError("review_missing")
         owner = self.authority.principal(record["envelope"]["actor"]["id"])
-        if owner.controller in self.authority.controllers(body["authors"]):
+        if owner.controller in self.authority.store.controllers(body["authors"]):
             raise ContractError("self_approval")
 
     def _claim(self, product: str, domain: str, level: int) -> Record | None:
