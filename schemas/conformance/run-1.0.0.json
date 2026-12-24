@@ -70,7 +70,7 @@
           "type": "array",
           "maxItems": 64,
           "items": {
-            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
           }
         },
         "target": {

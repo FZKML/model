@@ -23,7 +23,7 @@ SPEC = """{
 """
 PROSE = "Public proof inputs are domain, w, interleaved (x_i,y_i,count_i), then output.\n"
 IDENTITY = {"id": "synthetic:implementation", "language": "python", "revision": "r1", "digest": digest("a")}
-CONFIGURATION = {"library_lock": digest("b"), "toolchain": "synthetic-1", "flags": [], "target": "synthetic"}
+CONFIGURATION = {"library_lock": digest("b"), "toolchain": "synthetic-1", "flags": ["--release"], "target": "synthetic"}
 
 
 def graph(spec: str = SPEC, prose: str = PROSE):  # type: ignore[no-untyped-def]
