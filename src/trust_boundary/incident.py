@@ -129,7 +129,7 @@ class Incidents:
                 raise ContractError("stale_policy_epoch")
             # Remembered across restarts. A name nobody ever enrolled has no controller here,
             # and never had authority either.
-            involved = self.store.controllers(incident["payload"]["affected"])
+            involved = self.authority.controllers(incident["payload"]["affected"])
             if approver.plane != "governance" or approver.controller in involved:
                 raise ContractError("reviewer_not_independent")
             record = self._next(subject, "REAUTHORIZED", now, "independently_reauthorized", [link])
