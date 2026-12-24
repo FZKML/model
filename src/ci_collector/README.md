@@ -1,0 +1,101 @@
+# CI receipts (#26)
+
+Records what GitHub's metadata says about each attempt of a run, then judges it. Schemas:
+`schemas/ci_receipt/`. Only GET requests, on an allowlist of metadata paths. Logs, artifact bodies,
+re-runs and dispatches are refused with `endpoint_not_allowed`.
+
+| Record | Says | Never says |
+|---|---|---|
+| `ci_receipt.receipt` | What was visible for one attempt, and whether the collection was complete | Whether it is good |
+| `ci_receipt.decision` | `PASS`, `FAIL` or `NO_DECISION` for that attempt, with reasons | Anything about cryptography, privacy, isolation or hardware |
+
+## Decision
+
+Checked from the top.
+
+| Situation | Outcome |
+|---|---|
+| Collection `CONTRADICTORY` | `NO_DECISION` |
+| A job or required check failed. More metadata cannot undo it | `FAIL` |
+| Collection `INCOMPLETE`, or the run itself did not succeed | `NO_DECISION` |
+| Workflow bytes, head freshness or required checks at run time unknown | `NO_DECISION` |
+| A newer attempt or commit exists | `NO_DECISION` |
+| Everything ran as expected, but no independent acceptance | `NO_DECISION` |
+| The same, independently accepted | `PASS` |
+
+A green retry keeps its failure: `earlier_failures` lists it and the reasons include
+`earlier_attempt_failed`. The verifier in #24 is stricter and leaves differing attempts unresolved.
+Its answer wins, because `PASS` needs its acceptance.
+
+A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
+
+## What can be seen
+
+| Field | Source | If missing |
+|---|---|---|
+| Repository, workflow, run and attempt ids, event, actor type | Run, each attempt | Refused |
+| Commit, tree, workflow and called-workflow blobs | Run, contents | `INCOMPLETE` |
+| Jobs, steps, runner labels, checks and their app | Every page, counted against the total | `INCOMPLETE` |
+| Pull request base and head | Run. Empty for forks and closed pull requests | `NO_DECISION` |
+| Artifact names, digests, expiry | Artifact list | Expired gives `NO_DECISION` |
+| Required checks **now** | Branch protection and rulesets, read separately | Unknown, never "none" |
+| Required checks **then** | Only from equal snapshots before the start and after the end | `policy_at_run` unknown |
+| Lane plan, merge commit, SBOM and attestation contents | Not in metadata | Listed under `unavailable` |
+
+## Interface for #27
+
+Everything is offline through `Transport.get(path, params) -> Response`.
+
+- `tests/gen/ci_receipt.py`: `World`, a synthetic GitHub. Change its data to break something.
+- `collect(transport, repository, run_id, observed_at=…, snapshots=…, refuse=…)`: one receipt per attempt.
+- `decide(receipt, created_at=…, contract=…, current_head=…, lanes=…, other_contracts=…, acceptance=…)`.
+- `Journal(ledger).record(receipts)`: refuses incomplete receipts and any change to a stored attempt.
+- Fixtures: `tests/fixtures/ci_receipt/`.
+
+| Control | Entry point | Here |
+|---|---|---|
+| Download | `GhTransport.get`, `require_metadata` | Metadata JSON only, through `gh`, with a timeout. Redirects are left to `gh`. **No response size limit** |
+| Decompression | None | Artifact bodies are never fetched |
+| Digest admission | `fzkml_common.verify`, `Journal.record` | Of receipts. Artifact digests are copied from GitHub, not checked against bytes |
+| Redaction | `adapters.core.refuse_secrets`, passed as `refuse` | Refuses the whole receipt. Nothing is masked |
+| Checkpoint and resume | `Journal.record` | Whole receipts only. An interrupted collection starts again |
+| Receipt parsing | `fzkml_common.loads`, `load` | Shared contract |
+| Attribution | `run.actor`, `checks[].app_id` in the receipt | Account id and type, never a name |
+| Telemetry | `adapters.core.read_sidecar`, `project` | A refused sidecar never changes job status |
+| Exit status | `run.conclusion`, `jobs[].conclusion`, `decide` | GitHub's conclusions. Process exit codes are in logs, which are not read |
+
+These tests are the producer's own. They are not the independent controls #27 asks for.
+
+`Acceptance.accepts(record)` stands for #24, which is an open pull request. An implementation holds a
+`verdict.decision`. It answers yes only if `require_pass` succeeds and the evidence behind the decision
+names this record. No reviewer is appointed, so nothing can pass today.
+
+## Replay
+
+```bash
+python3 tools/run_tests.py test_ci_receipt
+```
+
+```bash
+PYTHONPATH=src:. python3 -m ci_collector FZKML/fzkml 51511689797 43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf
+```
+
+| Run | Result on 2026-12-24 |
+|---|---|
+| Core 51511689797 | Push, 1 attempt, 5 of 5 jobs succeeded, 0 artifacts. Collection `COMPLETE`, outcome `NO_DECISION`: required checks at run time unknown, no independent acceptance |
+| OS 51461571494 | **Not inspected.** The session had no API access to the repository |
+
+For the OS run, the skipped `hosted-baseline` was explained from source at
+`44a322f956139b5df3884e0f11c539305d2ccea2` only. `os-fixtures.yml` runs it on `schedule`, or on
+`workflow_dispatch` with `hosted_baseline` set, and `tools/ci/classify.py` lists it as a job that may skip.
+Whether that applied needs the run's event, which was not read.
+
+## Limits
+
+- A receipt repeats GitHub's statements. It does not show that a job did what its name says.
+- Two assumptions about OS runs were not confirmed on a live one: a skipped lane appears once under its
+  caller's name, and GitHub lists every called workflow, skipped lanes included. If the second is wrong,
+  OS runs end in `contract_unknown`, not in a false pass.
+- A journal keeps the first receipt of an attempt. When a retry is added, the new receipt refers to its
+  predecessors by attempt number and by the digest of the later collection.
+- Policy history needs someone to take snapshots regularly. Nothing does yet.

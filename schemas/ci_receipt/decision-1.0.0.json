@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_receipt/decision-1.0.0.json",
+  "title": "CI receipt decision, version 1.0.0",
+  "description": "Whether one attempt met every required context that applied to it. PASS also needs an independent acceptance, and says nothing about security, privacy, isolation or hardware.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt",
+    "contract",
+    "collection",
+    "contexts",
+    "jobs",
+    "earlier_failures",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "receipt": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "contract": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "collection": {
+      "enum": [
+        "COMPLETE",
+        "INCOMPLETE",
+        "CONTRADICTORY"
+      ]
+    },
+    "contexts": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context",
+          "state",
+          "check"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "state": {
+            "enum": [
+              "SATISFIED",
+              "FAILED",
+              "NOT_APPLICABLE",
+              "UNEXPLAINED_SKIP",
+              "MISSING",
+              "WRONG_SOURCE",
+              "UNDECIDED"
+            ]
+          },
+          "check": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "expected",
+          "conclusion",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "expected": {
+            "enum": [
+              "RUNS",
+              "SKIPS",
+              "UNKNOWN"
+            ]
+          },
+          "conclusion": {
+            "enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped",
+              "timed_out",
+              "action_required",
+              "neutral",
+              "stale",
+              "startup_failure",
+              null
+            ]
+          },
+          "state": {
+            "enum": [
+              "AS_EXPECTED",
+              "FAILED",
+              "MISSING",
+              "UNEXPECTED",
+              "UNEXPLAINED",
+              "UNDECIDED"
+            ]
+          }
+        }
+      }
+    },
+    "earlier_failures": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "independent_acceptance": {
+      "enum": [
+        "OBTAINED",
+        "NOT_OBTAINED"
+      ]
+    }
+  }
+}

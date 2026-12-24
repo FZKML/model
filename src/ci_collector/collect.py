@@ -1,0 +1,313 @@
+"""Collect every attempt of a run as its own receipt."""
+
+import re
+from base64 import b64decode
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, NamedTuple
+
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal
+
+from .transport import API_VERSION, Transport, require_metadata
+
+VERSION = "1.0.0"
+PAGE = 100
+MAX_PAGES = 100
+_COMMIT = re.compile(r"[0-9a-f]{40}\Z")
+_CHANNEL = re.compile(r'^channel\s*=\s*"([A-Za-z0-9._-]+)"', re.M)
+
+# What this metadata cannot show, whatever the run did.
+UNAVAILABLE = ("attestation", "lane_plan", "runner_image", "sbom", "test_results")
+
+
+class PolicySnapshot(NamedTuple):
+    """Required contexts as someone observed them at one moment."""
+
+    observed_at: str
+    source: str  # branch_protection or rulesets
+    contexts: tuple[tuple[str, int | None], ...]
+
+
+class _Pages:
+    """Reads lists page by page and remembers why one is not whole."""
+
+    def __init__(self, transport: Transport) -> None:
+        self.transport = transport
+        self.log: list[dict[str, Any]] = []
+        self.incomplete: set[str] = set()
+        self.contradictory: set[str] = set()
+
+    def one(self, path: str, **params: str) -> Any:
+        require_metadata(path)
+        response = self.transport.get(path, params)
+        return response.body if response.status == 200 else None
+
+    def every(self, name: str, path: str, field: str, **params: str) -> list[dict[str, Any]]:
+        require_metadata(path)
+        items: list[dict[str, Any]] = []
+        total = None
+        for page in range(1, MAX_PAGES + 1):
+            query = {**params, "per_page": str(PAGE), "page": str(page)}
+            status, body = self.transport.get(path, query)
+            if status != 200 or not isinstance(body, dict) or not isinstance(body.get(field), list):
+                self.incomplete.add(f"{name}_page_missing")
+                return items
+            if total is not None and body["total_count"] != total:
+                self.incomplete.add(f"{name}_changed_while_reading")
+            total = body["total_count"]
+            self.log.append(
+                {"endpoint": name, "page": page, "items": len(body[field]), "total": total}
+            )
+            items += body[field]
+            if len(items) >= total or not body[field]:
+                break
+        if len(items) < (total or 0):
+            self.incomplete.add(f"{name}_page_missing")
+        if len({item["id"] for item in items}) != len(items):
+            self.contradictory.add(f"duplicate_{name}")
+        return items
+
+
+def _steps(job: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {key: step[key] for key in ("number", "name", "status", "conclusion")}
+        for step in job.get("steps") or ()
+    ]
+
+
+def policy_at(snapshots: Iterable[PolicySnapshot], started_at: str, finished_at: str) -> dict[str, Any]:
+    """The policy in force during a run, or UNKNOWN.
+
+    Known only when snapshots from before the start and after the end agree.
+    One taken today says nothing about an earlier run.
+    """
+    items = sorted(snapshots, key=lambda item: parse_time(item.observed_at))
+    start, end = parse_time(started_at), parse_time(finished_at)
+    before = [item for item in items if parse_time(item.observed_at) <= start]
+    after = [item for item in items if parse_time(item.observed_at) >= end]
+    used: list[PolicySnapshot] = []
+    known = True
+    for source in ("branch_protection", "rulesets"):
+        first = [item for item in before if item.source == source][-1:]
+        last = [item for item in after if item.source == source][:1]
+        moment = {item.observed_at for item in (*first, *last)}
+        between = [
+            item for item in items
+            if item.source == source and first and last
+            and first[0].observed_at <= item.observed_at <= last[0].observed_at
+        ]
+        known &= len(moment) > 0 and bool(first and last)
+        known &= len({frozenset(item.contexts) for item in between}) == 1
+        used += between
+    contexts = sorted({context for item in used for context in item.contexts}, key=str)
+    return {
+        "at_run": "KNOWN" if known else "UNKNOWN",
+        "source": sorted({item.source for item in items}),
+        "observed_at": sorted({item.observed_at for item in items}),
+        "contexts": [{"context": name, "app_id": app} for name, app in contexts] if known else None,
+    }
+
+
+def observe_policy(
+    transport: Transport, repository: str, branch: str, observed_at: str
+) -> list[PolicySnapshot]:
+    """Current required checks. An unreadable source gives no snapshot, never an empty one."""
+    try:
+        return _observe(_Pages(transport), repository, branch, observed_at)
+    except (KeyError, TypeError, AttributeError):
+        raise ContractError("malformed_metadata") from None
+
+
+def _observe(pages: _Pages, repository: str, branch: str, observed_at: str) -> list[PolicySnapshot]:
+    found = []
+    protection = pages.one(f"repos/{repository}/branches/{branch}/protection")
+    if isinstance(protection, dict):
+        required = protection.get("required_status_checks") or {}
+        checks = required.get("checks") or []
+        # Older answers list names without their source. That is not the same as no check.
+        if {item["context"] for item in checks} >= set(required.get("contexts") or ()):
+            found.append(PolicySnapshot(observed_at, "branch_protection", tuple(
+                (item["context"], item.get("app_id")) for item in checks)))
+    rules: list[Any] | None = []
+    for page in range(1, MAX_PAGES + 1):
+        part = pages.one(f"repos/{repository}/rules/branches/{branch}", per_page=str(PAGE), page=str(page))
+        if not isinstance(part, list) or rules is None:
+            rules = None
+            break
+        rules += part
+        if len(part) < PAGE:
+            break
+    else:
+        rules = None
+    if rules is not None:
+        found.append(PolicySnapshot(observed_at, "rulesets", tuple(
+            (item["context"], item.get("integration_id"))
+            for rule in rules if rule["type"] == "required_status_checks"
+            for item in rule["parameters"]["required_status_checks"])))
+    return found
+
+
+def _workflow(pages: _Pages, base: str, run: Mapping[str, Any]) -> dict[str, Any]:
+    path = run["path"].split("@")[0]
+    file = pages.one(f"{base}/contents/{path}", ref=run["head_sha"])
+    if file is None:
+        pages.incomplete.add("workflow_file_missing")
+    called = []
+    for item in run.get("referenced_workflows") or ():
+        where = item["path"].split("@")[0].split("/", 2)
+        # A workflow from another repository keeps its commit; its bytes are not read here.
+        same = "/".join(where[:2]).lower() == base.removeprefix("repos/").lower()
+        body = pages.one(f"{base}/contents/{where[2]}", ref=item["sha"]) if same else None
+        if body is None:
+            pages.incomplete.add("called_workflow_missing")
+        called.append({"path": where[2], "commit": item["sha"], "blob": body and body["sha"]})
+    return {
+        "id": run["workflow_id"], "path": path, "blob": file and file["sha"],
+        "called": sorted(called, key=lambda item: str(item["path"])),
+    }
+
+
+def _pull_request(pages: _Pages, run: Mapping[str, Any]) -> dict[str, Any] | None:
+    if run["event"] not in ("pull_request", "pull_request_target", "pull_request_review"):
+        return None
+    links = run.get("pull_requests") or []
+    if len(links) != 1:
+        # GitHub leaves this empty for forks and for closed pull requests.
+        pages.incomplete.add("pull_request_unknown")
+        return None
+    link = links[0]
+    return {"number": link["number"], "base": link["base"]["sha"], "head": link["head"]["sha"]}
+
+
+def _attempt(
+    pages: _Pages, base: str, repository: Mapping[str, Any], run: Mapping[str, Any], latest: int,
+    snapshots: Iterable[PolicySnapshot], earlier: list[Record], observed_at: str,
+    refuse: Callable[[Any], None],
+) -> Record:
+    number, commit = run["run_attempt"], run["head_sha"]
+    if not _COMMIT.match(commit):
+        raise ContractError("schema_violation", "run/head_sha")
+    jobs = pages.every("job", f"{base}/actions/runs/{run['id']}/attempts/{number}/jobs", "jobs")
+    if len({job["name"] for job in jobs}) != len(jobs):
+        pages.contradictory.add("duplicate_job")
+    if any(job["head_sha"] != commit or job["run_attempt"] != number for job in jobs):
+        pages.contradictory.add("job_from_another_attempt")
+    checks = pages.every("check", f"{base}/commits/{commit}/check-runs", "check_runs", filter="all")
+    artifacts = pages.every("artifact", f"{base}/actions/runs/{run['id']}/artifacts", "artifacts")
+    if any(item["expired"] for item in artifacts):
+        pages.incomplete.add("artifact_expired")
+    toolchain = pages.one(f"{base}/contents/rust-toolchain.toml", ref=commit)
+    pin = _CHANNEL.search(b64decode(toolchain["content"]).decode("utf-8", "replace")) if toolchain else None
+    if run["status"] != "completed":
+        pages.incomplete.add("run_not_finished")
+    policy = policy_at(snapshots, run["run_started_at"], run["updated_at"])
+    actor = run.get("actor")
+    missing = [record for record in earlier if record["payload"]["collection"]["state"] != "COMPLETE"]
+    if missing:
+        pages.incomplete.add("earlier_attempt_incomplete")
+    payload: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "collector": {
+            "version": VERSION, "api_version": API_VERSION, "page_size": PAGE,
+            "config": payload_digest({"checks": "all", "logs": False, "max_pages": MAX_PAGES,
+                                      "page_size": PAGE}),
+        },
+        "observed_at": observed_at,
+        "repository": {"id": repository["id"], "name": repository["full_name"]},
+        "workflow": _workflow(pages, base, run),
+        "run": {
+            "id": run["id"], "attempt": number, "latest_attempt": latest, "event": run["event"],
+            "status": run["status"], "conclusion": run["conclusion"],
+            "started_at": run["run_started_at"], "updated_at": run["updated_at"],
+            "actor": {"id": actor["id"], "type": actor["type"]} if actor else None,
+        },
+        "commit": commit,
+        "tree": (run.get("head_commit") or {}).get("tree_id"),
+        "pull_request": _pull_request(pages, run),
+        "jobs": sorted((
+            {
+                "id": job["id"], "name": job["name"], "status": job["status"],
+                "conclusion": job["conclusion"], "runner_labels": sorted(job["labels"]),
+                "steps": _steps(job),
+            } for job in jobs), key=lambda job: int(job["id"])),
+        "checks": sorted((
+            {
+                "id": item["id"], "name": item["name"], "app_id": (item["app"] or {}).get("id"),
+                "head": item["head_sha"], "status": item["status"], "conclusion": item["conclusion"],
+            } for item in checks), key=lambda item: int(item["id"])),
+        "artifacts": sorted((
+            {
+                "id": item["id"], "name": item["name"], "digest": item.get("digest"),
+                "bytes": item["size_in_bytes"], "expired": item["expired"],
+                "expires_at": item["expires_at"],
+            } for item in artifacts), key=lambda item: int(item["id"])),
+        "policy": policy,
+        "toolchain": {"rust": pin[1] if pin else None},
+        "pages": pages.log,
+        "earlier_attempts": [
+            {
+                "attempt": record["payload"]["run"]["attempt"],
+                "conclusion": record["payload"]["run"]["conclusion"],
+                "receipt": record["envelope"]["digest"],
+            } for record in earlier
+        ],
+        "unavailable": sorted({
+            *UNAVAILABLE,
+            *(() if policy["at_run"] == "KNOWN" else ("policy_at_run",)),
+            # The commit a pull request run tested is a merge that metadata does not name.
+            *(("merge_commit",) if run["event"] == "pull_request" else ()),
+        }),
+        "logs": "NOT_READ",
+    }
+    state = "CONTRADICTORY" if pages.contradictory else "INCOMPLETE" if pages.incomplete else "COMPLETE"
+    payload["collection"] = {
+        "state": state, "problems": sorted(pages.contradictory | pages.incomplete)
+    }
+    refuse(payload)
+    return seal(
+        kind="ci_receipt.receipt",
+        subject_id=f"github:{repository['id']}:workflow:{run['workflow_id']}:run:{run['id']}:attempt:{number}",
+        payload=payload,
+        purpose="evidence",
+        actor={"id": "tool:ci-collector", "role": "producer"},
+        policy_epoch=0,
+        created_at=observed_at,
+        inputs=[reference("earlier_attempt", record) for record in earlier],
+        outcome="NO_DECISION",
+        reasons=["collected_metadata_only", f"collection_{state.lower()}"],
+        invalidated_by=["artifact_expired", "newer_attempt", "policy_changed", "source_commit_changed"],
+    )
+
+
+def collect(
+    transport: Transport, repository: str, run_id: int, *, observed_at: str,
+    snapshots: Iterable[PolicySnapshot] = (), refuse: Callable[[Any], None],
+) -> list[Record]:
+    """One receipt per attempt, oldest first. ``refuse`` raises on content that must not be stored.
+
+    An attempt GitHub no longer returns raises ``attempt_unavailable``: dropping
+    it silently would let a retry hide an earlier failure.
+    """
+    base = f"repos/{repository}"
+    snapshots = tuple(snapshots)
+    first = _Pages(transport)
+    about, latest = first.one(base), first.one(f"{base}/actions/runs/{run_id}")
+    if about is None or latest is None:
+        raise ContractError("run_unavailable")
+    receipts: list[Record] = []
+    try:
+        for number in range(1, latest["run_attempt"] + 1):
+            pages = _Pages(transport)
+            run = pages.one(f"{base}/actions/runs/{run_id}/attempts/{number}")
+            if run is None:
+                raise ContractError("attempt_unavailable")
+            if (run["id"], run["run_attempt"], run["head_sha"]) != (run_id, number, latest["head_sha"]):
+                raise ContractError("wrong_run")
+            receipts.append(_attempt(
+                pages, base, about, run, latest["run_attempt"], snapshots, list(receipts),
+                observed_at, refuse,
+            ))
+    except ContractError:
+        raise
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        raise ContractError("malformed_metadata") from None
+    return receipts

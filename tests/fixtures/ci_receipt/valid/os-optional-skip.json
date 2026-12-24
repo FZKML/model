@@ -1,0 +1,554 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "artifact_expired",
+        "newer_attempt",
+        "policy_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "collected_metadata_only",
+        "collection_complete"
+      ]
+    },
+    "digest": "sha256:b3374389ee714aff9fdbad1b24902e8dab8596ba9d88dfbe42c01b44869c91fe",
+    "inputs": [],
+    "kind": "ci_receipt.receipt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b4edc156c4d60cc1e3ac79b54d9404dd423ea90a0daf8da0fd6b6bb24d3ea478",
+      "id": "github:1:workflow:11:run:101:attempt:1"
+    }
+  },
+  "payload": {
+    "artifacts": [],
+    "checks": [
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1000,
+        "name": "classify",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1001,
+        "name": "build / os-build",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1002,
+        "name": "qemu / os-qemu",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1003,
+        "name": "test-matrix / test-matrix",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1004,
+        "name": "fixtures / fixtures",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "skipped",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1005,
+        "name": "fixtures / hosted-baseline",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1006,
+        "name": "deps / deps",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1007,
+        "name": "unsafe / audit",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1008,
+        "name": "fuzz / fuzz",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1009,
+        "name": "image / image",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1010,
+        "name": "kernel / os-kernel",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1011,
+        "name": "repro / build-a",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1012,
+        "name": "repro / build-b",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1013,
+        "name": "repro / reproducible",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1014,
+        "name": "ci-summary",
+        "status": "completed"
+      }
+    ],
+    "collection": {
+      "problems": [],
+      "state": "COMPLETE"
+    },
+    "collector": {
+      "api_version": "2022-11-28",
+      "config": "sha256:c8ad50910996df64e9691c75c8b4640138e97df48c0dac8089591880c16161a5",
+      "page_size": 100,
+      "version": "1.0.0"
+    },
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "earlier_attempts": [],
+    "jobs": [
+      {
+        "conclusion": "success",
+        "id": 1000,
+        "name": "classify",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1001,
+        "name": "build / os-build",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1002,
+        "name": "qemu / os-qemu",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1003,
+        "name": "test-matrix / test-matrix",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1004,
+        "name": "fixtures / fixtures",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "skipped",
+        "id": 1005,
+        "name": "fixtures / hosted-baseline",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "skipped",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1006,
+        "name": "deps / deps",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1007,
+        "name": "unsafe / audit",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1008,
+        "name": "fuzz / fuzz",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1009,
+        "name": "image / image",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1010,
+        "name": "kernel / os-kernel",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1011,
+        "name": "repro / build-a",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1012,
+        "name": "repro / build-b",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1013,
+        "name": "repro / reproducible",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 1014,
+        "name": "ci-summary",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "logs": "NOT_READ",
+    "observed_at": "2030-01-02T04:00:00Z",
+    "pages": [
+      {
+        "endpoint": "job",
+        "items": 15,
+        "page": 1,
+        "total": 15
+      },
+      {
+        "endpoint": "check",
+        "items": 15,
+        "page": 1,
+        "total": 15
+      },
+      {
+        "endpoint": "artifact",
+        "items": 0,
+        "page": 1,
+        "total": 0
+      }
+    ],
+    "policy": {
+      "at_run": "KNOWN",
+      "contexts": [
+        {
+          "app_id": 15368,
+          "context": "ci-summary"
+        }
+      ],
+      "observed_at": [
+        "2030-01-02T01:00:00Z",
+        "2030-01-02T04:00:00Z"
+      ],
+      "source": [
+        "branch_protection",
+        "rulesets"
+      ]
+    },
+    "pull_request": null,
+    "repository": {
+      "id": 1,
+      "name": "FZKML/fzkml-os"
+    },
+    "run": {
+      "actor": {
+        "id": 5,
+        "type": "User"
+      },
+      "attempt": 1,
+      "conclusion": "success",
+      "event": "push",
+      "id": 101,
+      "latest_attempt": 1,
+      "started_at": "2030-01-02T02:00:00Z",
+      "status": "completed",
+      "updated_at": "2030-01-02T03:00:00Z"
+    },
+    "schema_version": "1.0.0",
+    "toolchain": {
+      "rust": "1.85.1"
+    },
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "unavailable": [
+      "attestation",
+      "lane_plan",
+      "runner_image",
+      "sbom",
+      "test_results"
+    ],
+    "workflow": {
+      "blob": "0d07556a6a48e188d51bc969690f2901d565f15c",
+      "called": [
+        {
+          "blob": "0f13f5e8c150dffbae32184a4b8e07823b8879b0",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-build.yml"
+        },
+        {
+          "blob": "cea1da0c646b16b2ebd994eeb4ab11f15b92dfea",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-deps.yml"
+        },
+        {
+          "blob": "58a7d7780f1f1834032480cbc9c39a69d4b2ad35",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-fixtures.yml"
+        },
+        {
+          "blob": "b95d6b78a2d0941fdc278d72587e95a8546adcd5",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-fuzz.yml"
+        },
+        {
+          "blob": "7350499be42e66bcc065fcc4b36ab0ad2470482f",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-image.yml"
+        },
+        {
+          "blob": "fcb316881473bcf0ae26aece12e74eb07d5772d2",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-kernel.yml"
+        },
+        {
+          "blob": "16b8ad3ac0df5778fec718cebb5a8d5a2283a208",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-qemu.yml"
+        },
+        {
+          "blob": "de924cb94f6223a63b00936ce6423c33731e6560",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-repro.yml"
+        },
+        {
+          "blob": "6dcc8c1a9d4ac0f11de350cbdbd595f962a1e851",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/os-unsafe.yml"
+        },
+        {
+          "blob": "248c3d17eae8fc3333172c0240590f71529ca340",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": ".github/workflows/test-matrix.yml"
+        }
+      ],
+      "id": 11,
+      "path": ".github/workflows/ci.yml"
+    }
+  }
+}

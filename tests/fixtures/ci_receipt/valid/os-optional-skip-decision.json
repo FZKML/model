@@ -1,0 +1,147 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "input_changed",
+        "newer_attempt",
+        "policy_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:05d0fb3bae1ce490e333286de224268abe763b74fd983c314caa428927ace104",
+    "inputs": [
+      {
+        "digest": "sha256:b3374389ee714aff9fdbad1b24902e8dab8596ba9d88dfbe42c01b44869c91fe",
+        "id": "github:1:workflow:11:run:101:attempt:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "ci_receipt.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:441a5e5e39ec7333da9353ca9d06d16ba3fcca57ebdf2cd236ff2e956ee8ac56",
+      "id": "github:1:workflow:11:run:101:attempt:1"
+    }
+  },
+  "payload": {
+    "collection": "COMPLETE",
+    "contexts": [
+      {
+        "check": 1014,
+        "context": "ci-summary",
+        "state": "SATISFIED"
+      }
+    ],
+    "contract": "sha256:8274d7d3f43c1fcbf21c5af2d244858ddf3a90decf2e611e0d5558a7366a034b",
+    "earlier_failures": [],
+    "independent_acceptance": "NOT_OBTAINED",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "build / os-build",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "ci-summary",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "classify",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "deps / deps",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "fixtures / fixtures",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "skipped",
+        "expected": "SKIPS",
+        "name": "fixtures / hosted-baseline",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "fuzz / fuzz",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "image / image",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "kernel / os-kernel",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "qemu / os-qemu",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "repro / build-a",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "repro / build-b",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "repro / reproducible",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "test-matrix / test-matrix",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "unsafe / audit",
+        "state": "AS_EXPECTED"
+      }
+    ],
+    "receipt": "sha256:b3374389ee714aff9fdbad1b24902e8dab8596ba9d88dfbe42c01b44869c91fe",
+    "schema_version": "1.0.0"
+  }
+}

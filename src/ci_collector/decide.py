@@ -1,0 +1,229 @@
+"""Judge one receipt against required contexts and the workflow contract."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
+
+from .acceptance import NOT_PUBLISHED, Acceptance, verdict
+
+
+def expectation(job: Mapping[str, Any], event: str, lanes: Mapping[str, bool] | None) -> str:
+    """Same rule as ``adapters.core.expectation``; tests hold the two together."""
+    if event in job["runs_on"]:
+        return "RUNS"
+    if event not in job["may_run_on"]:
+        return "SKIPS"
+    if event == "pull_request" and lanes is not None and job["lane"] in lanes:
+        return "RUNS" if lanes[job["lane"]] else "SKIPS"
+    return "UNKNOWN"
+
+
+def _bound(receipt: dict[str, Any], contract: Mapping[str, Any] | None) -> bool:
+    """The contract describes exactly the workflow bytes that this run used."""
+    if contract is None:
+        return False
+    workflow = receipt["workflow"]
+    called = {item["path"]: item["blob"] for item in contract["called"]}
+    used = {item["path"]: item["blob"] for item in workflow["called"]}
+    return (
+        contract["repository"].lower() == receipt["repository"]["name"].lower()
+        and contract["workflow"]["path"] == workflow["path"]
+        and contract["workflow"]["blob"] == workflow["blob"]
+        and used == called
+    )
+
+
+def _jobs(
+    receipt: dict[str, Any], contract: Mapping[str, Any], lanes: Mapping[str, bool] | None
+) -> list[dict[str, Any]]:
+    seen = {job["name"]: job["conclusion"] for job in receipt["jobs"]}
+    rows = []
+    for spec in contract["jobs"]:
+        name, expected = spec["name"], expectation(spec, receipt["run"]["event"], lanes)
+        present = name in seen
+        conclusion = seen.get(name)
+        # An uncalled lane appears once, skipped, under its caller's name.
+        if not present and seen.get(spec["caller"]) == "skipped":
+            present, conclusion = True, "skipped"
+        if not present:
+            state = "AS_EXPECTED" if expected == "SKIPS" else "MISSING"
+        elif conclusion == "failure":
+            state = "FAILED"
+        elif conclusion == "success":
+            state = "UNEXPECTED" if expected == "SKIPS" else "AS_EXPECTED"
+        elif conclusion == "skipped":
+            state = {"SKIPS": "AS_EXPECTED", "RUNS": "UNEXPECTED", "UNKNOWN": "UNEXPLAINED"}[expected]
+        else:
+            state = "UNDECIDED"
+        rows.append({"name": name, "expected": expected, "conclusion": conclusion, "state": state})
+    names = {spec["name"] for spec in contract["jobs"]}
+    callers = {spec["caller"] for spec in contract["jobs"]}
+    rows += [
+        {"name": name, "expected": "UNKNOWN", "conclusion": conclusion,
+         "state": "FAILED" if conclusion == "failure" else "UNEXPECTED"}
+        for name, conclusion in seen.items()
+        if name not in names and not (name in callers and conclusion == "skipped")
+    ]
+    return sorted(rows, key=lambda row: str(row["name"]))
+
+
+def _trusted(receipt: dict[str, Any], required: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [
+        check for check in receipt["checks"]
+        if check["name"] == required["context"] and check["head"] == receipt["commit"]
+        and check["app_id"] is not None and required["app_id"] in (None, check["app_id"])
+    ]
+
+
+def _context(
+    receipt: dict[str, Any], required: Mapping[str, Any], specs: Mapping[str, Mapping[str, Any]]
+) -> dict[str, Any]:
+    name = required["context"]
+    named = any(check["name"] == name for check in receipt["checks"])
+    trusted = _trusted(receipt, required)
+    if not trusted:
+        return {"context": name, "state": "WRONG_SOURCE" if named else "MISSING", "check": None}
+    # A GitHub Actions job and its check run share an id, so this run's own job wins.
+    own = {job["id"] for job in receipt["jobs"]}
+    check = max(trusted, key=lambda item: (item["id"] in own, item["id"]))
+    spec, conclusion = specs.get(name), check["conclusion"]
+    if conclusion == "success":
+        state = "SATISFIED"
+    elif conclusion == "failure":
+        state = "FAILED"
+    elif conclusion == "skipped":
+        # GitHub lets a skipped required check merge. It is still not a pass.
+        skips = spec is not None and expectation(spec, receipt["run"]["event"], None) == "SKIPS"
+        state = "NOT_APPLICABLE" if skips else "UNEXPLAINED_SKIP"
+    else:
+        state = "UNDECIDED"
+    return {"context": name, "state": state, "check": check["id"]}
+
+
+def decide(
+    record: Record,
+    *,
+    created_at: str,
+    contract: Mapping[str, Any] | None = None,
+    other_contracts: Mapping[str, Mapping[str, Any]] | None = None,
+    lanes: Mapping[str, bool] | None = None,
+    current_head: str | None = None,
+    acceptance: Acceptance = NOT_PUBLISHED,
+) -> Record:
+    """PASS, FAIL or NO_DECISION for one attempt.
+
+    ``other_contracts`` describe the repository's other workflows, so that a
+    required context skipped there can be explained. ``current_head`` is the
+    head being qualified; leaving it out means freshness is unknown.
+    """
+    verify(record)
+    if record["envelope"]["kind"] != "ci_receipt.receipt":
+        raise ContractError("unknown_kind")
+    receipt = record["payload"]
+    collection = receipt["collection"]["state"]
+    if (collection == "COMPLETE") != (not receipt["collection"]["problems"]) \
+            or collection == "COMPLETE" and receipt["run"]["status"] != "completed" \
+            or [item["attempt"] for item in receipt["earlier_attempts"]] \
+            != list(range(1, receipt["run"]["attempt"])):
+        # An intact envelope around a receipt that contradicts itself.
+        raise ContractError("contradictory_receipt")
+    reasons: set[str] = set()
+    if collection != "COMPLETE":
+        reasons |= {f"collection_{collection.lower()}", *receipt["collection"]["problems"]}
+    if receipt["run"]["conclusion"] != "success":
+        # Green jobs do not outvote the run's own conclusion.
+        reasons.add("run_not_successful")
+
+    jobs: list[dict[str, Any]] = []
+    bound = _bound(receipt, contract)
+    # Another workflow's contract only counts when it was read at this very commit.
+    usable = [
+        other for path, other in (other_contracts or {}).items()
+        if other["revision"] == receipt["commit"] and path != receipt["workflow"]["path"]
+    ]
+    if bound and contract is not None:
+        usable.append(contract)
+    named = [job for item in usable for job in item["jobs"]]
+    # A name that two workflows use explains nothing.
+    specs = {job["name"]: job for job in named if sum(x["name"] == job["name"] for x in named) == 1}
+    if bound and contract is not None:
+        jobs = _jobs(receipt, contract, lanes)
+        reasons |= {
+            {"FAILED": "job_failed", "MISSING": "job_missing", "UNEXPECTED": "job_unexpected",
+             "UNEXPLAINED": "job_skip_unexplained", "UNDECIDED": "job_undecided"}[job["state"]]
+            for job in jobs if job["state"] != "AS_EXPECTED"
+        }
+    else:
+        reasons.add("contract_unknown")
+
+    contexts: list[dict[str, Any]] = []
+    if receipt["policy"]["contexts"] is None:
+        reasons.add("policy_at_run_unknown")
+    else:
+        contexts = [_context(receipt, item, specs) for item in receipt["policy"]["contexts"]]
+        reasons |= {
+            f"context_{item['state'].lower()}" for item in contexts
+            if item["state"] not in ("SATISFIED", "NOT_APPLICABLE")
+        }
+        if not any(item["state"] == "SATISFIED" for item in contexts):
+            reasons.add("no_required_context_satisfied")
+    if current_head is None:
+        reasons.add("head_freshness_unknown")
+    elif current_head != receipt["commit"]:
+        reasons.add("stale_head")
+    if receipt["run"]["attempt"] != receipt["run"]["latest_attempt"]:
+        reasons.add("newer_attempt_exists")
+
+    accepted = verdict(record, acceptance)
+    failed = any(item["state"] == "FAILED" for item in (*jobs, *contexts))
+    if collection == "CONTRADICTORY":
+        outcome = "NO_DECISION"
+    elif failed:
+        # A completed failure is a fact about this attempt. More metadata cannot undo it.
+        outcome = "FAIL"
+    elif reasons:
+        outcome = "NO_DECISION"
+    elif accepted == "OBTAINED":
+        outcome = "PASS"
+    else:
+        outcome = "NO_DECISION"
+    if accepted != "OBTAINED":
+        reasons.add("independent_acceptance_missing")
+    earlier = [
+        item["attempt"] for item in receipt["earlier_attempts"] if item["conclusion"] != "success"
+    ]
+    if earlier:
+        reasons.add("earlier_attempt_failed")
+    # The same for a required check that another workflow retried.
+    if any(
+        check["conclusion"] == "failure" and check["id"] != item["check"]
+        for required, item in zip(receipt["policy"]["contexts"] or (), contexts, strict=True)
+        for check in _trusted(receipt, required)
+    ):
+        reasons.add("earlier_check_failed")
+    if outcome == "PASS":
+        reasons.add("required_contexts_accepted")
+    return seal(
+        kind="ci_receipt.decision",
+        subject_id=record["envelope"]["subject"]["id"],
+        payload={
+            "schema_version": "1.0.0",
+            "receipt": record["envelope"]["digest"],
+            "contract": payload_digest(dict(contract)) if contract is not None else None,
+            "collection": collection,
+            "contexts": contexts,
+            "jobs": jobs,
+            "earlier_failures": earlier,
+            "independent_acceptance": accepted,
+        },
+        purpose="evidence",
+        actor={"id": "tool:ci-collector", "role": "producer"},
+        policy_epoch=record["envelope"]["policy_epoch"],
+        created_at=created_at,
+        inputs=[reference("receipt", record)],
+        outcome=outcome,
+        reasons=reasons,
+        invalidated_by=["contract_changed", "input_changed", "newer_attempt", "policy_changed",
+                        "source_commit_changed"],
+    )
