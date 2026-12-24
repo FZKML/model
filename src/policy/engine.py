@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
-from fzkml_common import ContractError, Ledger, Record, parse_time, reference, seal
+from fzkml_common import ContractError, Ledger, Record, parse_time, reference, seal, verify
 from source_identity import Registry
 from trust_boundary import Authority, GovernanceStore
 
@@ -45,10 +45,11 @@ def _strongest(reasons: set[str]) -> str:
 
 class RightsEngine:
     def __init__(self, store: GovernanceStore, ledger: Ledger, authority: Authority) -> None:
+        """Grants and sources live in the governance store, so restoring ``ledger`` keeps them."""
         self.store = store
         self.ledger = ledger
         self.authority = authority
-        self.registry = Registry(ledger)
+        self.registry = Registry(store.records)
 
     # Grants
 
@@ -59,14 +60,20 @@ class RightsEngine:
             raise ContractError("reviewer_outside_governance")
         record: Record = statement["record"]
         grant = record["payload"]
-        if reviewer.id in grant["principals"]:
-            raise ContractError("reviewer_not_independent")
+        if grant["effect"] == "permit" and grant["status"] == "active":
+            # An unenrolled grantee has no known controller, so independence cannot be shown.
+            grantees = [self.authority.principal(item) for item in grant["principals"]]
+            if reviewer.controller in {item.controller for item in grantees}:
+                raise ContractError("reviewer_not_independent")
         if grant["verification"] == "VERIFIED" and grant["proof_digest"] is None:
             raise ContractError("proof_missing")
         if parse_time(grant["not_before"]) >= parse_time(grant["expires_at"]):
             raise ContractError("invalid_period")
-        with self.ledger.transaction():
-            identity = self.ledger.head("source.identity", grant["identity"])
+        # A caller's rollback must not be able to undo a withdrawal.
+        self.store.refuse_nested()
+        records = self.store.records
+        with self.store.transaction():
+            identity = records.head("source.identity", grant["identity"])
             if identity is None:
                 raise ContractError("unknown_identity")
             artifact = identity["payload"]["artifact"]
@@ -76,12 +83,12 @@ class RightsEngine:
                 raise ContractError("artifact_mismatch")
             if artifact is None and grant["effect"] == "permit":
                 raise ContractError("permit_needs_exact_bytes")
-            previous = self.ledger.head(GRANT, record["envelope"]["subject"]["id"])
+            previous = records.head(GRANT, record["envelope"]["subject"]["id"])
             if previous and any(
                 previous["payload"][field] != grant[field] for field in ("identity", "effect")
             ):
                 raise ContractError("grant_rebound")
-            self.ledger.append(record)
+            records.append(record)
         return record
 
     # Decisions
@@ -144,6 +151,10 @@ class RightsEngine:
         for the body to finish, or is seen before it starts. Keep the body short.
         """
         parse_time(now)
+        try:
+            verify(decision)
+        except ContractError:
+            raise ContractError("unknown_decision") from None
         with self._locked():
             stored = self.ledger.get(decision["envelope"]["digest"])
             if stored is None or stored != decision or stored["envelope"]["kind"] != DECISION:
@@ -195,7 +206,10 @@ class RightsEngine:
         if reasons:
             raise ContractError(_strongest(reasons))
         conditions = frozenset().union(*(item.conditions for item in found))
-        if "local_processing_only" in conditions and request["operation"] == "external_inference":
+        if "local_processing_only" in conditions and (
+            request["operation"] in ("external_inference", "redistribution")
+            or request["audience"] == "public"
+        ):
             raise ContractError("rights_prohibited")
         if not conditions <= set(request["accepted_conditions"]):
             raise ContractError("condition_not_accepted")
@@ -241,13 +255,21 @@ class RightsEngine:
         A grant that once covered the operation still counts, so narrowing a grant or
         withdrawing it cannot make it disappear from view.
         """
-        subjects = {
-            record["envelope"]["subject"]["id"]
-            for record in self.ledger.find(GRANT, "identity", identity)
-            if operation in record["payload"]["operations"]
-        }
-        heads = [self.ledger.head(GRANT, subject) for subject in sorted(subjects)]
-        return [head for head in heads if head]
+        latest: dict[str, Record] = {}
+        covering: set[str] = set()
+        for record in self.store.records.find(GRANT, "identity", identity):
+            subject, payload = record["envelope"]["subject"]["id"], record["payload"]
+            if operation in payload["operations"]:
+                covering.add(subject)
+            lifts = payload["effect"] == "prohibit" and payload["status"] == "withdrawn"
+            # Lifting a prohibition needs a reviewer who is still trusted.
+            if not (lifts and self._disowned(record)):
+                latest[subject] = record
+        return [latest[subject] for subject in sorted(covering & latest.keys())]
+
+    def _disowned(self, grant: Record) -> bool:
+        envelope = grant["envelope"]
+        return self.store.is_revoked(envelope["actor"]["id"]) or self.store.is_revoked(envelope["digest"])
 
     @staticmethod
     def _restrictions(grants: list[Record]) -> None:
@@ -289,9 +311,7 @@ class RightsEngine:
         payload = grant["payload"]
         checks = (
             ("rights_unknown", request["operation"] in payload["operations"]),
-            ("rights_not_verified", payload["verification"] == "VERIFIED"
-                and not self.store.is_revoked(grant["envelope"]["actor"]["id"])
-                and not self.store.is_revoked(grant["envelope"]["digest"])),
+            ("rights_not_verified", payload["verification"] == "VERIFIED" and not self._disowned(grant)),
             ("rights_expired", now < payload["expires_at"]),
             ("rights_not_yet_valid", now >= payload["not_before"]),
             ("principal_not_covered", principal in payload["principals"]),

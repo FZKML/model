@@ -73,6 +73,7 @@ A published schema file never changes. Add a new file.
 | `unknown_field`, `schema_violation`, `malformed_timestamp` | Schema mismatch |
 | `unsupported_major`, `unsupported_version`, `unknown_kind` | No reader for it |
 | `digest_mismatch`, `unsorted_set`, `broken_lineage` | Internally inconsistent |
+| `storage_unavailable`, `inside_transaction` | Nothing was stored: storage failed, or a lasting write was tried inside another transaction |
 | `stale_revision`, `revision_gap`, `stale_policy_epoch`, `future_policy_epoch`, `unknown_record` | Ledger state |
 
 Codes are part of the interface. Messages are not, and they never contain rejected content.

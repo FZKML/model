@@ -36,10 +36,40 @@ INSERT OR IGNORE INTO epochs VALUES (0, 'initial');
 """
 
 
+def connect(path: str | Path) -> sqlite3.Connection:
+    return sqlite3.connect(path, isolation_level=None, timeout=10)
+
+
+@contextmanager
+def transaction(db: sqlite3.Connection) -> Iterator[None]:
+    """One write transaction that always ends, even if the commit itself fails."""
+    if db.in_transaction:
+        yield
+        return
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        yield
+        db.execute("COMMIT")
+    except sqlite3.OperationalError:
+        # Busy, full or unwritable storage. Nothing was stored.
+        raise ContractError("storage_unavailable") from None
+    finally:
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+
+
+def refuse_nested(*databases: sqlite3.Connection) -> None:
+    """For writes that must survive: an enclosing transaction could still undo them."""
+    if any(db.in_transaction for db in databases):
+        raise ContractError("inside_transaction")
+
+
 class Ledger:
-    def __init__(self, path: str | Path = ":memory:", reader: Reader = DEFAULT_READER) -> None:
-        # Autocommit mode: every transaction below is explicit.
-        self.db = sqlite3.connect(path, isolation_level=None, timeout=10)
+    def __init__(
+        self, path: str | Path | sqlite3.Connection = ":memory:", reader: Reader = DEFAULT_READER
+    ) -> None:
+        # Autocommit mode: every transaction below is explicit. A shared connection must use it too.
+        self.db = path if isinstance(path, sqlite3.Connection) else connect(path)
         self.db.executescript(_SCHEMA)
         self.reader = reader
 
@@ -49,16 +79,8 @@ class Ledger:
     @contextmanager
     def transaction(self) -> Iterator[None]:
         """Take the write lock first, so checks and writes see one state. Nestable."""
-        if self.db.in_transaction:
+        with transaction(self.db):
             yield
-            return
-        self.db.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-        except BaseException:
-            self.db.execute("ROLLBACK")
-            raise
-        self.db.execute("COMMIT")
 
     @property
     def epoch(self) -> int:
@@ -66,9 +88,14 @@ class Ledger:
 
     def advance_epoch(self, reason: str) -> int:
         with self.transaction():
-            following = self.epoch + 1
-            self.db.execute("INSERT INTO epochs VALUES (?, ?)", (following, reason))
-        return following
+            return self.raise_epoch(self.epoch + 1, reason)
+
+    def raise_epoch(self, floor: int, reason: str) -> int:
+        """Bring the epoch up to ``floor``. Never lowers it."""
+        with self.transaction():
+            if self.epoch < floor:
+                self.db.execute("INSERT INTO epochs VALUES (?, ?)", (floor, reason))
+            return self.epoch
 
     def append(self, record: Record) -> bool:
         """Store a record. True if new, False if this exact record is already stored."""

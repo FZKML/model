@@ -15,7 +15,7 @@ purpose in its envelope.
 
 | Type | Locator | `revision` |
 |---|---|---|
-| `repository` | host and permanent numeric id | `id:<number>`; has no bytes, so it never stands for content |
+| `repository` | host and permanent numeric id | `id:<number>` for that same number; has no bytes, so it never stands for content |
 | `git_commit`, `git_tree`, `git_blob` | repository, object format | Git object id, recomputed from the content |
 | `package_version` | name, file name | version |
 | `document_revision` | provider, document id, native or export, media type | provider revision |
@@ -43,7 +43,7 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
 | `conflicting_metadata` | One identity was reported with different facts | It is blocked |
 
 - **Parents come first.** A member needs its known container, and a Git object its repository. A blocked
-  parent blocks new children.
+  parent blocks everything below it, whenever the conflict was reported.
 - **Paths are refused, not repaired**, if two tools could read them differently: absolute, `..`, `\`,
   `:`, control or invisible characters, non-NFC text, reserved device names, trailing dots or spaces.
   `check_members` also refuses duplicates, case collisions and a file used as a directory.
@@ -54,4 +54,7 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
 - One false conflict report can block an object. That is the safe direction, but observers must be
   authenticated (#5) before their reports are accepted.
 - Extracting archives is #12. This module only judges the listing.
+- Keep these records in `GovernanceStore.records` (#5). In a ledger that can be restored, an old backup
+  would forget a conflict.
+- Two hosts that serve one repository, such as a mirror, are two repositories here.
 - Lookups scan the ledger. Add an index before large catalogues.
