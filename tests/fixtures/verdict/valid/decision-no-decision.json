@@ -19,8 +19,14 @@
         "inventory_truncated"
       ]
     },
-    "digest": "sha256:ddce69f91e5fbfccf4f491f13d30caa59b21e1d59fd578f06d1760cb3ebb506a",
+    "digest": "sha256:9b5089e93a04d26410214bfeb2777f9750de16af0db89bf016f8c380a31e06e2",
     "inputs": [
+      {
+        "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
+        "id": "log",
+        "revision": "1",
+        "role": "artifact"
+      },
       {
         "digest": "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb",
         "id": "synthetic:evidence:schemas_closed",
@@ -46,7 +52,7 @@
         "role": "policy"
       },
       {
-        "digest": "sha256:8a43fe47d0361561d4d5ae2a87dd538302e04d1d598173296552d920e2560a03",
+        "digest": "sha256:46c01a6f463cbf70fafff973d1a389a26b7bd8c65e07f9b85feabd37479ac191",
         "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "revision": "2",
         "role": "supersedes"

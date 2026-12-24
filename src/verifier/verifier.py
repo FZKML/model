@@ -5,7 +5,7 @@ register (#6) for acceptance. It holds the ``verifier`` role and nothing else, a
 write is its own decision.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -36,7 +36,15 @@ def _later(time: str, seconds: int) -> str:
 
 
 class Verifier:
-    def __init__(self, authority: Authority, register: Register, principal: str) -> None:
+    def __init__(
+        self, authority: Authority, register: Register, principal: str,
+        standing: Callable[[str, str], object] = lambda digest, now: None,
+    ) -> None:
+        """``standing(digest, now)`` raises ``ContractError`` if an artifact may no longer be used.
+
+        It connects the owners of an artifact's sources, such as retrieval (#17), to the verdict.
+        """
+        self.standing = standing
         self.authority = authority
         self.register = register
         self.store = authority.store
@@ -88,6 +96,10 @@ class Verifier:
             )
             parties |= producers
             inputs += [reference("evidence", item) for item in found]
+            used = {item["digest"]: item["name"] for record in found for item in record["payload"]["artifacts"]}
+            inputs += [
+                {"role": "artifact", "id": name, "revision": "1", "digest": digest} for digest, name in used.items()
+            ]
             self._separate(collector, producers, blocked)
 
             requirements = [self._requirement(rule, found) for rule in rules["requirements"]]
@@ -170,6 +182,8 @@ class Verifier:
         for item in decision["envelope"]["inputs"]:
             if item["role"] == "policy":
                 self._in_force(item["id"], item["digest"])
+            if item["role"] == "artifact":
+                self._usable(item["digest"], now)
         withdrawn = [_digest(decision), *payload["parties"], *(item["digest"] for item in decision["envelope"]["inputs"])]
         if any(self.store.is_revoked(item) for item in withdrawn):
             raise ContractError("revoked")
@@ -295,6 +309,15 @@ class Verifier:
                 raise ContractError("artifact_missing")
             if sha256(data) != artifact["digest"] or len(data) != artifact["bytes"]:
                 raise ContractError("artifact_altered")
+            self._usable(artifact["digest"], now)
+
+    def _usable(self, digest: str, now: str) -> None:
+        if self.store.is_revoked(digest):
+            raise ContractError("artifact_withdrawn")
+        try:
+            self.standing(digest, now)
+        except ContractError:
+            raise ContractError("artifact_withdrawn") from None
 
     def _separate(self, collector: str | None, producers: set[str], blocked: set[str]) -> None:
         others = producers | ({collector} if collector else set())

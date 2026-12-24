@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import verifier
-from fzkml_common import Record, sha256
+from fzkml_common import ContractError, Record, sha256
 from reviewer_support import EXPIRES, HEAD, IDS, NEXT, REPOSITORY
 from support import ContractTest, copy, digest
 from trust_boundary import Principal
@@ -37,7 +37,7 @@ class Outcomes(Case):
         self.assertEqual(payload["valid_until"], EXPIRES)  # The reviewer's appointment ends first.
         self.world.verifier.require_pass(record, current_commit=HEAD, now=T1)
         roles = [item["role"] for item in record["envelope"]["inputs"]]
-        self.assertEqual(roles, ["evidence", "evidence", "inventory", "policy", "review_request"])
+        self.assertEqual(roles, ["artifact", "evidence", "evidence", "inventory", "policy", "review_request"])
         self.assertIn(IDS["collector"], payload["parties"])
 
     def test_a_violation_fails_even_without_review(self) -> None:
@@ -371,6 +371,25 @@ class Use(Case):
         self.unusable("not_passed", second)
         self.assertEqual(second["envelope"]["revision"], 2)
         self.assertIsNotNone(self.world.store.records.get(self.record["envelope"]["digest"]))
+
+    def test_a_withdrawn_artifact_stops_new_and_old_decisions(self) -> None:
+        log, gone = sha256(LOG), set()
+
+        def standing(digest: str, now: str) -> None:
+            if digest in gone:
+                raise ContractError("stale_context")
+
+        world = self.world
+        watching = Verifier(world.authority, world.register, IDS["verifier"], standing)
+        for withdraw in (gone.add, world.store.revoke):
+            gone.clear()
+            record = world.judge(verifier=watching)
+            watching.require_pass(record, current_commit=HEAD, now=T1)
+            withdraw(log)
+            self.refused("artifact_withdrawn", watching.require_pass, record, current_commit=HEAD, now=T1)
+            decision = world.judge(verifier=watching)["envelope"]["decision"]
+            self.assertEqual(decision["outcome"], "NO_DECISION")
+            self.assertIn("artifact_withdrawn", decision["reasons"])
 
     def test_withdrawn_evidence_producer_or_review(self) -> None:
         evidence = [item["digest"] for item in self.record["envelope"]["inputs"] if item["role"] == "evidence"]

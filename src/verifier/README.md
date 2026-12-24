@@ -55,6 +55,7 @@ An exact duplicate counts once and is noted as `evidence_duplicated`.
 | `evidence_stale_revision`, `evidence_subject_mismatch`, `evidence_scope_mismatch` | About something else |
 | `evidence_environment_mismatch` | For example a hosted result offered for a physical machine |
 | `artifact_missing`, `artifact_altered` | The bytes are absent or do not match |
+| `artifact_withdrawn` | The artifact was revoked, or `standing(digest, now)` says its sources no longer hold |
 | `evidence_<code>`, `inventory_<code>` | The statement was refused with that shared code, such as `digest_mismatch` or `unauthenticated` |
 | `subject_superseded`, `stopped`, `verifier_not_authorized`, `identity_not_separate` | As named |
 
