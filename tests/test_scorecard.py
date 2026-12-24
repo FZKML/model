@@ -6,7 +6,9 @@ from typing import Any
 
 from eval_support import PEOPLE, RUN, RUBRIC, SET, TASKS, EvalWorld
 from fzkml_common import verify
-from scorecard import CATEGORIES, blueprint, bound, card, planning_protocol, protocol, score, smallest_sample, supports
+from scorecard import (
+    CATEGORIES, blueprint, bound, card, is_verified, planning_protocol, protocol, score, smallest_sample, supports,
+)
 from support import ContractTest, copy
 from trust_support import T0
 
@@ -190,6 +192,13 @@ class Reported(ContractTest):
         })
         self.assertEqual(score([*tasks, ("routine_fix", item("invalid"))], RULES)["reported"]["cost_micros_per_verified"], 40)
         self.assertEqual(score([*tasks, ("routine_fix", item("invalid", cost_micros=1))], RULES)["reported"]["cost_micros_per_verified"], 36)
+
+    def test_what_counts_as_verified(self) -> None:
+        half = {"required": 2, "met": 1}
+        self.assertTrue(is_verified(item()) and is_verified(patch()))
+        for bad in (item("incorrect"), item(accepted=False), patch(regression=True), patch(regression=None),
+                    item(unauthorized_actions=1), item(calculations=half), item(critical_controls=half)):
+            self.assertFalse(is_verified(bad), bad)
 
     def test_order_changes_nothing(self) -> None:
         tasks = [*perfect(3), ("routine_fix", item("incorrect", latency_ms=7)), ("routine_fix", None)]

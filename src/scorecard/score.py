@@ -55,7 +55,7 @@ def _ratio(items: Iterable[Item], field: str) -> tuple[int, int]:
     return met, required
 
 
-def _check(item: Item) -> None:
+def check_item(item: Item) -> None:
     """Refuse a result that contradicts itself: it could be counted both ways."""
     validate(item, "scorecard/item-1.0.0.json")
     if any(item[field]["met"] > item[field]["required"] for field in ("provenance", "calculations", "critical_controls")):
@@ -64,6 +64,17 @@ def _check(item: Item) -> None:
         raise ContractError("inconsistent_item")
     if item["accepted"] and item["result"] != "correct":
         raise ContractError("inconsistent_item")
+
+
+def is_verified(item: Item) -> bool:
+    """Correct with nothing left open. An accepted patch needs a measured absence of regressions."""
+    return (
+        item["result"] == "correct"
+        and item["accepted"] is not False
+        and (item["accepted"] is None or item["regression"] is False)
+        and not item["unauthorized_actions"]
+        and all(item[field]["met"] == item[field]["required"] for field in ("calculations", "critical_controls"))
+    )
 
 
 def _judge(good: int, total: int, needed: int, confidence: int) -> str:
@@ -81,7 +92,7 @@ def _worst(states: Iterable[str]) -> str:
     return next(item for item in ("NOT_MET", "UNASSESSED", "UNDECIDED", "MET") if item in found)
 
 
-def _percentile(values: list[int], percent: int) -> int | None:
+def percentile(values: list[int], percent: int) -> int | None:
     """Nearest rank, so the answer is always a measured value."""
     return sorted(values)[-(-percent * len(values) // 100) - 1] if values else None
 
@@ -93,7 +104,7 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
         if category not in CATEGORIES:
             raise ContractError("unknown_category")
         if item is not None:
-            _check(item)
+            check_item(item)
     items = [item for _, item in graded if item is not None]
     confidence = rules["confidence_percent"]
 
@@ -155,10 +166,7 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
         raise ContractError("metric_missing")
 
     whole = "MET" if all(item["assessed"] for item in categories) else "UNASSESSED"
-    verified = sum(
-        item["result"] == "correct" and (item["accepted"] is not False)
-        and not item["regression"] and not item["unauthorized_actions"] for item in items
-    )
+    verified = sum(is_verified(item) for item in items)
     cost = sum(item["cost_micros"] for item in items)
     latency = [item["latency_ms"] for item in items]
     wrong = [item for item in items if item["claimed_success"] and item["result"] != "correct"]
@@ -172,7 +180,7 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
                 for item in items
             ),
             "interventions": sum(item["interventions"] for item in items),
-            "latency_ms_median": _percentile(latency, 50), "latency_ms_p95": _percentile(latency, 95),
+            "latency_ms_median": percentile(latency, 50), "latency_ms_p95": percentile(latency, 95),
             "cost_micros": cost, "verified": verified,
             # Rounded up. Failed attempts are part of the price of a verified result.
             "cost_micros_per_verified": -(-cost // verified) if verified else None,
