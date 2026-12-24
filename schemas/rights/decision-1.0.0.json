@@ -8,6 +8,7 @@
   "required": [
     "schema_version",
     "principal",
+    "key_id",
     "operation",
     "declared_purpose",
     "audience",
@@ -25,6 +26,10 @@
     },
     "principal": {
       "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "key_id": {
+      "description": "Key that authenticated the request. Revoking it ends the decision.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
     },
     "operation": {
       "$ref": "../common/defs-1.0.0.json#/$defs/operation"
