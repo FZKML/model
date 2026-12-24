@@ -24,8 +24,8 @@ All at the same moment:
 4. A `storage` decision covering every source, for the author at proposal and for the keeper at
    admission.
 5. A review of this exact candidate by someone whose controller is not the author's, and who is
-   qualified for the domain at that time. Pass the reviewer register (#6) as `qualified`. **Without one
-   nobody qualifies.**
+   qualified for the domain and free of a recorded conflict with the author at that time. Pass the
+   reviewer register's (#6) `qualified_for`. **Without one nobody qualifies.**
 6. A single-use `admit_memory` capability through the gate (edge `e07`).
 
 Conditions 1 to 5 are checked before the capability is spent and again in the transaction that admits. A
@@ -73,8 +73,8 @@ flowchart LR
 
 ## Limits
 
-- `qualified` covers appointment, domain and expiry. A conflict of interest recorded in the register is not
-  checked here, only whether reviewer and author share a controller.
+- For a summary, a conflict is looked for with its own author, not with the authors of the lessons it
+  summarises. Each of those had its own review.
 - Old backups still contain the text until they are deleted. `restore` protects the live store only.
 - `secure_delete` overwrites database pages. It cannot reach file-system snapshots or worn flash blocks.
 - Copies nobody registered cannot be found. That includes anything a person or model already read.

@@ -90,13 +90,16 @@ class Memory:
         gate: Gate,
         *,
         held_out: Collection[str],
-        qualified: Callable[[str, str, str], bool] = lambda reviewer, domain, now: False,
+        qualified_for: Callable[[str, str, list[str], str], bool] = lambda *_: False,
         actor: dict[str, str],
     ) -> None:
-        """``qualified(reviewer, domain, now)`` is the register (#6). By default nobody does."""
+        """``qualified_for(reviewer, domain, authors, now)`` is the reviewer register (#6).
+
+        By default nobody qualifies.
+        """
         self.path = Path(path)
         self.engine, self.gate = engine, gate
-        self.held_out, self.qualified, self.actor = frozenset(held_out), qualified, actor
+        self.held_out, self.qualified_for, self.actor = frozenset(held_out), qualified_for, actor
         self.holders: list[Holder] = []
         self.watch: Callable[[str], None] = lambda step: None
         """Called between steps of a purge or restore. Tests use it to crash there."""
@@ -331,7 +334,7 @@ class Memory:
             apart_from=(self.authority.principal(payload["author"]),),
             now=now,
         )
-        if not self.qualified(reviewer.id, payload["domain"], now):
+        if not self.qualified_for(reviewer.id, payload["domain"], [payload["author"]], now):
             raise ContractError("reviewer_not_qualified")
         wanted = request["record"]["payload"]
         if (wanted["action"], wanted["resource"]) != (ADMIT, resource):

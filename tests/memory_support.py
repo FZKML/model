@@ -47,6 +47,7 @@ class Library(RightsWorld):
 
     def __init__(self, folder: str) -> None:
         self.folder = Path(folder)
+        self.conflicts: set[str] = set()
         super().__init__(str(self.folder / "governance.db"), str(self.folder / "ledger.db"))
         for name, principal in PEOPLE.items():
             self.authority.enroll(principal, name, name.encode().ljust(32, b"-"), LATER)
@@ -56,8 +57,9 @@ class Library(RightsWorld):
         options: dict[str, Any] = {
             "held_out": HELD_OUT, "actor": {"id": KEEPER, "role": "memory_keeper"},
             # Test double for the reviewer register (#6).
-            "qualified": lambda reviewer, domain, now: (
+            "qualified_for": lambda reviewer, domain, authors, now: (
                 (reviewer, domain) == ("reviewer:one", "arithmetic") and now < T2
+                and bool(authors) and not self.conflicts & set(authors)
             ),
         }
         return Memory(self.folder / "memory.db", self.engine, self.gate, **{**options, **changes})

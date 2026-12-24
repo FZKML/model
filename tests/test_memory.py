@@ -95,6 +95,23 @@ class AdmitTest(LibraryTest):
         self.refused("reviewer_not_qualified", self.lib.admit, candidate, self.alpha, now=T2)
         self.lib.admit(candidate, self.alpha)
 
+    def test_conflict_with_the_author(self) -> None:
+        candidate = self.lib.propose(self.alpha)
+        self.lib.conflicts.add(candidate["payload"]["author"])
+        self.refused("reviewer_not_qualified", self.lib.admit, candidate, self.alpha)
+        self.lib.conflicts = {"person:unrelated"}
+        # One recorded after the gate was crossed still stops the admission.
+        author = candidate["payload"]["author"]
+        steps: list[str] = []
+        self.lib.memory.watch = lambda step: (steps.append(step), self.lib.conflicts.add(author))
+        self.refused("reviewer_not_qualified", self.lib.admit, candidate, self.alpha)
+        self.assertEqual(steps, ["crossed"])
+        self.assertEqual(self.lib.ledger.count("admission.decision"), 0)
+
+    def test_unrelated_conflict_does_not_matter(self) -> None:
+        self.lib.conflicts = {"person:unrelated"}
+        self.lib.admit(self.lib.propose(self.alpha), self.alpha)
+
     def test_gate_denial_is_kept(self) -> None:
         candidate = self.lib.propose(self.alpha)
         before = self.lib.ledger.count("trust.gate_decision")
