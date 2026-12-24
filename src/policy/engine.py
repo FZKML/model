@@ -121,6 +121,7 @@ class RightsEngine:
                 payload={
                     **request,
                     "principal": principal.id,
+                    "key_id": statement["auth"]["key_id"],
                     "allowed": permission is not None,
                     "reason": reason,
                     "conditions": sorted(permission.conditions) if permission else [],
@@ -171,7 +172,13 @@ class RightsEngine:
             if not stored["envelope"]["created_at"] <= now < payload["expires_at"]:
                 raise ContractError("decision_expired")
             self._require_open(stored["envelope"]["policy_epoch"])
-            if self.store.is_revoked(principal):
+            self.authority.require_live(
+                payload["key_id"], principal=principal, role="rights_requester", now=now
+            )
+            pinned = [stored["envelope"]["digest"]] + [
+                item["digest"] for item in stored["envelope"]["inputs"] if item["role"] == "request"
+            ]
+            if any(self.store.is_revoked(digest) for digest in pinned):
                 raise ContractError("revoked")
             current = self._evaluate(principal, payload, now)
             if sorted(item["envelope"]["digest"] for item in current.grants) != payload["grants"]:
@@ -237,7 +244,7 @@ class RightsEngine:
             parent = payload["locator"].get("container")
         repository = payload["locator"].get("repository")
         if repository:
-            self._restrictions(self._grants(repository, request["operation"]))
+            self._restrictions(self._grants(repository, request["operation"])[1])
         return permissions
 
     def _known(self, identity: str) -> dict[str, Any]:
@@ -249,23 +256,29 @@ class RightsEngine:
             raise ContractError("rights_conflicting" if conflict else "rights_unknown") from None
         return payload
 
-    def _grants(self, identity: str, operation: str) -> list[Record]:
-        """Latest revision of every grant naming this object and operation.
+    def _grants(self, identity: str, operation: str) -> tuple[list[Record], list[Record]]:
+        """Latest revision of every grant naming this object and operation, then all that restrict.
 
         A grant that once covered the operation still counts, so narrowing a grant or
         withdrawing it cannot make it disappear from view.
         """
         latest: dict[str, Record] = {}
+        restricting: dict[str, list[Record]] = {}
         covering: set[str] = set()
         for record in self.store.records.find(GRANT, "identity", identity):
             subject, payload = record["envelope"]["subject"]["id"], record["payload"]
             if operation in payload["operations"]:
                 covering.add(subject)
-            lifts = payload["effect"] == "prohibit" and payload["status"] == "withdrawn"
-            # Lifting a prohibition needs a reviewer who is still trusted.
-            if not (lifts and self._disowned(record)):
-                latest[subject] = record
-        return [latest[subject] for subject in sorted(covering & latest.keys())]
+            latest[subject] = record
+            # Only a reviewer who is still trusted can lift a restriction. A revision by a
+            # revoked one adds its own restrictions but leaves the earlier ones standing.
+            earlier = restricting.get(subject, []) if self._disowned(record) else []
+            restricting[subject] = [*earlier, record]
+        subjects = sorted(covering)
+        return (
+            [latest[subject] for subject in subjects],
+            [record for subject in subjects for record in restricting[subject]],
+        )
 
     def _disowned(self, grant: Record) -> bool:
         envelope = grant["envelope"]
@@ -286,8 +299,8 @@ class RightsEngine:
     def _object(
         self, identity: str, principal: str, request: dict[str, Any], now: str
     ) -> _Permission:
-        grants = self._grants(identity, request["operation"])
-        self._restrictions(grants)
+        grants, restricting = self._grants(identity, request["operation"])
+        self._restrictions(restricting)
         usable: list[Record] = []
         reasons: set[str] = set()
         for grant in grants:
