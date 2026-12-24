@@ -7,7 +7,7 @@ import tarfile
 import zipfile
 import zlib
 from collections.abc import Iterator
-from typing import IO, Any
+from typing import Any
 
 from fzkml_common import ContractError, sha256
 from source_identity.paths import check_members
@@ -27,6 +27,9 @@ _ARCHIVE_NAME = (
 _FORMATS = {".txt": "text", ".md": "markdown", ".json": "json"}
 
 _LOCAL = struct.Struct("<4s5H3L2H")
+_END = struct.Struct("<4s4H2LH")
+_NUMBERS = struct.Struct("<3L")
+_USTAR = b"ustar\x0000"
 _ENCRYPTED = 0x1 | 0x40 | 0x2000
 _DESCRIPTOR = 0x8
 _UTF8 = 0x800
@@ -35,26 +38,35 @@ _UNICODE_PATH = 0x7075
 Parts = dict[str, list[dict[str, Any]]]
 
 
-def _read(stream: IO[bytes], size: int, meter: Meter) -> bytes:
-    """Read exactly ``size`` bytes. The declared size is a promise the archive must keep."""
-    parts, total = [], 0
-    while True:
-        meter.tick()
-        part = stream.read(min(_CHUNK, size + 1 - total))
-        if not part:
-            break
-        parts.append(part)
-        total += len(part)
-        if total > size:
-            raise ContractError("malformed_document", "size")
-    if total != size:
+def _inflate(raw: bytes, item: zipfile.ZipInfo, meter: Meter) -> bytes:
+    """Unpack one zip member. Its sizes and checksum are promises, and nothing may be left over."""
+    if item.compress_type == zipfile.ZIP_STORED:
+        content = raw
+    else:
+        unpacker = zlib.decompressobj(-15)
+        parts, total, waiting = [], 0, raw
+        while not unpacker.eof:
+            meter.tick()
+            part = unpacker.decompress(waiting, _CHUNK)
+            waiting = unpacker.unconsumed_tail
+            total += len(part)
+            if total > item.file_size or not (part or waiting or unpacker.eof):
+                raise ContractError("malformed_document", "size")
+            parts.append(part)
+        if unpacker.unused_data or waiting:
+            raise ContractError("hidden_data")
+        content = b"".join(parts)
+    if len(content) != item.file_size or zlib.crc32(content) != item.CRC:
         raise ContractError("malformed_document", "size")
-    return b"".join(parts)
+    return content
 
 
 def _member(path: str, content: bytes) -> dict[str, Any]:
     lower = path.lower()
-    if lower.endswith(_ARCHIVE_NAME) or content.startswith(_ARCHIVE_START) or content[257:262] == b"ustar":
+    if lower.endswith(_ARCHIVE_NAME) or content.startswith(_ARCHIVE_START) or (
+        # A zip is found from its end, so anything may stand before it.
+        content[257:262] == b"ustar" or b"PK\x05\x06" in content
+    ):
         raise ContractError("nested_archive")
     suffix = lower[lower.rfind("."):] if "." in lower.rsplit("/", 1)[-1] else ""
     return {
@@ -89,9 +101,17 @@ def _extra_fields(extra: bytes) -> set[int]:
     return found
 
 
-def _check_layout(data: bytes, items: list[zipfile.ZipInfo], start_of_directory: int) -> None:
-    """Every byte before the central directory belongs to exactly one listed member."""
+def _check_layout(
+    data: bytes, items: list[zipfile.ZipInfo], start_of_directory: int
+) -> list[tuple[zipfile.ZipInfo, bytes]]:
+    """Return the packed bytes of each member. Every byte belongs to one member or to the directory."""
+    end = len(data) - _END.size
+    if _END.unpack_from(data, end) != (
+        b"PK\x05\x06", 0, 0, len(items), len(items), end - start_of_directory, start_of_directory, 0
+    ) or any(item.comment for item in items):
+        raise ContractError("hidden_data")
     position = 0
+    packed = []
     for item in sorted(items, key=lambda entry: entry.header_offset):
         if item.header_offset != position:
             raise ContractError("hidden_data")
@@ -100,16 +120,22 @@ def _check_layout(data: bytes, items: list[zipfile.ZipInfo], start_of_directory:
             raise ContractError("malformed_document", "local header")
         name_end = position + _LOCAL.size + header[9]
         end_of_extra = name_end + header[10]
+        if data[position + _LOCAL.size : name_end] != item.orig_filename.encode():
+            raise ContractError("malformed_document", "local header")
         if _UNICODE_PATH in _extra_fields(item.extra) | _extra_fields(data[name_end:end_of_extra]):
             raise ContractError("ambiguous_path", "second name")
         position = end_of_extra + item.compress_size
+        packed.append((item, data[end_of_extra:position]))
+        numbers = (header[6], header[7], header[8])
         if item.flag_bits & _DESCRIPTOR:
             position += 4 if data[position : position + 4] == b"PK\x07\x08" else 0
-            position += 12
-        elif (header[7], header[8]) != (item.compress_size, item.file_size):
+            numbers = _NUMBERS.unpack_from(data, position)
+            position += _NUMBERS.size
+        if numbers != (item.CRC, item.compress_size, item.file_size):
             raise ContractError("malformed_document", "local header")
     if position != start_of_directory:
         raise ContractError("hidden_data")
+    return packed
 
 
 def list_zip(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
@@ -146,13 +172,13 @@ def list_zip(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
             if sum(item.file_size for item in items) > limits["expanded_bytes"]:
                 raise ContractError("expansion_exceeded")
             _check_names(files, directories)
-            _check_layout(data, items, archive.start_dir)
+            packed = _check_layout(data, items, archive.start_dir)
 
             def contents() -> Iterator[tuple[str, bytes]]:
-                for item in items:
+                for item, raw in packed:
+                    content = _inflate(raw, item, meter)
                     if not item.orig_filename.endswith("/"):
-                        with archive.open(item) as stream:
-                            yield item.orig_filename, _read(stream, item.file_size, meter)
+                        yield item.orig_filename, content
 
             return _parts(contents())
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError,
@@ -177,11 +203,16 @@ def list_tar(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
                 own_header = item.offset == end and item.offset_data == end + tarfile.BLOCKSIZE
                 if item.pax_headers or archive.pax_headers or not own_header:
                     raise ContractError("unsupported_format", "extended header")
+                # Without this exact mark, tools disagree on whether the name has a second part.
+                if data[item.offset + 257 : item.offset + 265] != _USTAR:
+                    raise ContractError("unsupported_format", "not ustar")
                 if item.isdir() and item.size:
                     raise ContractError("malformed_document", "directory with content")
                 items.append(item)
                 expanded += item.size
                 end = item.offset_data + -(-item.size // tarfile.BLOCKSIZE) * tarfile.BLOCKSIZE
+                if data[item.offset_data + item.size : end].strip(b"\0"):
+                    raise ContractError("hidden_data")
                 if len(items) > limits["members"]:
                     raise ContractError("too_many_members")
                 if expanded > limits["expanded_bytes"]:
@@ -196,9 +227,12 @@ def list_tar(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
 
             def contents() -> Iterator[tuple[str, bytes]]:
                 for item in items:
+                    meter.tick()
+                    content = data[item.offset_data : item.offset_data + item.size]
+                    if len(content) != item.size:
+                        raise ContractError("malformed_document", "size")
                     if item.isreg():
-                        yield item.name, _read(io.BytesIO(
-                            data[item.offset_data : item.offset_data + item.size]), item.size, meter)
+                        yield item.name, content
 
             return _parts(contents())
     except UnicodeDecodeError:

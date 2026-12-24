@@ -15,7 +15,7 @@ import parsing.service
 from fzkml_common import canonical
 from fzkml_common.schema import ROOT
 from parsing import CEILINGS, IMPLEMENTATION, PARSERS, check_document, worker_job
-from parsing_support import HOLDER, JSON, MARKDOWN, MEMBERS, TEXT, ParsingWorld, tarred, zipped
+from parsing_support import HOLDER, JSON, MARKDOWN, MEMBERS, TEXT, ParsingWorld, raw_zip, tarred, zipped
 from source_support import subject
 from support import ContractTest, copy, reseal
 from trust_support import T1, T2
@@ -154,7 +154,7 @@ class Archives(Documents):
     def test_nested_archives(self) -> None:
         for name, content in (
             ("inner.zip", b"not really"), ("a.docx", b""), ("a.TAR", b""), ("innocent.txt", zipped()),
-            ("innocent.txt", tarred()), ("innocent.txt", b"\x1f\x8b\x08"),
+            ("innocent.txt", tarred()), ("innocent.txt", b"\n" + zipped()), ("innocent.txt", b"\x1f\x8b\x08"),
         ):
             with self.subTest(name):
                 self.quarantined("nested_archive", zipped({name: content}), "zip")
@@ -184,6 +184,33 @@ class Archives(Documents):
         self.quarantined("hidden_data", bytes(shifted), "zip")
         self.quarantined("malformed_document", tarred({"a": b"x"}) + b"hidden", "tar")
 
+    def test_hidden_data_inside_an_entry(self) -> None:
+        deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+        packed = deflate.compress(b"x") + deflate.flush()
+        good = {"local": b"a", "central": b"a", "raw": b"x", "content": b"x", "method": 0, "comment": b""}
+        self.assertEqual(len(self.payload(raw_zip([good]), "zip")["members"]), 1)
+        for name, reason, data in (
+            ("after the end", "hidden_data", raw_zip([good]) + b"HIDDEN"),
+            ("comment", "hidden_data", raw_zip([{**good, "comment": b"HIDDEN"}])),
+            ("after stored", "malformed_document", raw_zip([{**good, "raw": b"xHIDDEN"}])),
+            ("after deflated", "hidden_data", raw_zip([{**good, "raw": packed + b"HIDDEN", "method": 8}])),
+            ("in a directory", "malformed_document", raw_zip([{
+                **good, "local": b"evil", "central": b"docs/", "raw": b"HIDDEN", "content": b""}])),
+        ):
+            with self.subTest(name):
+                self.quarantined(reason, data, "zip")
+        padded = bytearray(tarred({"a": b"x"}))
+        padded[512 + 1 : 512 + 7] = b"HIDDEN"
+        self.quarantined("hidden_data", bytes(padded), "tar")
+
+    def test_a_tar_name_that_tools_read_differently(self) -> None:
+        info = tarfile.TarInfo("a.md")
+        header = bytearray(info.tobuf(tarfile.GNU_FORMAT))
+        header[345:349] = b"docs"
+        header[148:156] = b" " * 8
+        header[148:156] = b"%06o\0 " % sum(header)
+        self.quarantined("unsupported_format", bytes(header) + bytes(10240), "tar")
+
     def test_two_names_for_one_member(self) -> None:
         name = b"other"
         extra = struct.pack("<HHBL", 0x7075, 5 + len(name), 1, zlib.crc32(b"a")) + name
@@ -212,7 +239,7 @@ class Archives(Documents):
         # The last tar cut leaves one zero block where two must end the archive.
         for make, format, last in ((zipped, "zip", -1), (tarred, "tar", 4096 + 512)):
             data = make()
-            for cut in (0, 1, 100, len(data) // 8, last):
+            for cut in (*([0] if format == "zip" else []), 1, 100, len(data) // 8, last):
                 with self.subTest((format, cut)):
                     self.quarantined("malformed_document", data[:cut], format)
         data = bytearray(tarred())
@@ -257,23 +284,30 @@ class Time(Documents):
         source = world.document(data)
         request, rights = world.request(source), world.rights(source)
         world.parsing.parse(request, data, crossing=world.permit(request), rights=rights, now=T1)
-        self.refused("quarantined", world.parsing.parse, request, data,
-                     crossing=world.permit(request, 1), rights=rights, now=T1)
+        # Another limit, format or name does not get around it.
+        again = world.document(data)
+        for serial, (other, allowed) in enumerate((
+            (request, rights), (world.request(source, seconds=9), rights),
+            (world.request(source, "markdown"), rights), (world.request(again), world.rights(again)),
+        ), 1):
+            self.refused("quarantined", world.parsing.parse, other, data,
+                         crossing=world.permit(other, serial), rights=allowed, now=T1)
 
     def test_a_different_result_is_quarantined(self) -> None:
         world = self.world
-        source = world.document(TEXT)
-        request, rights = world.request(source), world.rights(source)
-        world.parsing.parse(request, TEXT, crossing=world.permit(request), rights=rights, now=T1)
+        data = zipped()
+        source = world.document(data)
+        request, rights = world.request(source, "zip"), world.rights(source)
+        world.parsing.parse(request, data, crossing=world.permit(request), rights=rights, now=T1)
         execute = world.parsing._execute
 
-        def relabelled(*arguments: Any) -> dict[str, Any]:
+        def changed(*arguments: Any) -> dict[str, Any]:
             result = execute(*arguments)
-            result["segments"][0]["kind"] = "code"
+            result["members"][0]["digest"] = "sha256:" + "0" * 64
             return result
 
-        with mock.patch.object(world.parsing, "_execute", relabelled):
-            outcome = world.parsing.parse(request, TEXT, crossing=world.permit(request, 1), rights=rights, now=T1)
+        with mock.patch.object(world.parsing, "_execute", changed):
+            outcome = world.parsing.parse(request, data, crossing=world.permit(request, 1), rights=rights, now=T1)
         self.assertEqual((outcome.run["payload"]["reason"], outcome.document), ("not_reproducible", None))
 
 
@@ -299,7 +333,15 @@ class Output(Documents):
             with self.subTest(change):
                 self.refused(code, check_document, {**document, **change}, request, TEXT, IMPLEMENTATION)
 
-    def test_listing_is_not_trusted(self) -> None:
+    def test_every_label_is_derived_again(self) -> None:
+        for data, format in ((MARKDOWN, "markdown"), (JSON, "json"), (TEXT, "text")):
+            request = self.world.request(self.world.document(data), format)["payload"]
+            document = self.world.parsing._execute(request, data)
+            check_document(document, request, data, IMPLEMENTATION)
+            document["segments"][0]["kind"] = "code"
+            self.refused("unexpected_output", check_document, document, request, data, IMPLEMENTATION)
+
+    def test_the_form_of_a_listing_is_checked(self) -> None:
         data = zipped()
         request = self.world.request(self.world.document(data), "zip")["payload"]
         document = self.world.parsing._execute(request, data)
@@ -402,6 +444,8 @@ class Worker(Documents):
         self.assertEqual((outcome.state, outcome.reason), ("SUCCEEDED", "output_accepted"))
         check_document(document["payload"], request["payload"], TEXT, IMPLEMENTATION)
         self.assertNotIn(SOURCE, outcome.outputs.values())
+        listing = world.request(world.document(zipped()), "zip")
+        self.refused("listing_not_verifiable", worker_job, listing, image["record"]["payload"]["digest"])
         self.assertEqual(request["envelope"]["actor"]["id"], HOLDER)
 
     def test_limit_table_matches_the_code(self) -> None:

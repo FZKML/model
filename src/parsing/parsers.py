@@ -48,7 +48,7 @@ def _segment(kind: str, lines: list[str], start: int, end: int) -> dict[str, Any
     return {"kind": kind, "start_line": start + 1, "end_line": end, "text": "\n".join(lines[start:end])}
 
 
-def _blocks(data: bytes, limits: dict[str, int], meter: Meter, markdown: bool) -> Parts:
+def blocks(data: bytes, limits: dict[str, int], meter: Meter, markdown: bool) -> Parts:
     lines = lines_of(decode(data))
     segments: list[dict[str, Any]] = []
     start: int | None = None
@@ -91,11 +91,11 @@ def _blocks(data: bytes, limits: dict[str, int], meter: Meter, markdown: bool) -
 
 
 def parse_text(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
-    return _blocks(data, limits, meter, markdown=False)
+    return blocks(data, limits, meter, markdown=False)
 
 
 def parse_markdown(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
-    return _blocks(data, limits, meter, markdown=True)
+    return blocks(data, limits, meter, markdown=True)
 
 
 def _unique(pairs: list[tuple[str, Any]]) -> None:

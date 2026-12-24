@@ -7,14 +7,15 @@ from typing import Any
 from fzkml_common import ContractError, sha256, validate
 from source_identity.paths import check_members
 
-from .parsers import decode, lines_of
+from .limits import Meter
+from .parsers import blocks, decode, lines_of
 
 # A fixed list, so that the count does not depend on Python's Unicode version.
 _HIDDEN = re.compile(
     "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164"
     "\ue000-\uf8ff\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\U000e0000-\U000e0fff\U000f0000-\U0010ffff]"
 )
-_ARCHIVES = ("zip", "tar")
+ARCHIVES = ("zip", "tar")
 
 
 def hidden_characters(text: str) -> int:
@@ -22,7 +23,11 @@ def hidden_characters(text: str) -> int:
 
 
 def check_document(document: Any, request: dict[str, Any], data: bytes, implementation: str) -> None:
-    """Refuse output that says anything the source does not."""
+    """Refuse output that says anything the source does not.
+
+    Text is derived again and must be equal. **An archive listing is only checked for form**, because
+    comparing it means unpacking the archive here. So a listing counts only from a parser that is trusted.
+    """
     validate(document, "parser/document-1.0.0.json")
     wanted = {**request["parser"], "implementation": implementation}
     if (document["source"], document["format"], document["parser"]) != (
@@ -32,7 +37,7 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
     segments, members, limits = document["segments"], document["members"], request["limits"]
     if len(segments) > limits["segments"] or len(members) > limits["members"]:
         raise ContractError("output_too_large")
-    if request["format"] in _ARCHIVES:
+    if request["format"] in ARCHIVES:
         if segments or document["hidden_characters"]:
             raise ContractError("unexpected_output", "segments")
         paths = [item["path"] for item in members]
@@ -58,5 +63,13 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
         position = end
     if any(line.strip() for line in lines[position:]):
         raise ContractError("output_incomplete")
+    if request["format"] == "json":
+        # Reading it again would run the JSON parser here. One segment with all lines is enough.
+        expected = [("data", 1, len(lines))]
+    else:
+        found = blocks(data, limits, Meter(limits["seconds"]), request["format"] == "markdown")
+        expected = [(item["kind"], item["start_line"], item["end_line"]) for item in found["segments"]]
+    if [(item["kind"], item["start_line"], item["end_line"]) for item in segments] != expected:
+        raise ContractError("unexpected_output", "segments")
     if document["hidden_characters"] != hidden_characters(text):
         raise ContractError("unexpected_output", "hidden_characters")
