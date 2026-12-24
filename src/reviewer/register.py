@@ -136,7 +136,7 @@ class Register:
         ):
             raise ContractError("unknown_dissent")
         request = self._current(dissent["payload"]["review"]["id"])
-        if owner.controller in self.authority.controllers(request["payload"]["authors"]):
+        if owner.controller in self.authority.store.controllers(request["payload"]["authors"]):
             raise ContractError("reviewer_not_independent")
         return self._keep(statement)
 
@@ -322,7 +322,7 @@ class Register:
             raise ContractError("evidence_not_reviewed")
         if payload["basis"] != "independent_approval":
             return
-        if reviewer.controller in self.authority.controllers(body["authors"]):
+        if reviewer.controller in self.authority.store.controllers(body["authors"]):
             raise ContractError("self_review")
         if payload["conflicts"]:
             raise ContractError("conflict_declared")
@@ -347,7 +347,7 @@ class Register:
         return payload
 
     def _conflicted(self, reviewer: Principal, authors: list[str], now: str) -> bool:
-        parties = self.authority.controllers(authors)
+        parties = self.authority.store.controllers(authors)
         heads = {}
         for item in self.records.history(CONFLICT):
             if item["payload"]["status"] == "withdrawn":
@@ -358,8 +358,8 @@ class Register:
             heads[item["envelope"]["subject"]["id"]] = item["payload"]
         return any(
             item["status"] == "active"
-            and reviewer.controller in self.authority.controllers([item["reviewer"]])
-            and parties & self.authority.controllers([item["against"]])
+            and reviewer.controller in self.authority.store.controllers([item["reviewer"]])
+            and parties & self.authority.store.controllers([item["against"]])
             for item in heads.values()
         )
 

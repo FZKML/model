@@ -300,7 +300,7 @@ class Verifier:
         others = producers | ({collector} if collector else set())
         if (
             collector in producers
-            or self.principal.controller in self.authority.controllers(others)
+            or self.principal.controller in self.authority.store.controllers(others)
         ):
             blocked.add("identity_not_separate")
 
@@ -354,7 +354,7 @@ class Verifier:
             wrong.add("review_scope_mismatch")
         if not {_digest(item) for item in found} <= set(body["evidence"]):
             wrong.add("review_evidence_mismatch")
-        if self.principal.controller in self.authority.controllers(
+        if self.principal.controller in self.authority.store.controllers(
             item["envelope"]["actor"]["id"] for item in result.used
         ):
             wrong.add("review_not_separate")
