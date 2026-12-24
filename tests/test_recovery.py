@@ -59,11 +59,28 @@ class Batches(ContractTest):
         self.assertEqual(set(batch.excluded.values()), {"restricted", "transport"})
         self.assertEqual(batch.size, 0)
 
-    def test_screening_uses_whole_words(self):
+    def test_screening_reads_every_spelling(self):
         for name, route in {
             "AnswerKey.csv": "restricted",
             "held-out tasks": "restricted",
             "01_evaluator_only.json": "restricted",
+            "ModelAnswers.json": "restricted",
+            "GradingRubric.pdf": "restricted",
+            "SolutionKey.xlsx": "restricted",
+            "EvaluatorNotes.md": "restricted",
+            "heldOutTasks": "restricted",
+            "HeldoutSet.csv": "restricted",
+            "heldoutset.csv": "restricted",
+            "HELD.OUT": "restricted",
+            "HoldOUT2": "restricted",
+            "modelanswers": "restricted",
+            "MODELSolutions": "restricted",
+            "\uff21nswers": "restricted",
+            "ConnectionTest.json": "transport",
+            "threshold outcomes": "research",
+            "withheld output": "research",
+            "UpgradingNotes": "research",
+            "IssueResolution": "research",
             "ping.txt": "transport",
             "issue_resolution": "research",
             "namespace_mapping": "research",
