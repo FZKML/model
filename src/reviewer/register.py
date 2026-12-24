@@ -5,7 +5,7 @@ revoked appointment or lose a dissent. Every statement is authenticated again on
 assessment: a key, person or appointment revoked since then stops counting at once.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -258,13 +258,26 @@ class Register:
     def qualified(self, reviewer: str, domain: str, now: str) -> bool:
         """Whether this reviewer holds a current independent appointment for the domain.
 
-        It says nothing about independence from a particular author.
+        It says nothing about independence from a particular author: see ``qualified_for``.
         """
         try:
             appointment = self._appointment(reviewer, now)
         except ContractError:
             return False
         return appointment["capacity"] == "independent" and domain in appointment["domains"]
+
+    def qualified_for(self, reviewer: str, domain: str, authors: Iterable[str], now: str) -> bool:
+        """``qualified``, and on another side than every author, with no conflict recorded between them.
+
+        No author, or one nobody ever enrolled, means no: independence cannot be shown.
+        """
+        names = list(authors)
+        known = self.authority.store.controllers
+        if not names or not all(known([name]) for name in names) or not self.qualified(reviewer, domain, now):
+            return False
+        return not known(names) & known([reviewer]) and not self._conflicted(
+            self.authority.principal(reviewer), names, now
+        )
 
     def hook(self, clock: Callable[[], str]) -> Callable[[str, str], bool]:
         """For callers such as the memory store (#18) whose check takes no time."""

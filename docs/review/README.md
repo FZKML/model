@@ -66,6 +66,8 @@ All thirteen: `arithmetic`, `ci_security`, `cryptography`, `evaluation`, `govern
 - `Register.assess(review, now)` reads only. The verifier (#24) uses it.
 - `Register.qualified(reviewer, domain, now)` answers the check in the memory store (#18). It says the
   person is appointed, not that they are independent of an author.
+- `Register.qualified_for(reviewer, domain, authors, now)` also refuses a reviewer on an author's side or with
+  a recorded conflict. Use it wherever the authors are known.
 - Core and OS have no path map here. Pass one to `Register(authority, maps=…)`; their owners decide it.
 
 ## Limits
