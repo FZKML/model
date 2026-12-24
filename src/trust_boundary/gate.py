@@ -134,9 +134,7 @@ class Gate:
                 return None
 
         with self.ledger.transaction():
-            count = self.ledger.db.execute(
-                "SELECT count(*) FROM records WHERE kind = 'trust.gate_decision'"
-            ).fetchone()[0]
+            count = self.ledger.count("trust.gate_decision")
             receipt = seal(
                 kind="trust.gate_decision",
                 subject_id=f"gate:decision:{count + 1}",
