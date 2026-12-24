@@ -26,6 +26,7 @@ from repo_index import (
 from repo_index import python as python_items
 from repo_index import rust as rust_items
 from repo_index.cfg import evaluate
+from repo_index.text import split_lines
 
 REPO = "example.invalid/synthetic/core"
 FILES = {
@@ -360,6 +361,131 @@ class Refresh(ContractTest):
         self.assertEqual(refs.observe(REPO, "main", "b", {"a"}), "advanced")
         self.assertEqual(refs.observe(REPO, "main", "c", {"a"}), "force-pushed")
         self.assertFalse(refs.is_current(REPO, "main", "b"))
+
+
+def changes(files, edits):
+    cache = FactCache()
+    base = build(MemorySource(REPO, files), cache=cache)
+    after = MemorySource(REPO, {**files, **edits})
+    result = refresh(base, after, cache)
+    assert result.index.document == build(after).document
+    return result.changes
+
+
+class OutsideNames(ContractTest):
+    """A dependency has no symbol here, so swapping one must show on the item that uses it."""
+
+    def check_swap(self, files, path, old, new, name, caller, untouched):
+        self.assertIn(old, files[path])
+        found = changes(files, {path: files[path].replace(old, new)})
+        self.assertIn(f"{REPO}#item:{name}", found["rebound"])
+        self.assertIn(f"{REPO}#item:{caller}", found["invalidated"])
+        self.assertNotIn(f"{REPO}#item:{untouched}", found["rebound"] + found["invalidated"])
+
+    def test_python(self):
+        user = "from a import total\n\ndef use():\n    return total()\n"
+        body = "\n\ndef total():\n    return Number(1)\n\ndef idle():\n    return 2\n"
+        for old, new in (
+            ("from decimal import Decimal as Number", "from other import Float as Number"),
+            ("import decimal as Number", "import other as Number"),
+            ("from decimal import *", "from other import *"),
+            (
+                "try:\n    from fast import Number\nexcept ImportError:\n    from slow import Number",
+                "try:\n    from quick import Number\nexcept ImportError:\n    from slow import Number",
+            ),
+        ):
+            files = {"a.py": old + body, "b.py": user, "slow.py": "def Number(x):\n    return x\n"}
+            with self.subTest(old):
+                self.check_swap(files, "a.py", old, new, "a.total", "b.use", "a.idle")
+
+    def test_python_through_a_module_that_passes_it_on(self):
+        files = {
+            "names.py": "from decimal import Decimal as Number\n",
+            "a.py": "from names import Number\n\ndef total():\n    return Number(1)\n\ndef idle():\n    pass\n",
+            "b.py": "from a import total\n\ndef use():\n    return total()\n",
+        }
+        self.check_swap(files, "names.py", "decimal", "other", "a.total", "b.use", "a.idle")
+
+    def test_rust(self):
+        body = "\npub fn total() { H::new(); }\npub fn idle() {}\npub fn user() { total() }\n"
+        for old, new in (
+            ("use std::collections::HashMap as H;", "use std::collections::BTreeMap as H;"),
+            ("use fast::*;", "use slow::*;"),
+            ("mod p { pub use fast::H; }\nuse p::H;", "mod p { pub use slow::H; }\nuse p::H;"),
+            ("mod p { pub use fast::H; }\nuse p::*;", "mod p { pub use slow::H; }\nuse p::*;"),
+        ):
+            files = {"Cargo.toml": '[package]\nname = "a"\n', "src/lib.rs": old + body}
+            if "*" in old and "mod" not in old:  # Any unknown name may come from a glob.
+                files["src/lib.rs"] = files["src/lib.rs"].replace("total() }", "crate::total() }")
+            with self.subTest(old):
+                self.check_swap(files, "src/lib.rs", old, new, "a::total", "a::user", "a::idle")
+
+    def test_rust_impl_of_an_outside_trait(self):
+        files = {
+            "Cargo.toml": '[package]\nname = "a"\n',
+            "src/lib.rs": "use fast::Hash as H;\npub struct S;\nimpl H for S { fn go(&self) {} }\n",
+        }
+        found = changes(files, {"src/lib.rs": files["src/lib.rs"].replace("fast", "slow")})
+        self.assertTrue(any("#impl:" in key for key in found["rebound"]), found["rebound"])
+
+
+class Lines(ContractTest):
+    ODD = "\f\v\x1c\u0085\u2028"
+
+    def test_only_a_newline_ends_a_line(self):
+        self.assertEqual(split_lines(f"a{self.ODD}\r\nb\n\nc"), [f"a{self.ODD}", "b", "", "c"])
+        self.assertEqual((split_lines(""), split_lines("\n"), split_lines("a\n")), ([], [""], ["a"]))
+
+    def test_change_below_odd_separators_is_seen(self):
+        old = f"# x\f\f\nNOTE = '{self.ODD[3:]}'\n\ndef val():\n    return 1\n"
+        files = {"a.py": old, "b.py": "from a import val\n\ndef use():\n    return val()\n"}
+        found = changes(files, {"a.py": old.replace("return 1", "return 2")})
+        self.assertIn(f"{REPO}#item:a.val", found["changed"])
+        self.assertIn(f"{REPO}#item:b.use", found["invalidated"])
+
+    def test_sections_and_jobs_use_the_same_lines(self):
+        text = f"# One\n{self.ODD}\n# Two\nbody\n"
+        index = build(MemorySource(REPO, {"a.md": text}))
+        self.assertEqual(index.symbols[f"{REPO}#section:a.md#Two"]["span"], [3, 4])
+        flow = f"# {self.ODD}\njobs:\n  one:\n    steps: []\n"
+        index = build(MemorySource(REPO, {".github/workflows/a.yml": flow}))
+        self.assertEqual(index.symbols[f"{REPO}#job:.github/workflows/a.yml#one"]["span"], [3, 4])
+
+    def test_lone_carriage_return_is_a_gap(self):
+        index = build(MemorySource(REPO, {"a.py": "x = 1\ry = 2\n"}))
+        self.assertIn("lone carriage return", index.document["skipped"][0]["reason"])
+
+
+class Hostile(ContractTest):
+    """One bad file is one gap. The rest of the index must still be built."""
+
+    def test_wrong_types(self):
+        cargo = '[package]\nname = "z"\n'
+        cases = [("Cargo.toml", '[package]\nname = 5\n'), ("z.json", '{"$schema": "x", "$id": [1]}'),
+                 ("z.json", '{"$schema": "x", "$id": "\\ud800"}'), ("z.json", '{"$schema": "x", "$id": "a", "$defs": [1]}'),
+                 ("pyproject.toml", "[tool.maturin]\nmanifest-path = 1\n")]
+        cases += [("Cargo.toml", cargo + more) for more in (
+            '[dependencies]\nfoo = ["abc"]\n', "[dependencies]\nfoo = 1\n", "[lib]\npath = 5\n",
+            "[lib]\nname = 5\n", "[features]\na = [1]\n", '[features]\na = "b"\n', "[workspace]\nmembers = 1\n",
+            *(f"[dependencies]\nfoo = {{ {field} = {value} }}\n" for field, value in (
+                ("path", 1), ("git", 1), ("rev", "[1]"), ("version", 1), ("package", 1), ("features", 1),
+                ("optional", '"x"'), ("workspace", 1), ("default-features", 1))),
+        )]
+        cases += [("Cargo.lock", f"[[package]]\n{field} = 1\n") for field in ("name", "version", "source", "checksum")]
+        for path, text in cases:
+            with self.subTest(path=path, text=text):
+                index = build(MemorySource(REPO, {path: text, "ok.py": "def fine(): pass\n"}))
+                self.assertEqual([row["path"] for row in index.document["skipped"]], [path])
+                self.assertIn(f"{REPO}#item:ok.fine", index.symbols)
+
+    def test_very_long_number(self):
+        def digests(tail):
+            text = f"def big():\n    return 0x{'f' * 5000}{tail}\n"
+            index = build(MemorySource(REPO, {"a.py": text}))
+            self.assertEqual(index.document["skipped"], [])
+            return index.symbols[f"{REPO}#item:a.big"]["shape"]
+
+        self.assertNotEqual(digests("1"), digests("2"))
 
 
 class Parsing(ContractTest):

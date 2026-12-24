@@ -7,8 +7,11 @@ import re
 
 from fzkml_common import sha256
 
+from .text import split_lines
+
 _PATHLIKE = re.compile(r"[A-Za-z0-9_.][A-Za-z0-9_.\-/]*[A-Za-z0-9_]")
 _CODE = re.compile(r"`([A-Za-z_][\w]*(?:(?:::|\.)[A-Za-z_]\w*)*)(?:\(\))?`")
+_SURROGATE = re.compile("[\ud800-\udfff]")
 _ADR = re.compile(r"(?:^|/)(?:ADR-)?(\d{3,4})-[^/]*\.md$", re.I)
 
 
@@ -26,7 +29,7 @@ def mentions(text: str) -> list[str]:
 
 
 def markdown(path: str, text: str) -> dict:
-    lines, headings, fence = text.splitlines(), [], None
+    lines, headings, fence = split_lines(text), [], None
     for number, line in enumerate(lines, 1):
         mark = re.match(r"\s*(```+|~~~+)", line)
         if mark:
@@ -66,6 +69,18 @@ def _no_duplicates(pairs):
     return out
 
 
+def _name(value) -> str | None:
+    if value is not None and (not isinstance(value, str) or _SURROGATE.search(value)):
+        raise DocumentError("wrong type")
+    return value
+
+
+def _names(value) -> list[str]:
+    if not isinstance(value, dict):
+        raise DocumentError("wrong type")
+    return sorted(_name(name) for name in value)
+
+
 def json_document(text: str) -> dict:
     try:
         data = json.loads(text, object_pairs_hook=_no_duplicates)
@@ -89,11 +104,13 @@ def json_document(text: str) -> dict:
         ):
             strings.add(value)
     top = data if isinstance(data, dict) else {}
+    if any(_SURROGATE.search(name) for name in (*refs, *top)):
+        raise DocumentError("unpaired surrogate")
     schema = "$schema" in top and ("properties" in top or "$defs" in top or "$id" in top)
     return {
         "schema": schema,
-        "id": top.get("$id") if schema else None,
-        "defs": sorted(top.get("$defs", {})) if schema else [],
+        "id": _name(top.get("$id")) if schema else None,
+        "defs": _names(top.get("$defs", {})) if schema else [],
         "refs": sorted(refs),
         "keys": sorted(top),
         "lines": text.count("\n") + 1,
@@ -107,7 +124,7 @@ def workflow(text: str) -> dict:
     This is a line scanner, not a YAML parser: anchors and flow-style job maps
     are not modelled. Path mentions still cover the whole file.
     """
-    lines, jobs, name, inside, indent = text.splitlines(), [], None, False, None
+    lines, jobs, name, inside, indent = split_lines(text), [], None, False, None
     for number, line in enumerate(lines, 1):
         bare = line.split(" #")[0].rstrip()
         if not bare.strip() or bare.lstrip().startswith("#"):

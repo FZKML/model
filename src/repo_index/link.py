@@ -85,9 +85,15 @@ class Linker:
             "cfg": cfg,
             "active": more.get("active", "active"),
             "test": more.get("test", False),
+            "external": None,
             "aliases": [],
         }
         return key
+
+    def outside(self, key: str, names: set[str]):
+        """Bind the names an item takes from outside the repository. No edge can show those."""
+        if names:
+            self.symbols[key]["external"] = digest(sorted(names))
 
     def edge(self, source: str, target: str, kind: str, confidence: str = RESOLVED):
         if source != target and source in self.symbols and target in self.symbols:
@@ -503,7 +509,51 @@ class Linker:
                 found |= self.rust_lookup(crate, module, [*path, *rest], None, seen)
         return found or self.rust_globs(crate, module, parts, seen)
 
+    def rust_external(self, crate, module, parts) -> set[str]:
+        """Full paths outside the repository that a path may denote."""
+        state = (crate, module, tuple(parts))
+        if state not in self.external_memo:
+            self.external_memo[state] = frozenset(self._external(crate, module, parts, set()))
+        return set(self.external_memo[state])
+
+    def _external(self, crate, module, parts, seen) -> set[str]:
+        state = (crate, module, tuple(parts))
+        scope = self.modules.get((crate, module))
+        if state in seen or not parts or scope is None:
+            return set()
+        if len(parts) > MAX_PATH:
+            return {"::".join(parts)}
+        seen.add(state)
+        head, rest = parts[0], list(parts[1:])
+        if head in ("crate", "self", "super"):
+            home = {"crate": "", "self": module, "super": module.rpartition("::")[0]}[head]
+            return self._external(crate, home, rest, seen)
+        if (crate, "::".join(filter(None, [module, head]))) in self.modules:
+            child = "::".join(filter(None, [module, head]))
+            return self._external(crate, child, rest, seen)
+        place = self.links.get(scope["directory"], {}).get(head)
+        if head in scope["uses"]:
+            found: set[str] = set()
+            for path in scope["uses"][head]:
+                if path[0] != head:
+                    found |= self._external(crate, module, [*path, *rest], seen)
+                elif place is not None:
+                    found |= self._external(self.lib_ident[place], "", [*path[1:], *rest], seen)
+                else:
+                    found.add("::".join([*path, *rest]))
+            return found
+        if head in scope["names"]:
+            return set()
+        if place is not None:
+            return self._external(self.lib_ident[place], "", rest, seen)
+        found = {"::".join(parts)}
+        for glob in scope["globs"]:  # The name may come from any of them.
+            if glob[0] != head:
+                found |= self._external(crate, module, [*glob, *parts], seen)
+        return found
+
     def rust_edges(self):
+        self.external_memo: dict[tuple, frozenset[str]] = {}
         self.type_members: dict[tuple[str, str], set[str]] = {}
         self.memo.clear()  # results before type members exist are weaker
         rows = getattr(self, "rust_rows", [])
@@ -537,12 +587,17 @@ class Linker:
                         self.rust_lookup(crate, home, owner["impl_trait"].split("::")),
                         "implements",
                     )
+            outside: set[str] = set()
+            for path in {owner[k] for k in ("type", "impl_trait") if (owner or {}).get(k)}:
+                outside |= self.rust_external(crate, home, path.split("::"))
             for path in item["paths"]:
                 targets = self.rust_lookup(crate, home, path.split("::"), owner)
+                outside |= self.rust_external(crate, home, path.split("::"))
                 if targets:
                     self.many(key, targets, "references")
                 elif "::" in path and path.split("::")[0] not in _EXTERNAL_ROOTS:
                     self.unresolved += 1
+            self.outside(key, outside)
             for name in item["methods"]:
                 for target in self.by_method.get(name, ()):
                     self.edge(key, target, "references", NAME_ONLY)
@@ -738,13 +793,7 @@ class Linker:
         return found
 
     def py_import(self, path, row, rest, seen=None) -> set[str]:
-        name = row["module"]
-        if row["level"]:
-            scope = self.py_scope[path]
-            base = scope["short"].split(".")
-            drop = row["level"] - (1 if scope["package"] else 0)
-            base = base[: len(base) - drop] if drop else base
-            name = ".".join(filter(None, [*base, name]))
+        name = self.py_absolute(path, row)
         steps = [] if row["name"] in (None, "*") else [row["name"]]
         if row["name"] is None and not row["whole"]:  # `import a.b` binds `a`
             full, rest = [row["alias"], *rest], []
@@ -771,6 +820,43 @@ class Linker:
                 found |= self.py_walk(target, parts[1:], seen)
         return found
 
+    def py_absolute(self, path, row) -> str:
+        name = row["module"]
+        if row["level"]:
+            scope = self.py_scope[path]
+            base = scope["short"].split(".")
+            drop = row["level"] - (1 if scope["package"] else 0)
+            base = base[: len(base) - drop] if drop else base
+            name = ".".join(filter(None, [*base, name]))
+        return name
+
+    def py_external(self, path: str, parts: list[str], seen: set) -> set[str]:
+        """Dotted names outside the repository that a name may denote."""
+        if (path, tuple(parts)) in seen or not parts:
+            return set()
+        seen.add((path, tuple(parts)))
+        found: set[str] = set()
+        head, rest = parts[0], parts[1:]
+        for row in self.facts[path]["data"]["imports"]:
+            if row["alias"] != head and (
+                row["name"] != "*" or head in self.py_scope[path]["names"]
+            ):
+                continue
+            name = self.py_absolute(path, row)
+            if row["name"] == "*":
+                steps = parts
+            elif row["name"] is None:
+                name, steps = (name, rest) if row["whole"] else (head, rest)
+            else:
+                steps = [row["name"], *rest]
+            inside = self.py_modules_named(name, path)
+            if len(parts) <= MAX_PATH and inside:
+                for target in inside:
+                    found |= self.py_external(target, steps, seen)
+            else:
+                found.add(".".join([name, *steps]))
+        return found
+
     def python_edges(self):
         for path, scope in sorted(self.py_scope.items()):
             facts = self.facts[path]["data"]
@@ -790,12 +876,14 @@ class Linker:
                         self.symbols[target]["aliases"].append(alias)
             for item, key in [(facts["module"], scope["key"]), *scope["rows"]]:
                 owner = ".".join(item.get("scope", []))
+                outside: set[str] = set()
                 for name in item["paths"]:
                     parts = name.split(".")
                     if parts[0] in ("self", "cls") and len(parts) > 1:
                         targets = set(scope["members"].get((owner, parts[1]), ()))
                     else:
                         targets = self.py_walk(path, parts)
+                        outside |= self.py_external(path, parts, set())
                     self.many(key, targets, "references")
                     if not targets and len(parts) > 1:
                         for target in self.by_method.get(parts[-1], ()):
@@ -803,6 +891,7 @@ class Linker:
                 for name in item["methods"]:
                     for target in self.by_method.get(name, ()):
                         self.edge(key, target, "references", NAME_ONLY)
+                self.outside(key, outside)
                 self.mention(key, item["strings"], posixpath.dirname(path))
 
     # -- documents -------------------------------------------------------

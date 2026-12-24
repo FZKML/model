@@ -42,6 +42,8 @@ class Assessment:
     basis: str = ""
     """Digest of the claim and everything the finding rests on. A review must name this."""
     authors: list[str] = field(default_factory=list)
+    evidence: list[str] = field(default_factory=list)
+    """Digest of every node in the basis. Withdrawing one of them withdraws the finding."""
     expires_at: str | None = None
 
     @property
@@ -56,6 +58,9 @@ class _View:
         self.graph, self.now, self.revoked = graph, now, revoked
         self.contested: dict[str, Edge] = {}
         self._solve()
+        # What speaks against a claim is judged more strictly than what speaks for it. A failure
+        # falls silent only when something that stands itself took its place.
+        self.heard = self._standing(self._silenced)
         # A contradiction counts when its own source stands, judged before any exclusions.
         # So two claims that contradict each other are both contested.
         contested = {
@@ -64,16 +69,21 @@ class _View:
             if item["relation"] == "contradicts" and self._speaks(item)
         }
         for item in graph.edges:  # A failed run of the same check is a contradiction too.
-            source = graph.nodes[item["from"]]
-            if (
-                item["relation"] == "supports"
-                and source["outcome"] == "FAIL"
-                and (item["from"] in self.live and self.pinned(item))
-            ):
+            if item["relation"] == "supports" and self._failed(item):
                 contested.setdefault(item["to"], item)
+        for item in graph.edges:  # So is a failed rerun, for all that rests on the first run.
+            if item["relation"] == "reproduces" and self._failed(item):
+                contested.setdefault(item["to"], item)
+                for rest in graph.out("supports", item["to"]):
+                    if item["to"] in self.heard and self.pinned(rest):
+                        contested.setdefault(rest["to"], item)
         if contested:
             self.contested = contested
             self._solve()
+
+    def _failed(self, item: Edge) -> bool:
+        source = self.graph.nodes[item["from"]]
+        return source["outcome"] == "FAIL" and item["from"] in self.heard and self.pinned(item)
 
     def pinned(self, item: Edge) -> bool:
         nodes = self.graph.nodes
@@ -84,25 +94,56 @@ class _View:
 
     def _speaks(self, item: Edge) -> bool:
         source = self.graph.nodes[item["from"]]
-        if item["from"] not in self.live or not self.pinned(item):
+        if item["from"] not in self.heard or not self.pinned(item):
             return False
         # A bare opposing sentence is not evidence, but one that a live source makes is heard.
         return (
             source["kind"] != "proposition"
             or item["from"] in self.held
             or any(
-                other["from"] in self.live and self.pinned(other)
+                other["from"] in self.heard and self.pinned(other)
                 for other in self.graph.into("supports", item["from"])
             )
         )
 
-    def fault(self, item: Node) -> str | None:
+    def _gone(self, item: Node) -> str | None:
+        """Why the node itself no longer counts, whatever else the graph says."""
         if item["state"] != "active":
             return "evidence_withdrawn"
         if item["expires_at"] is not None and self.now >= item["expires_at"]:
             return "evidence_expired"
         if self.revoked(item["digest"]) or self.revoked(item["author"]):
             return "evidence_withdrawn"
+        return None
+
+    def _silenced(self, item: Node) -> str | None:
+        return self._gone(item) or ("superseded" if self._replaced(item["id"]) else None)
+
+    def _replaced(self, start: str) -> bool:
+        """Something that stands, and is not itself replaced, took this node's place."""
+        seen, todo = {start}, [start]
+        while todo:
+            current = todo.pop()
+            newer = [
+                self.graph.nodes[item["from"]]
+                for item in self.graph.into("supersedes", current)
+                if self.pinned(item) and self._gone(self.graph.nodes[item["from"]]) is None
+            ]
+            if not newer and current != start:
+                return True
+            for item in newer:
+                # A run that failed or never happened takes no failure away.
+                other = item["kind"] not in ("observation", "reproduction")
+                if (other or item["outcome"] == "PASS") and item["id"] not in seen:
+                    seen.add(item["id"])
+                    todo.append(item["id"])
+        return False
+
+    def fault(self, item: Node) -> str | None:
+        gone = self._gone(item)
+        if gone:
+            return gone
+        # For support even a withdrawn or outdated replacement counts: the old one stays replaced.
         if self.graph.into("supersedes", item["id"]):
             return "superseded"
         if item["id"] in self.contested:
@@ -111,23 +152,8 @@ class _View:
 
     def _solve(self) -> None:
         graph = self.graph
-        self.live: set[str] = set()
+        self.live = self._standing(self.fault)
         self.held: dict[str, Edge] = {}
-        # Dependencies are a least fixed point too: a ring of them never becomes live.
-        waiting = [key for key, item in graph.nodes.items() if self.fault(item) is None]
-        while True:
-            ready = [
-                key
-                for key in waiting
-                if all(
-                    item["to"] in self.live and self.pinned(item)
-                    for item in graph.out("depends_on", key)
-                )
-            ]
-            if not ready:
-                break
-            self.live.update(ready)
-            waiting = [key for key in waiting if key not in self.live]
         # Breadth first, so the edge kept for each claim gives a shortest explanation.
         while True:
             found = {}
@@ -140,6 +166,24 @@ class _View:
             if not found:
                 return
             self.held.update(found)
+
+    def _standing(self, fault: Callable[[Node], str | None]) -> set[str]:
+        graph, live = self.graph, set[str]()
+        # Dependencies are a least fixed point too: a ring of them never becomes live.
+        waiting = [key for key, item in graph.nodes.items() if fault(item) is None]
+        while True:
+            ready = [
+                key
+                for key in waiting
+                if all(
+                    item["to"] in live and self.pinned(item)
+                    for item in graph.out("depends_on", key)
+                )
+            ]
+            if not ready:
+                return live
+            live.update(ready)
+            waiting = [key for key in waiting if key not in live]
 
     def failure(self, item: Edge) -> str | None:
         """Why this supporting edge does not count."""
@@ -286,6 +330,7 @@ def assess(
     used = set().union(*(view.reach(key) for key in used))
     result.conditions = sorted(view.assumptions(claim))
     result.limitations = sorted({text for key in used for text in graph.nodes[key]["limitations"]})
+    result.evidence = sorted({graph.nodes[key]["digest"] for key in used})
     result.authors = sorted({graph.nodes[key]["author"] for key in used})
     ends = [graph.nodes[key]["expires_at"] for key in used]
     result.expires_at = min((end for end in ends if end is not None), default=None)
@@ -353,7 +398,7 @@ def accept(
 
     found = assess(graph, claim, now, authority.store.is_revoked, controller)
     reasons, inputs, expiry = list(found.reasons), [reference("graph", record)], found.expires_at
-    reviewed = False
+    reviewed, reviewers = False, set[str]()
     statements = list(reviews)
     if found.supported:
         try:
@@ -362,7 +407,7 @@ def accept(
             apart = tuple(authority.principal(author) for author in found.authors)
             # Every review must pass: a second reviewer who objects is not outvoted.
             for statement in statements:
-                verify_review(
+                reviewer = verify_review(
                     authority,
                     statement,
                     action=ACTION,
@@ -370,12 +415,13 @@ def accept(
                     apart_from=apart,
                     now=now,
                 )
+                reviewers.add(reviewer.id)
                 inputs.append(reference("review", statement["record"]))
                 end = statement["record"]["payload"]["expires_at"]
                 expiry = min(expiry, end) if expiry else end
             reviewed, reasons = True, ["supported_and_reviewed"]
         except ContractError as error:
-            inputs, reasons = inputs[:1], [error.code]
+            inputs, reasons, reviewers = inputs[:1], [error.code], set()
     return seal(
         kind="claim.decision",
         subject_id=f"claim:decision:{sha256(claim.encode())[7:39]}",
@@ -384,6 +430,8 @@ def accept(
             "claim": claim,
             "scope": graph.nodes[claim]["scope"],
             "basis": found.basis,
+            "evidence": found.evidence,
+            "people": sorted({*found.authors, *reviewers}),
             "stated": found.stated,
             "observed": found.observed,
             "reproduced": found.reproduced,

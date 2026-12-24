@@ -6,7 +6,7 @@ import re
 
 from . import documents, manifests, python, rust
 
-EXTRACTOR = "repo-index-extract/1"
+EXTRACTOR = "repo-index-extract/2"
 MAX_BYTES = 2_000_000
 _VENDORED = re.compile(r"(^|/)(licenses?|vendor|third[_-]party|node_modules)/", re.I)
 _TEXT = (".toml", ".txt", ".sh", ".cfg", ".ini", ".ld", ".s", ".S", ".csv", ".cff")
@@ -75,7 +75,7 @@ def extract(path: str, body: bytes) -> dict:
         documents.DocumentError,
     ) as error:
         return skip | {"class": kind, "skipped": f"parse-error:{error}"}
-    except (IndexError, KeyError, AttributeError, TypeError, RecursionError) as error:
+    except Exception as error:
         # Hostile or unmodelled input must surface as a gap, not stop the index.
         return skip | {"class": kind, "skipped": f"extractor-error:{type(error).__name__}"}
     return {"class": kind, "skipped": None, "data": data}

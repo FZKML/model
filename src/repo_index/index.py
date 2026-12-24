@@ -235,7 +235,12 @@ def compare(old: Index, new: Index) -> dict:
         return out
 
     a, b = edges(old), edges(new)
-    rebound = {k for k in set(before) & set(after) if a[k] != b[k]} - changed - switched
+    rebound = {
+        k
+        for k in set(before) & set(after)
+        if a[k] != b[k] or before[k]["external"] != after[k]["external"]
+    }
+    rebound -= changed | switched
     renamed = []
     shapes = defaultdict(list)
     for key in sorted(added):
