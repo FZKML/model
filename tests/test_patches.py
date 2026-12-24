@@ -408,6 +408,13 @@ class Approving(Patches):
                     world.store.revoke(named(world)[name])
                     self.refused("revoked", world.repairs.approved, record, approval, T1)
 
+    def test_a_revoked_proposal_cannot_be_approved(self) -> None:
+        _, record, _ = self.world.repaired()
+        approval = self.world.approve("accept_patch", self.repairs.resource(record))
+        self.assertEqual(self.repairs.approved(record, approval, T1).id, "reviewer:one")
+        self.world.store.revoke(record["envelope"]["digest"])
+        self.refused("revoked", self.repairs.approved, record, approval, T1)
+
     def test_a_finished_lease_does_not_void_an_approval(self) -> None:
         world = self.world
         worktree, record, _ = world.repaired()
