@@ -39,38 +39,34 @@
       ]
     },
     "restored": {
-      "type": "array",
-      "minItems": 0,
-      "maxItems": 4096,
-      "uniqueItems": true,
-      "items": {
-        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
-      }
+      "type": "integer",
+      "minimum": 0
     },
     "refused": {
-      "type": "array",
-      "minItems": 0,
-      "maxItems": 4096,
-      "uniqueItems": true,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "record",
-          "reason"
-        ],
-        "properties": {
-          "record": {
-            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
-          },
-          "reason": {
-            "enum": [
-              "forgotten",
-              "object_missing",
-              "object_corrupt",
-              "key_missing"
-            ]
-          }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forgotten",
+        "object_missing",
+        "object_corrupt",
+        "key_missing"
+      ],
+      "properties": {
+        "forgotten": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "object_missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "object_corrupt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key_missing": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

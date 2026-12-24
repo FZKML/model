@@ -15,7 +15,7 @@
         "stale_checkpoint"
       ]
     },
-    "digest": "sha256:db8dea7cdf636c3718a09735c83dbc4d8a7a64461d90feedbe793f2608ef28b3",
+    "digest": "sha256:1a18cff4172bb9026bd36689da8090ef1b01174644b962f1ee73101bfdafea1c",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,16 +23,21 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:739e560daa1cf3a3066b2206340531de36180fbeff03ef7a9c6ca79e89de9176",
+      "digest": "sha256:526d568840a82b806180122032f51c16ac8225b000629945867b5adc88325dc8",
       "id": "sync:recovery:3"
     }
   },
   "payload": {
-    "checkpoint": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
     "index_repaired": 0,
     "reason": "stale_checkpoint",
-    "refused": [],
-    "restored": [],
+    "refused": {
+      "forgotten": 0,
+      "key_missing": 0,
+      "object_corrupt": 0,
+      "object_missing": 0
+    },
+    "restored": 0,
     "schema_version": "1.0.0",
     "status": "REFUSED"
   }

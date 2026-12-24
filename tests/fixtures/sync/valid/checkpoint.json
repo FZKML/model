@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "digest": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
     "inputs": [],
     "kind": "sync.checkpoint",
     "policy_epoch": 0,
@@ -22,28 +22,14 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:53247e1949db6d73dd8e7261176837cc4fdd12ecccf717ca09ae2cdfdb978f2b",
+      "digest": "sha256:d387138e9e3baf90484b931732283c27c305de2ce638bbcb91f1ba49808c7dab",
       "id": "sync:checkpoint"
     }
   },
   "payload": {
-    "forgotten": [
-      "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
-    ],
     "instance": "00000000000000000000000000000000",
-    "objects": [
-      {
-        "name": "526afee8f7cd7eae8e92b805695b6bb8e1dc475213d0949bed76072fae4ec70b",
-        "record": "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff",
-        "sealed_digest": "sha256:eff07cd56c37f189bb053c191b2c97ef8aef61f42996cbcd1a80c9e0e41ea721",
-        "size": 615
-      },
-      {
-        "name": "a21195015ce8cb012847af0000a80b49384d08be81ce2cc57fb32535b2a83cfb",
-        "record": "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb",
-        "sealed_digest": "sha256:4c0dbe3271fecd2477a5d85c2df18f1b7267623a1bebd3ec6b382a001996a067",
-        "size": 619
-      }
+    "parts": [
+      "sha256:0744d92e25ccb24eb77a50319134e35dd0400df100411373ce65054a513474f1"
     ],
     "schema_version": "1.0.0"
   }

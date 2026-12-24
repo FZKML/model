@@ -15,7 +15,7 @@
         "objects_lost"
       ]
     },
-    "digest": "sha256:035e67615bf620511c214c8e38c80f24d15961ababd16df45bd4ef9fdef0c42b",
+    "digest": "sha256:53d336e8886e9ad4c4972d3e83b1801b9f8614b2b4ca603246df57b6ff6c84af",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,23 +23,21 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:047989a620be26bd1ee2fa22c4c08691335406c8f61af561661be8008a0c3cb0",
+      "digest": "sha256:4f3bc9a4329fa1c99501618beedd4c701a0ec060e34aa89d506bf7d067e4f26a",
       "id": "sync:recovery:2"
     }
   },
   "payload": {
-    "checkpoint": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
     "index_repaired": 0,
     "reason": "objects_lost",
-    "refused": [
-      {
-        "reason": "object_missing",
-        "record": "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff"
-      }
-    ],
-    "restored": [
-      "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb"
-    ],
+    "refused": {
+      "forgotten": 0,
+      "key_missing": 0,
+      "object_corrupt": 0,
+      "object_missing": 1
+    },
+    "restored": 1,
     "schema_version": "1.0.0",
     "status": "PARTIAL"
   }

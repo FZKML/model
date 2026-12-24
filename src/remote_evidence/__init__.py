@@ -2,6 +2,6 @@
 
 from .keys import KeyRing
 from .mock import Bucket, Cloud, Index, Ingest, Queue
-from .sync import Recovery, Sync
+from .sync import Checkpoint, Recovery, Sync
 
-__all__ = ["Bucket", "Cloud", "Index", "Ingest", "KeyRing", "Queue", "Recovery", "Sync"]
+__all__ = ["Bucket", "Checkpoint", "Cloud", "Index", "Ingest", "KeyRing", "Queue", "Recovery", "Sync"]

@@ -4,8 +4,10 @@ The local ledger is complete without any of this. What must stay forgotten, and 
 newest, is decided by the local governance store and never by the remote side.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import zip_longest
+from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, canonical, load, parse_time, seal, sha256, verify
 from fzkml_common.ledger import refuse_nested
@@ -15,15 +17,31 @@ from trust_boundary.labels import CLASSES
 from .keys import KeyRing
 from .mock import Cloud
 
-CHECKPOINT, TOMBSTONE, RECOVERY = (f"sync.{name}" for name in ("checkpoint", "tombstone", "recovery"))
+CHECKPOINT, PART, TOMBSTONE, RECOVERY = (
+    f"sync.{name}" for name in ("checkpoint", "part", "tombstone", "recovery")
+)
+REFUSALS = ("forgotten", "object_missing", "object_corrupt", "key_missing")
+PART_ITEMS = 1000
 MAX_DATA_CLASS = "internal"
 _SUBJECT = "sync:checkpoint"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sync_objects (
   record TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, sealed_digest TEXT NOT NULL,
-  size INTEGER NOT NULL, stored INTEGER NOT NULL DEFAULT 0
+  size INTEGER NOT NULL, created_at TEXT NOT NULL, stored INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 """
+
+
+@dataclass(frozen=True)
+class Checkpoint:
+    """Keep both with the copies. Keep the digest of ``record``, the anchor, somewhere else."""
+
+    record: Record
+    parts: tuple[Record, ...]
+
+    @property
+    def anchor(self) -> str:
+        return str(self.record["envelope"]["digest"])
 
 
 @dataclass(frozen=True)
@@ -31,6 +49,8 @@ class Recovery:
     report: Record
     records: Mapping[str, Record] = field(default_factory=dict)
     """Verified records, kept apart from the live ledger."""
+    refused: Mapping[str, str] = field(default_factory=dict)
+    """Every record that did not come back, with the reason. The report only counts them."""
 
 
 class Sync:
@@ -64,8 +84,9 @@ class Sync:
                 raise ContractError("forgotten")
             sealed = self.keys.seal(name, canonical(record))
             self.store.db.execute(
-                "INSERT OR IGNORE INTO sync_objects (record, name, sealed_digest, size) VALUES (?, ?, ?, ?)",
-                (digest, name, sha256(sealed), len(sealed)),
+                "INSERT OR IGNORE INTO sync_objects (record, name, sealed_digest, size, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (digest, name, sha256(sealed), len(sealed), record["envelope"]["created_at"]),
             )
         self.cloud.queue.send(name)
         return "queued"
@@ -76,47 +97,63 @@ class Sync:
             return 0
         done = 0
         for message in self.cloud.queue.receive():
-            row = self.store.db.execute(
-                "SELECT record FROM sync_objects WHERE name = ?", (message.name,)
-            ).fetchone()
-            record = self.ledger.get(row[0]) if row else None
-            if record is None or self.forgotten(row[0]):
-                continue  # Forgotten while waiting. There is nothing left to send.
             try:
+                row = self.store.db.execute(
+                    "SELECT record FROM sync_objects WHERE name = ?", (message.name,)
+                ).fetchone()
+                record = self.ledger.get(row[0]) if row else None
+                if record is None or self.forgotten(row[0]):
+                    continue  # Forgotten while waiting. There is nothing left to send.
                 sealed = self.keys.seal(message.name, canonical(record))
                 signature = self.cloud.ingest.sign(self.cloud.secret, message.name, sealed)
                 self.cloud.ingest.put(message.name, sealed, signature)
-            except (ContractError, OSError):
+                with self.store.transaction():
+                    self.store.db.execute(
+                        "UPDATE sync_objects SET stored = 1 WHERE name = ?", (message.name,)
+                    )
+            except Exception:  # One bad message must not lose the others of its batch.
                 self.cloud.queue.retry(message)
                 continue
-            with self.store.transaction():
-                self.store.db.execute("UPDATE sync_objects SET stored = 1 WHERE name = ?", (message.name,))
             done += 1
         return done
 
-    def checkpoint(self, now: str) -> Record:
-        """Record what is stored remotely. Keep the digest somewhere that survives this machine."""
+    def checkpoint(self, now: str) -> Checkpoint:
+        """Record what is stored remotely, and everything that must not come back."""
         with self.store.transaction():
             rows = self.store.db.execute(
-                "SELECT name, record, sealed_digest, size FROM sync_objects WHERE stored = 1 ORDER BY name"
+                "SELECT name, record, sealed_digest, size, created_at FROM sync_objects"
+                " WHERE stored = 1 ORDER BY name"
             ).fetchall()
             gone = self._all_forgotten()
-            return self._governance(CHECKPOINT, _SUBJECT, {
-                "instance": self.store.instance,
-                "objects": [
-                    {"name": name, "record": record, "sealed_digest": digest, "size": size}
-                    for name, record, digest, size in rows if record not in gone
-                ],
-                "forgotten": sorted(gone),
-            }, now)
+            columns = ("name", "record", "sealed_digest", "size", "created_at")
+            objects = [dict(zip(columns, row, strict=True)) for row in rows if row[1] not in gone]
+            parts = tuple(
+                self._governance(PART, f"sync:part:{number}", {
+                    "objects": list(some), "forgotten": list(others),
+                }, now)
+                for number, (some, others) in enumerate(
+                    zip_longest(_chunks(objects), _chunks(sorted(gone)), fillvalue=()), 1
+                )
+            )
+            return Checkpoint(self._governance(CHECKPOINT, _SUBJECT, {
+                "instance": self.store.instance, "parts": [item["envelope"]["digest"] for item in parts],
+            }, now), parts)
 
     # Forgetting
 
     def forgotten(self, digest: str) -> bool:
-        return self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is not None
+        """Also true for a record that governance revoked."""
+        return self.store.is_revoked(digest) or (
+            self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is not None
+        )
 
     def _all_forgotten(self) -> set[str]:
-        return {item["payload"]["record"] for item in self.store.records.history(TOMBSTONE)}
+        # Principals and keys are revoked in the same place. Only record digests belong here.
+        revoked = self.store.db.execute(
+            "SELECT value FROM facts WHERE fact = 'revoked' AND value GLOB 'sha256:*'"
+        )
+        buried = {item["payload"]["record"] for item in self.store.records.history(TOMBSTONE)}
+        return buried | {str(row[0]) for row in revoked}
 
     def forget(self, digest: str, reason: str, now: str) -> Record:
         """Remove the remote copy for good. Safe to repeat until ``remote`` is no longer PENDING.
@@ -142,25 +179,33 @@ class Sync:
             "record": digest, "reason": previous["payload"]["reason"], "remote": "DELETED",
         }, now)
 
-    def expired(self, now: str, days: int) -> list[str]:
-        """Copied records older than ``days`` that are not forgotten yet."""
+    def due(self, now: str, days: int) -> dict[str, str]:
+        """Copies to forget now, with the reason: revoked, older than ``days``, or not deleted yet."""
         limit = parse_time(now).timestamp() - days * 86400
-        found = []
-        for (digest,) in self.store.db.execute("SELECT record FROM sync_objects ORDER BY record").fetchall():
-            record = self.ledger.get(digest)
-            if record and not self.forgotten(digest):
-                if parse_time(record["envelope"]["created_at"]).timestamp() < limit:
-                    found.append(digest)
+        found = {}
+        for item in self.store.records.history(TOMBSTONE):
+            digest, subject = item["payload"]["record"], item["envelope"]["subject"]["id"]
+            latest = self.store.records.head(TOMBSTONE, subject)
+            if latest and latest["payload"]["remote"] == "PENDING":
+                found[digest] = str(item["payload"]["reason"])
+        for digest, created in self.store.db.execute("SELECT record, created_at FROM sync_objects").fetchall():
+            if self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is None:
+                if self.store.is_revoked(digest):
+                    found[digest] = "revoked"
+                elif parse_time(created).timestamp() < limit:
+                    found[digest] = "expired"
         return found
 
     # Back
 
-    def restore(self, checkpoint: Record, now: str, *, anchor: str | None = None) -> Recovery:
+    def restore(self, saved: Checkpoint, now: str, *, anchor: str | None = None) -> Recovery:
         """Fetch and check every object of the newest checkpoint.
 
         On a new machine the governance store knows no checkpoint. Then ``anchor``, the digest kept
-        elsewhere, must name it. Nothing is added to the live ledger.
+        elsewhere, must name it. What was forgotten is taken over before anything is fetched, and
+        policy moves past the epoch of the checkpoint. No restored record enters the live ledger.
         """
+        checkpoint = saved.record
         self.store.refuse_nested()
         refuse_nested(self.ledger.db)
         digest: str | None = None
@@ -179,32 +224,62 @@ class Sync:
                 raise ContractError("anchor_missing")
             if newest != digest or (anchor is not None and anchor != digest):
                 raise ContractError("stale_checkpoint")
+            for part in saved.parts:
+                verify(part)
+            if [item["envelope"]["digest"] for item in saved.parts] != checkpoint["payload"]["parts"]:
+                raise ContractError("part_missing")
         except ContractError as error:
-            return Recovery(self._report("REFUSED", error.code, digest, [], [], 0, now))
-        gone = self._all_forgotten() | set(checkpoint["payload"]["forgotten"])
+            return Recovery(self._report("REFUSED", error.code, digest, 0, {}, 0, now))
+        objects = [item for part in saved.parts for item in part["payload"]["objects"]]
+        self._take_over(
+            objects, [item for part in saved.parts for item in part["payload"]["forgotten"]],
+            None if head else checkpoint["envelope"]["policy_epoch"] + 1, now,
+        )
         records: dict[str, Record] = {}
-        refused, repaired = [], 0
-        for item in checkpoint["payload"]["objects"]:
+        refused: dict[str, str] = {}
+        repaired = 0
+        for item in objects:
             try:
-                if item["record"] in gone or self.store.is_revoked(item["record"]):
+                if self.forgotten(item["record"]):
                     raise ContractError("forgotten")
                 records[item["record"]] = self._fetch(item)
             except ContractError as error:
-                refused.append({"record": item["record"], "reason": error.code})
+                refused[item["record"]] = error.code
                 continue
             # The checkpoint is authoritative, so a hole in the remote index can be filled from it.
             if self.cloud.index.rows.get(item["name"]) != item["sealed_digest"]:
                 self.cloud.index.rows[item["name"]] = item["sealed_digest"]
                 repaired += 1
         # Something forgotten is not a loss.
-        lost = any(item["reason"] != "forgotten" for item in refused)
+        lost = any(reason != "forgotten" for reason in refused.values())
         report = self._report(
             "PARTIAL" if lost else "COMPLETE", "objects_lost" if lost else "all_objects_verified",
-            digest, sorted(records), refused, repaired, now,
+            digest, len(records), refused, repaired, now,
         )
-        return Recovery(report, records)
+        return Recovery(report, records, refused)
 
-    def _fetch(self, item: dict[str, str]) -> Record:
+    def _take_over(
+        self, objects: Sequence[dict[str, Any]], forgotten: Sequence[str], epoch: int | None, now: str
+    ) -> None:
+        with self.store.transaction():
+            if epoch is not None:
+                # Policy may have moved on after the checkpoint, so nothing from before it counts.
+                self.store.records.raise_epoch(epoch, "recovery")
+            self.store.db.executemany(
+                "INSERT OR IGNORE INTO sync_objects VALUES (:record, :name, :sealed_digest, :size, :created_at, 1)",
+                objects,
+            )
+            for digest in forgotten:
+                if self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is None:
+                    # The object may still exist, so deleting it is due again.
+                    self._governance(TOMBSTONE, f"sync:tombstone:{digest}", {
+                        "record": digest, "reason": "recovered", "remote": "PENDING",
+                    }, now)
+        for digest in forgotten:
+            self.keys.destroy(self.keys.name(digest))
+        self.store.synchronize(self.ledger, "recovery")
+
+    def _fetch(self, item: dict[str, Any]) -> Record:
         assert self.cloud is not None
         sealed = self.cloud.bucket.objects.get(item["name"])
         if sealed is None:
@@ -235,15 +310,16 @@ class Sync:
         return record
 
     def _report(
-        self, status: str, reason: str, checkpoint: str | None, restored: list[str],
-        refused: list[dict[str, str]], repaired: int, now: str,
+        self, status: str, reason: str, checkpoint: str | None, restored: int,
+        refused: Mapping[str, str], repaired: int, now: str,
     ) -> Record:
         with self.ledger.transaction():
             record = seal(
                 kind=RECOVERY, subject_id=f"sync:recovery:{self.ledger.count(RECOVERY) + 1}",
                 payload={
                     "schema_version": "1.0.0", "status": status, "reason": reason, "checkpoint": checkpoint,
-                    "restored": restored, "refused": refused, "index_repaired": repaired,
+                    "restored": restored, "index_repaired": repaired,
+                    "refused": {code: list(refused.values()).count(code) for code in REFUSALS},
                 },
                 purpose="evidence", actor={"id": "governance:sync", "role": "sync"},
                 policy_epoch=self.ledger.epoch, created_at=now,
@@ -252,3 +328,7 @@ class Sync:
             )
             self.ledger.append(record)
         return record
+
+
+def _chunks(items: Sequence[Any]) -> list[Sequence[Any]]:
+    return [items[start : start + PART_ITEMS] for start in range(0, len(items), PART_ITEMS)]
