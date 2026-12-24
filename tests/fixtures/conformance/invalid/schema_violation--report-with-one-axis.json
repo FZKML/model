@@ -1,0 +1,66 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "implementation_changed",
+        "input_changed",
+        "suite_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "arithmetic_agrees",
+        "independent_review_not_obtained",
+        "proof_verification_no_evidence",
+        "protocol_security_not_assessed",
+        "serialization_agrees"
+      ]
+    },
+    "digest": "sha256:c3e54be3ac7617ac3cb0dc251fa339fea91b3ff4935546b0ed89c1ec816081ab",
+    "inputs": [
+      {
+        "digest": "sha256:ebe5a0a944a71ef53e8856bb00e0d9cd43f3f96788f7aac2a62a360ee79ca974",
+        "id": "synthetic:conformance:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:3ea534a193ad771e8a6f0a7ec9c0482142ab4a4fd3fd7c958e38b5756be0f056",
+        "id": "synthetic:conformance:suite",
+        "revision": "1",
+        "role": "suite"
+      }
+    ],
+    "kind": "conformance.report",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:249b593222dba468afb02f0848acd455d2b3bdb5f75ffcae139fdfd10605ab94",
+      "id": "synthetic:conformance:run#report"
+    }
+  },
+  "payload": {
+    "axes": [
+      {
+        "agreed": 17,
+        "axis": "arithmetic",
+        "cases": 17,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "agrees"
+      }
+    ],
+    "problems": [],
+    "run": "sha256:99cfe73b5ab8682285a5ecf9aab68ddd2b26c8bf0d6e90290bafb7070fb58c69",
+    "schema_version": "1.0.0",
+    "suite": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081"
+  }
+}

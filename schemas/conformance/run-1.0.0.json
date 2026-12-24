@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/conformance/run-1.0.0.json",
+  "title": "Conformance run payload, version 1.0.0",
+  "description": "What one implementation was observed to answer, in one exact configuration. A producer writes this. It is not a grade.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "suite",
+    "contract",
+    "implementation",
+    "configuration",
+    "observations",
+    "receipts",
+    "relation",
+    "key"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "suite": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "contract": {
+      "$ref": "suite-1.0.0.json#/$defs/contract"
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "language",
+        "revision",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "language": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "library_lock",
+        "toolchain",
+        "flags",
+        "target"
+      ],
+      "properties": {
+        "library_lock": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "toolchain": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "flags": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        },
+        "target": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "description": "A null outcome means not run.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "outcome"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "suite-1.0.0.json#/$defs/outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "receipts": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "description": "What a verifier reported elsewhere. Nothing here runs one.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "revision",
+          "contract",
+          "relation",
+          "key",
+          "verifier",
+          "public_inputs",
+          "result",
+          "expires_at"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "revision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "contract": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "relation": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "key": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "verifier": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "public_inputs": {
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{1,200}$"
+            }
+          },
+          "result": {
+            "enum": [
+              "verified",
+              "rejected"
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "relation": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "key": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

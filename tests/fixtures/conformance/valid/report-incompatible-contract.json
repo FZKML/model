@@ -1,0 +1,107 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "implementation_changed",
+        "input_changed",
+        "suite_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "arithmetic_not_comparable",
+        "independent_review_not_obtained",
+        "proof_verification_not_comparable",
+        "protocol_security_not_assessed",
+        "serialization_not_comparable"
+      ]
+    },
+    "digest": "sha256:fa686624b5ad027735ac27b8e564d5388bb6e63be57eaac54e448bf2641313c0",
+    "inputs": [
+      {
+        "digest": "sha256:35268782ef3b63de1fe43a54820c2ba1e3ef1cc547b4d2dc38a9716ec6e171f5",
+        "id": "synthetic:conformance:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:3ea534a193ad771e8a6f0a7ec9c0482142ab4a4fd3fd7c958e38b5756be0f056",
+        "id": "synthetic:conformance:suite",
+        "revision": "1",
+        "role": "suite"
+      }
+    ],
+    "kind": "conformance.report",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6feaa81a40572e4b2e68f750fe70029809b303324577c4edfc36e3d5cfd6390d",
+      "id": "synthetic:conformance:run#report"
+    }
+  },
+  "payload": {
+    "axes": [
+      {
+        "agreed": 0,
+        "axis": "arithmetic",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_comparable"
+      },
+      {
+        "agreed": 0,
+        "axis": "serialization",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_comparable"
+      },
+      {
+        "agreed": 0,
+        "axis": "proof_verification",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_comparable"
+      },
+      {
+        "agreed": 0,
+        "axis": "protocol_security",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_assessed"
+      },
+      {
+        "agreed": 0,
+        "axis": "independent_review",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_obtained"
+      }
+    ],
+    "problems": [
+      {
+        "case": null,
+        "code": "incompatible_contract"
+      }
+    ],
+    "run": "sha256:d2aaffd316bcf47888f5edd19013a9cb0fe9b4546eb4def95f0bc06fae34db3a",
+    "schema_version": "1.0.0",
+    "suite": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081"
+  }
+}
