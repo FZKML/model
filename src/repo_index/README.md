@@ -22,7 +22,7 @@ PYTHONPATH=src python3 -m repo_index find --repo github.com/fzkml/fzkml --git ..
 | Body, signature or `cfg` edited | `changed` |
 | Feature selection or manifest feature changed | `activation_changed` |
 | Same text, new line or blob | `relocated`: meaning kept, citation stale |
-| A name now resolves elsewhere | `rebound` |
+| A name now resolves elsewhere, inside or outside the repository | `rebound` |
 | Anything that depends on the above | `invalidated`, or `possibly_invalidated` by method name |
 
 Pull requests are indexed under their own scope (`pull/7`) and never replace `main`.
