@@ -24,7 +24,8 @@ CI = os_adapter.CONTRACTS[".github/workflows/ci.yml"]
 
 def run(contract: dict[str, Any], event: str = "push", **changes: Any) -> dict[str, Any]:
     return {
-        "id": 101, "run_attempt": 1, "path": contract["workflow"]["path"], "event": event,
+        "id": 101, "run_attempt": 1,
+        "repository": {"full_name": contract["repository"]}, "path": contract["workflow"]["path"], "event": event,
         "head_sha": COMMIT, "head_commit": {"tree_id": TREE}, "status": "completed",
         "conclusion": "success", **changes,
     }
@@ -34,7 +35,7 @@ def jobs(contract: dict[str, Any], event: str = "push", **conclusions: str) -> l
     """What a green run looks like: expected jobs pass, the others are skipped."""
     return [
         {
-            "name": job["name"], "status": "completed",
+            "name": job["name"], "status": "completed", "run_id": 101, "run_attempt": 1, "head_sha": COMMIT,
             "conclusion": conclusions.get(
                 job["name"], "skipped" if core.expectation(job, event) == "SKIPS" else "success"),
         }

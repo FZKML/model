@@ -41,6 +41,24 @@ class Projection(ContractTest):
             self.refused("malformed_metadata", core.project, run(CPU, **change), jobs(CPU), **good)
         self.refused("unknown_workflow", core.project, run(CPU, path=None), jobs(CPU), **good)
         self.refused("malformed_metadata", core.project, run(CPU), [{"name": "proof"}], **good)
+        self.refused("malformed_metadata", core.project, None, [], **good)
+        self.refused("malformed_metadata", os_adapter.project, None, [], **good)
+
+    def test_run_and_jobs_belong_together(self) -> None:
+        good = {"workflow_blob": CPU["workflow"]["blob"], "created_at": NOW}
+        evil = run(CPU, repository={"full_name": "evil/fzkml"})
+        self.refused("wrong_repository", core.project, evil, jobs(CPU), **good)
+        for change in ({"run_id": 102}, {"run_attempt": 2}, {"head_sha": "c" * 40}):
+            rows = [{**row, **change} for row in jobs(CPU)]
+            self.refused("wrong_run", core.project, run(CPU), rows, **good)
+
+    def test_green_run_with_missing_or_unfinished_jobs(self) -> None:
+        good = {"workflow_blob": CPU["workflow"]["blob"], "created_at": NOW}
+        without = [row for row in jobs(CPU) if row["name"] != "required-cpu"]
+        for rows, finding in (([], "expected_job_missing"), (without, "expected_job_missing"),
+                              (jobs(CPU, proof="timed_out"), "job_not_finished_in_green_run")):
+            self.assertIn(finding, core.project(run(CPU), rows, **good)["payload"]["findings"])
+        self.assertEqual(core.project(run(CPU), jobs(CPU), **good)["payload"]["findings"], [])
 
     def test_statuses_stay_separate(self) -> None:
         for bundle in (core_bundle(), os_bundle()):
@@ -107,7 +125,7 @@ class Projection(ContractTest):
         self.refused("unknown_workflow", core.project, run(CI, path=".github/workflows/new.yml"), [],
                      workflow_blob="0" * 40, created_at=NOW)
         blob = CPU["workflow"]["blob"]
-        extra = [*jobs(CPU), {"name": "new", "status": "completed", "conclusion": "success"}]
+        extra = [*jobs(CPU), {**jobs(CPU)[0], "name": "new"}]
         self.refused("unknown_job", core.project, run(CPU), extra, workflow_blob=blob, created_at=NOW)
         self.refused("duplicate_job", core.project, run(CPU), jobs(CPU) * 2, workflow_blob=blob,
                      created_at=NOW)
@@ -128,7 +146,7 @@ class Projection(ContractTest):
 
     def test_uncalled_lane_appears_under_its_caller(self) -> None:
         rows = [row for row in jobs(CI) if not row["name"].startswith("kernel")]
-        rows.append({"name": "kernel", "status": "completed", "conclusion": "skipped"})
+        rows.append({**rows[0], "name": "kernel", "conclusion": "skipped"})
         payload = os_adapter.project(run(CI, "pull_request"), rows, created_at=NOW, lanes={"kernel": False},
                                      workflow_blob=CI["workflow"]["blob"])["payload"]
         self.assertEqual([row["expected"] for row in payload["jobs"] if row["name"] == "kernel"], ["SKIPS"])

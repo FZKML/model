@@ -64,6 +64,12 @@ def stale(contracts: Iterable[Contract], checkout: str | Path) -> list[str]:
     return sorted(found)
 
 
+def workflow_path(run: Any) -> str:
+    if not isinstance(run, Mapping):
+        raise ContractError("malformed_metadata")
+    return str(run.get("path")).split("@")[0]
+
+
 def expectation(job: Mapping[str, Any], event: str, lanes: Mapping[str, bool] | None = None) -> str:
     """RUNS, SKIPS or UNKNOWN for a job on an event.
 
@@ -121,8 +127,12 @@ def read_sidecar(data: bytes, contract: Contract, run: Mapping[str, Any]) -> dic
     return dict(sidecar)
 
 
-def _findings(jobs: list[dict[str, Any]], results: list[dict[str, Any]], conclusion: Any) -> list[str]:
+def _findings(
+    jobs: list[dict[str, Any]], results: list[dict[str, Any]], conclusion: Any, expected: set[str]
+) -> list[str]:
     found = set()
+    if expected - {job["name"] for job in jobs}:
+        found.add("expected_job_missing")
     by_name = {job["name"]: job for job in jobs}
     for job in jobs:
         if job["expected"] == "RUNS" and job["conclusion"] == "skipped":
@@ -131,6 +141,8 @@ def _findings(jobs: list[dict[str, Any]], results: list[dict[str, Any]], conclus
             found.add("conditional_job_skipped")
         if job["conclusion"] == "failure" and conclusion == "success":
             found.add("job_failed_in_green_run")
+        if job["conclusion"] not in ("failure", "skipped", "success") and conclusion == "success":
+            found.add("job_not_finished_in_green_run")
         if job["family"] == "unavailable" and job["conclusion"] == "success":
             found.add("green_job_means_unavailable")
     for result in results:
@@ -170,6 +182,8 @@ def _project(
 ) -> Record:
     if run["path"].split("@")[0] != contract["workflow"]["path"]:
         raise ContractError("contract_mismatch")
+    if run["repository"]["full_name"].lower() != contract["repository"].lower():
+        raise ContractError("wrong_repository")
     if workflow_blob != contract["workflow"]["blob"]:
         raise ContractError("workflow_mismatch")
     if not _COMMIT.match(run["head_sha"]):
@@ -178,6 +192,9 @@ def _project(
     callers = {job["caller"] for job in contract["jobs"] if job["caller"]}
     rows: list[dict[str, Any]] = []
     for job in jobs:
+        if (job["run_id"], job["run_attempt"], job["head_sha"]) \
+                != (run["id"], run["run_attempt"], run["head_sha"]):
+            raise ContractError("wrong_run")
         if any(row["name"] == job["name"] for row in rows):
             raise ContractError("duplicate_job")
         spec = known.get(job["name"])
@@ -201,6 +218,11 @@ def _project(
         except ContractError as error:
             telemetry = {"status": "REJECTED", "reason": error.code}
     results = sorted(accepted["results"], key=lambda item: str(item["id"]))
+    seen = {row["name"] for row in rows}
+    expected = {
+        item["name"] for item in contract["jobs"]
+        if expectation(item, run["event"], lanes) == "RUNS" and item["caller"] not in seen
+    }
     payload = {
         "schema_version": "1.0.0",
         "repository": contract["repository"],
@@ -216,7 +238,7 @@ def _project(
         "results": results,
         "platform": accepted["platform"],
         "telemetry": telemetry,
-        "findings": _findings(rows, results, run["conclusion"]),
+        "findings": _findings(rows, results, run["conclusion"], expected),
         "producer_gaps": sorted({*gaps, *(() if sidecar is not None else ("no_sidecar_published",))}),
         "scientific_acceptance": "NOT_OBTAINED",
     }

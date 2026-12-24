@@ -7,7 +7,7 @@ from typing import Any
 from fzkml_common import ContractError, Record
 
 from .projection import (
-    Contract, expectation, load_contracts, read_sidecar, refuse_secrets, stale,
+    Contract, expectation, load_contracts, read_sidecar, refuse_secrets, stale, workflow_path,
 )
 from .projection import project as _project
 
@@ -24,7 +24,7 @@ __all__ = [
 
 def project(run: Mapping[str, Any], jobs: Iterable[Mapping[str, Any]], **options: Any) -> Record:
     """Project one Core attempt."""
-    contract = CONTRACTS.get(str(run.get("path")).split("@")[0])
+    contract = CONTRACTS.get(workflow_path(run))
     if contract is None:
         raise ContractError("unknown_workflow")
     return _project(run, jobs, contract, gaps=GAPS, **options)

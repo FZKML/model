@@ -52,7 +52,8 @@ Core requires no approving review, so a merge shows no independent one.
 | Code | Cause |
 |---|---|
 | `contract_mismatch`, `workflow_mismatch` | Another contract, or other workflow bytes |
-| `wrong_run` | The sidecar names another repository, run, attempt or commit |
+| `wrong_repository` | The run belongs to another repository |
+| `wrong_run` | A job or the sidecar names another repository, run, attempt or commit |
 | `conflicting_result`, `duplicate_result` | One result id twice |
 | `unknown_job`, `duplicate_job` | Not in the contract, or listed twice |
 | `toolchain_mismatch`, `firmware_mismatch`, `platform_mismatch` | Not the platform the contract names |
