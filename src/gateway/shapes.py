@@ -16,16 +16,27 @@ def check_fields(fields: Fields) -> None:
 
 
 def json_schema(fields: Fields) -> dict[str, Any]:
-    kinds = {
-        "string": lambda top: {"type": "string", "maxLength": top},
-        "integer": lambda top: {"type": "integer", "minimum": 0, "maximum": top},
-        "boolean": lambda _: {"type": "boolean"},
-    }
+    properties: dict[str, Any] = {}
+    for field in fields:
+        limits = {
+            "string": {"maxLength": field["maximum"]},
+            "integer": {"minimum": 0, "maximum": field["maximum"]},
+            "boolean": {},
+        }
+        properties[field["name"]] = {"type": field["type"], **limits[field["type"]]}
     return {
         "type": "object", "additionalProperties": False,
         "required": [field["name"] for field in fields if field["required"]],
-        "properties": {field["name"]: kinds[field["type"]](field["maximum"]) for field in fields},
+        "properties": properties,
     }
+
+
+def _fits(item: Any, field: dict[str, Any]) -> bool:
+    if field["type"] == "string":
+        return type(item) is str and len(item) <= field["maximum"]
+    if field["type"] == "integer":
+        return type(item) is int and 0 <= item <= field["maximum"]
+    return type(item) is bool
 
 
 def read(text: str, fields: Fields, code: str) -> dict[str, Any]:
@@ -42,12 +53,6 @@ def read(text: str, fields: Fields, code: str) -> dict[str, Any]:
             if field["required"]:
                 raise ContractError(code)
             continue
-        item, top = value[name], field["maximum"]
-        good = {
-            "string": lambda: type(item) is str and len(item) <= top,
-            "integer": lambda: type(item) is int and 0 <= item <= top,
-            "boolean": lambda: type(item) is bool,
-        }[field["type"]]()
-        if not good:
+        if not _fits(value[name], field):
             raise ContractError(code)
     return value
