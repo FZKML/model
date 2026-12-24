@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/verdict/evidence-1.0.0.json",
+  "title": "Evidence payload, version 1.0.0",
+  "description": "One result from one producer about one requirement at one commit. Says what happened, never what it means.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "requirement",
+    "subject",
+    "environment",
+    "run",
+    "state",
+    "conclusion",
+    "artifacts",
+    "observed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "requirement": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "environment": {
+      "enum": [
+        "hosted",
+        "emulated",
+        "physical"
+      ]
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "attempt",
+        "job"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "job": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "state": {
+      "enum": [
+        "completed",
+        "canceled",
+        "skipped",
+        "in_progress",
+        "timed_out"
+      ]
+    },
+    "conclusion": {
+      "enum": [
+        "success",
+        "failure",
+        "none"
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest",
+          "bytes"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "bytes": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "observed_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
