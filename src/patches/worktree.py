@@ -7,6 +7,7 @@ files, not in them, so whoever edits the files cannot reach git's settings.
 import os
 import stat
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -136,6 +137,7 @@ def capture(workspace: Path, base_sha: str) -> Change:
         ))
     if len(changed) > MAX_FILES:
         raise ContractError("too_many_files")
+    _check_collisions(present, [item.path for item in changed if item.change == "added"])
     diff = git(
         store, "diff-tree", "-p", "--binary", "--full-index", "--no-renames", "--no-ext-diff",
         "--no-textconv", "--no-color", "--unified=3", "--inter-hunk-context=0", "--diff-algorithm=myers",
@@ -144,6 +146,24 @@ def capture(workspace: Path, base_sha: str) -> Change:
     if len(diff) > MAX_DIFF_BYTES:
         raise ContractError("diff_too_large")
     return Change(base, new, tuple(sorted(changed, key=lambda item: item.path)), diff)
+
+
+def _check_collisions(present: set[str], added: list[str]) -> None:
+    """Refuse a new name that some file systems cannot tell from an existing one."""
+    if not added:
+        return
+    spellings: dict[str, set[str]] = {}
+    for name in {part for path in present for part in _prefixes(path)}:
+        spellings.setdefault(unicodedata.normalize("NFKC", name).casefold(), set()).add(name)
+    for path in added:
+        for name in _prefixes(path):
+            if len(spellings[unicodedata.normalize("NFKC", name).casefold()]) > 1:
+                raise ContractError("path_escape", "collision")
+
+
+def _prefixes(path: str) -> list[str]:
+    parts = path.split("/")
+    return ["/".join(parts[:end]) for end in range(1, len(parts) + 1)]
 
 
 def dependency_digest(workspace: Path, tree: str) -> str:

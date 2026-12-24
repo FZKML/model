@@ -25,7 +25,7 @@ repository, and nothing here runs code from one.
 | `dirty_base` | The source has uncommitted changes, or the copy is not the commit |
 | `unsafe_configuration` | The source repository's settings could start a program |
 | `stale_base` | The repository moved on |
-| `path_escape` | Outside the lease, or a name that is not in normal form |
+| `path_escape` | Outside the lease, a name that is not in normal form, or a new name that differs from another only in case or Unicode form |
 | `link_escape` | A symbolic or hard link, or a submodule |
 | `implicit_change` | Something the diff would not show: an ignored file, a nested repository, a pipe, or paths other than those the broker allowed |
 | `mode_change` | A file becomes executable or stops being so |

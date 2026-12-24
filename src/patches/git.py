@@ -22,7 +22,7 @@ _ENVIRONMENT = {
 _EXECUTES = re.compile(
     r"(?i)(alias|credential|diff|difftool|filter|include|includeif|merge|mergetool|pager|url)\..*"
     r"|core\.(askpass|attributesfile|editor|fsmonitor|gitproxy|hookspath|pager|sshcommand|worktree)"
-    r"|extensions\.worktreeconfig|uploadpack\.packobjectshook|.*\.(command|program|textconv)\Z"
+    r"|extensions\.(partialclone|worktreeconfig)|protocol\..*|remote\..*\.(partialclonefilter|promisor|uploadpack|vcs)|uploadpack\.packobjectshook|.*\.(command|program|textconv)\Z"
 )
 TIMEOUT_SECONDS = 60
 
@@ -48,7 +48,10 @@ def check_source(source: Path) -> None:
     names = git(source, "config", "--local", "--list", "--name-only", "-z").decode("utf-8", "replace")
     if any(_EXECUTES.match(name) for name in names.split("\0") if name):
         raise ContractError("unsafe_configuration")
-    if git(source, "rev-parse", "--is-bare-repository").strip() != b"true" and git(
-        source, "status", "--porcelain", "-z", "--untracked-files=all", "--ignore-submodules=none"
-    ):
+    if git(source, "rev-parse", "--is-bare-repository").strip() == b"true":
+        return
+    # A submodule has settings of its own, and git status would obey them.
+    if any(entry.startswith(b"160000 ") for entry in git(source, "ls-files", "-s", "-z").split(b"\0")):
+        raise ContractError("link_escape", "submodule")
+    if git(source, "status", "--porcelain", "-z", "--untracked-files=all", "--ignore-submodules=all"):
         raise ContractError("dirty_base")

@@ -71,13 +71,33 @@ class Checkout(Patches):
 
     def test_source_that_could_run_code(self) -> None:
         for name in ("filter.synthetic.clean", "core.fsmonitor", "core.sshCommand", "alias.status",
-                     "include.path", "diff.external", "core.hooksPath"):
+                     "include.path", "diff.external", "core.hooksPath",
+                     "protocol.ext.allow", "remote.origin.promisor", "extensions.partialClone"):
             with self.subTest(name):
                 run_git(self.world.source, "config", name, "touch /tmp/should-not-exist")
                 lease = self.world.write_lease()
                 self.refused("unsafe_configuration", self.repairs.open, lease, T1)
                 run_git(self.world.source, "config", "--unset", name)
                 self.world.end(lease)
+
+    def test_settings_of_a_submodule_are_never_used(self) -> None:
+        source, marker = self.world.source, self.world.directory.parent / "marker"
+        run_git(source, "config", "core.bare", "false")
+        (source / ".git" / "info" / "attributes").write_text("* -text -ident -filter\n")
+        run_git(source, "checkout", "-f", "main")
+        inner = source / "inner"
+        make_repository(inner, {"a.py": b"1\n", ".gitattributes": b"*.py filter=synthetic\n"})
+        run_git(inner, "config", "core.bare", "false")
+        run_git(inner, "checkout", "-f", "main")
+        link = f"160000,{run_git(inner, 'rev-parse', 'HEAD')},inner"
+        run_git(source, "update-index", "--add", "--cacheinfo", link)
+        run_git(source, "commit", "-q", "-m", "submodule")
+        self.world.base = self.world.heads[REPOSITORY] = run_git(source, "rev-parse", "HEAD")
+        run_git(inner, "config", "filter.synthetic.clean", f"sh -c 'touch {marker}; cat'")
+        # A new time stamp makes git read the file again.
+        os.utime(inner / "a.py", (1, 1))
+        self.refused("link_escape", self.repairs.open, self.world.write_lease(), T1)
+        self.assertFalse(marker.exists())
 
     def test_links_in_the_base_become_plain_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -139,6 +159,26 @@ class Scope(Patches):
             self.assertTrue(is_protected(path), path)
         self.assertFalse(is_protected("src/sum.py"))
         self.assertTrue(is_protected("src/sum.py", ("src",)))
+        self.assertTrue(is_protected("src/.claude/settings.json"))
+
+    def test_adding_protected_paths_removes_none(self) -> None:
+        own = "github.com/fzkml/model"
+        extended = type(self.repairs)(
+            self.world.broker, self.world.directory.parent / "more", {}, {own: ("docs/extra",), REPOSITORY: ("src",)})
+        for path in ("docs/extra/a.md", "src/broker/broker.py", "src/source_identity/paths.py", "schemas/common/a.json"):
+            self.assertTrue(is_protected(path, extended.protected[own]), path)
+        self.assertEqual(extended.protected[REPOSITORY], ("src",))
+
+    def test_names_that_collide_on_some_file_systems(self) -> None:
+        for path in ("src/SUM.py", "SRC/new.py"):
+            with self.subTest(path):
+                worktree = self.world.worktree(path.split("/")[0])
+                target = worktree.files / path
+                target.parent.mkdir(exist_ok=True)
+                target.write_bytes(b"")
+                self.refused("path_escape", self.repairs.capture, worktree)
+                self.repairs.close(worktree, T1)
+                self.world.end(worktree.lease_id)
 
     def test_workflow_edit_needs_its_own_review(self) -> None:
         world = self.world
@@ -299,6 +339,21 @@ class Approving(Patches):
         later, _ = world.submit(worktree)
         self.refused("stale_revision", self.repairs.approved, record, review, T1)
         self.refused("review_mismatch", self.repairs.approved, later, review, T1)
+
+
+    def test_a_finished_lease_does_not_void_an_approval(self) -> None:
+        world = self.world
+        worktree, record, _ = world.repaired()
+        world.end(worktree.lease_id, "writer", "release")
+        review = world.approve("accept_patch", self.repairs.resource(record))
+        self.assertEqual(self.repairs.approved(record, review, T1).id, "reviewer:one")
+
+    def test_withdrawn_permission_voids_an_approval(self) -> None:
+        world = self.world
+        worktree, record, _ = world.repaired()
+        review = world.approve("accept_patch", self.repairs.resource(record))
+        world.end(worktree.lease_id)
+        self.refused("revoked", self.repairs.approved, record, review, T1)
 
 
 class Cleanup(Patches):
