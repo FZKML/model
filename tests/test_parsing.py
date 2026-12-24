@@ -203,6 +203,27 @@ class Archives(Documents):
         padded[512 + 1 : 512 + 7] = b"HIDDEN"
         self.quarantined("hidden_data", bytes(padded), "tar")
 
+    def test_the_two_headers_of_a_member_must_agree(self) -> None:
+        good = zipped({"a.txt": b"text"})
+        extra = good.index(b"PK\x01\x02") + 30
+        unlisted = zipped({"evil": b"text"})[:good.index(b"PK\x01\x02") - 1]
+        directory = good.index(b"PK\x01\x02")
+        shifted = bytearray(unlisted + good)
+        shift = len(unlisted)
+        struct.pack_into("<L", shifted, shift + directory + 42, shift)
+        struct.pack_into("<L", shifted, len(shifted) - 6, shift + directory)
+        for name, reason, data in (
+            ("flags", "malformed_document", good[:6] + b"\x02" + good[7:]),
+            ("method", "malformed_document", good[:8] + b"\x00" + good[9:]),
+            ("checksum", "malformed_document", good[:14] + b"\x00\x00\x00\x00" + good[18:]),
+            ("name", "malformed_document", good[:30] + b"b" + good[31:]),
+            ("extra field", "malformed_document", good[:extra] + b"\x01" + good[extra + 1 :]),
+            ("unlisted member", "hidden_data", bytes(shifted)),
+            ("comment", "hidden_data", good[:-2] + b"\x01\x00C"),
+        ):
+            with self.subTest(name):
+                self.quarantined(reason, data, "zip")
+
     def test_a_tar_name_that_tools_read_differently(self) -> None:
         info = tarfile.TarInfo("a.md")
         header = bytearray(info.tobuf(tarfile.GNU_FORMAT))
@@ -341,6 +362,13 @@ class Output(Documents):
             document["segments"][0]["kind"] = "code"
             self.refused("unexpected_output", check_document, document, request, data, IMPLEMENTATION)
 
+    def test_output_within_the_limits_of_the_request(self) -> None:
+        self.quarantined("output_too_large", TEXT, segments=1)
+        source = self.world.document(TEXT + b"\nMore.\n")
+        document = self.world.parsing._execute(self.world.request(source)["payload"], TEXT + b"\nMore.\n")
+        narrow = self.world.request(source, segments=1)["payload"]
+        self.refused("output_too_large", check_document, document, narrow, TEXT + b"\nMore.\n", IMPLEMENTATION)
+
     def test_the_form_of_a_listing_is_checked(self) -> None:
         data = zipped()
         request = self.world.request(self.world.document(data), "zip")["payload"]
@@ -390,11 +418,13 @@ class Permission(Documents):
         for name, version in (("text", "1.0.1"), ("text", "2.0.0"), ("pdf", "1.0.0")):
             request = self.world.request(self.source, parser=name, version=version)
             self.refused("parser_not_pinned", self.parse, request=request)
+        self.refused("wrong_record_kind", self.parse, request=self.source)
         self.refused("unsupported_format", self.parse, request=self.world.request(self.source, "json", parser="text"))
 
     def test_capability_is_for_this_request(self) -> None:
         other = self.world.request(self.source, segments=1)
         self.refused("resource_mismatch", self.parse, crossing=self.world.permit(other))
+        self.refused("action_mismatch", self.parse, crossing=self.world.permit(self.request, edge="e03", action="index"))
         self.refused("capability_expired", self.parse, now=T2,
                      crossing=self.world.permit(self.request, expires_at="2030-01-01T00:04:00Z"))
         crossing, rights = self.world.permit(self.request), self.world.rights(self.source)
