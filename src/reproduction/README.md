@@ -35,6 +35,7 @@ A sealed delta is `FAIL` on any disagreement, otherwise `NO_DECISION`.
 
 - A changed compiler, target or other environment field starts a new comparison. Changed source,
   inputs, seeds, command or dependencies can never be allowed as a difference.
+- First-operator runs outside the registered environment.
 - A missing seed, split, pin or any other silence in the manifest; an unapproved dependency.
 - A rule approved after a run started, or runs recorded under another protocol digest.
 - An omitted attempt, a missing planned run, or a further attempt after a success. A failed attempt

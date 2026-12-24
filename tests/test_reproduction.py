@@ -124,7 +124,9 @@ class Reruns(ContractTest):
         protocol = toy.protocol(tolerance=(1, 1))
         runs = toy.runs(protocol, there)
         runs[2][OUTPUT] = [{"name": "result", "digest": digest("b"), "values": [10, 21]}]
-        self.assertEqual(graded(protocol, runs, there)[0]["cross_target"], "agrees")
+        got, report = graded(protocol, runs, there)
+        self.assertEqual(got["cross_target"], "agrees")
+        self.assertEqual(report["pairs"][-1][OUTPUT][0]["result"], "within_tolerance")
         # The tolerance does not excuse a difference on one target.
         runs[1][OUTPUT] = [{"name": "result", "digest": digest("b"), "values": [10, 21]}]
         self.assertEqual(graded(protocol, runs, there)[0]["repeatability"], "disagrees")
@@ -176,6 +178,28 @@ class Reruns(ContractTest):
                 self.assertEqual(status["second_operator"], "no_evidence")
                 self.assertIn(code, codes(report))
                 self.assertEqual(status["repeatability"], "incomplete")
+
+    def test_the_first_operator_uses_the_registered_environment(self) -> None:
+        there = toy.other_target()
+        for protocol in (toy.protocol(), toy.protocol(tolerance=(1, 1))):
+            runs = [toy.run(protocol, slot, there) for slot in ("clean-1", "clean-2", "rerun")]
+            status, report = graded(protocol, runs, there)
+            self.assertEqual(set(status.values()), {"no_evidence", "not_assessed"})
+            self.assertIn("not_the_registered_environment", codes(report))
+
+    def test_the_remaining_refusals(self) -> None:
+        protocol = toy.protocol()
+        runs = toy.runs(protocol)
+        runs[1]["operator"] = "synthetic:third"
+        status, report = graded(protocol, runs)
+        self.assertIn("first_operator_not_one_person", codes(report))
+        self.assertEqual(status["second_operator"], "incomplete")
+        early, small = copy(protocol), copy(protocol)
+        early["approval"]["at"] = "2029-01-01T00:00:00Z"
+        small["plan"].pop(0)
+        self.assertIn("approval_precedes_protocol", codes(graded(early, [])[1]))
+        self.assertIn("plan_too_small", codes(graded(small, [])[1]))
+        self.refused("unknown_manifest", graded, toy.protocol(toy.other_target()), [])
 
     def test_failures_and_missing_runs_stay_visible(self) -> None:
         protocol = toy.protocol()
