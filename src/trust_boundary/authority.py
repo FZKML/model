@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -78,6 +79,10 @@ class Authority:
         if key_id not in self._keys:
             raise ContractError("unknown_key")
         return self._keys[key_id].principal
+
+    def controllers(self, principals: Iterable[str]) -> set[str]:
+        """Everyone ever enrolled as the controller of any of these, restarts included."""
+        return self.store.controllers(principals)
 
     def require_live(self, key_id: str, *, principal: str, role: str, now: str) -> Principal:
         """Check again that a key which authenticated something earlier still may."""
