@@ -15,6 +15,8 @@ PRINCIPALS = {
     "owner": Principal("governance:owner", "governance", frozenset({"policy_owner"}), "org-b", LATER),
     "deputy": Principal("governance:deputy", "governance", frozenset({"policy_owner"}), "org-a", LATER),
     "reviewer": Principal("reviewer:one", "governance", frozenset({"reviewer"}), "org-c", LATER),
+    "worker_reviewer": Principal("reviewer:three", "execution", frozenset({"reviewer"}), "org-c", LATER),
+    "worker_owner": Principal("governance:insider", "governance", frozenset({"policy_owner"}), "org-w", LATER),
     "same_author": Principal("reviewer:two", "governance", frozenset({"reviewer"}), "org-w", LATER),
     "intake": Principal("worker:intake", "acquisition", frozenset({"capability_holder"}), "org-w", LATER),
     "parser": Principal("worker:parser", "processing", frozenset({"capability_holder"}), "org-w", LATER),
