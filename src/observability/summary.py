@@ -1,0 +1,139 @@
+"""What an independently accepted result really cost, failures and reviews included."""
+
+from collections.abc import Callable, Iterable
+from typing import Any
+
+from fzkml_common import ContractError, Ledger, Record
+
+from .collect import ATTEMPT, CONFLICT, REVIEW, SUMMARY, record
+
+STAGES = ("queue", "context", "inference", "worker", "verify")
+UNITS = (
+    "cpu_milliseconds", "peak_memory_bytes", "energy_millijoules", "input_tokens", "output_tokens",
+    "cost_microunits",
+)
+STATES = ("COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT", "LIMIT_EXCEEDED")
+
+
+def summarize(
+    ledger: Ledger, planned: Iterable[tuple[str, int]], *, confirm: Callable[[str, str], bool],
+    now: str, name: str, task_class: str | None = None,
+) -> Record:
+    """Summarize the attempts that were ``planned``, whether or not they reported.
+
+    ``planned`` comes from whoever started the work, such as the broker's receipts. A list made
+    from the reports themselves would hide every report that got lost.
+
+    ``confirm(run, decision)`` must ask the independent verifier (#24) whether this decision is a
+    PASS now, and whether it is about this run.
+    """
+    expected = sorted(set(planned))
+    runs = sorted({run for run, _ in expected})
+    if len(expected) and any(attempt < 1 for _, attempt in expected):
+        raise ContractError("schema_violation", "planned")
+    disputed = {item["envelope"]["subject"]["id"] for item in ledger.history(CONFLICT)}
+    attempts, missing_attempts, conflicts = [], 0, 0
+    for run, number in expected:
+        subject = f"{run}/{number}"
+        found = ledger.head(ATTEMPT, subject)
+        if subject in disputed:
+            conflicts += 1
+        elif found is None:
+            missing_attempts += 1
+        else:
+            attempts.append(found["payload"])
+    if task_class is not None and any(item["task_class"] != task_class for item in attempts):
+        raise ContractError("mixed_cohort")
+    reviews = []
+    for item in ledger.history(REVIEW):
+        if item["payload"]["run"] in runs:
+            if item["envelope"]["subject"]["id"] in disputed:
+                conflicts += 1
+            else:
+                reviews.append(item["payload"])
+
+    accepted = _accepted(runs, attempts, reviews, confirm)
+    costs = [item["usage"]["cost_microunits"] for item in attempts]
+    effort = [item["cost_microunits"] for item in reviews]
+    bases = {cell["basis"] for cell in costs + effort}
+    basis = next((item for item in ("missing", "estimated") if item in bases), "measured")
+    if missing_attempts or conflicts:
+        basis = "missing"
+    spent, reviewed = _total(costs), _total(effort)
+    if not expected:
+        status, basis = "EMPTY_COHORT", "missing"
+    elif basis == "missing":
+        status = "COST_INCOMPLETE"
+    elif not accepted:
+        status = "NO_ACCEPTED_RESULTS"
+    else:
+        status = "COMPLETE"
+    missing = {
+        **{name: _absent(item["stages"][name] for item in attempts) for name in STAGES},
+        "inference_calls": _absent(item["inference_calls"] for item in attempts),
+        **{name: _absent(item["usage"][name] for item in attempts) for name in UNITS},
+        "review_seconds": _absent(item["seconds"] for item in reviews),
+        "review_cost_microunits": _absent(effort),
+    }
+    alerts = {
+        "conflicting_reports": conflicts > 0,
+        "reports_missing": missing_attempts > 0,
+        "cost_missing": basis == "missing" and bool(expected),
+        "no_accepted_results": bool(expected) and not accepted,
+        "attempts_timed_out": any(item["state"] == "TIMED_OUT" for item in attempts),
+    }
+    return record(ledger, SUMMARY, f"metrics:summary:{name}", {
+        "status": status, "task_class": task_class,
+        "counts": {
+            "runs": len(runs), "attempts": len(attempts), "retries": len(expected) - len(runs),
+            "missing_attempts": missing_attempts, "conflicts": conflicts, "reviews": len(reviews),
+            "accepted": accepted,
+        },
+        "states": {state: sum(item["state"] == state for item in attempts) for state in STATES},
+        "stages": {name: _spread(item["stages"][name] for item in attempts) for name in STAGES},
+        "missing": missing,
+        "review_seconds": _total(item["seconds"] for item in reviews),
+        "cost": {
+            "attempts_microunits": spent, "reviews_microunits": reviewed, "basis": basis,
+            # Rounded up. Nothing divided by nothing is unknown, not free.
+            "per_accepted_microunits": -(-(spent + reviewed) // accepted) if status == "COMPLETE" else None,
+        },
+        "alerts": sorted(name for name, raised in alerts.items() if raised),
+    }, now, previous=ledger.head(SUMMARY, f"metrics:summary:{name}"))
+
+
+def _accepted(
+    runs: list[str], attempts: list[dict[str, Any]], reviews: list[dict[str, Any]],
+    confirm: Callable[[str, str], bool],
+) -> int:
+    """Runs with a completed attempt and a confirmed decision. One decision counts for one run."""
+    finished = {item["run"] for item in attempts if item["state"] == "COMPLETED"}
+    used: set[str] = set()
+    for run in runs:
+        if run not in finished:
+            continue
+        for decision in sorted({item["decision"] for item in reviews if item["run"] == run} - {None} - used):
+            if confirm(run, decision) is True:
+                used.add(decision)
+                break
+    return len(used)
+
+
+def _total(cells: Iterable[dict[str, Any]]) -> int:
+    """What is known. Whoever shows it must also show how much is missing."""
+    return sum(cell["value"] or 0 for cell in cells)
+
+
+def _absent(cells: Iterable[dict[str, Any]]) -> int:
+    return sum(cell["value"] is None for cell in cells)
+
+
+def _spread(cells: Iterable[dict[str, Any]]) -> dict[str, int] | None:
+    values = sorted(cell["value"] for cell in cells if cell["value"] is not None)
+    if not values:
+        return None
+
+    def rank(percent: int) -> int:
+        return int(values[-(-len(values) * percent // 100) - 1])
+
+    return {"count": len(values), "median": rank(50), "p95": rank(95)}
