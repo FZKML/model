@@ -9,10 +9,11 @@ from typing import Any
 
 from fzkml_common import ContractError
 from fzkml_common.schema import ROOT, schemas
-from policy import REASONS
-from rights_support import READER, RightsWorld
+from policy import REASONS, RightsEngine
+from rights_support import EXTRA, READER, RightsWorld
 from source_support import artifact, git, member, repository, subject
 from support import ContractTest, copy, reseal
+from trust_boundary import Authority
 from trust_support import LATER, T0, T1
 
 OPERATIONS = schemas()["common/defs-1.0.0.json"]["$defs"]["operation"]["enum"]
@@ -99,6 +100,28 @@ class Decisions(Rights):
         self.expect("rights_verified")
         self.world.store.revoke("governance:rights")
         self.expect("rights_conflicting")
+
+    def test_a_revoked_reviewer_cannot_reinstate_a_grant(self) -> None:
+        for number, status in enumerate(("withdrawn", "disputed")):
+            with self.subTest(status):
+                source = self.world.source(status.encode(), name=status)
+                first = self.world.grant(source, f"a{number}", by="rights_two")
+                self.world.grant(source, f"b{number}", by="rights_two")
+                ended = self.world.withdraw(source, first, status=status, by="rights_two")
+                again = self.world.withdraw(source, ended, status="active", by=f"rights_{number}")
+                self.expect("rights_verified", source)
+                self.world.store.revoke(EXTRA[f"rights_{number}"].id)
+                denied = "rights_withdrawn" if status == "withdrawn" else "rights_conflicting"
+                self.expect(denied, source)
+                # A trusted reviewer can still settle it.
+                self.world.withdraw(source, again, status="active", by="rights_two")
+                self.expect("rights_verified", source)
+
+    def test_a_revoked_reviewers_narrowing_does_not_revive_the_wider_grant(self) -> None:
+        wide = self.world.grant(self.source, by="rights_two")
+        self.world.grant(self.source, previous=wide, purposes=["other"])
+        self.world.store.revoke("governance:rights")
+        self.expect("rights_not_verified")
 
     def test_withdrawal_wins_over_another_permit(self) -> None:
         first = self.world.grant(self.source, "first")
@@ -304,7 +327,21 @@ class Use(Rights):
         after("stale_policy_epoch", lambda: world().store.advance_epoch(world().ledger, "synthetic"))
         after("stopped", lambda: world().store.stop("synthetic:incident"))
         after("revoked", lambda: world().store.revoke(READER))
+        after("revoked", lambda: world().store.revoke("key:reader"))
+        after("revoked", lambda: world().store.revoke(self.decision["envelope"]["digest"]))
+        after("revoked", lambda: world().store.revoke(self.decision["envelope"]["inputs"][-1]["digest"]))
         after("rights_not_verified", lambda: world().store.revoke("governance:rights"))
+
+    def test_cached_decision_after_enrolment_ends(self) -> None:
+        def reopened(expires: str | None) -> RightsEngine:
+            authority = Authority(self.world.store)
+            if expires:
+                authority.enroll(EXTRA["reader"], "reader", b"reader".ljust(32, b"-"), expires)
+            return RightsEngine(self.world.store, self.world.ledger, authority)
+
+        for expires, code in ((None, "unknown_key"), (T1, "expired_authority")):
+            self.world.engine = reopened(expires)
+            self.refused(code, self.use)
 
     def test_withdrawal_during_use(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -102,6 +102,8 @@ class Registry:
                 raise ContractError("wrong_parent_type", role)
             if role == "container" and payload["revision"] != parent["payload"]["artifact"]["digest"]:
                 raise ContractError("container_mismatch")
+            if role == "repository" and parent["payload"]["owner"] != payload["owner"]:
+                raise ContractError("owner_mismatch")
             if role == "within" and parent["payload"]["locator"] != locator:
                 raise ContractError("container_mismatch")
             links.append(reference(role, parent))
@@ -115,6 +117,8 @@ class Registry:
         same_name = self.ledger.find(IDENTITY, "coordinate", payload["coordinate"])
         if any(item["envelope"]["subject"]["id"] != subject for item in same_name):
             return "changed_bytes", None
+        if self._siblings(payload) - {subject}:
+            return "conflicting_metadata", None
         if alias:
             seen = self.ledger.find(OCCURRENCE, "alias", alias)
             if seen:
@@ -149,11 +153,21 @@ class Registry:
         if record is None:
             raise ContractError("unknown_identity")
         verify_identity(record)
-        for item in self.ledger.find(IDENTITY, "coordinate", record["payload"]["coordinate"]):
-            seen = self.ledger.find(OCCURRENCE, "identity", item["envelope"]["subject"]["id"])
+        for item in self._siblings(record["payload"]):
+            seen = self.ledger.find(OCCURRENCE, "identity", item)
             if any(entry["payload"]["status"] in _CONFLICTS for entry in seen):
                 raise ContractError("source_conflict")
         return record
+
+    def _siblings(self, payload: dict[str, Any]) -> set[str]:
+        """Known identities that cannot all be right: one published name, or one repository."""
+        found = self.ledger.find(IDENTITY, "coordinate", payload["coordinate"])
+        if payload["type"] == "repository":
+            # The host's id is permanent, so a second owner would mean a second set of rights.
+            number = payload["locator"]["repository_id"]
+            same_id = self.ledger.find(IDENTITY, "locator.repository_id", number)
+            found += [item for item in same_id if item["payload"]["locator"] == payload["locator"]]
+        return {item["envelope"]["subject"]["id"] for item in found}
 
     def duplicates(self, artifact_digest: str) -> list[Record]:
         """Every identity with these bytes. Each keeps its own owner; none is merged."""

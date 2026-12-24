@@ -5,11 +5,12 @@ issue. Paths come from the issue text; this table proposes them and assigns no p
 
 | Issue | Code and documents | Schemas (`schemas/…`) |
 |---|---|---|
+| #1 | `docs/programme/` | |
 | #2 | root files, `.github/`, `tools/`, `src/fzkml_common/`, `docs/adr/`, `docs/architecture/`, `docs/contracts/`, `docs/evidence/` | `common` |
 | #3 | `src/recovery/`, `docs/recovery/history/` | `recovery` |
 | #4 | `src/register/`, `docs/recovery/register/` | `register` |
 | #5 | `src/trust_boundary/`, `docs/security/` | `incidents`, `trust` |
-| #6 | `docs/review/` | `reviewer` |
+| #6 | `src/reviewer/`, `docs/review/` | `reviewer` |
 | #7 | `src/archive/`, `docs/recovery/catalogue/` | `archive` |
 | #8 | `src/source_identity/` | `source` |
 | #9 | `src/policy/` | `rights` |
@@ -18,7 +19,7 @@ issue. Paths come from the issue text; this table proposes them and assigns no p
 | #12 | `src/parsing/` | `parser` |
 | #13 | `src/repo_index/` | `symbol` |
 | #14 | `src/spec_graph/` | `spec_graph` |
-| #15 | `docs/research/literature/` | `literature` |
+| #15 | `src/literature/`, `docs/research/literature/` | `literature` |
 | #16 | `src/claim_graph/` | `claim` |
 | #17 | `src/retrieval/` | `context` |
 | #18 | `src/memory/` | `admission` |
@@ -30,7 +31,7 @@ issue. Paths come from the issue text; this table proposes them and assigns no p
 | #24 | `src/verifier/` | `verdict` |
 | #25 | `adapters/core/`, `adapters/os/` | `ci_event` |
 | #26 | `src/ci_collector/` | `ci_receipt` |
-| #27 | `tests/ci_controls/`, `docs/verification/ci/` | |
+| #27 | `tests/ci_controls/`, `docs/verification/ci/` | `verdict/control_matrix` only |
 | #28 | `src/privacy/` | `observer` |
 | #29 | `benchmarks/conformance/` | `conformance` |
 | #30 | `adapters/formal/` | `formal` |
@@ -40,13 +41,13 @@ issue. Paths come from the issue text; this table proposes them and assigns no p
 | #34 | `src/os_assurance/boot/` | `machine` |
 | #35 | `src/os_assurance/isolation/` | `isolation` |
 | #36 | `src/os_assurance/conformance/` | `native` |
-| #37 | `specs/evaluation/isolation/` | `eval_request` |
-| #38 | `benchmarks/protocol/` | `scorecard` |
-| #39 | `benchmarks/routing/`, `docs/models/` | |
+| #37 | `src/eval_isolation/`, `specs/evaluation/isolation/` | `eval_request` |
+| #38 | `src/scorecard/`, `benchmarks/protocol/` | `scorecard` |
+| #39 | `src/routing/`, `benchmarks/routing/`, `docs/models/` | `routing` |
 | #40 | `src/observability/` | `metrics` |
 | #41 | `src/traceability/` | `release_link` |
-| #42 | `docs/infra/remote-evidence/` | `sync` |
-| #43 | `docs/qualification/` | `readiness` |
+| #42 | `src/remote_evidence/`, `docs/infra/remote-evidence/` | `sync` |
+| #43 | `src/readiness/`, `docs/qualification/` | `readiness` |
 
 **One change from the issue text:** #33–#36 propose `src/os/`. `src/` is on the import path, and a
 package named `os` there clashes with Python's standard library, so this table uses
