@@ -1,0 +1,42 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "newer_checkpoint",
+        "tombstone_added"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "all_objects_verified"
+      ]
+    },
+    "digest": "sha256:e773e99834e98fa06f2673d3511f1119051d457f173260478fd80df94d6e166e",
+    "inputs": [],
+    "kind": "sync.recovery",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6828cb095e1960f56dc76067e1f7efb0da05390157911e4bfe1a46bed1eb5bb6",
+      "id": "sync:recovery:1"
+    }
+  },
+  "payload": {
+    "checkpoint": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "index_repaired": 0,
+    "reason": "all_objects_verified",
+    "refused": [],
+    "restored": [
+      "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff",
+      "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb"
+    ],
+    "schema_version": "1.0.0",
+    "status": "COMPLETE"
+  }
+}
