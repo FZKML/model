@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/plan-1.0.0.json",
+  "title": "Import plan payload, version 1.0.0",
+  "description": "PRIVATE: holds row keys and digests. Every staged row has exactly one outcome.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch",
+    "register",
+    "status",
+    "blockers",
+    "excluded_tables",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "batch": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "register": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "blocked"
+      ]
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "excluded_tables": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "table",
+          "position",
+          "key",
+          "original_key",
+          "digest",
+          "previous",
+          "outcome",
+          "reason"
+        ],
+        "properties": {
+          "table": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "position": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            ]
+          },
+          "original_key": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            ]
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "new",
+              "updated",
+              "duplicate",
+              "rejected",
+              "conflicting",
+              "pending"
+            ]
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  }
+}

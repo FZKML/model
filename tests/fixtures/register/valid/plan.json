@@ -1,0 +1,133 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "batch_changed",
+        "register_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5bba8e00422adb9a6d5ef023a3c35ef6efd48a055cfff760f0888f9a3d051b5d",
+    "inputs": [],
+    "kind": "register.plan",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f4d944b9aaa87f0d946e5372b3022d519372d64f71b3778ebb9c61e54fb977f5",
+      "id": "synthetic:register.plan"
+    }
+  },
+  "payload": {
+    "batch": "sha256:ef58060f331a301860bf5a2cbcc6fbc6c4147f3df90446f89233bff5ac798566",
+    "blockers": [],
+    "excluded_tables": 0,
+    "register": {
+      "id": "synthetic:register",
+      "version": 5
+    },
+    "rows": [
+      {
+        "digest": "sha256:149fe633a8fd159dbfb57df560eeea90de01c5341d92be65e704735da30a4af8",
+        "key": "table_1-0-0",
+        "original_key": "table_1-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_1"
+      },
+      {
+        "digest": "sha256:308cb85c374018089b9a1cb7e12dc026df9036d8fd221f0b06ab81fbc62747a9",
+        "key": "table_2-0-0",
+        "original_key": "table_2-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_2"
+      },
+      {
+        "digest": "sha256:d19c43cb3e90256d2d9e126ef41169566c5add138d1d21a3a3379dc9141b8b1f",
+        "key": "table_3-0-0",
+        "original_key": "table_3-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_3"
+      },
+      {
+        "digest": "sha256:f8edaba7c32efea8b5cb679553d702f60e700ae30652f32c96afc740a451422c",
+        "key": "table_4-0-0",
+        "original_key": "table_4-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_4"
+      },
+      {
+        "digest": "sha256:18299413ce496ad165d190f474c1277beafe2b70191d284adf4cb11b7da8dc7f",
+        "key": "table_5-0-0",
+        "original_key": "table_5-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_5"
+      },
+      {
+        "digest": "sha256:70054d3c8f82cf33a97bce04223c6b7632aac56376695a8bca312e39475e10da",
+        "key": "table_6-0-0",
+        "original_key": "table_6-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_6"
+      },
+      {
+        "digest": "sha256:20c1e9acc265392eff3c4da43bcf5b9cd7879441f88d5e134648997f993494d3",
+        "key": "table_7-0-0",
+        "original_key": "table_7-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_7"
+      },
+      {
+        "digest": "sha256:07969c8567ead8fd6136a095496173767bea7f5e4e02dc0ba1a7210eae8ab769",
+        "key": "table_8-0-0",
+        "original_key": "table_8-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_8"
+      },
+      {
+        "digest": "sha256:178252914f44a2e3d30b12b704a88f599c47348fd0aef5d2e7885d621527e741",
+        "key": "table_9-0-0",
+        "original_key": "table_9-0-0",
+        "outcome": "new",
+        "position": 0,
+        "previous": null,
+        "reason": "not_in_register",
+        "table": "table_9"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "status": "ready"
+  }
+}
