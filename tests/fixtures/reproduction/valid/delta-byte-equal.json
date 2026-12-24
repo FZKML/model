@@ -1,0 +1,168 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "environment_changed",
+        "input_changed",
+        "protocol_changed",
+        "protocol_expired"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "cross_target_no_evidence",
+        "repeatability_agrees",
+        "scientific_replication_not_assessed",
+        "second_operator_agrees"
+      ]
+    },
+    "digest": "sha256:7a69c504e3ab65570a0dc80caffa1efed84a0dc67d944e366d16988c4fbd4d67",
+    "inputs": [
+      {
+        "digest": "sha256:aabd1d8e6ecb8f872aa142c6e768d76f16721084cdec7536dbfebafd23d2b9d1",
+        "id": "synthetic:environment:one",
+        "revision": "1",
+        "role": "manifest_1"
+      },
+      {
+        "digest": "sha256:d6a705f4d2cf9db2b3434c029702fe7babfef3f299abe0a8b5b88dca2aca4387",
+        "id": "synthetic:environment:two",
+        "revision": "1",
+        "role": "manifest_2"
+      },
+      {
+        "digest": "sha256:0b8c1ebcb7077b28c9c93829689282eb034c8035ddfa4315eb996c69ba90b0bd",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "protocol_0"
+      },
+      {
+        "digest": "sha256:ff3674a6f0fd96da01fee2836a31a96e9bc4a915479458a366d2fd920e311e8c",
+        "id": "synthetic:environment:clean-1",
+        "revision": "1",
+        "role": "run_3"
+      },
+      {
+        "digest": "sha256:49370f1d14bb40f3cbeaf6a57e421909b7de3ece65bf2486fc896d1618ab4651",
+        "id": "synthetic:environment:clean-2",
+        "revision": "1",
+        "role": "run_4"
+      },
+      {
+        "digest": "sha256:64edef05839e415b032e6ac2d244ec7a301e25115f3b2b9290d2864fce0d522f",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "run_5"
+      }
+    ],
+    "kind": "environment.delta",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0d8d6c014ed9f01091c9f8581e3b81c774754bceba032bffc646609df87ec411",
+      "id": "synthetic:environment:rerun#delta"
+    }
+  },
+  "payload": {
+    "attempts": [
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 2,
+        "slot": "clean-1"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "clean-2"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "rerun"
+      }
+    ],
+    "findings": [
+      {
+        "pairs": 1,
+        "question": "repeatability",
+        "status": "agrees"
+      },
+      {
+        "pairs": 2,
+        "question": "second_operator",
+        "status": "agrees"
+      },
+      {
+        "pairs": 0,
+        "question": "cross_target",
+        "status": "no_evidence"
+      },
+      {
+        "pairs": 0,
+        "question": "scientific_replication",
+        "status": "not_assessed"
+      }
+    ],
+    "pairs": [
+      {
+        "changed": [],
+        "left": "sha256:36d1dda96ec514e03ed103335eb29d9e1c7681a2811f8ddec8edf8ccc0dac561",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "repeatability",
+        "right": "sha256:ccce5c122cd92f6fb5fecc9121f2d3f7be44429ea574ebd358bb433214c1aab7"
+      },
+      {
+        "changed": [],
+        "left": "sha256:36d1dda96ec514e03ed103335eb29d9e1c7681a2811f8ddec8edf8ccc0dac561",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "second_operator",
+        "right": "sha256:9c409a5ceaf1ba3bed72a91476d113fe6dd19545baaacde40158ae9dc7bc32b7"
+      },
+      {
+        "changed": [],
+        "left": "sha256:ccce5c122cd92f6fb5fecc9121f2d3f7be44429ea574ebd358bb433214c1aab7",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "second_operator",
+        "right": "sha256:9c409a5ceaf1ba3bed72a91476d113fe6dd19545baaacde40158ae9dc7bc32b7"
+      }
+    ],
+    "problems": [],
+    "protocol": "sha256:8f691461e8f91d335f44ce6e82fa84d5e659cfa17f1bda65e4f11ec831db90f1",
+    "runs": [
+      "sha256:36d1dda96ec514e03ed103335eb29d9e1c7681a2811f8ddec8edf8ccc0dac561",
+      "sha256:9c409a5ceaf1ba3bed72a91476d113fe6dd19545baaacde40158ae9dc7bc32b7",
+      "sha256:ccce5c122cd92f6fb5fecc9121f2d3f7be44429ea574ebd358bb433214c1aab7"
+    ],
+    "schema_version": "1.0.0"
+  }
+}
