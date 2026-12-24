@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/resolution-1.0.0.json",
+  "title": "Event resolution payload, version 1.0.0",
+  "description": "Lifts the freeze. It does not restore any level.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event",
+    "review",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "review": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "rationale": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "repositories": {"model": "github.com/fzkml/model", "core": "github.com/fzkml/fzkml", "os": "github.com/fzkml/fzkml-os"},
+  "levels": [
+    {
+      "level": 0, "name": "Research Intelligence",
+      "blocked_by": ["authoritative_register_unresolved"],
+      "requirements": [
+        {"id": "authoritative_register", "about": "model", "issues": [4]},
+        {"id": "history_reconciled", "about": "model", "issues": [3, 7]},
+        {"id": "source_identity", "about": "model", "issues": [8]},
+        {"id": "rights_decided", "about": "model", "issues": [9]},
+        {"id": "trust_boundaries", "about": "model", "issues": [5]}
+      ]
+    },
+    {
+      "level": 1, "name": "Repository-aware assistant", "blocked_by": [],
+      "requirements": [
+        {"id": "repository_index", "about": "product", "issues": [13, 14]},
+        {"id": "cited_retrieval", "about": "model", "issues": [16, 17]},
+        {"id": "invalidation", "about": "model", "issues": [17, 18]},
+        {"id": "comprehension_supervised", "about": "product", "issues": [38]}
+      ]
+    },
+    {
+      "level": 2, "name": "Supervised software engineer", "blocked_by": [],
+      "requirements": [
+        {"id": "scorecard_supervised", "about": "product", "issues": [37, 38]},
+        {"id": "human_approval", "about": "model", "issues": [20, 23]},
+        {"id": "worker_isolation", "about": "model", "issues": [21, 22]},
+        {"id": "ci_controls", "about": "model", "issues": [26, 27]}
+      ]
+    },
+    {
+      "level": 3, "name": "Independent specialist engineer", "blocked_by": [],
+      "requirements": [
+        {"id": "scorecard_independent", "about": "product", "issues": [38]},
+        {"id": "specialist_evidence", "about": "product", "issues": [28, 29, 30, 33, 34, 35, 36]},
+        {"id": "independent_reproduction", "about": "product", "issues": [31]}
+      ]
+    },
+    {
+      "level": 4, "name": "Autonomous engineering team", "blocked_by": [],
+      "requirements": [
+        {"id": "conflict_handling", "about": "model", "issues": [20, 23]},
+        {"id": "incident_rehearsal", "about": "model", "issues": [5, 40]},
+        {"id": "release_traceability", "about": "product", "issues": [41]}
+      ]
+    },
+    {
+      "level": 5, "name": "Continuously improving engineering system", "blocked_by": [],
+      "requirements": [
+        {"id": "fresh_task_improvement", "about": "product", "issues": [32, 38, 39]},
+        {"id": "improvement_repeated", "about": "product", "issues": [32]},
+        {"id": "rollback_rehearsal", "about": "model", "issues": [43]}
+      ]
+    }
+  ]
+}

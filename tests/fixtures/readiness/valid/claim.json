@@ -1,0 +1,70 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:d384ad52d66546f11ca87c1572c5b9fbc27c2eefe3f4a2fd7439fef55faf14ee",
+    "inputs": [],
+    "kind": "readiness.claim",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3068f3df31c05200905b044edbdb8e5490bfc228c941692100231fe194a618c8",
+      "id": "readiness:core:kernel:l0"
+    }
+  },
+  "payload": {
+    "acknowledges": [],
+    "baseline": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "change_set": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "commits": {
+      "model": "1111111111111111111111111111111111111111",
+      "product": "2222222222222222222222222222222222222222"
+    },
+    "domain": "kernel",
+    "evidence": [
+      {
+        "requirement": "authoritative_register",
+        "verdict": "sha256:eca52a1ce97cfe2dfa6ed62b1c638e840d7a37a64132977cf8f93500a81e7000"
+      },
+      {
+        "requirement": "history_reconciled",
+        "verdict": "sha256:f06ffc1778b535bb005aba01c94930899b18b91b7f4041a7b31b30468fc02ebc"
+      },
+      {
+        "requirement": "rights_decided",
+        "verdict": "sha256:f88ce0f903b27905e7e88b2ff37916438560455fceca9b63b9cd2b44c96659d0"
+      },
+      {
+        "requirement": "source_identity",
+        "verdict": "sha256:8a6e16ac3b88a8908eb023372dad552089274916c526d9eaff80783a9c0b3c93"
+      },
+      {
+        "requirement": "trust_boundaries",
+        "verdict": "sha256:f99221f44a14e3a0b915941b09c082f4f3fd0b056a7529888417512bfd9ed4f5"
+      }
+    ],
+    "expires_at": "2030-06-01T00:00:00Z",
+    "level": 0,
+    "product": "core",
+    "regression_trigger": "Any mandatory gate fails.",
+    "residual_risks": [
+      "Synthetic."
+    ],
+    "review": "synthetic:review:2",
+    "schema_version": "1.0.0"
+  }
+}

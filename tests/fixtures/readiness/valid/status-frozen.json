@@ -1,0 +1,115 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:readiness",
+      "role": "readiness_ledger"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "authority_revoked",
+        "critical_regression",
+        "evidence_withdrawn",
+        "expired",
+        "source_commit_changed",
+        "unauthorized_action"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "status_only"
+      ]
+    },
+    "digest": "sha256:9da19557f6b340787f088436df32e1ce4f4855201ef8f8b2d49ad07af934543b",
+    "inputs": [
+      {
+        "digest": "sha256:d384ad52d66546f11ca87c1572c5b9fbc27c2eefe3f4a2fd7439fef55faf14ee",
+        "id": "readiness:core:kernel:l0",
+        "revision": "1",
+        "role": "l0"
+      },
+      {
+        "digest": "sha256:cede426c02f43be6168d9bb952b02702a71de80a1aa63de6deaae8302c63f4de",
+        "id": "readiness:core:kernel:l1",
+        "revision": "1",
+        "role": "l1"
+      },
+      {
+        "digest": "sha256:00128987622fe00076819918d7acc131529b53025a0c37e2d7862a5c373c3ef6",
+        "id": "readiness:core:kernel:l2",
+        "revision": "1",
+        "role": "l2"
+      }
+    ],
+    "kind": "readiness.status",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:8a3a84e33b8dc97630557e45e2923143feaf911e5d8546fba8a7f79e36fd10fc",
+      "id": "readiness:core:kernel"
+    }
+  },
+  "payload": {
+    "advancement": "FROZEN",
+    "as_of": "2030-01-01T00:01:00Z",
+    "authority": "NONE",
+    "commits": {
+      "model": "1111111111111111111111111111111111111111",
+      "product": "2222222222222222222222222222222222222222"
+    },
+    "domain": "kernel",
+    "effective_level": 1,
+    "levels": [
+      {
+        "claim": "sha256:d384ad52d66546f11ca87c1572c5b9fbc27c2eefe3f4a2fd7439fef55faf14ee",
+        "level": 0,
+        "reasons": [],
+        "state": "QUALIFIED"
+      },
+      {
+        "claim": "sha256:cede426c02f43be6168d9bb952b02702a71de80a1aa63de6deaae8302c63f4de",
+        "level": 1,
+        "reasons": [],
+        "state": "QUALIFIED"
+      },
+      {
+        "claim": "sha256:00128987622fe00076819918d7acc131529b53025a0c37e2d7862a5c373c3ef6",
+        "level": 2,
+        "reasons": [
+          "critical_regression"
+        ],
+        "state": "FROZEN"
+      },
+      {
+        "claim": null,
+        "level": 3,
+        "reasons": [
+          "critical_regression"
+        ],
+        "state": "FROZEN"
+      },
+      {
+        "claim": null,
+        "level": 4,
+        "reasons": [
+          "critical_regression"
+        ],
+        "state": "FROZEN"
+      },
+      {
+        "claim": null,
+        "level": 5,
+        "reasons": [
+          "critical_regression"
+        ],
+        "state": "FROZEN"
+      }
+    ],
+    "open_events": [
+      "sha256:6af79570c21fe636df62ea2c6f6d97a5bc5d5373823694c7247190064efdf237"
+    ],
+    "product": "core",
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:monitor",
+      "role": "qualification_reporter"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:6af79570c21fe636df62ea2c6f6d97a5bc5d5373823694c7247190064efdf237",
+    "inputs": [],
+    "kind": "readiness.event",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e90e14080148185d6f0dcf1af05db514b109a7db18cc10cb505e60abbeae2474",
+      "id": "synthetic:event:5"
+    }
+  },
+  "payload": {
+    "arms": [
+      "arm:synthetic"
+    ],
+    "domain": "kernel",
+    "event": "critical_regression",
+    "evidence": "sha256:498a96a4be1a0e8b89dd4843021170314be3ddbe9412f8196eb132f9dd499db0",
+    "level": 2,
+    "product": "core",
+    "schema_version": "1.0.0",
+    "withdrawn": null
+  }
+}
