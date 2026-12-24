@@ -29,12 +29,12 @@ stay open. Almost everything was tested on invented data only, and no independen
 | [#15](https://github.com/FZKML/model/issues/15) | [#55](https://github.com/FZKML/model/pull/55) | `73e35ba` | Literature catalogue | Every paper in it is invented |
 | [#16](https://github.com/FZKML/model/issues/16) | [#54](https://github.com/FZKML/model/pull/54) | `55d106d` | Claims and evidence | Real signatures instead of the HMAC stand-in |
 | [#17](https://github.com/FZKML/model/issues/17) | [#56](https://github.com/FZKML/model/pull/56) | `f0c7ca1` | Cited retrieval under access rules | An unseen question set, and a model |
-| [#18](https://github.com/FZKML/model/issues/18) | [#57](https://github.com/FZKML/model/pull/57) | `f2713c2` | Memory admission and withdrawal | An independently witnessed recovery drill |
+| [#18](https://github.com/FZKML/model/issues/18) | [#57](https://github.com/FZKML/model/pull/57) | `27d5983` | Memory admission and withdrawal | An independently witnessed recovery drill |
 | [#19](https://github.com/FZKML/model/issues/19) | [#79](https://github.com/FZKML/model/pull/79) | `fcbd320` | Inference gateway, mock provider | No backend was started or measured. |
 | [#20](https://github.com/FZKML/model/issues/20) | [#75](https://github.com/FZKML/model/pull/75) | `42a2ee0` | Capability broker | It confines nothing by itself. |
 | [#21](https://github.com/FZKML/model/issues/21) | [#76](https://github.com/FZKML/model/pull/76) | `22451b4` | Worker specification, mock runner | Execution is disabled until a threat review. |
 | [#22](https://github.com/FZKML/model/issues/22) | [#80](https://github.com/FZKML/model/pull/80) | `cfa7d2d` | Comparison of isolation options | Nothing measured. Owner picks a host. |
-| [#23](https://github.com/FZKML/model/issues/23) | [#78](https://github.com/FZKML/model/pull/78) | `bc9663c` | Repair history and patch capture | One open defect, below |
+| [#23](https://github.com/FZKML/model/issues/23) | [#78](https://github.com/FZKML/model/pull/78) | `54c6a7c` | Repair history and patch capture | Tests that were weakened are left to the reviewer |
 | [#24](https://github.com/FZKML/model/issues/24) | [#59](https://github.com/FZKML/model/pull/59) | `50bfb5e` | Verifier | Independent review. Fixes are in [#73](https://github.com/FZKML/model/pull/73) |
 | [#25](https://github.com/FZKML/model/issues/25) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Sanitized CI sidecars | Products do not publish the ids these need |
 | [#26](https://github.com/FZKML/model/issues/26) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Read-only CI collector | The rules in force when Core ran are unknown |
@@ -59,12 +59,12 @@ stay open. Almost everything was tested on invented data only, and no independen
 ## Tested together
 
 Every branch above, with the follow-up fixes in [#73](https://github.com/FZKML/model/pull/73), merged into one
-scratch tree (`89d0fde4c2601eddfb065c15121249a1f6030841`) without conflicts, on Python 3.13:
+scratch tree (`e48f71acd7668eecc1b5e3ad285a1a195a721076`) without conflicts, on Python 3.13:
 
 | Check | Result |
 |---|---|
 | Schemas | 135 checked, 0 problems |
-| Tests | 1,230 passed, none skipped |
+| Tests | 1,233 passed, none skipped |
 | Fixtures | 347 checked, 0 problems |
 | `tools/check.py` as a whole | All checks passed |
 | [`walk.py`](walk.py) | Output equals [`walk.json`](walk.json) |
@@ -101,11 +101,11 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 | #5, #8, #9, #10 | A revoked reviewer could reinstate a withdrawn permission | Fixed, retested. One repository under two owners is now a conflict |
 | #7, #13, #15 to #18 | Memory stayed readable after its evidence was withdrawn | Fixed, retested |
 | #12, #40 | A permission to index was accepted for parsing | Fixed, retested |
-| #23 | A repair proposal whose own record was revoked can still be approved | **Open** |
+| #23 | A repair proposal whose own record was revoked could still be approved | Fixed, retested |
 | #25, #26, #33 to #36 | Unsafe code behind a `cfg` on a parameter was missed | Fixed, retested |
 | #28, #32 | Withdrawing losing runs hid a negative result | Fixed, retested |
 | #6, #24, #37 to #39, #43 | An owner could use a reviewer from their own side | Fixed in #73, tested by their author only |
-| #6 with #18 | Memory admission does not see a conflict of interest between reviewer and author | **Open in #18**. The check it needs, `qualified_for`, is in #73 |
+| #6 with #18 | Memory admission did not see a conflict of interest between reviewer and author | Fixed, retested with the real register. For a summary only its own author is checked, not the authors of the lessons in it |
 | #5 with #6, #24, #43 | A moved function broke three modules | Fixed |
 
 ## Decisions only the owner can make
