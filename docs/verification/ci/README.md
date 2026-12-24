@@ -4,7 +4,8 @@ Twelve controls a CI evidence collector must satisfy, and tests for each in `tes
 were written from the text of #27, before any collector (#26) was published, and share no code or
 fixture with one.
 
-**Status: one collector tested, not accepted.** See [results](results.md): 2 controls passed, 0 failed and
+**Status: one collector tested, not accepted.** See [results](results.md): 2 controls
+passed, 0 failed, 10 are not assessed.
 
 | Id | Control | What the cases show |
 |---|---|---|
