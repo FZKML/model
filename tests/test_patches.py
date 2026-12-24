@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import patches.worktree
 from broker_support import NEXT, REPOSITORY, SOON
-from fzkml_common import canonical
+from fzkml_common import canonical, load
 from patch_support import FILES, FIXED, PatchWorld, make_repository, run_git
 from patches import compare, is_protected, replay
+from patches.evidence import outcomes
 from support import ContractTest, copy, reseal
 from trust_support import T1
 
@@ -282,6 +284,39 @@ class Submitting(Patches):
         forged["payload"]["reason"] = "edited"
         self.refused("evidence_without_run", world.submit, worktree, **{**good, "after": (good["after"][0], reseal(forged))})
 
+    def test_evidence_is_of_the_right_kind_and_in_order(self) -> None:
+        world = self.world
+        worktree = world.worktree()
+        (worktree.files / "src/sum.py").write_bytes(FIXED)
+        good = world.before_and_after(self.repairs.capture(worktree))
+        run = good["after"][1]
+        self.refused("wrong_record_kind", world.submit, worktree, **{**good, "after": (canonical(run), run)})
+        tests = load(good["after"][0])["payload"]["tests"]
+        for listed in (tests[::-1], [tests[0], tests[0]]):
+            self.refused("unsorted_set", outcomes, {"tests": listed})
+
+    def test_an_unknown_repository_and_a_base_that_is_no_commit(self) -> None:
+        world = self.world
+        lease = world.write_lease()
+        with mock.patch.dict(self.repairs.sources, clear=True):
+            self.refused("unknown_repository", self.repairs.open, lease, T1)
+        world.end(lease)
+        world.base = world.heads[REPOSITORY] = run_git(world.source, "rev-parse", "HEAD^{tree}")
+        self.refused("unknown_base", world.worktree)
+        self.assertEqual(self.repairs.workspaces.leftovers(), [])
+
+    def test_limits(self) -> None:
+        for name, code in (
+            ("MAX_FILES", "too_many_files"), ("MAX_ENTRIES", "too_many_files"), ("MAX_DIFF_BYTES", "diff_too_large"),
+        ):
+            with self.subTest(name):
+                world = PatchWorld()
+                self.addCleanup(world.close)
+                worktree = world.worktree()
+                (worktree.files / "src/sum.py").write_bytes(FIXED)
+                with mock.patch.object(patches.worktree, name, 0):
+                    self.refused(code, world.repairs.capture, worktree)
+
     def test_decision_is_for_this_diff(self) -> None:
         world = self.world
         worktree = world.worktree()
@@ -340,6 +375,38 @@ class Approving(Patches):
         self.refused("stale_revision", self.repairs.approved, record, review, T1)
         self.refused("review_mismatch", self.repairs.approved, later, review, T1)
 
+
+    def test_revoking_anything_a_proposal_rests_on(self) -> None:
+        def named(world: PatchWorld) -> dict[str, str]:
+            runs = world.store.records.history("worker.run")
+            return {
+                "decision": decision["envelope"]["digest"], "review": review["record"]["envelope"]["digest"],
+                "image": runs[-1]["payload"]["image"], "run": runs[-1]["envelope"]["digest"],
+                "evidence": evidence["after"][0]["envelope"]["digest"],
+            }
+
+        for when in ("before submitting", "before approving"):
+            for name in ("decision", "review", "image", "run", "evidence"):
+                with self.subTest((when, name)):
+                    world = PatchWorld()
+                    self.addCleanup(world.close)
+                    worktree = world.worktree(".github")
+                    (worktree.files / ".github/workflows/checks.yml").write_text("name: better\n")
+                    change = world.repairs.capture(worktree)
+                    both = world.before_and_after(change)
+                    evidence = {key: (load(output), run) for key, (output, run) in both.items()}
+                    decision = world.permit(worktree, change)
+                    review = world.approve("edit_protected_path", {"id": "synthetic:task:1", "digest": change.digest})
+                    options = {**both, "decision": decision, "policy_review": review}
+                    if when == "before submitting":
+                        world.store.revoke(named(world)[name])
+                        self.refused("revoked", world.submit, worktree, **options)
+                        continue
+                    record, _ = world.submit(worktree, **options)
+                    approval = world.approve("accept_patch", world.repairs.resource(record))
+                    self.assertEqual(world.repairs.approved(record, approval, T1).id, "reviewer:one")
+                    world.store.revoke(named(world)[name])
+                    self.refused("revoked", world.repairs.approved, record, approval, T1)
 
     def test_a_finished_lease_does_not_void_an_approval(self) -> None:
         world = self.world

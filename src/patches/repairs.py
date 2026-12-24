@@ -132,6 +132,8 @@ class Repairs:
         if set(test_map) != set(change.paths):
             raise ContractError("test_map_incomplete")
         records = [self._evidence(*item) for item in (before, after)]
+        runs = [run["envelope"]["digest"] for _, run in (before, after)]
+        self._not_revoked(runs, *(record["envelope"]["digest"] for record, _ in records), review)
         grant = self.broker.redeem(decision, operation="propose_patch", subject=change.digest, now=now)
         if grant.lease_id != worktree.lease_id:
             raise ContractError("holder_mismatch")
@@ -169,6 +171,7 @@ class Repairs:
                 "test_map": [{"path": path, "tests": sorted(test_map[path])} for path in change.paths],
                 "evidence": {
                     "before": records[0][0]["envelope"]["digest"], "after": records[1][0]["envelope"]["digest"],
+                    "runs": runs,
                     "boundary": weakest(records[0][1], records[1][1]),
                 },
                 "status": "PROPOSED" if shown else "REJECTED", "reason": reason,
@@ -205,6 +208,10 @@ class Repairs:
             raise ContractError("not_proposed")
         if self.broker.withdrawn(payload["lease"]):
             raise ContractError("revoked")
+        evidence = payload["evidence"]
+        self._not_revoked(
+            evidence["runs"], payload["decision"], evidence["before"], evidence["after"], payload["policy_review"],
+        )
         self._require_base(payload)
         return verify_review(
             self.broker.authority, review, action=ACCEPT, resource=self.resource(proposal),
@@ -221,6 +228,17 @@ class Repairs:
     def _subject(lease: dict[str, Any]) -> str:
         name = f"{lease['repository']}\n{lease['task']}".encode()
         return "repair:" + hashlib.sha256(name).hexdigest()
+
+    def _not_revoked(self, runs: Sequence[str], *items: str | None) -> None:
+        """Nothing this proposal rests on was taken back: runs, their images, decisions or reviews."""
+        found = [*items, *runs]
+        for digest in runs:
+            run = self.records.get(digest)
+            if run is None:
+                raise ContractError("unknown_record")
+            found += [run["payload"][name] for name in ("decision", "image", "job")]
+        if any(item is not None and self.broker.store.is_revoked(item) for item in found):
+            raise ContractError("revoked")
 
     def _require_base(self, lease: dict[str, Any]) -> None:
         if self.broker.heads(lease["repository"]) != lease["base_sha"]:
