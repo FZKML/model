@@ -40,9 +40,9 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
 | `consistent` | Agrees with everything known | None |
 | `moved_ref` | A tag or other name now points elsewhere | Both objects stay valid |
 | `changed_bytes` | One published revision has two contents | Both are blocked |
-| `conflicting_metadata` | One identity was reported with different facts | It is blocked |
+| `conflicting_metadata` | One identity was reported with different facts, or one repository under two owners | All of them are blocked |
 
-- **Parents come first.** A member needs its known container, and a Git object its repository. A blocked
+- **Parents come first.** A member needs its known container, and a Git object its repository, under the same owner. A blocked
   parent blocks everything below it, whenever the conflict was reported.
 - **Paths are refused, not repaired**, if two tools could read them differently: absolute, `..`, `\`,
   `:`, control or invisible characters, non-NFC text, reserved device names, trailing dots or spaces.
@@ -50,6 +50,7 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
 
 ## Limits
 
+- A repository that really changes owner is blocked too, until that route exists.
 - A blocked identity has no unblock route yet. A governance decision record is needed for that.
 - One false conflict report can block an object. That is the safe direction, but observers must be
   authenticated (#5) before their reports are accepted.

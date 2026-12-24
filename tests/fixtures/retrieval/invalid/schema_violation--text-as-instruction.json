@@ -19,16 +19,16 @@
         "retrieved"
       ]
     },
-    "digest": "sha256:ce8c60858e3bb12c75ee0765b684b9e69ed13e0d34515e1c2c3bd1aac10277a4",
+    "digest": "sha256:c75859ae530354f851d4e2feeecd97f7e2a01356edb4ea6f615e79f4c380e5be",
     "inputs": [
       {
-        "digest": "sha256:5decab74e678d08ccf8cf6e34c43b6c85d5010450918ed79fd5126a5e0378e03",
+        "digest": "sha256:8f70308ff138839924c5cbe23cf360de777b8ccd287f8f2cf380f730f35aba9a",
         "id": "rights:decision:5",
         "revision": "1",
         "role": "rights_decision"
       },
       {
-        "digest": "sha256:d02962867fcb45f55fb80497a0f11889b93490809afc4b7c9394adee51037773",
+        "digest": "sha256:6568f34502c2ba9b857848d6b329213cb58e063ce31c63cd40955270c0b93049",
         "id": "rights:decision:6",
         "revision": "1",
         "role": "rights_decision"

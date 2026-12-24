@@ -18,7 +18,7 @@
         "independently_verified"
       ]
     },
-    "digest": "sha256:7d475d228bb3ee1434c302d2d7a09b070684f452642858b4e538bc9739f73e10",
+    "digest": "sha256:0537471634aea8ceb85a37e10706a85ad51f716f6807c791fc1fd003a1318089",
     "inputs": [
       {
         "digest": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
@@ -39,7 +39,7 @@
         "role": "review"
       },
       {
-        "digest": "sha256:d19a7558ced71bceb9efed0571ed250914edb1fce13857ad859740bec02b0a09",
+        "digest": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
         "id": "rights:decision:2",
         "revision": "1",
         "role": "rights_decision"
@@ -51,7 +51,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:cd391a26e8476403edfe6a44ca7920af7315b1485f22209c74326e75b379b32b",
+      "digest": "sha256:267135d4b57426a151e5d9e03528f585c5fb78e5a4d592ff79cfba6980315244",
       "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
     }
   },
@@ -63,7 +63,7 @@
     "parents": [],
     "review": "sha256:3a894d2b20986de3275b674c3c61c645107dbfbf006838fb01ac782767359f23",
     "reviewer": null,
-    "rights": "sha256:d19a7558ced71bceb9efed0571ed250914edb1fce13857ad859740bec02b0a09",
+    "rights": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
     "schema_version": "1.0.0",
     "sources": [
       {
