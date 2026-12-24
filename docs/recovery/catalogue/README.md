@@ -33,6 +33,10 @@ When a scope has a gap, `compare` lists what is no longer seen there as `unknown
   Git; `/private/` is ignored.
 - `archive.summary` is public. It has counts and gap codes, and no field for anything else.
 - Items with evaluator-only names are listed as `restricted`. Their content is never requested.
+- A folder with such a name is not even listed. It appears as the gap `restricted_folder`, so the
+  catalogue is not complete. A folder of connection tests routes everything below it as `transport`.
+- Screening goes by name. An answer file with an innocent name, or a shortcut to a file whose own folder
+  is restricted, is not recognised. Give the walker an account that cannot open evaluator folders.
 - `permitted` is empty unless a rights decision (#9) fills it. Being readable or public grants
   nothing.
 

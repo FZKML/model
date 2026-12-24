@@ -60,6 +60,10 @@ def _id(prefix: str, *parts: str | None) -> str:
     return f"{prefix}:{body}"
 
 
+def _stricter(*routes: str) -> str:
+    return min(routes, key=("restricted", "transport", "research").index)
+
+
 class _Walk:
     def __init__(self, provider: Provider, permitted: Iterable[str]) -> None:
         self.provider = provider
@@ -76,7 +80,9 @@ class _Walk:
         if row not in self.gaps:
             self.gaps.append(row)
 
-    def folder(self, scope: str, container: str, above: tuple[str, ...]) -> None:
+    def folder(
+        self, scope: str, container: str, above: tuple[str, ...], route: str = "research"
+    ) -> None:
         # Shortcuts that fan out and rejoin would otherwise multiply without end.
         self.visits += 1
         if self.visits > MAX_VISITS or len(above) > MAX_DEPTH:
@@ -90,7 +96,7 @@ class _Walk:
                 self.gap("page_unreadable" if token else error.code, scope, container)
                 return
             for item in page.items:
-                self.entry(scope, container, item, above)
+                self.entry(scope, container, item, above, route)
             if not page.complete:
                 self.gap("pagination_lost", scope, container)
             if page.next_token is None:
@@ -101,8 +107,11 @@ class _Walk:
             seen.add(page.next_token)
             token = page.next_token
 
-    def entry(self, scope: str, parent: str, item: Item, above: tuple[str, ...]) -> None:
+    def entry(
+        self, scope: str, parent: str, item: Item, above: tuple[str, ...], route: str
+    ) -> None:
         via, place = "direct", item.object
+        route = _stricter(route, screen(item.name))  # A shortcut's own name counts too.
         if item.kind == "shortcut":
             try:
                 if item.target is None:
@@ -114,15 +123,19 @@ class _Walk:
             if item.kind == "shortcut":  # chains are reported, not chased
                 self.gap("shortcut_chain", scope, place)
                 return
+        route = _stricter(route, screen(item.name))
         if item.kind == "folder":
-            if item.object in above:
+            if route == "restricted":
+                # Not even listed: the names inside belong to the evaluator as well.
+                self.gap("restricted_folder", scope, place)
+            elif item.object in above:
                 self.gap("shortcut_loop", scope, place)
             else:
-                self.folder(scope, item.object, (*above, item.object))
+                self.folder(scope, item.object, (*above, item.object), route)
             return
-        self.file(scope, parent, place, item, via)
+        self.file(scope, parent, place, item, via, route)
 
-    def file(self, scope: str, parent: str, place: str, item: Item, via: str) -> None:
+    def file(self, scope: str, parent: str, place: str, item: Item, via: str, route: str) -> None:
         row: dict[str, Any] = {
             "scope": scope,
             "provider": self.provider.name,
@@ -141,9 +154,8 @@ class _Walk:
             "asset": None,
             "export_of": None,
         }
-        route = screen(item.name)
         if route != "research":
-            # Names route these. Their content is not requested at all.
+            # Names route these, their own or a folder's above. Their content is never requested.
             row |= {"access": "not_requested", "disposition": route}
         elif item.kind == "native":
             row["asset"] = self.asset(
@@ -222,7 +234,15 @@ def walk(
     """Catalogue each named scope. `permitted` comes from a rights decision, else nothing."""
     run = _Walk(provider, permitted)
     for scope, root in sorted(scopes.items()):
-        run.folder(scope, root, (root,))
+        try:
+            route = _stricter(screen(scope), screen(provider.item(root).name))
+        except ContractError as error:  # Nothing below may be read without knowing its name.
+            run.gap(error.code, scope, root)
+            continue
+        if route == "restricted":
+            run.gap("restricted_folder", scope, root)
+        else:
+            run.folder(scope, root, (root,), route)
     run.stale_exports()
     return {
         "schema_version": "1.0.0",

@@ -6,7 +6,6 @@ from outside belong in the disposable worker of #12.
 
 import io
 import zipfile
-import zlib
 from typing import Any
 
 from fzkml_common import ContractError, sha256
@@ -56,16 +55,9 @@ def read_members(content: bytes) -> list[dict[str, Any]]:
                 row |= {"digest": sha256(data), "size": len(data), "status": "read"}
             rows.append(row)
         return rows
-    except (
-        zipfile.BadZipFile,
-        zlib.error,
-        EOFError,
-        NotImplementedError,
-        OSError,
-        ValueError,
-    ) as e:
-        if isinstance(e, ContractError):
-            raise
+    except ContractError:
+        raise
+    except Exception:  # Each decoder fails in its own way on hostile bytes. One file, one gap.
         raise ContractError("archive_unreadable") from None
 
 

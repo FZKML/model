@@ -44,6 +44,52 @@ class Catalogue(ContractTest):
         member = [m for m in read_members(PACK) if m["path"] == "evaluator-only.csv"]
         self.assertEqual(member[0]["digest"], None)
 
+    def test_restricted_folder_is_never_listed(self):
+        for name, scope, link in (
+            ("Held-out answers", "x", None),
+            ("ModelAnswers", "x", None),
+            ("Notes", "x", "Answer keys"),
+            ("Notes", "evaluator_only", None),
+        ):
+            with self.subTest(name=name, scope=scope, link=link):
+                provider = Memory(
+                    {
+                        "r": [Item("f", name, "folder")]
+                        if link is None
+                        else [Item("s", link, "shortcut", target="f")],
+                        "f": [Item("g", "Set 1", "folder")],
+                        "g": [Item("q", "q1.json", "file")],
+                    },
+                    {"q": b"x"},
+                )
+                listed, page = [], provider.page
+                provider.page = lambda key, token: listed.append(key) or page(key, token)
+                item = provider.item
+                provider.item = lambda key: Item(key, name, "folder") if key == "f" else item(key)
+                catalogue = run(provider, {scope: "r"})
+                self.assertEqual((provider.reads, catalogue["occurrences"]), ([], []))
+                self.assertNotIn("f", listed)
+                self.assertEqual(codes(catalogue), {"restricted_folder"})
+                self.assertFalse(summary(catalogue)["complete"])
+
+    def test_route_of_a_folder_reaches_everything_below(self):
+        provider = Memory(
+            {
+                "r": [Item("f", "Connection tests", "folder")],
+                "f": [Item("g", "Day 1", "folder")],
+                "g": [Item("q", "log.txt", "file"), Item("a", "Answers.txt", "file")],
+            },
+            {"q": b"x", "a": b"x"},
+        )
+        rows = {r["object"]: r["disposition"] for r in run(provider, {"x": "r"})["occurrences"]}
+        self.assertEqual((rows, provider.reads), ({"q": "transport", "a": "restricted"}, []))
+
+    def test_restricted_root(self):
+        provider = Memory({"answers": [Item("q", "q1.json", "file")]}, {"q": b"x"})
+        self.assertEqual(codes(run(provider, {"x": "answers"})), {"restricted_folder"})
+        self.assertEqual(codes(run(provider, {"x": "gone"})), {"not_found"})
+        self.assertEqual(provider.reads, [])
+
     def test_native_revision_and_export_stay_distinct(self):
         catalogue = run(example())
         rows = {r["object"]: r for r in catalogue["occurrences"]}
@@ -171,3 +217,16 @@ class Members(ContractTest):
             link.external_attr = 0o120777 << 16
             archive.writestr(link, "/etc/passwd")
         self.refused("archive_link", read_members, buffer.getvalue())
+
+
+class HostileMembers(ContractTest):
+    def test_corrupt_data_is_a_gap_for_every_method(self):
+        for method in (zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", method) as archive:
+                archive.writestr("a", b"abc" * 500)
+            data = bytearray(buffer.getvalue())
+            for at in range(35, 60):
+                data[at] ^= 0xFF
+            with self.subTest(method):
+                self.refused("archive_unreadable", read_members, bytes(data))
