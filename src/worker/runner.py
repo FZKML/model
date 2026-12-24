@@ -115,7 +115,7 @@ class Runner:
                 raise ContractError("slot_unclean")
             run = self._write(None, "STARTING", "decision_redeemed", {
                 "job": job["envelope"]["digest"], "decision": decision["envelope"]["digest"],
-                "lease": grant.lease_id, "profile": wanted["profile"],
+                "lease": grant.lease_id, "profile": wanted["profile"], "image": wanted["image"],
             }, job, decision)
         workspace = self.workspaces.directory / _directory(run)
         outputs: dict[str, bytes] = {}
