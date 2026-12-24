@@ -11,6 +11,7 @@
     "decision",
     "lease",
     "profile",
+    "image",
     "state",
     "reason",
     "boundary",
@@ -35,6 +36,9 @@
     },
     "profile": {
       "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "image": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
     },
     "state": {
       "enum": [

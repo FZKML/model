@@ -16,10 +16,10 @@
         "output_accepted"
       ]
     },
-    "digest": "sha256:2342713751a452769c6379d8ae723be5fe4cb9d2437f083a19df5dd09bb17213",
+    "digest": "sha256:871bf61bc40b3ef85631b77d5f0de9dc16810333d2efe21de7463db05348a797",
     "inputs": [
       {
-        "digest": "sha256:377f70069b1771cd2a20622d9c42bcb1d70f2e39b23a1a17bd176713aa34ec6d",
+        "digest": "sha256:8ce431960086eedceabe79466768cdcc43380e6fdc6f25e3e176839dcb0033a4",
         "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
         "revision": "2",
         "role": "supersedes"
@@ -31,13 +31,14 @@
     "revision": 3,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:7f255582022decc3c2f0d55b1468b801d6df941360fe4c8671f06f48b245ea9d",
+      "digest": "sha256:7c93978cd74f7bdc5b85a8ec0c87eb8a119dc1ddf6cf719f037bb21db42754f0",
       "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e"
     }
   },
   "payload": {
     "boundary": "mock",
     "decision": "sha256:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
     "job": "sha256:c95ebbadf22f7376aa546dcf3cd0660024b585aa7ad05895637c656c84b30b6a",
     "lease": "lease:69c4699d4851f1c85b891a996f442e2386814219e2e248b59d0fb3c4a3112fda",
     "outputs": [
