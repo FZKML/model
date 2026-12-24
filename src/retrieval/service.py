@@ -107,7 +107,9 @@ class Service:
 
         # 1. Before searching: unreadable chunks never reach the ranker or its statistics.
         scoped = [
-            key for key, chunk in self.corpus.chunks.items() if chunk.repository in query.revisions
+            key
+            for key, chunk in self.corpus.chunks.items()
+            if chunk.repository in query.revisions and chunk.standing(now, access.epoch)
         ]
         allowed = permitted("before_search", scoped)
         keys = [key for key in scoped if self.corpus.chunks[key].identity in allowed]
@@ -116,7 +118,7 @@ class Service:
             raise _Abstain("revision_not_current")
         if not keys:
             raise _Abstain("no_permitted_answer")
-        ranked, enough = self._search(access, query, keys, allowed)
+        ranked, enough = self._search(access, query, keys, allowed, now)
         if not enough:
             raise _Abstain("no_permitted_answer")
 
@@ -149,7 +151,7 @@ class Service:
         return self.refs.is_current(repository, wanted, commit)
 
     def _search(
-        self, access: Access, query: Query, keys: list[str], allowed: dict[str, str]
+        self, access: Access, query: Query, keys: list[str], allowed: dict[str, str], now: str
     ) -> tuple[list[tuple[str, int, str]], bool]:
         epoch = access.epoch
         self._cache = {key: row for key, row in self._cache.items() if row[0] == epoch}
@@ -168,6 +170,11 @@ class Service:
                     "grants": sorted(grants),
                     "epoch": epoch,
                     "corpus": self.corpus.epoch,
+                    "expired": sorted(
+                        key
+                        for key, chunk in self.corpus.chunks.items()
+                        if not chunk.standing(now, epoch)
+                    ),
                     "projects": sorted(query.revisions),
                     "text": query.text,
                     "limit": query.limit,
@@ -274,7 +281,9 @@ class Service:
                 raise ContractError("stale_context")
         for key, passage in zip(keys, body["passages"], strict=True):
             chunk = self.corpus.chunks.get(key)
-            if chunk is None or _passage(chunk, passage["found_by"]) != passage:
+            if chunk is None or not chunk.standing(now, access.epoch):
+                raise ContractError("stale_context")
+            if _passage(chunk, passage["found_by"]) != passage:
                 raise ContractError("stale_context")
         with access.hold(EXPORTS[destination], self._identities(list(keys)), now):
             if pack["envelope"]["policy_epoch"] != access.epoch:

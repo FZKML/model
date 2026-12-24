@@ -241,7 +241,8 @@ class Bench:
         ):
             return False
         first, last = cited["span"]
-        lines = source.blob(cited["blob"]).decode("utf-8", "replace").splitlines()[first - 1 : last]
+        text = source.blob(cited["blob"]).decode("utf-8", "replace").replace("\r\n", "\n")
+        lines = text.split("\n")[first - 1 : last]
         if passage["evidence_class"] == "claim":
             return json.dumps(passage["text"]) in "\n".join(lines)
         return bool("\n".join(lines) == passage["text"])

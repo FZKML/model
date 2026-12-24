@@ -4,7 +4,7 @@ Answers a question with exact, cited passages the caller may use now, or abstain
 has no model in it. Embeddings are not implemented.
 
 ```python
-access = Access(engine, principal, purpose, audience, decisions)   # rights.decision records
+access = Access(engine, principal, purpose, audience, decisions)  # rights.decision records
 pack = service.retrieve(access, Query(text, {repository: "main"}), now)
 text = service.export(access, pack, "local_model", now)
 ```
@@ -77,6 +77,9 @@ two accepted places, so another useful passage counts as a miss.
 
 These figures use a stand-in that permits everything. `--rights` repeats six questions over 84 files
 with the real engine; all six gave the same passages.
+
+A claim is shown only while its recorded decision holds. Once it expires, or any withdrawal raises the
+policy epoch, the passage is left out until the claim is decided and indexed again.
 
 ## Limits
 

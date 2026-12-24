@@ -5,13 +5,13 @@ import math
 from typing import Any
 
 import source_support as src
-from claim_support import chain, claim, item, sealed
+from claim_support import chain, claim, item, review, run, sealed
 from retrieval_support import CANARY, FILES, MAIN, OPEN, SECRET, Desk, paths, reason
 from source_support import subject
 from support import ACTOR, ContractTest, copy, reseal
-from trust_support import T0, T1
+from trust_support import T0, T1, T2
 
-from claim_graph import Graph, accept, edge
+from claim_graph import Graph, accept, assess, edge
 from fzkml_common import ContractError, canonical, sha256
 from repo_index import MemorySource
 from repo_index import build as build_index
@@ -330,6 +330,43 @@ class CorpusTest(DeskTest):
         wrong = accept(chain(), "synthetic:claim", reviews=[], authority=self.desk.world.authority, now=T0,
                        record=sealed(chain()), actor=ACTOR)
         self.refused("wrong_decision", claim_chunks, registry, "c", where, "source:x", {"SYN-1": wrong})
+
+    def test_a_claim_status_is_shown_only_while_it_holds(self) -> None:
+        registry = b'{"claims": [\n{"id": "SYN-1",\n "statement": "Zebra sums never wrap."}\n]}'
+        desk = Desk({OPEN: {"claims.json": registry.decode()}})
+        self.addCleanup(desk.world.close)
+        desk.allow(OPEN)
+        top, seen = {**claim(), "id": "SYN-1"}, run(expires_at=T2)
+        graph = Graph([top, seen], [edge("supports", seen, top)])
+        decision = accept(graph, "SYN-1", reviews=[review(desk.world, assess(graph, "SYN-1", T1))],
+                          authority=desk.world.authority, now=T1, record=sealed(graph), actor=ACTOR)
+        self.assertEqual(decision["envelope"]["decision"]["outcome"], "PASS")
+        source = subject(desk.sources[OPEN, "claims.json"])
+        where = {"id": OPEN, "commit": desk.corpus.commits[OPEN], "tree": "d" * 40}
+        for chunk in claim_chunks(registry, "claims.json", where, source, {"SYN-1": decision}):
+            desk.corpus.put(chunk)
+
+        def shown(now: str) -> list[str]:
+            pack = desk.ask(desk.access(now=now), "zebra sums wrap", now)
+            return [p["text"] for p in pack["payload"]["passages"] if p["evidence_class"] == "claim"]
+
+        self.assertEqual(shown(T1), ["Zebra sums never wrap."])
+        pack = desk.ask(desk.access(), "zebra sums wrap")
+        self.assertEqual(shown(T2), [])
+        self.refused("stale_context", desk.service.export, desk.access(now=T2), pack, "local_model", T2)
+        # Any withdrawal raises the epoch, and the status has to be decided again.
+        desk.world.store.advance_epoch(desk.world.ledger, "synthetic")
+        self.assertEqual(shown(T1), [])
+
+    def test_quoted_lines_follow_the_cited_span(self) -> None:
+        text = "# One\f\f\n\ndef first():\n    return 1\n\ndef checked_sum(a, b):\n    guard(a, b)\n    return a + b\n"
+        desk = Desk({OPEN: {"sum.py": text}})
+        self.addCleanup(desk.world.close)
+        chunk = next(c for c in desk.corpus.chunks.values() if c.name.endswith("checked_sum"))
+        first, last = chunk.span
+        self.assertEqual(chunk.text, "\n".join(text.split("\n")[first - 1:last]))
+        self.assertTrue(chunk.text.startswith("def checked_sum"))
+        self.assertTrue(chunk.text.endswith("return a + b"))
 
     def test_evidence_classes(self) -> None:
         files = {OPEN: {"docs/adr/0001-x.md": "# ADR 1\n\nUse sums.\n", "specs/x.md": "# Spec\n\nSums.\n",
