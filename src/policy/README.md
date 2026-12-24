@@ -23,7 +23,11 @@ example, needs both `rag` and `external_inference`.
 | `rights.request` | Authenticated requester | One operation, declared purpose, audience, accepted conditions, exact sources |
 | `rights.decision` | This engine | The request, the grants relied on, conditions, policy epoch, expiry of 15 minutes at most |
 
-A change or withdrawal is a new revision of the same grant.
+A change or withdrawal is a new revision of the same grant. A permit needs a reviewer whose controller
+is not behind any grantee, and every grantee must be enrolled.
+
+Grants and source identities live in the governance store. Restoring an old product ledger does not bring
+back a withdrawn right.
 
 ## Decision order
 
@@ -34,7 +38,7 @@ reported. The caller is not told which source caused it.
 |---|---|---|
 | 1 | `rights_withdrawn` | A permit for this object and operation was withdrawn, even if another remains |
 | 2 | `rights_conflicting` | A permit and a prohibition coexist, a grant is disputed, or the source itself is in conflict |
-| 3 | `rights_prohibited` | A prohibition is active, or data limited to local processing would leave |
+| 3 | `rights_prohibited` | A prohibition is active, or data limited to local processing would leave: external inference, redistribution or a public audience |
 | 4 | `rights_unknown` | No grant, unknown object, or a different revision or digest |
 | 5 | `rights_not_verified` | Not verified, or its reviewer has been revoked |
 | 6 | `rights_expired` | Past its end |
@@ -50,7 +54,7 @@ When all permit, conditions add up and the earliest expiry applies.
 each archive around it. A prohibition on a repository covers its files.
 
 **Prohibitions are broad.** They hold for everyone, for every purpose and past their dates, until
-withdrawn.
+withdrawn. If the reviewer who withdrew one is later revoked, it applies again.
 
 ## Using a decision
 
