@@ -201,6 +201,24 @@ class Observing(ContractTest):
         self.see(artifact(b"replaced", at=T1))
         self.refused("source_conflict", self.see, member(outer, "a", b"in"))
 
+    def test_one_repository_cannot_have_two_owners(self) -> None:
+        ours, theirs = repository(), repository("org:beta")
+        blob = git("blob", b"x", ours)
+        self.see(ours)
+        self.see(blob)
+        self.see(repository("org:beta", "1002"))
+        self.registry.require(subject(blob))
+        self.assertEqual(self.see(theirs)["payload"]["status"], "conflicting_metadata")
+        for record in (ours, theirs, blob):
+            self.refused("source_conflict", self.registry.require, subject(record))
+
+    def test_a_git_object_has_its_repositorys_owner(self) -> None:
+        repo = repository()
+        self.see(repo)
+        real = git("blob", b"x", repo)["payload"]
+        other = identity("git_blob", real["locator"], real["revision"], b"x", "org:beta")
+        self.refused("owner_mismatch", self.see, other)
+
     def test_later_conflict_reaches_every_level_below(self) -> None:
         outer = artifact(b"outer")
         inner = member(outer, "a", b"in")

@@ -12,8 +12,8 @@ from typing import Any
 from fzkml_common import Ledger, seal
 from fzkml_common.schema import ROOT
 from support import ContractTest, copy, digest
-from trust_boundary import CLASSES, Gate, Incidents, Label, boundary_map, join
-from trust_support import LATER, RESOURCE, T0, T1, T2, World
+from trust_boundary import CLASSES, Authority, Gate, Incidents, Label, boundary_map, join
+from trust_support import LATER, PRINCIPALS, RESOURCE, T0, T1, T2, World
 
 
 class Boundary(ContractTest):
@@ -310,6 +310,30 @@ class Recovery(Boundary):
             "reviewer_not_independent", self.incidents.reauthorize, name, self.approval(by="worker_owner"), T1
         )
         self.assertTrue(self.world.store.is_revoked("worker:agent"))
+
+    def test_leaving_a_worker_out_after_a_restart_does_not_hide_its_controller(self) -> None:
+        name = "synthetic:incident"
+        self.recover(name, ["worker:agent"])
+        restarted = Authority(self.world.store)
+        for key, principal in PRINCIPALS.items():
+            if principal.id != "worker:agent":
+                restarted.enroll(principal, key, key.encode().ljust(32, b"-"), LATER)
+        self.refused(
+            "reviewer_not_independent", Incidents(self.world.store, restarted).reauthorize,
+            name, self.approval(by="worker_owner"), T1,
+        )
+        self.assertTrue(self.world.store.stopped)
+
+    def test_a_key_can_be_checked_again_later(self) -> None:
+        live, store = self.world.authority.require_live, self.world.store
+        wanted = {"principal": "worker:agent", "role": "capability_holder", "now": T1}
+        self.assertEqual(live("agent", **wanted).id, "worker:agent")
+        self.refused("unknown_key", live, "missing", **wanted)
+        self.refused("actor_mismatch", live, "agent", **{**wanted, "principal": "worker:parser"})
+        self.refused("role_not_held", live, "agent", **{**wanted, "role": "reviewer"})
+        self.refused("expired_authority", live, "agent", **{**wanted, "now": LATER})
+        store.revoke("key:agent")
+        self.refused("revoked", live, "agent", **wanted)
 
     def test_lasting_writes_refuse_an_outer_transaction(self) -> None:
         world = self.world

@@ -17,7 +17,7 @@
         "rights_unknown"
       ]
     },
-    "digest": "sha256:57be48e66908794d0dc779822e1d9396255e0506e3c0cac37a2a8aaa74065ef9",
+    "digest": "sha256:a50b3407ef0fdaea6b5c476de59c518dddd53373d18cb1f41ed3c26a4ec08d06",
     "inputs": [
       {
         "digest": "sha256:8e17778ad2416038f0fd2f18fc2cac87278a1437509f54a7ff7127893dc2410a",
@@ -32,7 +32,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:fae7dc6c8458fa910d78f7492707a10ef398cdbeb0c53e36a03dd6cb7b957515",
+      "digest": "sha256:04d0e2174549b033a6bacfad4ac3c780d5dd74a1251e3f60e80611b6a11b8600",
       "id": "rights:decision:2"
     }
   },
@@ -44,6 +44,7 @@
     "declared_purpose": "internal_research",
     "expires_at": "2030-01-01T00:01:00Z",
     "grants": [],
+    "key_id": "reader",
     "operation": "training",
     "principal": "worker:reader",
     "reason": "rights_unknown",
