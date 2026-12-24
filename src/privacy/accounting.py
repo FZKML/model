@@ -10,7 +10,7 @@ from typing import Any
 from fzkml_common import ContractError
 from fzkml_common.canonical import MAX_INTEGER
 
-from .views import Case, Finding
+from .views import Case, Finding, everyone_in
 
 
 def rational(value: dict[str, int]) -> Fraction:
@@ -79,9 +79,7 @@ def releases(case: Case) -> Iterator[Finding]:
             and (view["observer"], view["item"]) not in reached
         ):
             # A coalition receives through its members.
-            members = next(
-                (o["members"] for o in case["observers"] if o["id"] == view["observer"]), []
-            )
+            members = everyone_in(case, view["observer"])
             if not any((member, view["item"]) in reached for member in members):
                 yield "omitted_release", f"{view['observer']}/{view['item']}"
 
@@ -189,7 +187,6 @@ def mechanism(case: Case) -> Iterator[Finding]:
 
 
 def _with_members(case: Case) -> set[str]:
-    claimed = set(case["claim"]["observers"])
-    return claimed | {
-        member for item in case["observers"] if item["id"] in claimed for member in item["members"]
+    return {
+        person for observer in case["claim"]["observers"] for person in everyone_in(case, observer)
     }

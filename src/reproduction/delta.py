@@ -8,7 +8,7 @@ from itertools import combinations
 from typing import Any
 
 from fzkml_common import (
-    ContractError, Record, parse_time, payload_digest, reference, seal, validate,
+    ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify,
 )
 
 from .manifest import differences, missing
@@ -97,8 +97,9 @@ def compare(
     """The payload of an ``environment.delta``."""
     protocol_problems = check_protocol(protocol)
     problems: set[tuple[str, str]] = {(code, "") for code in protocol_problems}
-    known = {payload_digest(item): item for item in manifests}
-    gaps = {key: missing(item) for key, item in known.items()}
+    lacking = [(item, missing(item)) for item in manifests]
+    known = {payload_digest(item): item for item, _ in lacking}
+    gaps = {payload_digest(item): found for item, found in lacking}
     if protocol["manifest"] not in known:
         raise ContractError("unknown_manifest")
     plan = {item["slot"]: item for item in protocol["plan"]}
@@ -113,9 +114,10 @@ def compare(
     seen: set[tuple[str, int]] = set()
     tally = {slot: Counter[str]() for slot in plan}
     usable: list[tuple[str, Payload]] = []
-    first_operators = {run["operator"] for run in runs if plan.get(run["slot"], {}).get("operator") == "first"}
     for run in runs:
         _check_run(run, plan)
+    first_operators = {run["operator"] for run in runs if plan[run["slot"]]["operator"] == "first"}
+    for run in runs:
         key, slot = payload_digest(run), run["slot"]
         if (slot, run["attempt"]) in seen:
             raise ContractError("duplicate_attempt")
@@ -257,7 +259,7 @@ def seal_delta(
 ) -> Record:
     """FAIL on any disagreement, otherwise NO_DECISION. The producer is not the second operator's judge."""
     wanted = [(protocol, "protocol"), *((m, "manifest") for m in manifests), *((r, "run") for r in runs)]
-    if any(record["envelope"]["kind"] != f"environment.{kind}" for record, kind in wanted):
+    if any(verify(record)["envelope"]["kind"] != f"environment.{kind}" for record, kind in wanted):
         raise ContractError("wrong_kind")
     payload = compare(
         protocol["payload"], [m["payload"] for m in manifests], [r["payload"] for r in runs], at=created_at

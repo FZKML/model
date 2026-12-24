@@ -24,6 +24,18 @@ def _repeated(values: list[Any]) -> list[Any]:
     return sorted(value for value, times in Counter(values).items() if times > 1)
 
 
+def everyone_in(case: Case, observer: str) -> set[str]:
+    """The observer, its members, their members and so on."""
+    members = {item["id"]: item["members"] for item in case["observers"]}
+    found, waiting = set(), [observer]
+    while waiting:
+        key = waiting.pop()
+        if key not in found:
+            found.add(key)
+            waiting += members.get(key, [])
+    return found
+
+
 def structure(case: Case) -> Iterator[Finding]:
     """Names that do not resolve, or resolve twice. Nothing else can be trusted until these pass."""
     observers = {item["id"] for item in case["observers"]}
@@ -56,6 +68,8 @@ def structure(case: Case) -> Iterator[Finding]:
         coalition = observer["role"] == "coalition"
         if coalition != (len(observer["members"]) >= 2):
             yield "coalition_members", observer["id"]
+        if any(observer["id"] in everyone_in(case, member) for member in observer["members"]):
+            yield "coalition_contains_itself", observer["id"]
 
 
 def coverage(case: Case) -> Iterator[Finding]:
@@ -75,7 +89,7 @@ def consistency(case: Case) -> Iterator[Finding]:
     """A coalition sees at least what its members see, plus what their shares reconstruct."""
     views = {(view["observer"], view["item"]): view for view in case["views"]}
     for observer in case["observers"]:
-        members = observer["members"] or [observer["id"]]
+        members = everyone_in(case, observer["id"])
         for item in case["items"]:
             own = views.get((observer["id"], item["id"]))
             if own is None:
@@ -88,7 +102,7 @@ def consistency(case: Case) -> Iterator[Finding]:
             if origin:
                 held = {
                     share
-                    for member in {*members, observer["id"]}
+                    for member in members
                     if (member, origin["item"]) in views
                     for share in views[member, origin["item"]]["shares"]
                 }
