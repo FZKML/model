@@ -151,10 +151,24 @@ class Evidence(Case):
         payload = self.check(self.world.judge([*evidence, copy(evidence[0])]), "PASS", "evidence_duplicated")
         self.assertEqual(len(payload["requirements"][0]["evidence"]), 1)
 
+    def test_a_retry_without_its_first_attempt_is_not_enough(self) -> None:
+        other = self.world.evidence("schemas_closed")
+        run = {"id": "run-x", "attempt": 2, "job": "checks"}
+        self.check(self.world.judge([self.world.evidence(run=run), other]), "NO_DECISION", "attempt_missing")
+        both = [self.world.evidence(run={**run, "attempt": 1}, state="skipped"), self.world.evidence(run=run)]
+        self.assertNotIn("attempt_missing", self.world.judge([*both, other])["envelope"]["decision"]["reasons"])
+
+    def test_a_result_needs_something_to_check(self) -> None:
+        self.check(self.world.judge([self.world.evidence(artifacts=[]), self.world.evidence("schemas_closed")]), "NO_DECISION", "artifact_missing")
+
+    def test_a_very_old_date_is_old(self) -> None:
+        old = self.world.evidence(observed_at="0003-01-01T00:00:00Z")
+        self.check(self.world.judge([old, self.world.evidence("schemas_closed")]), "NO_DECISION", "evidence_expired")
+
     def test_two_receipts_for_one_run_conflict(self) -> None:
         for conclusion in ("failure", "success"):
             with self.subTest(conclusion=conclusion):
-                other = self.world.evidence(by="second", conclusion=conclusion, artifacts=[])
+                other = self.world.evidence(by="second", conclusion=conclusion)
                 record = self.world.judge([*self.world.complete(), other])
                 self.check(record, "NO_DECISION", "evidence_conflicting")
 
@@ -371,6 +385,35 @@ class Use(Case):
         self.unusable("not_passed", second)
         self.assertEqual(second["envelope"]["revision"], 2)
         self.assertIsNotNone(self.world.store.records.get(self.record["envelope"]["digest"]))
+
+    def test_a_new_verdict_may_replace_a_revoked_one(self) -> None:
+        old = self.world.judge()
+        self.world.store.revoke(old["envelope"]["digest"])
+        new = self.world.judge(artifacts={sha256(LOG): LOG, sha256(b"more"): b"more"}, now=T2)
+        self.assertNotEqual(new["envelope"]["digest"], old["envelope"]["digest"])
+        self.world.verifier.require_pass(new, current_commit=HEAD, now=T2)
+
+    def test_a_revoked_key_or_policy_owner_ends_the_verdict(self) -> None:
+        for gone in ("key:producer", "key:collector", "key:owner"):
+            with self.subTest(gone=gone):
+                world = VerdictWorld()
+                record = world.judge()
+                world.store.revoke(gone)
+                self.refused("revoked", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+                world.close()
+        policy = {key: value for key, value in self.world.policy["record"]["payload"].items() if key != "schema_version"}
+        other = self.world.tell("deputy", "verdict.policy", "policy_owner", "synthetic:policy:unit", policy)
+        self.world.store.records.append(other["record"])
+        record = self.world.judge(policy=other)
+        self.world.store.revoke(IDS["deputy"])
+        self.refused("revoked", self.world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_review_that_moved_to_another_change_no_longer_accepts_this_one(self) -> None:
+        record = self.world.judge()
+        other = [digest("9")]
+        self.world.register.request(self.world.request(evidence=other, head_commit=NEXT, diff_digest=digest("8")), T0)
+        self.world.register.decide(self.world.decision(evidence=other), T1)
+        self.refused("acceptance_withdrawn", self.world.verifier.require_pass, record, current_commit=HEAD, now=T1)
 
     def test_a_withdrawn_artifact_stops_new_and_old_decisions(self) -> None:
         log, gone = sha256(LOG), set()

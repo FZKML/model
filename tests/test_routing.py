@@ -105,6 +105,14 @@ class Budgets(ContractTest):
         self.assertEqual((large.state, large.output, large.peak_bytes), ("over_memory", None, 1001))
         self.assertEqual(self.one(Reply("ok", 1, 1000)).state, "answered")
 
+    def test_an_answer_that_costs_more_than_is_left_does_not_count(self) -> None:
+        usual = trials(sealed())["cand"]
+        before = list(usual)[:list(usual).index(TASKS[0])]
+        limit = payload()["budget"]["arm_cost_micros"] - sum(usual[name].cost_micros for name in before)
+        over = self.one(Reply("ok", 1, 1, limit + 1))
+        self.assertEqual((over.state, over.output, over.cost_micros), ("over_budget", None, limit + 1))
+        self.assertEqual(self.one(Reply("ok", 1, 1, limit)).state, "answered")
+
     def test_when_the_money_is_gone_the_rest_is_not_run(self) -> None:
         done = trials(sealed(budget={**payload()["budget"], "arm_cost_micros": 20}))
         for name in ("base", "cand"):

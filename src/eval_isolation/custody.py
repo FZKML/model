@@ -144,6 +144,13 @@ class Custody:
                 raise ContractError("identities_not_separate")
             if subject in {author.controller, people[scorer].controller, custodian.controller}:
                 raise ContractError("same_author_scoring")
+            # A scorer reads answers, so nobody on that side may be a candidate for this set, ever.
+            for body in self.db.execute("SELECT record FROM runs WHERE set_id = ?", (access["set"],)):
+                earlier = loads(body[0])["payload"]
+                if self.authority.controllers([earlier["scorer"]]) & {subject} or (
+                    self.authority.controllers([earlier["candidate"]]) & {people[scorer].controller}
+                ):
+                    raise ContractError("same_author_scoring")
             tasks = self._tasks(access["set"])
             if any(self._flagged("task", item) for item in tasks):
                 raise ContractError("contaminated_set")
@@ -176,8 +183,12 @@ class Custody:
         with self._request("deliver", request, now) as (runner, access):
             run, task = self._assigned(access, runner, "runner")
             self._step(access["run"], task, "delivered", b"")
-            self.db.execute("INSERT OR IGNORE INTO seen VALUES (?, ?)", (
-                self.authority.principal(run["candidate"]).controller, task))
+            try:
+                self.db.execute("INSERT INTO seen VALUES (?, ?)", (
+                    self.authority.principal(run["candidate"]).controller, task))
+            except sqlite3.IntegrityError:  # Seen through another run, opened before this one began.
+                raise ContractError("prompt_reused") from None
+            self.db.execute("INSERT OR IGNORE INTO seen VALUES (?, ?)", (runner.controller, task))
             prompt: str = self.db.execute("SELECT prompt FROM tasks WHERE id = ?", (task,)).fetchone()[0]
         return prompt
 
@@ -399,6 +410,10 @@ class _Step:
         except ContractError as error:
             self._refuse(error)
             raise
+        except (KeyError, TypeError, AttributeError):
+            error = ContractError("malformed_request")
+            self._refuse(error)
+            raise error from None
 
     def _admit(self) -> tuple[Principal, dict[str, Any]]:
         authority = self.custody.authority

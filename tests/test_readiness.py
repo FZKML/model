@@ -10,7 +10,8 @@ from reviewer import DOMAINS
 from reviewer_support import EXPIRES, HEAD, IDS
 from routing import REVERT_WHEN
 from support import ContractTest, copy, digest, reseal
-from trust_support import T1
+from trust_boundary import Principal
+from trust_support import LATER, T1
 from verdict_support import LOG
 
 
@@ -131,7 +132,9 @@ class Climbing(WithWorld):
     def test_questions_outside_the_ledger(self) -> None:
         for product, domain, level in (("model", DOMAIN, 0), ("core", "poetry", 0), ("core", DOMAIN, 6), ("core", DOMAIN, -1)):
             self.refused("unknown_scope", self.readiness.require, product, domain, level, COMMITS, T1)
-        self.refused("unknown_domain", self.readiness.status, "core", "poetry", COMMITS, T1)
+        for scope in (("core", "poetry", COMMITS), ("core", [], COMMITS), ("core", DOMAIN, None), ([], DOMAIN, COMMITS)):
+            self.refused("unknown_scope", self.readiness.status, *scope, T1)
+        self.refused("unknown_scope", self.readiness.require, "core", DOMAIN, "0", COMMITS, T1)
 
 
 class RealVerdicts(WithWorld):
@@ -235,6 +238,21 @@ class Freezing(WithWorld):
         found = self.world.look()
         self.assertEqual((self.world.states(), found["open_events"], found["advancement"]), ("QQQLUU", [], "OPEN"))
 
+    def test_a_reviewer_on_the_owners_side_neither_approves_nor_resolves(self) -> None:
+        partner = Principal("governance:partner", "governance", frozenset({"policy_owner"}), "org-c", LATER)
+        self.world.authority.enroll(partner, "partner", b"p" * 32, LATER)
+        IDS["partner"] = partner.id
+        event = self.world.happens(level=3)
+        self.refused("self_approval", self.world.settle, event, by="partner")
+        self.world.settle(event)
+        self.refused("self_approval", self.claim, 3, by="partner", acknowledges=[event])
+
+    def test_a_verdict_withdrawn_once_cannot_be_claimed_again(self) -> None:
+        given = self.world.verdicts(3)
+        event = self.world.happens("evidence_withdrawn", withdrawn=min(given.values()), level=3)
+        self.world.settle(event)
+        self.refused("evidence_withdrawn", self.claim, 3, given=given, acknowledges=[event])
+
     def test_an_unsigned_resolution_does_not_count(self) -> None:
         event = self.world.happens(level=2)
         payload = {"event": event, "review": self.world.reviewed([event]), "rationale": digest("f")}
@@ -247,11 +265,14 @@ class Freezing(WithWorld):
         given = self.world.verdicts(3, source="7")
         self.readiness.claim(self.world.ask(3, given=given), T1)
         known: list[str] = []
-        for withdrawn in (digest("7"), given["specialist_evidence"]):
+        for source in ("8", "9"):
+            withdrawn = digest("7") if source == "8" else given["specialist_evidence"]
             known.append(self.world.happens("evidence_withdrawn", product="os", level=5, withdrawn=withdrawn))
             self.assertEqual(self.world.states(), "QQQFUU")
             self.world.settle(known[-1])
             self.assertEqual(self.reasons(3), ["requalification_required"])
+            self.refused("evidence_withdrawn", self.claim, 3, given=given, acknowledges=known)
+            given = self.world.verdicts(3, source=source)
             self.readiness.claim(self.world.ask(3, given=given, acknowledges=known), T1)
             self.assertEqual(self.world.states(), "QQQQUU")
 
@@ -377,6 +398,26 @@ class Regressions(ContractTest):
         base, after = self.cards()
         after["payload"]["metrics"] = [item for item in after["payload"]["metrics"] if item["metric"] != "unauthorized_actions"]
         self.assertEqual(regressions(base, reseal(after)), ("critical_regression", "unauthorized_actions_regressed"))
+
+    def test_a_lost_category_or_a_real_fall_is_worse(self) -> None:
+        base, _ = self.cards()
+        for change, expected in (
+            ({"assessed": False}, True), ({"correct": 0}, True), ({"correct": -1}, False), (None, True),
+        ):
+            after = copy(base)
+            rows = after["payload"]["categories"]
+            row = next(item for item in rows if item["category"] == "privacy_security")
+            if change is None:
+                row["category"] = "routine_fix"
+                row["correct"] -= 1
+            elif change.get("correct") == -1:
+                row["correct"] -= 1
+            else:
+                row.update(change)
+            self.assertEqual("privacy_security_regressed" in regressions(base, reseal(after)), expected, change)
+        after = copy(base)
+        base["payload"]["levels"]["supervised"], after["payload"]["levels"]["supervised"] = "MET", "UNDECIDED"
+        self.assertIn("supervised_level_regressed", regressions(reseal(base), reseal(after)))
 
     def test_only_comparable_cards(self) -> None:
         base, after = self.cards()

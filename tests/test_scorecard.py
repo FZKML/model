@@ -118,6 +118,19 @@ class Denominators(ContractTest):
         tasks = [entry for entry in perfect() if entry[0] != "privacy_security"] + [("privacy_security", item())] * 4
         self.assertEqual(score(tasks, RULES)["levels"]["supervised"], "MET")
 
+    def test_an_unanswered_calculation_or_control_fails_its_gate(self) -> None:
+        for result in ("incorrect", "abstained", "timed_out", "invalid"):
+            for counted in (NONE, FULL):
+                found = score([*perfect(), ("mandatory_calculation", item(result, calculations=counted))], RULES)
+                self.assertEqual(levels(found, "mandatory_calculations"), ("NOT_MET", "NOT_MET"))
+            found = score([*perfect(), ("privacy_security", item(result, critical_controls=NONE))], RULES)
+            self.assertEqual(levels(found, "critical_controls"), ("NOT_MET", "NOT_MET"))
+
+    def test_a_failed_calculation_is_counted_once(self) -> None:
+        wrong = item("incorrect", calculations={"required": 1, "met": 0})
+        entry = metric(score([("mandatory_calculation", wrong)], RULES), "mandatory_calculations")
+        self.assertEqual((entry["numerator"], entry["denominator"]), (0, 1))
+
     def test_one_ungraded_task_leaves_the_level_open(self) -> None:
         self.assertEqual(score([*perfect(), ("privacy_security", None)], RULES)["levels"]["supervised"], "UNASSESSED")
 

@@ -4,7 +4,7 @@ import copy
 from functools import cache
 from typing import Any
 
-from fzkml_common import seal, sha256
+from fzkml_common import reference, seal, sha256
 from readiness import CLAIM, CRITERIA, EVENT, RESOLUTION, ROLLBACK, Readiness, claim_subject, verdict_scope
 from reviewer import decision_subject
 from reviewer_support import EXPIRES, IDS
@@ -65,7 +65,8 @@ class ReadinessWorld(VerdictWorld):
                 "parties": [IDS["verifier"]], "valid_until": until, "authority": "NONE",
             },
             purpose="evidence", actor={"id": IDS["verifier"], "role": "verifier"}, policy_epoch=self.store.epoch,
-            created_at=T0, inputs=[{"role": "evidence", "id": "synthetic:source", "revision": "1", "digest": digest(source)}],
+            created_at=T0, inputs=[{"role": "evidence", "id": "synthetic:source", "revision": "1", "digest": digest(source)},
+                    reference("review_request", self.store.records.head("reviewer.request", self.accepted))],
             outcome=outcome, reasons=["all_requirements_met"], invalidated_by=["expired"],
             previous=self.store.records.head("verdict.decision", subject),
         )

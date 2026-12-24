@@ -24,7 +24,8 @@ one person share it, so they cannot review each other.
 2. A coordinator opens a request: base and head commit, diff digest, paths, authors, evidence. Paths
    decide the least set of domains (`src/reviewer/domains.json`). An unlisted path is refused.
 3. Each reviewer declares conflicts, then decides `PASS`, `FAIL` or `NO_DECISION` to abstain. Someone with
-   a conflict may only abstain.
+   a conflict may only abstain. Only an owner on neither side may lift a recorded conflict, and its record
+   always names the same two people.
 4. The register judges the request again each time it is asked.
 
 ## Outcome
@@ -36,7 +37,7 @@ one person share it, so they cannot review each other.
 | Approved and rejected | `NO_DECISION` | `contested`, goes to the owner |
 | A domain with no approval | `NO_DECISION` | `domain_uncovered` |
 
-A dissent stays even if its author is later revoked. An owner independent of the authors can close it,
+A dissent stays even if its author is later revoked, and a revoked change of mind brings it back. An owner independent of the authors can close it,
 which does not approve anything. A reviewer can replace their own decision.
 
 What stops a decision from counting:

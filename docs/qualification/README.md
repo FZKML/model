@@ -28,7 +28,7 @@ All of these, checked again at every question:
 1. An owner signed a claim for this product, domain, level and these exact commits.
 2. Each requirement has its own passing verdict (#24), made for this product and domain.
 3. An independent review (#6) in this domain covers exactly those verdicts. The owner shares no controller
-   with the authors.
+   with the authors or with the reviewers who counted.
 4. Nothing has expired, been revoked or been superseded.
 5. Every level below stands too.
 
@@ -54,9 +54,11 @@ A claim must state its baseline, change set, residual risks, regression trigger 
 
 - **Freezing is quick.** One monitor can do it, and it works at once.
 - **Thawing is slow.** An owner resolves the event with an independent review of it.
-- **Thawing restores nothing.** Each affected level needs a new claim that names the event.
+- **Thawing restores nothing.** Each affected level needs a new claim that names the event. Evidence withdrawn
+  once never counts again, so that claim needs a new verdict.
 - Model arms listed in the event leave service: `isolated()` feeds `routing.route(reverted=…)` (#39).
-- `regressions()` compares two scorecards and says what got worse. Losing a measurement counts as worse.
+- `regressions()` compares two scorecards and says what got worse. A lost measurement counts, and so does a
+  category whose score falls below the earlier 95 % lower bound.
 
 A rollback ends every level above the one named, and an owner may do it at any time. With
 `rehearsal: true` it is only recorded.

@@ -49,7 +49,7 @@ class MockProvider:
 @dataclass(frozen=True)
 class Trial:
     state: str
-    """answered, timed_out, over_memory, unavailable, not_exported or not_run (the money ran out)."""
+    """answered, timed_out, over_memory, over_budget, unavailable, not_exported or not_run (the money ran out)."""
     output: str | None = None
     attempts: int = 0
     elapsed_ms: int = 0
@@ -140,6 +140,8 @@ def _attempt(
         state = "answered"
         if elapsed > budget["task_ms"]:
             state = "timed_out"
+        elif spent + cost > budget["arm_cost_micros"]:
+            state = "over_budget"
         elif reply.peak_bytes > budget["peak_bytes"]:
             state = "over_memory"
         return Trial(

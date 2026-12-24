@@ -19,7 +19,7 @@
         "all_requirements_met"
       ]
     },
-    "digest": "sha256:6945cb3b4b4870fdcf849b893bc3b1452783b0a2b613d04f17816e0cfa919b15",
+    "digest": "sha256:806325c74fdc6c1add62b87e3949584e2e3dd20167f39cb5b0033f9c677e48ce",
     "inputs": [
       {
         "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
@@ -64,7 +64,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:f8ec25fc0784c67b6f2150178bfda1290fe92a09314c2ce226d851fbce96f99d",
+      "digest": "sha256:f590c3e0f0add07dc8c137867029d846777c339f290fa4c78b0e75b67820236c",
       "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
   },
@@ -81,7 +81,11 @@
     "parties": [
       "ci:collector",
       "ci:producer",
-      "governance:verifier"
+      "governance:owner",
+      "governance:verifier",
+      "key:collector",
+      "key:owner",
+      "key:producer"
     ],
     "policy": "sha256:36c8685ddaf08d1c29298fae309cf73c56ddc26ddfe041d7d8d3fec3881628c9",
     "requirements": [

@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import Any
 
 from fzkml_common import ContractError, Record, reference, seal
-from reviewer import DOMAINS, Register
+from reviewer import DOMAINS, Assessment, Register
 from reviewer.statements import Statements
-from verifier import DECISION, Verifier
+from verifier import DECISION, Verifier, used
 
 CLAIM = "readiness.claim"
 EVENT = "readiness.event"
@@ -118,7 +118,8 @@ class Readiness:
 
     def require(self, product: str, domain: str, level: int, commits: Mapping[str, str], now: str) -> None:
         """Refuse unless this level stands right now. Call at the moment of use."""
-        if domain not in DOMAINS or product not in ("core", "os") or level not in range(6):
+        self._scope(product, domain, commits)
+        if type(level) is not int or level not in range(6):
             raise ContractError("unknown_scope")
         if any(item["state"] != "QUALIFIED" for item in self._levels(product, domain, commits, self._view(now), level + 1)):
             raise ContractError("not_qualified")
@@ -132,8 +133,7 @@ class Readiness:
         }
 
     def status(self, product: str, domain: str, commits: Mapping[str, str], now: str) -> Record:
-        if domain not in DOMAINS:
-            raise ContractError("unknown_domain")
+        self._scope(product, domain, commits)
         view = self._view(now)
         levels = self._levels(product, domain, commits, view, len(self.criteria["levels"]))
         effective = None
@@ -232,6 +232,9 @@ class Readiness:
             raise ContractError("source_commit_changed")
         if self._voiding(payload, view) - set(payload["acknowledges"]):
             raise ContractError("requalification_required")
+        gone = {item["payload"]["withdrawn"] for item in view.events} - {None}
+        if gone & self._relied_on(payload):
+            raise ContractError("evidence_withdrawn")  # Resolving the event does not bring it back.
         needed = {item["id"]: item for item in self.criteria["levels"][payload["level"]]["requirements"]}
         given = {item["requirement"]: item["verdict"] for item in payload["evidence"]}
         if len(given) != len(payload["evidence"]) or set(given) != set(needed):
@@ -264,7 +267,12 @@ class Readiness:
             raise ContractError("review_covers_other_evidence")
         if domain not in body["domains"]:
             raise ContractError("review_domain_missing")
-        if self.authority.principal(owner).controller in self.authority.controllers(body["authors"]):
+        self._apart(owner, found)
+
+    def _apart(self, owner: str, found: Assessment) -> None:
+        """The owner who asks is on neither the authors' nor the reviewers' side."""
+        others = {*found.request["payload"]["authors"], *(item["envelope"]["actor"]["id"] for item in found.used)}
+        if self.authority.principal(owner).controller in self.authority.controllers(others):
             raise ContractError("self_approval")
 
     def _resolves(self, record: Record, now: str, authenticated: bool = False) -> None:
@@ -275,9 +283,15 @@ class Readiness:
         body = found.request["payload"]
         if found.outcome != "PASS" or payload["event"] not in body["evidence"]:
             raise ContractError("review_missing")
-        owner = self.authority.principal(record["envelope"]["actor"]["id"])
-        if owner.controller in self.authority.controllers(body["authors"]):
-            raise ContractError("self_approval")
+        self._apart(record["envelope"]["actor"]["id"], found)
+
+    @staticmethod
+    def _scope(product: Any, domain: Any, commits: Any) -> None:
+        if (
+            product not in ("core", "os") or not isinstance(domain, str) or domain not in DOMAINS
+            or not isinstance(commits, Mapping) or set(commits) != {"model", "product"}
+        ):
+            raise ContractError("unknown_scope")
 
     def _claim(self, product: str, domain: str, level: int) -> Record | None:
         return self.records.head(CLAIM, claim_subject(product, domain, level))
@@ -299,7 +313,7 @@ class Readiness:
         for digest in tuple(found):
             verdict = self.records.get(digest)
             if verdict is not None:
-                found |= {item["digest"] for item in verdict["envelope"]["inputs"]}
+                found |= used(verdict)
         return found
 
     def _open_events(self, product: str, domain: str, level: int, claim: Mapping[str, Any] | None, view: _View) -> list[Record]:

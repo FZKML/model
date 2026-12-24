@@ -10,7 +10,7 @@ from datetime import timedelta
 from typing import Any
 
 from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256
-from reviewer import Register
+from reviewer import Assessment, Register
 from trust_boundary import Authority
 
 POLICY = "verdict.policy"
@@ -32,7 +32,25 @@ def _digest(record: Record) -> str:
 
 
 def _later(time: str, seconds: int) -> str:
-    return (parse_time(time) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # isoformat, because strftime does not pad years before 1000 and times are compared as text.
+    return (parse_time(time) + timedelta(seconds=seconds)).replace(tzinfo=None).isoformat(timespec="seconds") + "Z"
+
+
+def used(decision: Record) -> set[str]:
+    """Digests a verdict rests on. The revision it replaces is not one: that may well be withdrawn."""
+    return {item["digest"] for item in decision["envelope"]["inputs"] if item["role"] != "supersedes"}
+
+
+def _speaker(statement: Any) -> set[str]:
+    """Who made an authenticated statement, and the key used. Revoking either ends the verdict."""
+    return {statement["record"]["envelope"]["actor"]["id"], f"key:{statement['auth']['key_id']}"}
+
+
+def _known(statement: Any, digests: set[str]) -> bool:
+    try:
+        return _digest(statement["record"]) in digests
+    except (KeyError, TypeError):
+        return False
 
 
 class Verifier:
@@ -73,12 +91,13 @@ class Verifier:
         policy raises, since without one there is no question to answer.
         """
         self.store.refuse_nested()
+        evidence = list(evidence)
         with self.store.transaction():
             rules = self._policy(policy, subject, now)
             blocked: set[str] = set()
             notes: set[str] = set()
             inputs = [reference("policy", policy["record"])]
-            parties = {self.principal.id}
+            parties = {self.principal.id, *_speaker(policy)}
 
             if self.store.stopped:
                 blocked.add("stopped")
@@ -89,16 +108,17 @@ class Verifier:
 
             listed, collector = self._inventory(inventory, rules, subject, now, blocked)
             if collector is not None:
-                parties.add(collector)
+                parties |= _speaker(inventory)
                 inputs.append(reference("inventory", inventory["record"]))
             found, producers = self._evidence(
                 evidence, rules, subject, artifacts, listed, now, blocked, notes
             )
-            parties |= producers
+            kept = {_digest(item) for item in found}
+            parties |= producers.union(*(_speaker(item) for item in evidence if _known(item, kept)))
             inputs += [reference("evidence", item) for item in found]
-            used = {item["digest"]: item["name"] for record in found for item in record["payload"]["artifacts"]}
+            names = {item["digest"]: item["name"] for record in found for item in record["payload"]["artifacts"]}
             inputs += [
-                {"role": "artifact", "id": name, "revision": "1", "digest": digest} for digest, name in used.items()
+                {"role": "artifact", "id": name, "revision": "1", "digest": digest} for digest, name in names.items()
             ]
             self._separate(collector, producers, blocked)
 
@@ -130,7 +150,10 @@ class Verifier:
                 notes.add("all_requirements_met")
 
             ages = {rule["id"]: rule["max_age_seconds"] for rule in rules["requirements"]}
-            limits = [rules["expires_at"], self.principal.expires_at, until or now] + [
+            people = [item for item in parties if not item.startswith("key:")]
+            limits = [rules["expires_at"], until or now] + [
+                self.authority.principal(item).expires_at for item in people
+            ] + [
                 _later(item["payload"]["observed_at"], ages[item["payload"]["requirement"]])
                 for item in found if item["payload"]["requirement"] in ages
             ]
@@ -184,11 +207,14 @@ class Verifier:
                 self._in_force(item["id"], item["digest"])
             if item["role"] == "artifact":
                 self._usable(item["digest"], now)
-        withdrawn = [_digest(decision), *payload["parties"], *(item["digest"] for item in decision["envelope"]["inputs"])]
+        withdrawn = [_digest(decision), *payload["parties"], *used(decision)]
         if any(self.store.is_revoked(item) for item in withdrawn):
             raise ContractError("revoked")
         review = payload["acceptance"]["review"]
-        if self.register.assess(review, now).outcome != "PASS":
+        accepted = self.register.assess(review, now)
+        # The review itself may have moved on to another change or other evidence.
+        pinned = {item["digest"] for item in decision["envelope"]["inputs"] if item["role"] == "review_request"}
+        if accepted.outcome != "PASS" or pinned != {_digest(accepted.request)} or self._shares(accepted):
             raise ContractError("acceptance_withdrawn")
 
     # Steps
@@ -303,6 +329,8 @@ class Verifier:
                     raise ContractError("evidence_environment_mismatch")
                 if now >= _later(payload["observed_at"], rule["max_age_seconds"]):
                     raise ContractError("evidence_expired")
+        if payload["state"] == "completed" and not payload["artifacts"]:
+            raise ContractError("artifact_missing")  # Nothing to check means nothing was checked.
         for artifact in payload["artifacts"]:
             data = artifacts.get(artifact["digest"])
             if data is None:
@@ -310,6 +338,11 @@ class Verifier:
             if sha256(data) != artifact["digest"] or len(data) != artifact["bytes"]:
                 raise ContractError("artifact_altered")
             self._usable(artifact["digest"], now)
+
+    def _shares(self, accepted: Assessment) -> bool:
+        """Whether a reviewer who counted belongs to the verifier's own side."""
+        reviewers = (item["envelope"]["actor"]["id"] for item in accepted.used)
+        return self.principal.controller in self.authority.controllers(reviewers)
 
     def _usable(self, digest: str, now: str) -> None:
         if self.store.is_revoked(digest):
@@ -335,6 +368,9 @@ class Verifier:
             run = item["payload"]["run"]
             key = (run["id"], run["attempt"], run["job"])
             runs[key] = runs.get(key, 0) + 1
+        lasts: dict[tuple[Any, Any], int] = {}
+        for run_id, attempt, job_name in runs:
+            lasts[run_id, job_name] = max(attempt, lasts.get((run_id, job_name), 0))
         ran = [item["payload"] for item in mine if item["payload"]["state"] not in _NOT_RUN]
         results = {
             item["conclusion"] if item["state"] == "completed" else "none" for item in ran
@@ -347,6 +383,8 @@ class Verifier:
             reasons.add("evidence_absent")
         elif any(count > 1 for count in runs.values()):
             reasons.add("evidence_conflicting")
+        elif any({run[1] for run in runs if (run[0], run[2]) == job} != set(range(1, last + 1)) for job, last in lasts.items()):
+            reasons.add("attempt_missing")
         elif not ran or "none" in results:
             reasons.add("evidence_inconclusive")
         elif len(results) > 1:
@@ -377,9 +415,7 @@ class Verifier:
             wrong.add("review_scope_mismatch")
         if not {_digest(item) for item in found} <= set(body["evidence"]):
             wrong.add("review_evidence_mismatch")
-        if self.principal.controller in self.authority.controllers(
-            item["envelope"]["actor"]["id"] for item in result.used
-        ):
+        if self._shares(result):
             wrong.add("review_not_separate")
         if wrong:
             outcome = "NO_DECISION"

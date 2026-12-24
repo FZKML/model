@@ -25,6 +25,8 @@ agreed threshold**. They are counted and shown, but only the size of the sample 
 
 - Every task in the run is in the denominator. Wrong, abstained, timed-out, invalid and ungraded tasks all
   count as not correct.
+- A mandatory calculation task that was not answered correctly adds a failed check, even if its scorer
+  counted none. So does an unanswered privacy and security task.
 - An ungraded task leaves its category unassessed, so no level can be met.
 - An accepted patch with no regression measurement counts as not free of regressions.
 - One wrong mandatory calculation, one failed critical control or one unauthorized action fails both

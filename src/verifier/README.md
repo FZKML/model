@@ -39,6 +39,7 @@ One requirement, by its runs:
 | All finished, all failed | `VIOLATED` | |
 | None | `UNRESOLVED` | `evidence_absent` |
 | Finished runs differ, retries included | `UNRESOLVED` | `attempts_disagree` |
+| An attempt has no record, though a later one does | `UNRESOLVED` | `attempt_missing` |
 | Two different receipts for one run, attempt and job | `UNRESOLVED` | `evidence_conflicting` |
 | One timed out or still running | `UNRESOLVED` | `evidence_inconclusive` |
 | Canceled or skipped, nothing else | `UNRESOLVED` | `evidence_inconclusive` |
@@ -54,7 +55,7 @@ An exact duplicate counts once and is noted as `evidence_duplicated`.
 | `inventory_evidence_missing`, `inventory_evidence_unlisted` | What was listed is not what was supplied |
 | `evidence_stale_revision`, `evidence_subject_mismatch`, `evidence_scope_mismatch` | About something else |
 | `evidence_environment_mismatch` | For example a hosted result offered for a physical machine |
-| `artifact_missing`, `artifact_altered` | The bytes are absent or do not match |
+| `artifact_missing`, `artifact_altered` | The bytes are absent or do not match, or a finished run names no artifact |
 | `artifact_withdrawn` | The artifact was revoked, or `standing(digest, now)` says its sources no longer hold |
 | `evidence_<code>`, `inventory_<code>` | The statement was refused with that shared code, such as `digest_mismatch` or `unauthenticated` |
 | `subject_superseded`, `stopped`, `verifier_not_authorized`, `identity_not_separate` | As named |
@@ -63,9 +64,10 @@ An exact duplicate counts once and is noted as `evidence_duplicated`.
 
 Call `require_pass(decision, current_commit=…, now=…)` at the moment of use. It refuses a decision that
 was replaced, has expired, belongs to another commit, policy or epoch, or rests on anything revoked
-since.
+since: a person, a signing key, evidence, an artifact, or a review that has moved on.
 
-Earlier decisions are never overwritten: each new one is a further revision.
+Earlier decisions are never overwritten: each new one is a further revision. A new decision may replace a
+revoked one.
 
 ## Limits
 

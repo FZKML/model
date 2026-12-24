@@ -19,7 +19,7 @@
         "inventory_truncated"
       ]
     },
-    "digest": "sha256:9b5089e93a04d26410214bfeb2777f9750de16af0db89bf016f8c380a31e06e2",
+    "digest": "sha256:2f66362a3545f0987462dd80b747142f3d57d306963e13831419b5a806f9c53b",
     "inputs": [
       {
         "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
@@ -52,7 +52,7 @@
         "role": "policy"
       },
       {
-        "digest": "sha256:46c01a6f463cbf70fafff973d1a389a26b7bd8c65e07f9b85feabd37479ac191",
+        "digest": "sha256:a02fac0aa7f72e850d4012219721831d1127f4f55f4a53a08d0ab3b74c4f2e69",
         "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "revision": "2",
         "role": "supersedes"
@@ -64,7 +64,7 @@
     "revision": 3,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:3b179e48125c37187402c6182a517d3384829892d4d7ae428e665f2389f25007",
+      "digest": "sha256:8586498c3a0e122d5fdfcc077fe10091ea3f432e198cffb872322889d24fac41",
       "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
   },
@@ -81,7 +81,11 @@
     "parties": [
       "ci:collector",
       "ci:producer",
-      "governance:verifier"
+      "governance:owner",
+      "governance:verifier",
+      "key:collector",
+      "key:owner",
+      "key:producer"
     ],
     "policy": "sha256:36c8685ddaf08d1c29298fae309cf73c56ddc26ddfe041d7d8d3fec3881628c9",
     "requirements": [
