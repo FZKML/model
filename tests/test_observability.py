@@ -3,6 +3,7 @@
 import sqlite3
 import unittest
 from typing import Any
+from unittest import mock
 
 from fzkml_common import Ledger
 from metrics_support import MISSING, SECRET, MetricsWorld, attempt, estimated, measured, review
@@ -50,6 +51,14 @@ class CollectTest(MetricsTest):
         self.assertEqual((work(metrics), metrics.dropped), ("original outcome", 1))
         for payload in ({}, {**attempt(), "prompt": "x"}, {**attempt(), "stages": 5}):
             self.assertFalse(self.world.metrics.emit(ATTEMPT, payload, NOW))
+
+    def test_a_malformed_report_is_refused_by_contract(self) -> None:
+        self.world.attempt()
+        without = {key: value for key, value in attempt().items() if key != "run"}
+        for payload in ({}, without, {**attempt(), "stages": 5}, {**attempt(), "usage": [1]}, [], None):
+            self.refused("schema_violation", self.world.metrics.receive, ATTEMPT, payload, NOW)
+        self.refused("schema_violation", self.world.metrics.receive, REVIEW, {**review(), "seconds": 3}, NOW)
+        self.assertEqual(self.world.ledger.history(CONFLICT), [])
 
     def test_a_missing_value_is_not_zero(self) -> None:
         for cell in ({"value": None, "basis": "measured"}, {"value": 0, "basis": "missing"}):
@@ -153,6 +162,38 @@ class SummaryTest(MetricsTest):
         self.assertEqual((found["status"], found["counts"]["missing_reviews"]), ("COST_INCOMPLETE", 1))
         self.assertIsNone(found["cost"]["per_accepted_microunits"])
         self.assertIn("reports_missing", found["alerts"])
+
+    def test_a_report_dropped_in_an_outage_leaves_the_cost_unknown(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        self.assertEqual(self.totals()["status"], "COMPLETE")
+        with mock.patch.object(self.world.ledger, "append", side_effect=sqlite3.OperationalError):
+            self.assertFalse(self.world.metrics.emit(REVIEW, review(mark="b"), NOW))
+        found = self.totals()
+        self.assertEqual((found["status"], found["counts"]["lost_reports"]), ("COST_INCOMPLETE", 1))
+        self.assertIsNone(found["cost"]["per_accepted_microunits"])
+        self.assertIn("reports_missing", found["alerts"])
+
+    def test_a_disputed_review_leaves_the_cost_unknown(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        changed = review(cost_microunits=measured(1))
+        self.refused("conflicting_event", self.world.metrics.receive, REVIEW, changed, NOW)
+        found = self.totals()
+        self.assertEqual((found["status"], found["counts"]["conflicts"], found["counts"]["reviews"]), ("COST_INCOMPLETE", 1, 0))
+
+    def test_reports_about_other_work_change_nothing(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        before = self.totals()
+        for kind, payload in ((ATTEMPT, attempt("elsewhere")), (REVIEW, review("elsewhere", "c"))):
+            self.world.metrics.receive(kind, payload, NOW)
+        self.assertEqual(self.totals(), before)
+
+    def test_impossible_plans_and_limits(self) -> None:
+        self.world.plan(run_key(SECRET, "one"), 0)
+        self.refused("schema_violation", self.totals)
+        self.refused("schema_violation", Budget, self.world.ledger, "week", -1)
 
     def test_a_report_nobody_planned_leaves_the_cost_unknown(self) -> None:
         self.world.attempt()

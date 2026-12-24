@@ -4,7 +4,7 @@ import hashlib
 import hmac
 from typing import Any
 
-from fzkml_common import ContractError, Ledger, Record, canonical, seal
+from fzkml_common import ContractError, Ledger, Record, canonical, seal, validate
 
 ATTEMPT, REVIEW, CONFLICT, RESERVATION, SUMMARY = (
     f"metrics.{name}" for name in ("attempt", "review", "conflict", "reservation", "summary")
@@ -45,12 +45,12 @@ class Metrics:
 
     def receive(self, kind: str, payload: dict[str, Any], now: str) -> bool:
         """Store one report. True if new, False if already known. A different one is a conflict."""
-        if kind == ATTEMPT:
-            subject = f"{payload['run']}/{payload['attempt']}"
-        elif kind == REVIEW:
-            subject = f"{payload['run']}/{payload['review']}"
-        else:
+        if kind not in (ATTEMPT, REVIEW):
             raise ContractError("unknown_kind")
+        if not isinstance(payload, dict):
+            raise ContractError("schema_violation")
+        validate({"schema_version": "1.0.0", **payload}, f"{kind.replace('.', '/')}-1.0.0.json")
+        subject = f"{payload['run']}/{payload['attempt' if kind == ATTEMPT else 'review']}"
         for cell in _cells(payload):
             if (cell["value"] is None) != (cell["basis"] == "missing"):
                 raise ContractError("contradictory_cell")

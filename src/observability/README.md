@@ -45,8 +45,9 @@ repository: with it, a run can be linked to its task.
 
 ## When telemetry fails
 
-`Metrics.emit` never raises. It returns False and counts the loss, so running work keeps its own outcome.
-The summary then shows `COST_INCOMPLETE`. `Budget` is the opposite: if it cannot be read, new work is refused.
+`Metrics.emit` never raises. It returns False and counts the loss in `dropped`, so running work keeps its own outcome.
+Whoever makes the summary must pass the losses of all reporters as `lost`. It then shows `COST_INCOMPLETE`.
+A process that stops loses its count, so `planned` and `due` remain the main protection. `Budget` is the opposite: if it cannot be read, new work is refused.
 
 ## Budget
 

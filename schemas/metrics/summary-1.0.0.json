@@ -59,6 +59,7 @@
         "conflicts",
         "reviews",
         "missing_reviews",
+        "lost_reports",
         "unplanned_reports",
         "accepted"
       ],
@@ -88,6 +89,10 @@
           "minimum": 0
         },
         "missing_reviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost_reports": {
           "type": "integer",
           "minimum": 0
         },

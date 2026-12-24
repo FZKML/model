@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:169cc7c1e69b921e5deeae08795c4a705559151e016deda5e2bccee0dfd87e72",
+    "digest": "sha256:5297ff037b660202271ea0b985ffc555988b8342a74523c842ed6c13191be253",
     "inputs": [],
     "kind": "metrics.summary",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:ceb5cedece67abc9170346c92c5712d98eeca112dcb35d3d704c61f5fd9c95de",
+      "digest": "sha256:acf716888e396f763c69fd9d8ad46d711b1c95e0a663e6f78dcbd1b235e068a8",
       "id": "metrics:summary:empty"
     }
   },
@@ -38,6 +38,7 @@
       "accepted": 0,
       "attempts": 0,
       "conflicts": 0,
+      "lost_reports": 0,
       "missing_attempts": 0,
       "missing_reviews": 0,
       "retries": 0,

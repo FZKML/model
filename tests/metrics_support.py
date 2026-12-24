@@ -64,4 +64,4 @@ class MetricsWorld:
 
     def summary(self, name: str = "synthetic", **options: Any) -> Record:
         confirm = options.pop("confirm", lambda _, decision: decision in self.confirmed)
-        return summarize(self.ledger, self.planned, due=self.due, confirm=confirm, now=NOW, name=name, **options)
+        return summarize(self.ledger, self.planned, due=self.due, lost=self.metrics.dropped, confirm=confirm, now=NOW, name=name, **options)
