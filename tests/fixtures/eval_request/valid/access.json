@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluation:runner",
+      "role": "eval_runner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:3d24efb37a3409c5c7f537e8f2d2167e50f29bb4aae8f46aa114511ba5f46049",
+    "inputs": [],
+    "kind": "eval_request.access",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:5563f4bcedd7bc08f555400007cafb77a6b79d86ad5e0376ef03114c4b57e774",
+      "id": "synthetic:access:3"
+    }
+  },
+  "payload": {
+    "action": "deliver",
+    "content": null,
+    "item": "sha256:1dd2e17536fac6d353dac104f3c1d59ef3656aa80f0900b702ddf4339be6cccf",
+    "run": "synthetic:run:1",
+    "schema_version": "1.0.0",
+    "set": "synthetic:set:1"
+  }
+}
