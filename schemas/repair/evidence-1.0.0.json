@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/repair/evidence-1.0.0.json",
+  "title": "Repair evidence payload, version 1.0.0",
+  "description": "What one test run saw on one exact tree. Written by a worker, so it is a claim until compared.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tree",
+    "fixture",
+    "toolchain",
+    "environment",
+    "command",
+    "tests",
+    "failure_signature",
+    "log"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "tree": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+      "description": "Git tree that was tested."
+    },
+    "fixture": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "toolchain": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "environment": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "command": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/\\[\\]-]{0,255}$"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "error",
+              "skipped"
+            ]
+          }
+        }
+      },
+      "description": "Sorted by id, each id once."
+    },
+    "failure_signature": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Digest of the normalized failure message. The message itself stays private."
+    },
+    "log": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}
