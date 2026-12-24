@@ -1,0 +1,79 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "fixture_changed",
+        "kernel_changed",
+        "numeric_contract_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing",
+        "no_board_evidence",
+        "numeric_contract_unavailable",
+        "upstream_merged"
+      ]
+    },
+    "digest": "sha256:1d6b8cd536006b201895c04652615d50ac2f2801166268ddb60acf4c3aee6983",
+    "inputs": [
+      {
+        "digest": "sha256:47ebd9fe443e96af2c69ddf9107981f73965eef22a28c323875feeefdd13323a",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "hosted"
+      },
+      {
+        "digest": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+        "id": "synthetic:native-machine",
+        "revision": "1",
+        "role": "machine"
+      },
+      {
+        "digest": "sha256:b4f4b67a8eef0ceebc48fd08429fd4877c902a4941196bbdf873636814f0c5e7",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "native"
+      }
+    ],
+    "kind": "native.parity",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ce7ba1b47d1f29b32fd16843b636d323b66a3985d121649c497ce6f3f7cdc5a6",
+      "id": "synthetic:run"
+    }
+  },
+  "payload": {
+    "agreement": "EQUAL",
+    "backend": {
+      "hosted": "scalar",
+      "native": "scalar",
+      "native_kind": "scalar"
+    },
+    "environment": "emulator",
+    "first_mismatch": null,
+    "gaps": [
+      "no_board_evidence",
+      "numeric_contract_unavailable",
+      "upstream_merged"
+    ],
+    "hosted": "sha256:47ebd9fe443e96af2c69ddf9107981f73965eef22a28c323875feeefdd13323a",
+    "independent_acceptance": "NOT_OBTAINED",
+    "native": "sha256:b4f4b67a8eef0ceebc48fd08429fd4877c902a4941196bbdf873636814f0c5e7",
+    "schema_version": "1.0.0",
+    "upstream": {
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "status": "MERGED"
+    },
+    "workload": "inference"
+  }
+}
