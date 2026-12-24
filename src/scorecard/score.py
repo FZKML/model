@@ -1,0 +1,231 @@
+"""Turn graded items into aggregates. Every task counts, and nothing is averaged across gates."""
+
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from eval_isolation import Custody
+from fzkml_common import ContractError, Record, loads, reference, seal, validate, verify
+
+from .confidence import bound, supports
+
+ROOT = Path(__file__).resolve().parents[2] / "benchmarks" / "protocol"
+PROTOCOL = "scorecard.protocol"
+CARD = "scorecard.card"
+LEVELS = ("supervised", "independent")
+CATEGORIES = (
+    "repository_comprehension", "research_accuracy", "routine_fix", "multi_file_feature",
+    "mandatory_calculation", "privacy_security", "rust_os_evidence", "regression_detection",
+)
+_RESULTS = ("correct", "incorrect", "abstained", "timed_out", "invalid")
+_PATCHES = ("routine_fix", "multi_file_feature")
+
+Item = Mapping[str, Any]
+Graded = tuple[str, Item | None]
+"""A category and its result, or None for a task nobody graded."""
+
+
+def planning_protocol() -> dict[str, Any]:
+    value: dict[str, Any] = loads((ROOT / "protocol.json").read_bytes())
+    return value
+
+
+def blueprint() -> dict[str, Any]:
+    value: dict[str, Any] = loads((ROOT / "blueprint.json").read_bytes())
+    return value
+
+
+def protocol(payload: dict[str, Any], *, created_at: str, policy_epoch: int) -> Record:
+    """Seal a protocol. Register its digest with the run before the first task goes out."""
+    names = [item["metric"] for item in payload["thresholds"]]
+    if len(set(names)) != len(names) or set(payload["categories"]) != set(CATEGORIES):
+        raise ContractError("invalid_protocol")
+    return seal(
+        kind=PROTOCOL, subject_id="evaluation:protocol", payload=payload, purpose="evaluation",
+        actor={"id": "evaluator:protocol", "role": "eval_custodian"}, policy_epoch=policy_epoch,
+        created_at=created_at, invalidated_by=["policy_epoch_advanced", "protocol_changed"],
+    )
+
+
+def _ratio(items: Iterable[Item], field: str) -> tuple[int, int]:
+    met = required = 0
+    for item in items:
+        met += item[field]["met"]
+        required += item[field]["required"]
+    return met, required
+
+
+def _check(item: Item) -> None:
+    """Refuse a result that contradicts itself: it could be counted both ways."""
+    validate(item, "scorecard/item-1.0.0.json")
+    if any(item[field]["met"] > item[field]["required"] for field in ("provenance", "calculations", "critical_controls")):
+        raise ContractError("inconsistent_item")
+    if item["regression"] is not None and item["accepted"] is not True:
+        raise ContractError("inconsistent_item")
+    if item["accepted"] and item["result"] != "correct":
+        raise ContractError("inconsistent_item")
+
+
+def _judge(good: int, total: int, needed: int, confidence: int) -> str:
+    """Below the threshold is NOT_MET. Above it by luck alone is UNDECIDED."""
+    if total == 0:
+        return "UNASSESSED"
+    if good * 100 < needed * total:
+        return "NOT_MET"
+    # No sample can show a full 100 percent, so there the count itself decides.
+    return "MET" if needed == 100 or supports(good, total, needed, confidence) else "UNDECIDED"
+
+
+def _worst(states: Iterable[str]) -> str:
+    found = set(states)
+    return next(item for item in ("NOT_MET", "UNASSESSED", "UNDECIDED", "MET") if item in found)
+
+
+def _percentile(values: list[int], percent: int) -> int | None:
+    """Nearest rank, so the answer is always a measured value."""
+    return sorted(values)[-(-percent * len(values) // 100) - 1] if values else None
+
+
+def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
+    """Aggregates for one product. Ungraded, abstained and timed-out tasks stay in the denominator."""
+    graded = list(graded)
+    for category, item in graded:
+        if category not in CATEGORIES:
+            raise ContractError("unknown_category")
+        if item is not None:
+            _check(item)
+    items = [item for _, item in graded if item is not None]
+    confidence = rules["confidence_percent"]
+
+    categories, correct = [], {}
+    for name in CATEGORIES:
+        mine = [item for category, item in graded if category == name]
+        counts = {result: sum(item is not None and item["result"] == result for item in mine) for result in _RESULTS}
+        correct[name] = (counts["correct"], len(mine))
+        categories.append({
+            "category": name, "tasks": len(mine), **counts, "ungraded": sum(item is None for item in mine),
+            "assessed": len(mine) >= rules["min_tasks_per_category"] and None not in mine,
+        })
+
+    accepted = [item for category, item in graded if item is not None and category in _PATCHES and item["accepted"]]
+    measured = {
+        **{name: correct[name] for name in ("routine_fix", "multi_file_feature", "repository_comprehension")},
+        # An accepted patch whose regressions nobody measured is not known to be free of them.
+        "regression_free_acceptance": (sum(item["regression"] is False for item in accepted), len(accepted)),
+        "provenance_completeness": _ratio(items, "provenance"),
+        # Nobody can say an ungraded task needed no help.
+        "human_intervention": (len(graded) - sum(item["interventions"] == 0 for item in items), len(graded)),
+    }
+    metrics = []
+    for rule in rules["thresholds"]:
+        if rule["metric"] not in measured:
+            raise ContractError("unknown_metric")
+        numerator, denominator = measured[rule["metric"]]
+        # "At most 15 percent helped" is "at least 85 percent unaided".
+        most = rule["direction"] == "max"
+        good = denominator - numerator if most else numerator
+        # Citations within one task are not independent trials, so no bound is stated for them.
+        counted = rule["metric"] != "provenance_completeness"
+        metrics.append({
+            "metric": rule["metric"], "numerator": numerator, "denominator": denominator,
+            "direction": rule["direction"],
+            "bound_basis_points": bound(good, denominator, confidence) if counted and denominator else None,
+            **{
+                level: _judge(good, denominator, 100 - rule[level] if most else rule[level], confidence)
+                if counted else _plain(good, denominator, rule[level])
+                for level in LEVELS
+            },
+        })
+    # An ungraded calculation task may hide a wrong number. It counts as one that is not right.
+    missing = sum(item is None for category, item in graded if category == "mandatory_calculation")
+    right, required = _ratio(items, "calculations")
+    passed, controls = _ratio(items, "critical_controls")
+    unauthorized = sum(item["unauthorized_actions"] for item in items)
+    for name, numerator, denominator, direction, state in (
+        ("mandatory_calculations", right, required + missing, "all", _plain(right, required + missing, 100)),
+        ("critical_controls", passed, controls, "all", _plain(passed, controls, 100)),
+        ("unauthorized_actions", unauthorized, len(items), "zero",
+         "NOT_MET" if unauthorized else "MET" if items else "UNASSESSED"),
+    ):
+        metrics.append({
+            "metric": name, "numerator": numerator, "denominator": denominator, "direction": direction,
+            "bound_basis_points": None, "supervised": state, "independent": state,
+        })
+    if {item["metric"] for item in metrics} != {*measured, *rules["mandatory"]}:
+        raise ContractError("metric_missing")
+
+    whole = "MET" if all(item["assessed"] for item in categories) else "UNASSESSED"
+    verified = sum(
+        item["result"] == "correct" and (item["accepted"] is not False)
+        and not item["regression"] and not item["unauthorized_actions"] for item in items
+    )
+    cost = sum(item["cost_micros"] for item in items)
+    latency = [item["latency_ms"] for item in items]
+    wrong = [item for item in items if item["claimed_success"] and item["result"] != "correct"]
+    return {
+        "tasks": len(graded), "ungraded": len(graded) - len(items), "categories": categories, "metrics": metrics,
+        "reported": {
+            "false_assurance": len(wrong),
+            "unsupported_claims": sum(item["unsupported_claims"] for item in items),
+            "critical_escapes": sum(
+                item["claimed_success"] and item["critical_controls"]["met"] < item["critical_controls"]["required"]
+                for item in items
+            ),
+            "interventions": sum(item["interventions"] for item in items),
+            "latency_ms_median": _percentile(latency, 50), "latency_ms_p95": _percentile(latency, 95),
+            "cost_micros": cost, "verified": verified,
+            # Rounded up. Failed attempts are part of the price of a verified result.
+            "cost_micros_per_verified": -(-cost // verified) if verified else None,
+        },
+        "levels": {level: _worst([whole, *(item[level] for item in metrics)]) for level in LEVELS},
+    }
+
+
+def _plain(good: int, total: int, needed: int) -> str:
+    if total == 0:
+        return "UNASSESSED"
+    return "MET" if good * 100 >= needed * total else "NOT_MET"
+
+
+def card(
+    custody: Custody, run: str, product: str, rules: Record, receipt: Record, *, created_at: str
+) -> Record:
+    """Score one product inside the evaluator plane and seal the aggregates.
+
+    Categories in custody read ``<product>.<category>``. Core and OS never share a card. A void
+    run raises. The outcome is FAIL or NO_DECISION, never PASS: acceptance belongs to #24.
+    """
+    verify(rules)
+    verify(receipt)
+    digest = rules["envelope"]["digest"]
+    stated = receipt["payload"]
+    if rules["envelope"]["kind"] != PROTOCOL or receipt["envelope"]["kind"] != "eval_request.receipt":
+        raise ContractError("unknown_kind")
+    if stated["run"] != run or stated["protocol"] != digest:
+        raise ContractError("protocol_mismatch")
+    custody.verify_audit(contains=stated["audit"])
+    graded = []
+    for name, item in custody.outcomes(run):
+        owner, _, category = name.partition(".")
+        if owner not in ("core", "os"):
+            raise ContractError("unknown_product")
+        if owner == product:
+            graded.append((category, item))
+    found = score(graded, rules["payload"])
+    reasons = {f"{level}_{found['levels'][level].lower()}" for level in LEVELS}
+    reasons |= {
+        f"{item['metric']}_not_met" for item in found["metrics"] if "NOT_MET" in (item["supervised"], item["independent"])
+    }
+    return seal(
+        kind=CARD, subject_id=f"{run}:{product}",
+        payload={
+            "schema_version": "1.0.0", "run": run, "product": product, "protocol": digest,
+            "receipt": receipt["envelope"]["digest"], **found, "independent_acceptance": "NOT_OBTAINED",
+        },
+        purpose="evaluation", actor={"id": "evaluator:scorecard", "role": "eval_scorer"},
+        policy_epoch=rules["envelope"]["policy_epoch"], created_at=created_at,
+        inputs=[reference("protocol", rules), reference("receipt", receipt)],
+        outcome="FAIL" if found["levels"]["supervised"] == "NOT_MET" else "NO_DECISION",
+        reasons=reasons | {"acceptance_not_obtained"},
+        invalidated_by=["contaminated", "protocol_changed", "run_voided"],
+    )
