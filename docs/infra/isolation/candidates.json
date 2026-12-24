@@ -1,0 +1,258 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_on": "2026-12-24",
+  "candidates": [
+    {
+      "name": "container_on_linux",
+      "summary": "Container on a shared Linux host, no virtual machine.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "no",
+          "basis": "design",
+          "note": "Containers share the host kernel by construction."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Kernel state of the host is not reset with the container."
+        },
+        "host_credentials_absent": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "devices_approved": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    },
+    {
+      "name": "guest_on_control_mac",
+      "summary": "Linux guest on the Mac that also holds keys, policy and models.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "yes",
+          "basis": "published",
+          "note": "Apple's container tool runs each container in its own Linux virtual machine."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Fresh guest per run is possible. Not measured."
+        },
+        "host_credentials_absent": {
+          "answer": "no",
+          "basis": "design",
+          "note": "The trusted host holds signing keys, so a guest escape reaches them."
+        },
+        "devices_approved": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    },
+    {
+      "name": "guest_on_separate_mac",
+      "summary": "Linux guest on a second Mac that holds nothing of value.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "yes",
+          "basis": "published",
+          "note": "As above."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Fresh guest per run is possible. Not measured."
+        },
+        "host_credentials_absent": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "True only if the Mac is never signed in to an account and shares no folder."
+        },
+        "devices_approved": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    },
+    {
+      "name": "kvm_microvm_bare_metal",
+      "summary": "One KVM microVM per run on a separate bare-metal Linux server.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "yes",
+          "basis": "published",
+          "note": "Firecracker and Cloud Hypervisor guests boot their own kernel."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "New guest and new disk per run. Must be shown after a normal end, a kill and a host crash."
+        },
+        "host_credentials_absent": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "A property of our setup, not of the product."
+        },
+        "devices_approved": {
+          "answer": "yes",
+          "basis": "design",
+          "note": "The profiles of #21 attach no host device."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Firecracker does no filtering. Attach no network interface."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    },
+    {
+      "name": "kvm_microvm_nested",
+      "summary": "The same microVM inside a rented virtual machine.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "yes",
+          "basis": "published",
+          "note": "As above."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "As above, and the outer machine is not under our control."
+        },
+        "host_credentials_absent": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "The outer machine can have a provider metadata service."
+        },
+        "devices_approved": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    },
+    {
+      "name": "physical_machine_reimaged",
+      "summary": "A dedicated machine, erased and installed again for each batch.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "yes",
+          "basis": "design",
+          "note": "The job has the whole machine."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Erasing a disk does not reset firmware. No method is chosen."
+        },
+        "host_credentials_absent": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "True only if firmware and management controller hold none."
+        },
+        "devices_approved": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Needs a second machine that can cut power."
+        }
+      }
+    },
+    {
+      "name": "gpu_server_shared",
+      "summary": "Execution on the same server that runs NVIDIA inference.",
+      "facts": {
+        "own_guest_kernel": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "reset_guaranteed": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "host_credentials_absent": {
+          "answer": "no",
+          "basis": "design",
+          "note": "The host holds models and prompts."
+        },
+        "devices_approved": {
+          "answer": "no",
+          "basis": "design",
+          "note": "A GPU in a worker is not approved. Firecracker's passthrough is a developer preview."
+        },
+        "network_blocked_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        },
+        "limits_enforced_outside_guest": {
+          "answer": "unknown",
+          "basis": "none",
+          "note": "Not examined."
+        }
+      }
+    }
+  ]
+}
