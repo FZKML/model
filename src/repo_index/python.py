@@ -7,6 +7,8 @@ import re
 
 from fzkml_common import sha256
 
+from .text import split_lines
+
 
 def _text(value: str) -> str:
     return sha256(value.encode())
@@ -34,6 +36,8 @@ def _stable(node, name: str | None = None):
         return [type(node).__name__, *rows]
     if isinstance(node, list):
         return [_stable(item, name) for item in node]
+    if isinstance(node, int) and node.bit_length() > 4096:
+        return hex(node)  # Python refuses to write very long decimals.
     return "\0" if name is not None and node == name else repr(node)
 
 
@@ -97,16 +101,18 @@ def _imports(tree: ast.AST) -> list[dict]:
 
 
 def extract(text: str) -> dict:
+    if re.search(r"\r(?!\n)", text):
+        raise PythonError("lone carriage return")  # Python counts it as a line, Git does not.
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
         raise PythonError(type(error).__name__) from None
-    lines = text.splitlines(keepends=True)
+    lines = split_lines(text)
     items: list[dict] = []
 
     def add(kind: str, name: str, node: ast.AST, scope: tuple[str, ...], own: list[ast.AST]):
         first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
-        body = "".join(lines[first - 1 : node.end_lineno])
+        body = "\n".join(lines[first - 1 : node.end_lineno])
         paths, methods, strings = _refs(own)
         header = repr(_stable(own))
         items.append(
