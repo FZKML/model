@@ -1,0 +1,75 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:parser",
+      "role": "parser"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "parser_changed",
+        "rights_withdrawn",
+        "source_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "ambiguous_encoding"
+      ]
+    },
+    "digest": "sha256:dbf099613555c4ecd22162c51c980260b90b1f2aae5b512cbbcdbf6f3c2d7658",
+    "inputs": [
+      {
+        "digest": "sha256:96dc465dd5f17321590af4d5ded2fc344346c9c515e3a530b7ba956863fa3def",
+        "id": "synthetic:parse",
+        "revision": "1",
+        "role": "request"
+      },
+      {
+        "digest": "sha256:21d000b6993485f63bfdc565f98f336d2bdc7e8c4030aa973dff3b49e3cac0c7",
+        "id": "rights:decision:3",
+        "revision": "1",
+        "role": "rights"
+      }
+    ],
+    "kind": "parser.run",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e2e6f119c3f83a22392445293422f2bc5ba203d96ce077e61f8acb951aa7b1ad",
+      "id": "parser:run:7b42635e8b3de72a7ffdd8375cd69c3379fbce8cf5c32fc4b3410f753f2004a7"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "capability": "sha256:6cedb57e4ca83144a615a85d03ae97a8b4c5d5c30ab4b5f93a35f8dedaf8e319",
+    "format": "text",
+    "isolation": "in_process_synthetic",
+    "limits": {
+      "compression_ratio": 100,
+      "expanded_bytes": 67108864,
+      "input_bytes": 8388608,
+      "members": 2000,
+      "seconds": 10,
+      "segment_bytes": 65536,
+      "segments": 5000
+    },
+    "output": null,
+    "parser": {
+      "implementation": "sha256:24ff2063e8eadf88c0ece9a37d5620a29dee146b1b882f60594ed8c433476eaf",
+      "name": "text",
+      "version": "1.0.0"
+    },
+    "reason": "ambiguous_encoding",
+    "request": "sha256:96dc465dd5f17321590af4d5ded2fc344346c9c515e3a530b7ba956863fa3def",
+    "rights": "sha256:21d000b6993485f63bfdc565f98f336d2bdc7e8c4030aa973dff3b49e3cac0c7",
+    "schema_version": "1.0.0",
+    "source": {
+      "digest": "sha256:a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89",
+      "identity": "source:acquired_artifact:5a5e81ee29e6527e093d8f4d3e5b7989fd2e1c071a38d97a64247639c88a8bf3",
+      "size": 1
+    },
+    "status": "QUARANTINED"
+  }
+}

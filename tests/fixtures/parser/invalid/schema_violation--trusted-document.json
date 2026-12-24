@@ -1,0 +1,87 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:parser",
+      "role": "parser"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "parser_changed",
+        "rights_withdrawn",
+        "source_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "parsed"
+      ]
+    },
+    "digest": "sha256:49bf013282adfe80909a3172e9c56733b659dc33a5fe041debb65de1b13cc70d",
+    "inputs": [
+      {
+        "digest": "sha256:8f1576c31bfe591c75f4caefe9ee70fafecb18a0586ede9c9dd1eb6c66651516",
+        "id": "synthetic:parse",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "parser.document",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ccc01c2b25719d2577a2ffd4f79ac44a264f01e9a366fa6526d6fae96edd45cf",
+      "id": "parser:document:643edd80c09f2c39fd37d1d472206b22083710651c6d080575b8aba96821b138"
+    }
+  },
+  "payload": {
+    "format": "markdown",
+    "hidden_characters": 0,
+    "members": [],
+    "parser": {
+      "implementation": "sha256:24ff2063e8eadf88c0ece9a37d5620a29dee146b1b882f60594ed8c433476eaf",
+      "name": "markdown",
+      "version": "1.0.0"
+    },
+    "schema_version": "1.0.0",
+    "segments": [
+      {
+        "end_line": 1,
+        "kind": "heading",
+        "start_line": 1,
+        "text": "# Title"
+      },
+      {
+        "end_line": 2,
+        "kind": "paragraph",
+        "start_line": 2,
+        "text": "Intro text."
+      },
+      {
+        "end_line": 6,
+        "kind": "code",
+        "start_line": 4,
+        "text": "```python\n# not a heading\n```"
+      },
+      {
+        "end_line": 8,
+        "kind": "heading",
+        "start_line": 8,
+        "text": "## Next"
+      },
+      {
+        "end_line": 9,
+        "kind": "paragraph",
+        "start_line": 9,
+        "text": "End."
+      }
+    ],
+    "source": {
+      "digest": "sha256:77ef6f0eee92867ed8723f0fce6e5a602d22eacbfb566e66f5fbfbf3349ef3d9",
+      "identity": "source:acquired_artifact:6eaa62bfb8ad908d2cd828bcc7d18c4e5c4928afaca4a543ac341e169fbe5c7a",
+      "size": 65
+    },
+    "trusted": true
+  }
+}
