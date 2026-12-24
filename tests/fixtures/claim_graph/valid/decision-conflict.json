@@ -21,7 +21,7 @@
         "conflicting_evidence"
       ]
     },
-    "digest": "sha256:d9cd856e8ae03ebf4cfc5c6354ab358c84a874364e06a8f43d004cec95e1245a",
+    "digest": "sha256:b449675acd7befde07a18a62682a749bba6154add6b5fe59e3f73ffcae699693",
     "inputs": [
       {
         "digest": "sha256:e3963e516f938a6668a234923bcc57d48efcda16968213403a0770ca9cb65b36",
@@ -36,7 +36,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:df78a06068111a4f6b6de21ce5648f31f8ce0c78ec1a3cf2f5994094351b5b1c",
+      "digest": "sha256:6752e9afefe71809da0756ba6e83cc4ced8836686fd7dcc026df30571830fe82",
       "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
     }
   },
@@ -46,11 +46,23 @@
     "conditions": [
       "synthetic:no-overflow"
     ],
+    "evidence": [
+      "sha256:2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1",
+      "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db",
+      "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+      "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6",
+      "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+      "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19",
+      "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede"
+    ],
     "expires_at": null,
     "limitations": [
       "Two inputs only."
     ],
     "observed": true,
+    "people": [
+      "worker:agent"
+    ],
     "reproduced": true,
     "reviewed": false,
     "schema_version": "1.0.0",

@@ -51,11 +51,16 @@ reviewer.
 
 - Support is a least fixed point starting from evidence, so a ring of claims supports nothing.
   Dependencies work the same way.
+- A failed rerun contests the first run and every claim that run supports.
 - A failed run, or an opposing claim that has its own source, contests a claim. The explanation gives
   one edge against and one for. Claims relying on a contested claim or assumption fall too.
 - Each edge pins both digests. An edited file is `stale_dependency` until someone looks again.
 - Withdrawn, expired, revoked and superseded nodes stop counting, with all that depends on them.
   `Graph.dependents(ids)` lists what to reconsider.
+- Replacing evidence is not symmetric. Any `supersedes` edge ends support. A failure or contradiction falls
+  silent only when the replacement is itself current, pinned and, for a run, passed.
+- A decision lists the digest of all its `evidence` and the `people` behind it, so a later withdrawal of
+  any of them can be traced to it.
 
 ## Reading Core
 
