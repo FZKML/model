@@ -27,6 +27,9 @@ States cannot be skipped. `trust_boundary.Incidents` enforces the order.
 After step 5, issue new capabilities. Old ones stay void. Reporting the same incident again, open or
 closed, stops the system and starts at step 1.
 
+The store remembers who controlled each principal ever enrolled. Leaving a revoked worker out after a
+restart does not let its controller approve the recovery.
+
 **Never restore the governance store from a backup as part of this.** It holds the revocations.
 
 ## Checklist

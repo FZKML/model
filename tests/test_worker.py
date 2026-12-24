@@ -13,7 +13,8 @@ from broker_support import AGENTS
 from fzkml_common import ContractError
 from fzkml_common.schema import ROOT, schemas
 from support import ContractTest, copy, digest, encode, note, reseal
-from trust_support import T1
+from trust_boundary import Principal
+from trust_support import LATER, T1
 from worker import Runner, Workspaces, plan, profiles, verify_started
 from worker_support import IMAGE, SMALL, SOURCE, MockBackend, WorkerWorld, report
 
@@ -132,6 +133,14 @@ class Execution(Worker):
         self.refused("role_not_held", world.go, image=world.image("writer"))
         self.refused("image_expired", world.go, image=world.image(expires_at=T1))
         self.refused("schema_violation", world.go, image={"digest": IMAGE})
+        world.authority.enroll(
+            Principal("agent:images", "model", frozenset({"image_signer"}), "org-x", LATER),
+            "planted", b"planted".ljust(32, b"-"), LATER,
+        )
+        self.refused("issuer_outside_governance", world.go, image=world.image("planted"))
+        old = world.image()
+        world.store.advance_epoch(world.ledger, "rotation")
+        self.refused("stale_policy_epoch", world.go, image=old)
         image = world.image()
         world.store.revoke(image["record"]["envelope"]["digest"])
         self.refused("revoked", world.go, image=image)
@@ -203,6 +212,8 @@ class Execution(Worker):
 
     def test_failures(self) -> None:
         self.backend.code = 1
+        self.ends("FAILED", "nonzero_exit")
+        self.backend.code = False  # Equal to 0, but not an exit code.
         self.ends("FAILED", "nonzero_exit")
         self.backend.code = 0
         self.backend.script = lambda workspace, step: 1 // 0
@@ -341,6 +352,12 @@ class OutputChannel(Worker):
             path.write_bytes(b"changed")
 
         self.writes("source_modified", modify)
+
+        def add(workspace: Path) -> None:
+            (workspace / "input").chmod(0o700)
+            (workspace / "input" / "planted.txt").write_bytes(b"new")
+
+        self.writes("source_modified", add)
 
     def test_output_without_a_kind_is_opaque(self) -> None:
         job = self.world.job(outputs=[{"name": "report.json", "kind": None, "max_bytes": 4096}])
