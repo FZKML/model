@@ -7,6 +7,7 @@
     "created_at": "2030-01-02T04:00:00Z",
     "decision": {
       "invalidated_by": [
+        "base_changed",
         "contract_changed",
         "input_changed",
         "newer_attempt",
@@ -23,7 +24,7 @@
         "run_not_successful"
       ]
     },
-    "digest": "sha256:1ae7fab815362c2351f0bf223c5a0bbee362e5aacbdd3ef2aa494f659a209120",
+    "digest": "sha256:a5056029630bb55f8733fdd4f2479818139c56570ef61066c65496b9f99fe956",
     "inputs": [
       {
         "digest": "sha256:9c273e96aad965e5e9e4ca209b1929654014bdf76dd64aad303551128a1c17b2",

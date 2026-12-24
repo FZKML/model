@@ -113,7 +113,8 @@ class World:
                        snapshots=policy(required) if snapshots is None else snapshots)
 
     def decide(self, receipt: Record, **options: Any) -> Record:
-        settings: dict[str, Any] = {"created_at": AFTER, "contract": self.contract, "current_head": COMMIT}
+        settings: dict[str, Any] = {"created_at": AFTER, "contract": self.contract, "current_head": COMMIT,
+                                    "current_base": "d" * 40}
         return decide(receipt, **{**settings, **options})
 
 

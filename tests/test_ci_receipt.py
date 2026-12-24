@@ -104,6 +104,36 @@ class Collection(Collected):
         world.pull_requests = []
         self.assertIn("pull_request_unknown", self.outcome(world)[1])
 
+    def test_pull_request_at_another_commit(self) -> None:
+        world = World(CPU, "pull_request")
+        world.pull_requests[0]["head"] = {"sha": "c" * 40}
+        receipt = world.collect()[0]
+        self.assertEqual(receipt["payload"]["collection"],
+                         {"state": "INCOMPLETE", "problems": ["pull_request_at_another_commit"]})
+        self.assertEqual(self.outcome(world, receipt)[0], "NO_DECISION")
+
+    def test_moved_or_unknown_base(self) -> None:
+        world = World(CPU, "pull_request")
+        self.assertEqual(self.outcome(world)[0], "PASS")
+        self.assertEqual(self.outcome(world, current_base="c" * 40), ("NO_DECISION", {"stale_base"}))
+        self.assertEqual(self.outcome(world, current_base=None), ("NO_DECISION", {"base_freshness_unknown"}))
+        self.assertEqual(self.outcome(World(CPU), current_base=None)[0], "PASS")  # a push has no base
+
+    def test_expected_artifacts(self) -> None:
+        world, good = World(CPU), "sha256:" + "0" * 64
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False,
+                "expires_at": AFTER, "digest": good}
+        for artifacts, digest, reason in (
+            ([], good, "artifact_missing"), ([item], "sha256:" + "1" * 64, "artifact_digest_mismatch"),
+            ([{**item, "digest": None}], good, "artifact_digest_mismatch"),
+            ([item, {**item, "id": 2}], good, "artifact_ambiguous"),
+        ):
+            world.artifacts = artifacts
+            self.assertEqual(self.outcome(world, expected_artifacts={"synthetic": digest}),
+                             ("NO_DECISION", {reason}))
+        world.artifacts = [item]
+        self.assertEqual(self.outcome(world, expected_artifacts={"synthetic": good})[0], "PASS")
+
     def test_secrets_and_malformed_metadata_are_refused(self) -> None:
         world = World(CPU)
         world.attempts[0]["jobs"][0]["steps"][0]["name"] = "echo ghp_" + "A" * 36

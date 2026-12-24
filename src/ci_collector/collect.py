@@ -175,6 +175,9 @@ def _pull_request(pages: _Pages, run: Mapping[str, Any]) -> dict[str, Any] | Non
         pages.incomplete.add("pull_request_unknown")
         return None
     link = links[0]
+    if link["head"]["sha"] != run["head_sha"]:
+        # GitHub shows the pull request as it is now, so this run may be for an older push.
+        pages.incomplete.add("pull_request_at_another_commit")
     return {"number": link["number"], "base": link["base"]["sha"], "head": link["head"]["sha"]}
 
 

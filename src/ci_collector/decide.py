@@ -109,13 +109,17 @@ def decide(
     other_contracts: Mapping[str, Mapping[str, Any]] | None = None,
     lanes: Mapping[str, bool] | None = None,
     current_head: str | None = None,
+    current_base: str | None = None,
+    expected_artifacts: Mapping[str, str] | None = None,
     acceptance: Acceptance = NOT_PUBLISHED,
 ) -> Record:
     """PASS, FAIL or NO_DECISION for one attempt.
 
     ``other_contracts`` describe the repository's other workflows, so that a
     required context skipped there can be explained. ``current_head`` is the
-    head being qualified; leaving it out means freshness is unknown.
+    head being qualified and ``current_base`` the commit its pull request would
+    merge into now; leaving one out means freshness is unknown.
+    ``expected_artifacts`` maps names to digests that GitHub must report.
     """
     verify(record)
     if record["envelope"]["kind"] != "ci_receipt.receipt":
@@ -172,6 +176,17 @@ def decide(
         reasons.add("head_freshness_unknown")
     elif current_head != receipt["commit"]:
         reasons.add("stale_head")
+    if receipt["pull_request"] is not None:
+        if current_base is None:
+            reasons.add("base_freshness_unknown")
+        elif current_base != receipt["pull_request"]["base"]:
+            reasons.add("stale_base")
+    for name, digest in (expected_artifacts or {}).items():
+        reported = [item["digest"] for item in receipt["artifacts"] if item["name"] == name]
+        if len(reported) != 1:
+            reasons.add("artifact_missing" if not reported else "artifact_ambiguous")
+        elif reported[0] != digest:
+            reasons.add("artifact_digest_mismatch")
     if receipt["run"]["attempt"] != receipt["run"]["latest_attempt"]:
         reasons.add("newer_attempt_exists")
 
@@ -224,6 +239,6 @@ def decide(
         inputs=[reference("receipt", record)],
         outcome=outcome,
         reasons=reasons,
-        invalidated_by=["contract_changed", "input_changed", "newer_attempt", "policy_changed",
-                        "source_commit_changed"],
+        invalidated_by=["base_changed", "contract_changed", "input_changed", "newer_attempt",
+                        "policy_changed", "source_commit_changed"],
     )

@@ -19,7 +19,8 @@ Checked from the top.
 | A job or required check failed. More metadata cannot undo it | `FAIL` |
 | Collection `INCOMPLETE`, or the run itself did not succeed | `NO_DECISION` |
 | Workflow bytes, head freshness or required checks at run time unknown | `NO_DECISION` |
-| A newer attempt or commit exists | `NO_DECISION` |
+| A newer attempt or commit exists, or the pull request's base moved or is not supplied | `NO_DECISION` |
+| An expected artifact is missing, ambiguous or has another digest | `NO_DECISION` |
 | Everything ran as expected, but no independent acceptance | `NO_DECISION` |
 | The same, independently accepted | `PASS` |
 
@@ -36,7 +37,7 @@ A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
 | Repository, workflow, run and attempt ids, event, actor type | Run, each attempt | Refused |
 | Commit, tree, workflow and called-workflow blobs | Run, contents | `INCOMPLETE` |
 | Jobs, steps, runner labels, checks and their app | Every page, counted against the total | `INCOMPLETE` |
-| Pull request base and head | Run. Empty for forks and closed pull requests | `NO_DECISION` |
+| Pull request base and head | Run. Shown as they are now. Empty for forks and closed pull requests | `NO_DECISION`, also if the head is not the commit that ran |
 | Artifact names, digests, expiry | Artifact list | Expired gives `NO_DECISION` |
 | Required checks **now** | Branch protection and rulesets, read separately | Unknown, never "none" |
 | Required checks **then** | Only from equal snapshots before the start and after the end | `policy_at_run` unknown |
@@ -48,7 +49,7 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 
 - `tests/gen/ci_receipt.py`: `World`, a synthetic GitHub. Change its data to break something.
 - `collect(transport, repository, run_id, observed_at=…, snapshots=…, refuse=…)`: one receipt per attempt.
-- `decide(receipt, created_at=…, contract=…, current_head=…, lanes=…, other_contracts=…, acceptance=…)`.
+- `decide(receipt, created_at=…, contract=…, current_head=…, current_base=…, expected_artifacts=…, lanes=…, other_contracts=…, acceptance=…)`.
 - `Journal(ledger).record(receipts)`: refuses incomplete receipts and any change to a stored attempt.
 - Fixtures: `tests/fixtures/ci_receipt/`.
 
@@ -92,6 +93,8 @@ Whether that applied needs the run's event, which was not read.
 
 ## Limits
 
+- No patch digest is recorded, because the metadata has none. Base and head commits fix the patch.
+- Expected artifact digests are compared with what GitHub reports, not with the bytes.
 - A receipt repeats GitHub's statements. It does not show that a job did what its name says.
 - Two assumptions about OS runs were not confirmed on a live one: a skipped lane appears once under its
   caller's name, and GitHub lists every called workflow, skipped lanes included. If the second is wrong,
