@@ -56,8 +56,13 @@ A `PROPOSED` record still carries `NO_DECISION`. Every attempt stays in the hist
 its limitations, its risks and its rollback steps. Changed files without a test, and changed dependency
 files, are added to the risks automatically.
 
+A revoked decision, run, worker image, evidence record or policy review refuses the proposal, and later its
+approval. So does a withdrawn lease.
+
 ## Limits
 
+- `tests/` of this repository is not protected, because most repairs must add tests. A removed or newly failing
+  test rejects the attempt, but a test that was made weaker does not: the reviewer must look.
 - The source must be a local copy that agents cannot write to. Its settings are checked, not confined.
 - The person or worker editing the files must be stopped before `capture`. Changes made during it are not
   detected.

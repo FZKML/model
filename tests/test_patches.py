@@ -9,7 +9,7 @@ from typing import Any
 from unittest import mock
 
 from broker_support import NEXT, REPOSITORY, SOON
-from fzkml_common import canonical
+from fzkml_common import canonical, load
 from patch_support import FILES, FIXED, PatchWorld, make_repository, run_git
 from patches import compare, is_protected, replay
 from support import ContractTest, copy, reseal
@@ -340,6 +340,38 @@ class Approving(Patches):
         self.refused("stale_revision", self.repairs.approved, record, review, T1)
         self.refused("review_mismatch", self.repairs.approved, later, review, T1)
 
+
+    def test_revoking_anything_a_proposal_rests_on(self) -> None:
+        def named(world: PatchWorld) -> dict[str, str]:
+            runs = world.store.records.history("worker.run")
+            return {
+                "decision": decision["envelope"]["digest"], "review": review["record"]["envelope"]["digest"],
+                "image": runs[-1]["payload"]["image"], "run": runs[-1]["envelope"]["digest"],
+                "evidence": evidence["after"][0]["envelope"]["digest"],
+            }
+
+        for when in ("before submitting", "before approving"):
+            for name in ("decision", "review", "image", "run", "evidence"):
+                with self.subTest((when, name)):
+                    world = PatchWorld()
+                    self.addCleanup(world.close)
+                    worktree = world.worktree(".github")
+                    (worktree.files / ".github/workflows/checks.yml").write_text("name: better\n")
+                    change = world.repairs.capture(worktree)
+                    both = world.before_and_after(change)
+                    evidence = {key: (load(output), run) for key, (output, run) in both.items()}
+                    decision = world.permit(worktree, change)
+                    review = world.approve("edit_protected_path", {"id": "synthetic:task:1", "digest": change.digest})
+                    options = {**both, "decision": decision, "policy_review": review}
+                    if when == "before submitting":
+                        world.store.revoke(named(world)[name])
+                        self.refused("revoked", world.submit, worktree, **options)
+                        continue
+                    record, _ = world.submit(worktree, **options)
+                    approval = world.approve("accept_patch", world.repairs.resource(record))
+                    self.assertEqual(world.repairs.approved(record, approval, T1).id, "reviewer:one")
+                    world.store.revoke(named(world)[name])
+                    self.refused("revoked", world.repairs.approved, record, approval, T1)
 
     def test_a_finished_lease_does_not_void_an_approval(self) -> None:
         world = self.world

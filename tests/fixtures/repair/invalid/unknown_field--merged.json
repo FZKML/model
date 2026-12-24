@@ -17,7 +17,7 @@
         "repair_shown"
       ]
     },
-    "digest": "sha256:783b73b0bd10a3bbeaa8b3c3f7d0e1f80dbd7d955ae9994469930dc101c20ddd",
+    "digest": "sha256:37b7df2793988b1686899671cfccc88432d3877b74ae2ec5c2a8eeaf97bfa493",
     "inputs": [
       {
         "digest": "sha256:dc58624256a33b6078a76ea88efe521726a91662719d66358fcd300f41096b4c",
@@ -44,7 +44,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:8cc2cfc1c656c2725a2131f22638b2c29e6dc9ac4328444f456b93e27e7339e7",
+      "digest": "sha256:5c2c500118dd8cc05d8a56f0d8d454dcf1b5be5f6eb1709fe381de054dc271c6",
       "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6"
     }
   },
@@ -65,7 +65,11 @@
     "evidence": {
       "after": "sha256:178cdf2dbe59a96ac817ad5db30d9020f504026775baeb5b4ca4662596cb5712",
       "before": "sha256:3522e3ee24223b6d31bd6f210c3c6dbe8b7e7fe390c579375df816ff300e055c",
-      "boundary": "mock"
+      "boundary": "mock",
+      "runs": [
+        "sha256:7452e4ebe01e88b919bf731cab82cb8b9d348ef67656736f1b4d2a8e2860f309",
+        "sha256:04b4faf5d60b8252723cfe1cc2ad05d49a15ca0229fe0b4283fb6b5f970f58b3"
+      ]
     },
     "failure": {
       "signature": "sha256:4444444444444444444444444444444444444444444444444444444444444444",

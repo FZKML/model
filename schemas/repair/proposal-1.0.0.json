@@ -214,6 +214,7 @@
       "required": [
         "before",
         "after",
+        "runs",
         "boundary"
       ],
       "properties": {
@@ -231,6 +232,15 @@
             "microvm",
             "physical"
           ]
+        },
+        "runs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "description": "The worker runs that returned the two records."
         }
       }
     },

@@ -10,7 +10,7 @@ _TREES = (
 )
 OWN_REPOSITORY = {
     "github.com/fzkml/model": (
-        "docs/security", "requirements.in", "requirements.txt", "schemas", "specs", "tools",
+        "docs/adr", "docs/architecture", "docs/contracts", "docs/review", "docs/security", "requirements.in", "requirements.txt", "schemas", "specs", "tools",
         *(f"src/{name}" for name in (
             "broker", "eval_isolation", "fzkml_common", "gateway", "intake", "model_manifest",
             "observability", "parsing", "patches", "policy", "recovery", "remote_evidence", "reviewer",
@@ -21,7 +21,7 @@ OWN_REPOSITORY = {
 """An agent working on this repository could otherwise edit the controls that bind it."""
 # These act on the directory they are in, wherever that is.
 _NAMES = {
-    ".claude", ".envrc", ".gitattributes", ".gitconfig", ".gitignore", ".gitmodules", ".mcp.json", "agents.md", "claude.md",
+    ".claude", ".envrc", ".gitattributes", ".gitconfig", ".gitignore", ".gitmodules", ".mcp.json", "agents.md", "claude.local.md", "claude.md",
     "codeowners", "conftest.py", "security.md", "sitecustomize.py", "usercustomize.py",
 }
 
