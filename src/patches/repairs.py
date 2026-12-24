@@ -48,7 +48,10 @@ class Repairs:
         self.broker = broker
         self.records = broker.store.records
         self.sources = sources
-        self.protected = {**OWN_REPOSITORY, **(protected or {})}
+        more = protected or {}
+        self.protected = {
+            name: (*OWN_REPOSITORY.get(name, ()), *more.get(name, ())) for name in {*OWN_REPOSITORY, *more}
+        }
         self.workspaces = Workspaces(directory, broker.store.instance)
 
     # Worktrees
@@ -194,12 +197,14 @@ class Repairs:
     def approved(self, proposal: Record, review: Any, now: str) -> Principal:
         """Return the independent reviewer whose approval still fits this exact proposal.
 
-        A later attempt, another diff or a moved base voids an earlier approval.
+        A later attempt, another diff, a moved base or a withdrawn permission voids an earlier approval.
         """
         self.records.require_current(proposal)
         payload = proposal["payload"]
         if proposal["envelope"]["kind"] != PROPOSAL or payload["status"] != "PROPOSED":
             raise ContractError("not_proposed")
+        if self.broker.withdrawn(payload["lease"]):
+            raise ContractError("revoked")
         self._require_base(payload)
         return verify_review(
             self.broker.authority, review, action=ACCEPT, resource=self.resource(proposal),
