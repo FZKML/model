@@ -210,7 +210,8 @@ class Repairs:
             raise ContractError("revoked")
         evidence = payload["evidence"]
         self._not_revoked(
-            evidence["runs"], payload["decision"], evidence["before"], evidence["after"], payload["policy_review"],
+            evidence["runs"], proposal["envelope"]["digest"], payload["decision"],
+            evidence["before"], evidence["after"], payload["policy_review"],
         )
         self._require_base(payload)
         return verify_review(
