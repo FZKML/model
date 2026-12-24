@@ -38,7 +38,7 @@ PYTHONPATH=src python3 -m traceability ../fzkml ../fzkml-os \
 | Imported bytes equal Core's at the pin | 16 of 16 |
 | Bytes that differ on Core main | 2: `specs/contribution-envelope-v1.json`, `specs/rejection-codes-v1.json` |
 | No longer current after a move | `os:pilot-a1` and everything that relies on it |
-| Impact digest | `sha256:7ea9f3f5d63e26f7bb2e793396ab1e376d6a888b5c04c53b246f7f997d67121f` |
+| Impact digest | `sha256:d600abc82aad9afc42ea9c258bff381659771c911f0ba7ef0357f7498e8275ac` |
 
 Nobody has moved the pin. The second graph is marked `CANDIDATE`.
 
@@ -54,4 +54,4 @@ python3 tools/run_tests.py test_release_link
 - The graph holds what the caller puts in. It cannot find a dependency nobody declared.
 - The real query covers one pinned import. Feature locks, images and SBOMs are covered by synthetic
   graphs only.
-- Repository ids are not in Git objects. Core's is recorded; the OS's is `null`.
+- Repository ids are not in Git objects. Both were read from GitHub's metadata once and are constants.

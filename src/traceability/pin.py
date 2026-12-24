@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fzkml_common import ContractError, Record, sha256
 
-from . import CORE_ID, edge, graph, node
+from . import CORE_ID, OS_ID, edge, graph, node
 
 _PIN = re.compile(rb"(?m)^commit=(.*)$")
 
@@ -48,8 +48,7 @@ def pinned(
     merged = subprocess.run(["git", "-C", str(core), "merge-base", "--is-ancestor", pin, candidate],
                             capture_output=True, check=False).returncode == 0
     name = f"os:{folder.rsplit('/', 1)[-1]}"
-    # The repository id is left open: Git objects do not contain it.
-    consumer = node(name, "fixture", "os", repository_id=None, revision=os_commit, status="UNKNOWN",
+    consumer = node(name, "fixture", "os", repository_id=OS_ID, revision=os_commit, status="UNKNOWN",
                     digest=sha256(_git(os_git, "show", f"{os_commit}:{folder}/SHA256SUMS")))
 
     def build(files: dict[str, bytes], revision: str, status: str, previous: Record | None) -> Record:

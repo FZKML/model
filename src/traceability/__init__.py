@@ -6,10 +6,11 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, reference, seal, validate, verify
 
-__all__ = ["CORE_ID", "consumed", "edge", "graph", "impact", "node"]
+__all__ = ["CORE_ID", "OS_ID", "consumed", "edge", "graph", "impact", "node"]
 
-# GitHub's numeric id of FZKML/fzkml, which survives a rename. Read from its metadata.
+# GitHub's numeric ids of FZKML/fzkml and FZKML/fzkml-os, which survive a rename. Read from metadata.
 CORE_ID = 1469330838
+OS_ID = 1487579854
 
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 # Verdicts about something, as opposed to things that are built or read.
