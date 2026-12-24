@@ -16,10 +16,10 @@
         "network_present"
       ]
     },
-    "digest": "sha256:b31db614dcc8997b6d466dc3d5a09c85969c58ea3e5831f7dfe775780a998ddb",
+    "digest": "sha256:62716a81030a4079a8a45db5861442fedf616355874c618987a2b5c933c3e3e4",
     "inputs": [
       {
-        "digest": "sha256:c55e13ab4df3cc97889b8258d2533faf44e8a03d9e9e3c01d4b1a4610bf0ea28",
+        "digest": "sha256:3284b9e4522163142d89fc5b8a8fc3add97a34819df0d93457e5a10aa518c0bb",
         "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f",
         "revision": "1",
         "role": "supersedes"
@@ -31,13 +31,14 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:3c99008e3d0370652f35b9259ba8b37a20a7134a3d71e4ccc15807298c1e65b9",
+      "digest": "sha256:3972cdc00ea4fd8b5a1d9d5f6799317ae365dd84172b4c97fd7e7c24e68e072a",
       "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f"
     }
   },
   "payload": {
     "boundary": null,
     "decision": "sha256:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
     "job": "sha256:c95ebbadf22f7376aa546dcf3cd0660024b585aa7ad05895637c656c84b30b6a",
     "lease": "lease:23ace5ba8038835bc81ecf1ff62460fadfab1332be79ab42fa1c07aeaf93e5ef",
     "outputs": [],
