@@ -2,15 +2,16 @@
 
 from typing import Any
 
-from fzkml_common import loads, verify
+from fzkml_common import loads, sha256, verify
 from gen.scorecard import build
 from readiness import CRITERIA, EVENT, Readiness, regressions, verdict_scope
 from readiness_support import COMMITS, DOMAIN, UNBLOCKED, ReadinessWorld, climbed
 from reviewer import DOMAINS
-from reviewer_support import EXPIRES, IDS
+from reviewer_support import EXPIRES, HEAD, IDS
 from routing import REVERT_WHEN
 from support import ContractTest, copy, digest, reseal
 from trust_support import T1
+from verdict_support import LOG
 
 
 class WithWorld(ContractTest):
@@ -131,6 +132,18 @@ class Climbing(WithWorld):
         for product, domain, level in (("model", DOMAIN, 0), ("core", "poetry", 0), ("core", DOMAIN, 6), ("core", DOMAIN, -1)):
             self.refused("unknown_scope", self.readiness.require, product, domain, level, COMMITS, T1)
         self.refused("unknown_domain", self.readiness.status, "core", "poetry", COMMITS, T1)
+
+
+class RealVerdicts(WithWorld):
+    """The other tests seal verdicts by hand. Here the verifier decides them."""
+
+    def test_a_level_stands_on_verdicts_from_the_verifier_and_falls_with_their_evidence(self) -> None:
+        commits = {"model": HEAD, "product": COMMITS["product"]}
+        given = self.world.decided(0, HEAD)
+        self.world.readiness.claim(self.world.ask(0, given=given, commits=commits), T1)
+        self.assertEqual(self.world.states(commits=commits), "QUUUUU")
+        self.world.store.revoke(sha256(LOG))
+        self.assertEqual(self.world.states(commits=commits), "LUUUUU")
 
 
 class Lapsing(WithWorld):
