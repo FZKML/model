@@ -249,6 +249,23 @@ class Conflicts(Case):
         self.register.decide(self.world.decision(outcome="NO_DECISION", conflicts=declared), T1)
         self.judged("NO_DECISION", "reviewer_abstained")
 
+    def test_qualified_for_an_author_sees_conflicts_and_sides(self) -> None:
+        def ask(*authors: str, reviewer: str = IDS["reviewer"], domain: str = "governance", now: str = T1) -> bool:
+            return self.register.qualified_for(reviewer, domain, authors, now)
+
+        agent = IDS["agent"]
+        self.assertTrue(ask(agent))
+        self.assertFalse(ask())
+        self.assertFalse(ask("agent:stranger"))
+        self.assertFalse(ask(agent, "agent:stranger"))
+        self.assertFalse(ask(agent, domain="no-such-domain"))
+        self.assertFalse(ask(agent, now=AFTER))
+        self.assertFalse(ask(agent, reviewer="reviewer:stranger"))
+        self.assertFalse(ask(agent, IDS["reviewer"]))
+        self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
+        self.assertTrue(self.register.qualified(IDS["reviewer"], "governance", T1))
+        self.assertFalse(ask(agent))
+
     def test_a_known_conflict_must_be_declared(self) -> None:
         self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
         self.refused("conflict_undisclosed", self.register.decide, self.world.decision(), T1)
