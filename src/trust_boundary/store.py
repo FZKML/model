@@ -7,17 +7,17 @@ of later modules.
 """
 
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from fzkml_common import ContractError, Ledger
+from fzkml_common import ContractError, Ledger, canonical, loads
 from fzkml_common.ledger import connect, refuse_nested, transaction
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS facts (
   seq INTEGER PRIMARY KEY,
-  fact TEXT NOT NULL CHECK (fact IN ('instance', 'revoked', 'spent', 'stop', 'resume')),
+  fact TEXT NOT NULL CHECK (fact IN ('instance', 'revoked', 'spent', 'stop', 'resume', 'controller')),
   value TEXT NOT NULL,
   UNIQUE (fact, value)
 ) STRICT;
@@ -97,6 +97,19 @@ class GovernanceStore:
 
     def is_revoked(self, item: str) -> bool:
         return self._has("revoked", item)
+
+    def remember_controller(self, principal: str, controller: str) -> None:
+        """Kept for good, so leaving a principal out later does not hide who was behind it."""
+        fact = canonical([principal, controller]).decode()
+        if not self._has("controller", fact):
+            self.refuse_nested()
+            self._add("controller", fact)
+
+    def controllers(self, principals: Iterable[str]) -> set[str]:
+        """Everyone ever enrolled as the controller of any of these principals."""
+        wanted = set(principals)
+        pairs = (loads(item.encode()) for item in self._values("controller"))
+        return {controller for principal, controller in pairs if principal in wanted}
 
     def spend(self, digest: str) -> None:
         """Record single use. Only one concurrent caller can succeed."""
