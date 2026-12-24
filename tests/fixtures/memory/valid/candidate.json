@@ -1,0 +1,84 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "claim_expired",
+        "claim_superseded",
+        "review_revoked",
+        "rights_withdrawn",
+        "source_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_missing"
+      ]
+    },
+    "digest": "sha256:c29466c86c52c55a038ed2187fae7e3916856d2cc01bb6280a9259889dbc7631",
+    "inputs": [
+      {
+        "digest": "sha256:02b3a615dc974cd9b7cdab017021a2334b31641d6a129e43e170cbffba0b55c3",
+        "id": "claim:decision:7bc2cf4ed6d57d7d0bc4e33a5ebb759e",
+        "revision": "1",
+        "role": "claim"
+      },
+      {
+        "digest": "sha256:f84278ce6a2a438b1fb67f73fd7ff240ac7b5bcb28fa8c77bd7ff959b9162b4c",
+        "id": "synthetic:receipt:bbbb",
+        "revision": "1",
+        "role": "regression_after"
+      },
+      {
+        "digest": "sha256:ad1faed5fb71a61aea7b6dadc39903397aed33c147ec8d7a673e709138e4c923",
+        "id": "synthetic:receipt:aaaa",
+        "revision": "1",
+        "role": "regression_before"
+      }
+    ],
+    "kind": "admission.candidate",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:393172bcfd3b1487c3a5049c7fd22844ff157f1f7323ff4262d6b9406829517b",
+      "id": "memory:item:545ae97ce6886f705585d3cc243ae2bbc531ac41e5403962a357e3588a788b1c"
+    }
+  },
+  "payload": {
+    "author": "worker:author",
+    "change": {
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": [
+        {
+          "after": "dddddddddddddddddddddddddddddddddddddddd",
+          "before": "cccccccccccccccccccccccccccccccccccccccc",
+          "path": "src/sum.rs"
+        }
+      ],
+      "repository": "example.invalid/synthetic/core"
+    },
+    "claim": "sha256:02b3a615dc974cd9b7cdab017021a2334b31641d6a129e43e170cbffba0b55c3",
+    "content_digest": "sha256:05c3fb98577f1076eedf1d40489762355cc1540beada4d72805fb42765469b8a",
+    "domain": "arithmetic",
+    "parents": [],
+    "regression": {
+      "after": "sha256:f84278ce6a2a438b1fb67f73fd7ff240ac7b5bcb28fa8c77bd7ff959b9162b4c",
+      "before": "sha256:ad1faed5fb71a61aea7b6dadc39903397aed33c147ec8d7a673e709138e4c923",
+      "command": "run sum tests"
+    },
+    "schema_version": "1.0.0",
+    "sources": [
+      {
+        "artifact_digest": "sha256:8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+        "identity": "source:acquired_artifact:9303dd059f7170a95c8bc7c172054b852c3337a70ab5683ab918d03aff8a6a3d",
+        "revision": "r1"
+      }
+    ]
+  }
+}

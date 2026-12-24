@@ -1,0 +1,155 @@
+"""A synthetic repair on its way to becoming memory."""
+
+from pathlib import Path
+from typing import Any
+
+import claim_support as claims
+from rights_support import RightsWorld
+from support import ACTOR, digest
+from trust_support import LATER, PRINCIPALS, T0, T1
+
+from claim_graph import Graph, accept, assess, edge
+from fzkml_common import Record, seal
+from memory import ADMIT, Change, Memory, Proposal
+from trust_boundary import Principal
+
+BEFORE, AFTER = "a" * 40, "b" * 40
+AUTHOR, KEEPER, READER = "worker:author", "worker:keeper", "worker:reader"
+LESSON = "Use the zebrafinch guard before adding: an unchecked sum wrapped to zero."
+CHANGE = Change("example.invalid/synthetic/core", BEFORE, AFTER, (("src/sum.rs", "c" * 40, "d" * 40),))
+HELD_OUT = {digest("9")}
+
+
+def receipt(commit: str, code: int, **changes: Any) -> Record:
+    payload = {
+        "schema_version": "1.0.0", "source_commit": commit, "source_tree": "e" * 40, "source_clean": True,
+        "environment": {"python": "3.13", "sqlite": "3", "jsonschema": "4", "platform": "linux"},
+        "checks": [{"command": "run sum tests", "expected_exit": 0, "observed_exit": code, "tests_run": 3,
+                    "tests_skipped": 0, "output_digest": digest("7")}],
+        "not_run": [], "limitations": ["Synthetic."], "independent_acceptance": "NOT_OBTAINED",
+    }
+    return seal(
+        kind="common.receipt", subject_id=f"synthetic:receipt:{commit[:4]}", payload={**payload, **changes},
+        purpose="evidence", actor=ACTOR, policy_epoch=0, created_at=T0,
+    )
+
+
+ROLES = frozenset({"capability_holder", "rights_requester"})
+PEOPLE = {
+    "keeper": Principal(KEEPER, "retrieval", ROLES, "org-k", LATER),
+    # Shares a controller with the reviewer called same_author.
+    "author": Principal(AUTHOR, "execution", ROLES, "org-w", LATER),
+}
+
+
+class Library(RightsWorld):
+    """Files on disk, so that restarts and restores are real."""
+
+    def __init__(self, folder: str) -> None:
+        self.folder = Path(folder)
+        super().__init__(str(self.folder / "governance.db"), str(self.folder / "ledger.db"))
+        for name, principal in PEOPLE.items():
+            self.authority.enroll(principal, name, name.encode().ljust(32, b"-"), LATER)
+        self.memory = self.open()
+
+    def open(self, **changes: Any) -> Memory:
+        options: dict[str, Any] = {
+            "held_out": HELD_OUT, "actor": {"id": KEEPER, "role": "memory_keeper"},
+            # Test double for the reviewer register (#6).
+            "qualified": lambda reviewer, domain: (reviewer, domain) == ("reviewer:one", "arithmetic"),
+        }
+        return Memory(self.folder / "memory.db", self.engine, self.gate, **{**options, **changes})
+
+    def close(self) -> None:
+        self.memory.close()
+        super().close()
+
+    def signed_by(self, who: str, kind: str, role: str, payload: dict[str, Any], subject: str) -> Any:
+        ids = {name: person.id for name, person in {**PRINCIPALS, **PEOPLE}.items()}
+        return self.authority.sign(who, seal(
+            kind=kind, subject_id=subject, payload={"schema_version": "1.0.0", **payload},
+            purpose="governance", actor={"id": ids[who], "role": role}, policy_epoch=self.store.epoch,
+            created_at=T0,
+        ))
+
+    # Rights
+
+    def permitted(self, name: str, **changes: Any) -> Record:
+        source = self.source(name.encode(), name=name)
+        self.grants = getattr(self, "grants", {})
+        self.grants[name] = self.grant(source, name, **{
+            "operations": ["retrieval", "storage"], "principals": [AUTHOR, KEEPER, READER], **changes,
+        })
+        return source
+
+    def rights(self, operation: str, who: str, *sources: Record, now: str = T1) -> Record:
+        statement = self.ask(*sources, operation=operation)
+        if who != "reader":
+            body = {k: v for k, v in statement["record"]["payload"].items() if k != "schema_version"}
+            statement = self.signed_by(who, "rights.request", "rights_requester", body, "synthetic:request")
+        return self.engine.decide(statement, now)
+
+    # Evidence
+
+    def claim(self, revision: str = AFTER, reviewed: bool = True, name: str = "claim",
+              previous: Record | None = None, **more: Any) -> Record:
+        """An accepted claim about the repaired revision, recorded in the ledger."""
+        about = {**claims.about(), "revision": revision}
+        top, seen = claims.claim(name, about), claims.run(of=about, **more)
+        graph = Graph([top, seen], [edge("supports", seen, top)])
+        found = assess(graph, top["id"], T1)
+        reviews = [claims.review(self, found)] if reviewed else []
+        record = accept(graph, top["id"], reviews=reviews, authority=self.authority, now=T1,
+                        record=claims.sealed(graph, self.store.epoch), actor=ACTOR, previous=previous)
+        self.ledger.append(record)
+        return record
+
+    # Candidate and admission
+
+    def propose(self, *sources: Record, text: str = LESSON, **changes: Any) -> Record:
+        options: dict[str, Any] = {
+            "claim": changes.pop("claim", None) or self.claim(name=f"claim-{len(text)}-{len(sources)}"),
+            "regression": (receipt(BEFORE, 1), receipt(AFTER, 0)), "author": AUTHOR, "now": T1,
+            "decision": changes.pop("decision", None) or self.rights("storage", "author", *sources),
+        }
+        return self.memory.propose(
+            Proposal(text, "arithmetic", tuple(sources), CHANGE), **{**options, **changes}
+        )
+
+    def summarize(self, text: str, parents: tuple[str, ...], *sources: Record) -> Record:
+        return self.memory.propose(
+            Proposal(text, "arithmetic", (), None, parents), author=AUTHOR, now=T1,
+            decision=self.rights("storage", "author", *sources),
+        )
+
+    def admit(self, candidate: Record, *sources: Record, by: str = "reviewer", **changes: Any) -> Record:
+        envelope = candidate["envelope"]
+        resource = {"id": envelope["subject"]["id"], "digest": envelope["digest"]}
+        capability = self.capability(edge="e07", action=ADMIT, holder=KEEPER, resource=resource)
+        options = {
+            "review": self.review(by=by, action=ADMIT, resource=resource),
+            "capability": capability, "now": T1,
+            "request": self.signed_by("keeper", "trust.request", "capability_holder", {
+                "capability": capability["record"]["envelope"]["digest"], "action": ADMIT, "resource": resource,
+            }, "synthetic:admission-request"),
+        }
+        if "decision" not in changes:
+            options["decision"] = self.rights("storage", "keeper", *sources)
+        return self.memory.admit(candidate, **{**options, **changes})
+
+    def lesson(self, *sources: Record, text: str = LESSON) -> str:
+        """Propose and admit in one go."""
+        return key_of(self.admit(self.propose(*sources, text=text), *sources))
+
+    def read(self, key: str, *sources: Record, memory: Memory | None = None) -> bytes:
+        decision = self.rights("retrieval", "reader", *sources)
+        return (memory or self.memory).read(key, principal=READER, decision=decision, now=T1)
+
+    def withdraw_item(self, target: str, by: str = "owner", role: str = "policy_owner") -> int:
+        statement = self.signed_by(by, "admission.withdrawal", role, {"target": target, "reason": "rights"},
+                                   "synthetic:withdrawal")
+        return self.memory.withdraw(statement, T1)
+
+
+def key_of(record: Record) -> str:
+    return str(record["envelope"]["subject"]["id"])

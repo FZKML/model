@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/decision-1.0.0.json",
+  "title": "Memory admission payload, version 1.0.0",
+  "description": "Written only after an accepted claim, storage rights, an independent qualified review and a gate crossing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate",
+    "content_digest",
+    "author",
+    "sources",
+    "parents",
+    "claim",
+    "reviewer",
+    "review",
+    "rights"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "candidate": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "content_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "author": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "identity",
+          "revision",
+          "artifact_digest"
+        ],
+        "properties": {
+          "identity": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "artifact_digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "parents": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "pattern": "^memory:item:[0-9a-f]{64}$"
+      }
+    },
+    "claim": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "review": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "rights": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

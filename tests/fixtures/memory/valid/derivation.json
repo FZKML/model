@@ -1,0 +1,42 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "claim_expired",
+        "claim_superseded",
+        "review_revoked",
+        "rights_withdrawn",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:b71c0daf76f31ef27fa758fd99892b810bbf48b93418e07619200eee279f8f26",
+    "inputs": [],
+    "kind": "admission.derivation",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b586cd83b03714d0e59427c6ddca8d40afcaf1e9b6ec3af6afa3b36efd6ad239",
+      "id": "memory:derived:348b5d6090c5b9461f1363ebfd0f6f8636a962a5542e8adc4fc103ca5b5da7b4"
+    }
+  },
+  "payload": {
+    "content_digest": "sha256:4bc3d97b79e92e83fbe66165f5ed2a7fdca5dc6ad4c0c4c86a6a53ac4a1d1ad1",
+    "kind": "embedding",
+    "parents": [
+      "memory:item:545ae97ce6886f705585d3cc243ae2bbc531ac41e5403962a357e3588a788b1c"
+    ],
+    "schema_version": "1.0.0",
+    "sources": []
+  }
+}
