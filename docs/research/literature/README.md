@@ -63,12 +63,14 @@ real-valued noise and the code draws integers. Fixture:
 | `source_revised` | A later version drops or rewords the result, or an assumption under it |
 | `related_version_withdrawn` | Another version of the same work was pulled |
 | `relies_on_…` | One of the above, for a result this one relies on |
-| `replication_failed` | An independent replication failed or was mixed |
+| `replication_failed`, `reproduction_failed` | An independent one failed, or the outcomes were mixed |
+| `relies_on_failed_replication`, `relies_on_failed_reproduction` | The same, for a result this one relies on |
 | `vendor_claim_only`, `no_implementation_evidence`, `assumptions_unlisted` | The source or link is too weak |
 | `location_changed`, `location_missing` | The code is not what was read |
 | `assumption_violated`, `assumption_unknown` | At least one assumption does not hold or was not shown to |
 
-`Catalogue.downstream(version)` lists every version and link to reconsider after a notice.
+`Catalogue.downstream(version)` lists every version and link to reconsider after a notice:
+what relies on it, other versions of the same work, and results whose replication it reports.
 
 ## Limits
 

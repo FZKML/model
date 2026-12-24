@@ -72,20 +72,27 @@ class Catalogue:
         )
 
     def downstream(self, version: str) -> dict[str, list[str]]:
-        """Results and code links that lean on a version, directly or through citations."""
-        reached = {version}
-        while True:
-            more = {
+        """Everything to look at again when something happens to a version.
+
+        That is what relies on it, other versions of the same work, and results whose replication
+        it reports, each followed further.
+        """
+        reached, todo = {version}, [version]
+        while todo:
+            current = todo.pop()
+            more = set(self.related(current))
+            more |= {
                 key
                 for key, item in self.versions.items()
-                if key not in reached
-                and any(
-                    cited["use"] == "relies_on" and cited["version"] in reached
+                if any(
+                    cited["use"] == "relies_on" and cited["version"] == current
                     for cited in item["cites"]
                 )
             }
-            if not more:
-                break
+            more |= {
+                item["version"] for item in self.studies.values() if item["reported_in"] == current
+            }
+            todo += more - reached
             reached |= more
         return {
             "versions": sorted(reached - {version}),
@@ -114,13 +121,14 @@ def standing(catalogue: Catalogue, version: str, result: str) -> list[str]:
             reasons.add("related_version_withdrawn")
         if _revised(catalogue, key, name):
             reasons.add("source_revised" if own else "relies_on_revised")
+        for kind, outcome in replication(catalogue, key, name).items():
+            if outcome in ("failed", "mixed"):
+                reasons.add(f"{kind}_failed" if own else f"relies_on_failed_{kind}")
         todo += [
             (cited["version"], cited["result"], False)
             for cited in item["cites"]
             if cited["use"] == "relies_on"
         ]
-    if replication(catalogue, version, result)["replication"] in ("failed", "mixed"):
-        reasons.add("replication_failed")
     return sorted(reasons)
 
 

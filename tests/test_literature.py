@@ -25,7 +25,9 @@ class CatalogueTest(ContractTest):
         self.assertEqual(book.related(PRE), ["version:journal"])
         self.assertNotEqual(book.versions[PRE]["source_class"], book.versions["version:journal"]["source_class"])
         # Support recorded against one version stays with that version.
-        self.assertEqual(book.downstream("version:journal")["links"], [])
+        self.assertEqual(compare(book, "link:noise", lit.read).link["version"], PRE)
+        # A notice on either one is a reason to look at the other again.
+        self.assertEqual(book.downstream("version:journal"), {"versions": [PRE], "links": ["link:noise"]})
         self.assertEqual(book.downstream(PRE)["links"], ["link:noise"])
 
     def test_same_title_is_not_the_same_work(self) -> None:
@@ -127,6 +129,39 @@ class StandingTest(ContractTest):
     def test_failed_replication_counts_against(self) -> None:
         body = payload([version(PRE), rerun()], studies=[study(outcome="failed")], links=[link()])
         self.assertEqual(reasons(body), ("replication_failed",))
+        body["studies"][0]["kind"] = "reproduction"
+        self.assertEqual(reasons(body), ("reproduction_failed",))
+
+    def test_failed_replication_reaches_what_relies_on_it(self) -> None:
+        links = [link("link:twice", version="version:follow-up", result="twice", comparisons=[])]
+        for kind in ("replication", "reproduction"):
+            for outcome in ("failed", "confirmed"):
+                body = payload([version(PRE), follow_up(), rerun()], links=links, studies=[study(kind=kind, outcome=outcome)])
+                wanted = (f"relies_on_failed_{kind}",) if outcome == "failed" else ()
+                self.assertEqual(reasons(body, "link:twice"), wanted)
+
+    def test_downstream_names_everything_a_notice_changes(self) -> None:
+        cited = [{"version": "version:journal", "result": "bound", "use": "relies_on"}]
+        versions = [
+            version(PRE), journal(), follow_up(), rerun(), version("version:third", "work:third", cites=cited),
+            version("version:apart", "work:apart"),
+        ]
+        links = [link(f"link:{item['id'][8:]}", version=item["id"], result=item["results"][0]["id"], comparisons=[])
+                 for item in versions]
+        for outcome in ("failed", "confirmed"):
+            clean = Catalogue(payload(versions, links=links, studies=[study(outcome=outcome)]))
+            for target in clean.versions:
+                for kind in ("retraction", "correction", "expression_of_concern"):
+                    book = Catalogue(payload(versions, links=links, studies=[study(outcome=outcome)],
+                                             notices=[notice(kind, target)]))
+                    found = clean.downstream(target)
+                    for item in links:
+                        if standing(book, item["version"], item["result"]) != standing(
+                            clean, item["version"], item["result"]
+                        ):
+                            self.assertIn(item["id"], found["links"], (target, kind))
+                            self.assertIn(item["version"], [*found["versions"], target])
+                    self.assertNotIn("version:apart", set(found["versions"]) - {target})
 
 
 class TransferTest(ContractTest):
