@@ -59,13 +59,14 @@ stay open. Almost everything was tested on invented data only, and no independen
 ## Tested together
 
 Every branch above, with the follow-up fixes in [#73](https://github.com/FZKML/model/pull/73), merged into one
-scratch tree (`7c7c63f2ac58c872cf89997c2b668b72ba6e8398`) without conflicts, on Python 3.13:
+scratch tree (`9c3baeab8a03aeae942e2d72e96cb03dc6840fb8`) without conflicts, on Python 3.13:
 
 | Check | Result |
 |---|---|
 | Schemas | 135 checked, 0 problems |
 | Tests | 1,229 passed, none skipped |
-| Fixtures | 347 checked, **2 out of date** in `parser/`. #9 changed its decision digests and #12 has not regenerated them. The full check therefore fails on this tree |
+| Fixtures | 347 checked, 0 problems |
+| `tools/check.py` as a whole | All checks passed |
 | [`walk.py`](walk.py) | Output equals [`walk.json`](walk.json) |
 
 CI passes on every open pull request. It has never run on the eight branches without one.
