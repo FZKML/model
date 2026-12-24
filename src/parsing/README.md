@@ -28,11 +28,14 @@ request for it, with its own rights.
 
 1. The request is well formed, the parser is pinned, and limits are within the ceilings.
 2. The bytes match a known, unconflicted source identity.
-3. The source is synthetic, and was not quarantined before.
+3. The source is synthetic, and the same bytes were not quarantined before, under any name, format or limit.
+   Only a changed parser gets another try.
 4. The rights engine (#9) allows `indexing` now.
 5. The gate (#5) accepts a `parse` capability for this exact request, once.
 6. The parser runs. `check_document` then compares its output with the source, without trusting it:
-   every segment must equal the lines it names, and no line with text may be missing.
+   every segment must equal the lines it names, with the right kind, and no line with text may be missing.
+   An archive listing is only checked for form, so `worker_job` refuses archives: a listing from a worker
+   could not be compared without unpacking the archive outside it.
 7. Rights are checked again, and the receipt is written.
 
 ## Limits
@@ -59,7 +62,7 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 | `ambiguous_path`, `duplicate_path` | A name that is not normal, or that two systems could confuse |
 | `link_or_special` | Symbolic link, hard link, device or pipe |
 | `nested_archive` | An archive in the archive, by name or by content |
-| `hidden_data` | Bytes in a zip that no member accounts for |
+| `hidden_data` | Bytes that no member accounts for: before, between, inside or after members, or in a comment |
 | `encrypted`, `unsupported_format` | Cannot be read, or uses a feature that is refused |
 | `expansion_exceeded`, `too_many_members`, `output_too_large` | Over a limit |
 | `time_exceeded` | Too slow. The only reason that may be tried again |
@@ -68,6 +71,8 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 
 ## Limits of this module
 
+- Zip extra fields are allowed and not reported, because common tools write them. They can carry data.
+- Tar must be plain `ustar`. Older and GNU headers are refused.
 - Python's own `zipfile`, `tarfile`, `zlib` and `json` read the input. A flaw there is not contained.
 - Time is checked between steps. One long step, such as reading a large JSON value, is not interrupted.
 - Hidden characters are kept and counted. Whoever shows or uses the text must handle them.

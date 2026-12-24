@@ -1,8 +1,10 @@
 """Synthetic documents and archives, some of them broken on purpose."""
 
 import io
+import struct
 import tarfile
 import zipfile
+import zlib
 from typing import Any
 
 from fzkml_common import Record, seal
@@ -27,6 +29,22 @@ def zipped(members: dict[str, bytes] | None = None, change: Any = None) -> bytes
         if change:
             change(archive)
     return buffer.getvalue()
+
+
+def raw_zip(entries: list[dict[str, Any]]) -> bytes:
+    """A zip written field by field, for contents no library would write."""
+    files = directory = b""
+    for item in entries:
+        about = struct.pack("<3L", zlib.crc32(item["content"]), len(item["raw"]), len(item["content"]))
+        offset = len(files)
+        files += struct.pack("<4s5H", b"PK\x03\x04", 20, 0, item["method"], 0, 33) + about
+        files += struct.pack("<2H", len(item["local"]), 0) + item["local"] + item["raw"]
+        directory += struct.pack("<4s6H", b"PK\x01\x02", 20, 20, 0, item["method"], 0, 33) + about
+        directory += struct.pack("<5H2L", len(item["central"]), 0, len(item["comment"]), 0, 0, 0, offset)
+        directory += item["central"] + item["comment"]
+    count = len(entries)
+    return files + directory + struct.pack(
+        "<4s4H2LH", b"PK\x05\x06", 0, 0, count, count, len(directory), len(files), 0)
 
 
 def tarred(members: dict[str, bytes] | None = None, change: Any = None, format: int = tarfile.USTAR_FORMAT) -> bytes:

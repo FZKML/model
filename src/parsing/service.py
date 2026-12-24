@@ -11,7 +11,7 @@ from policy import RightsEngine
 from trust_boundary import Gate
 
 from .limits import CEILINGS, Meter
-from .output import check_document, hidden_characters
+from .output import ARCHIVES, check_document, hidden_characters
 from .parsers import IMPLEMENTATION, PARSERS, decode
 
 RUN = "parser.run"
@@ -19,6 +19,15 @@ REQUEST = "parser.request"
 DOCUMENT = "parser.document"
 # Trying again can only help when the machine, not the input, was the reason.
 _RETRY = ("time_exceeded",)
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS parser_quarantine (
+  source_digest TEXT NOT NULL, implementation TEXT NOT NULL, PRIMARY KEY (source_digest, implementation)
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS parser_quarantine_no_update BEFORE UPDATE ON parser_quarantine
+  BEGIN SELECT RAISE(ABORT, 'append only'); END;
+CREATE TRIGGER IF NOT EXISTS parser_quarantine_no_delete BEFORE DELETE ON parser_quarantine
+  BEGIN SELECT RAISE(ABORT, 'append only'); END;
+"""
 
 
 @dataclass(frozen=True)
@@ -58,6 +67,7 @@ class Parsing:
         self.gate = gate
         self.records = engine.store.records
         self.monotonic = monotonic
+        engine.store.db.executescript(_SCHEMA)
 
     @staticmethod
     def resource(request: Record) -> dict[str, str]:
@@ -79,9 +89,11 @@ class Parsing:
             raise ContractError("isolation_required")
         subject = f"parser:run:{_key(wanted)}"
         previous = self.records.head(RUN, subject)
-        if previous and previous["payload"]["status"] == "QUARANTINED" and (
-            previous["payload"]["reason"] not in _RETRY
-        ):
+        # By content, so that another name, format or limit does not get around it.
+        held = (wanted["source"]["digest"], IMPLEMENTATION)
+        if self.engine.store.db.execute(
+            "SELECT 1 FROM parser_quarantine WHERE source_digest = ? AND implementation = ?", held
+        ).fetchone():
             raise ContractError("quarantined")
         asked, capability = crossing
         try:
@@ -113,6 +125,9 @@ class Parsing:
             document, reason = None, "output_too_large" if error.code == "too_large" else error.code
         except Exception:  # hostile input may break a parser in any way; none of them is a result
             document, reason = None, "parser_failed"
+        if document is None and reason not in _RETRY:
+            with self.engine.store.transaction():
+                self.engine.store.db.execute("INSERT OR IGNORE INTO parser_quarantine VALUES (?, ?)", held)
         # Rights may have been withdrawn while the parser ran.
         with self.engine.using(rights, **use):
             run = self._record(subject, request, wanted, document, reason, rights, capability, now)
@@ -172,9 +187,12 @@ class Parsing:
 def worker_job(request: Record, image: str) -> Record:
     """The same parse as a job for the ``document_parsing`` worker of #21.
 
-    Its document must go through ``check_document`` like any other.
+    Its document must go through ``check_document`` like any other. Archives are refused, because
+    nothing outside the worker could tell a true listing from a false one.
     """
     wanted = _check_request(request)
+    if wanted["format"] in ARCHIVES:
+        raise ContractError("listing_not_verifiable")
     record = canonical(request)
     return seal(
         kind="worker.job", subject_id=f"parser:job:{_key(wanted)}",
