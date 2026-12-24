@@ -99,6 +99,14 @@ class AdmitTest(LibraryTest):
         self.assertEqual(self.lib.ledger.count("trust.gate_decision"), before + 1)
         self.refused("not_admitted", self.lib.read, key_of(candidate), self.alpha)
 
+    def test_withdrawal_between_gate_and_admission(self) -> None:
+        candidate = self.lib.propose(self.alpha)
+        self.memory.watch = lambda step: self.lib.withdraw_item(subject(self.alpha)) if step == "crossed" else None
+        self.refused("withdrawn", self.lib.admit, candidate, self.alpha)
+        self.memory.watch = lambda step: None
+        self.assertEqual(self.lib.ledger.count("admission.decision"), 0)
+        self.refused("not_admitted", self.lib.read, key_of(candidate), self.alpha)
+
     def test_request_must_name_this_candidate(self) -> None:
         candidate, other = self.lib.propose(self.alpha), self.lib.propose(self.alpha, text="Another lesson.")
         resource = {"id": key_of(other), "digest": other["envelope"]["digest"]}

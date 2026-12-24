@@ -284,48 +284,59 @@ class Memory:
         parse_time(now)
         verify(candidate)
         key = candidate["envelope"]["subject"]["id"]
+        holder = decision["payload"]["principal"]
+        # The gate must not run inside another transaction, so everything is checked twice: before
+        # the capability is spent, and again in the transaction that admits. If something changed in
+        # between, the capability is lost and nothing is admitted.
         with self.store.transaction():
-            stored = self.ledger.head(CANDIDATE, key)
-            row = self._row(key)
-            if stored != candidate or row is None:
-                raise ContractError("unknown_candidate")
-            if self._admitted(key):
-                raise ContractError("already_admitted")
-            payload = candidate["payload"]
-            if sha256(row["content"]) != payload["content_digest"]:
-                raise ContractError("content_mismatch")
-            screen(row["content"].decode(), self.held_out)
-            if self.dead(key):
-                raise ContractError("withdrawn")
-            if payload["claim"]:
-                self._claim(self.ledger.get(payload["claim"]), None, now)
-            resource = {"id": key, "digest": candidate["envelope"]["digest"]}
-            # The gate keeps the reviewer apart from the issuer and the worker. The author is
-            # known only here.
-            reviewer = verify_review(
-                self.authority,
-                review,
-                action=ADMIT,
-                resource=resource,
-                apart_from=(self.authority.principal(payload["author"]),),
-                now=now,
-            )
-            if not self.qualified(reviewer.id, payload["domain"]):
-                raise ContractError("reviewer_not_qualified")
-            wanted = request["record"]["payload"]
-            if (wanted["action"], wanted["resource"]) != (ADMIT, resource):
-                raise ContractError("request_mismatch")
-            holder = decision["payload"]["principal"]
+            self._reviewer(candidate, review, request, now)
             with self._rights(self._sources(key), holder, "storage", decision, now):
-                crossing = self.gate.check(request, capability, review=review, now=now)
-                if crossing.allowed:
-                    record = self._decision(candidate, reviewer.id, review, decision, crossing, now)
-                    self.ledger.append(record)
-        if not crossing.allowed:  # Raised out here so that the gate's own receipt is kept.
+                pass
+        crossing = self.gate.check(request, capability, review=review, now=now)
+        if not crossing.allowed:
             raise ContractError("admission_denied", crossing.reason)
+        self.watch("crossed")
+        with self.store.transaction():
+            reviewer = self._reviewer(candidate, review, request, now)
+            with self._rights(self._sources(key), holder, "storage", decision, now):
+                record = self._decision(candidate, reviewer, review, decision, crossing, now)
+                self.ledger.append(record)
         # A label only. Whether an item is admitted is read from the ledger.
         self.db.execute("UPDATE items SET state = 'admitted' WHERE key = ?", (key,))
         return record
+
+    def _reviewer(self, candidate: Record, review: Any, request: Any, now: str) -> str:
+        """Everything admission needs except rights and the gate. Returns the reviewer."""
+        key, payload = candidate["envelope"]["subject"]["id"], candidate["payload"]
+        row = self._row(key)
+        if self.ledger.head(CANDIDATE, key) != candidate or row is None:
+            raise ContractError("unknown_candidate")
+        if self._admitted(key):
+            raise ContractError("already_admitted")
+        if sha256(row["content"]) != payload["content_digest"]:
+            raise ContractError("content_mismatch")
+        screen(row["content"].decode(), self.held_out)
+        if self.dead(key):
+            raise ContractError("withdrawn")
+        if payload["claim"]:
+            self._claim(self.ledger.get(payload["claim"]), None, now)
+        resource = {"id": key, "digest": candidate["envelope"]["digest"]}
+        # The gate keeps the reviewer apart from the issuer and the worker. The author is known
+        # only here.
+        reviewer = verify_review(
+            self.authority,
+            review,
+            action=ADMIT,
+            resource=resource,
+            apart_from=(self.authority.principal(payload["author"]),),
+            now=now,
+        )
+        if not self.qualified(reviewer.id, payload["domain"]):
+            raise ContractError("reviewer_not_qualified")
+        wanted = request["record"]["payload"]
+        if (wanted["action"], wanted["resource"]) != (ADMIT, resource):
+            raise ContractError("request_mismatch")
+        return reviewer.id
 
     def _decision(
         self,

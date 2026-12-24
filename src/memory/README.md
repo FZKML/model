@@ -28,6 +28,9 @@ All at the same moment:
    qualifies.**
 6. A single-use `admit_memory` capability through the gate (edge `e07`).
 
+Conditions 1 to 5 are checked before the capability is spent and again in the transaction that admits. A
+change in between costs the capability and admits nothing.
+
 Raw logs, credentials, held-out tasks and long texts are refused. The held-out list holds digests, so
 only exact copies of a text, paragraph or line are caught.
 
@@ -43,7 +46,7 @@ flowchart LR
 - The target can be a source, an item, a claim, a review or a person. Withdrawing a rights grant counts
   too. There is no undo.
 - Tombstones live in the governance store, content in this store, digests and lineage in the ledger.
-  Restoring old content or an old ledger therefore revives nothing.
+  Restoring old content or an old ledger therefore revives nothing that was withdrawn.
 - One withdrawn source is enough, however many others remain.
 - A purge can stop anywhere and be repeated. Its receipt says `complete` only if every holder was
   reached and a second look found nothing. A disconnected worker leaves it open.
@@ -74,5 +77,7 @@ flowchart LR
 - Copies nobody registered cannot be found. That includes anything a person or model already read.
 - Rolling back the governance store too would revive items. That needs the outside anchor named in the
   threat model (#5).
+- Restoring an old product ledger forgets that a claim was *superseded*. Withdraw a claim that turned out
+  wrong; do not rely on a newer decision alone.
 - A model trained on an item is not covered: `training` is a separate right and unlearning is not
   attempted.
