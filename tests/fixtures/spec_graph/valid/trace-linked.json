@@ -1,0 +1,86 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_bytes_changed",
+        "input_changed",
+        "mapped_text_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "trace_linked"
+      ]
+    },
+    "digest": "sha256:69214a8e469b3a68bc64c50d50518b1fd09b87f04029bd88075afd6fd8a91a47",
+    "inputs": [
+      {
+        "digest": "sha256:f682073735339fdcc7d0fb012ec32a258b1de7c8be23bf6b56bef69cec018c3a",
+        "id": "synthetic:spec:toy",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "spec_graph.trace",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e52a1d7bcd291b1ed38373004ccf9ee13e3daead213526d149ad3a60109c5926",
+      "id": "synthetic:spec:toy#toy:spec/rounding"
+    }
+  },
+  "payload": {
+    "conflicts": [],
+    "graph": "sha256:f17896535f4d7e2db1affee58a2f92b47d027013570bc7300c7d7abc93a02989",
+    "node": "toy:spec/rounding",
+    "obligations": [
+      {
+        "id": "toy:obligation/review",
+        "state": "open"
+      },
+      {
+        "id": "toy:obligation/total",
+        "state": "sampled_test_present"
+      }
+    ],
+    "reasons": [],
+    "schema_version": "1.0.0",
+    "slots": [
+      {
+        "nodes": [
+          "toy:ref/rounding"
+        ],
+        "slot": "reference",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:host/rounding"
+        ],
+        "slot": "implementation",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:circuit/rounding"
+        ],
+        "slot": "constraint",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:test/boundary"
+        ],
+        "slot": "test",
+        "status": "linked"
+      }
+    ],
+    "status": "linked"
+  }
+}

@@ -1,0 +1,357 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:f682073735339fdcc7d0fb012ec32a258b1de7c8be23bf6b56bef69cec018c3a",
+    "inputs": [],
+    "kind": "spec_graph.graph",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f17896535f4d7e2db1affee58a2f92b47d027013570bc7300c7d7abc93a02989",
+      "id": "synthetic:spec:toy"
+    }
+  },
+  "payload": {
+    "contracts": [
+      {
+        "accepted_digest": "sha256:5a2c7b3efaf3eeeb09d7c0e187e9fa1fe27be9e7da96a82f478ccd396c16af4d",
+        "digest": "sha256:5a2c7b3efaf3eeeb09d7c0e187e9fa1fe27be9e7da96a82f478ccd396c16af4d",
+        "id": "toy",
+        "path": "spec.json",
+        "version": "toy-1.0.0"
+      }
+    ],
+    "edges": [
+      {
+        "from": "toy:circuit/range",
+        "from_digest": "sha256:194381e2bf8e3e8023b1b973f09fca0837de4406395678bd096b6195bff1323b",
+        "method": null,
+        "relation": "constrains",
+        "to": "toy:spec/range",
+        "to_digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322"
+      },
+      {
+        "from": "toy:circuit/rounding",
+        "from_digest": "sha256:63dfe3223688562559ffa9e652165961a376da10a90b51ee21cd8c5bd0300ed0",
+        "method": null,
+        "relation": "constrains",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      },
+      {
+        "from": "toy:obligation/review",
+        "from_digest": "sha256:be6c829284d6e844b8f3f1dc6f79464ae46a037bc9aff3cbe926416bf3f33b41",
+        "method": null,
+        "relation": "depends_on",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      },
+      {
+        "from": "toy:obligation/total",
+        "from_digest": "sha256:8c1f65eff1265ec50841d3065e4dce1b043e1531954454078bfc94aed31cac9b",
+        "method": null,
+        "relation": "depends_on",
+        "to": "toy:spec/range",
+        "to_digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322"
+      },
+      {
+        "from": "toy:obligation/total",
+        "from_digest": "sha256:8c1f65eff1265ec50841d3065e4dce1b043e1531954454078bfc94aed31cac9b",
+        "method": null,
+        "relation": "depends_on",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      },
+      {
+        "from": "toy:test/boundary",
+        "from_digest": "sha256:c0744a053c1541721ed31a29bf88a129c34608e42e0ec4f3d103dc82a0c1c989",
+        "method": "sampled_test",
+        "relation": "discharges",
+        "to": "toy:obligation/total",
+        "to_digest": "sha256:8c1f65eff1265ec50841d3065e4dce1b043e1531954454078bfc94aed31cac9b"
+      },
+      {
+        "from": "toy:host/range",
+        "from_digest": "sha256:ab69c0964c0611dd46f6794f6a4074fcaeddac5887d15f3e9123d45e5d6eea46",
+        "method": null,
+        "relation": "implements",
+        "to": "toy:spec/range",
+        "to_digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322"
+      },
+      {
+        "from": "toy:host/rounding",
+        "from_digest": "sha256:7113860f03d7d9c13b2c3bca9fa0ae825463017ac3b29725122687161c794d80",
+        "method": null,
+        "relation": "implements",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      },
+      {
+        "from": "toy:ref/range",
+        "from_digest": "sha256:bdf78c7d6f7ca6993caa6ca4601242d10ca7937c616e1697fd3806edef7d88e6",
+        "method": null,
+        "relation": "references",
+        "to": "toy:spec/range",
+        "to_digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322"
+      },
+      {
+        "from": "toy:ref/rounding",
+        "from_digest": "sha256:24a25c5aab02c823e6db3e7bc4baf654c0a46855cf4b5e9bbdf7285434a83537",
+        "method": null,
+        "relation": "references",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      },
+      {
+        "from": "toy:test/boundary",
+        "from_digest": "sha256:c0744a053c1541721ed31a29bf88a129c34608e42e0ec4f3d103dc82a0c1c989",
+        "method": null,
+        "relation": "tests",
+        "to": "toy:spec/range",
+        "to_digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322"
+      },
+      {
+        "from": "toy:test/boundary",
+        "from_digest": "sha256:c0744a053c1541721ed31a29bf88a129c34608e42e0ec4f3d103dc82a0c1c989",
+        "method": null,
+        "relation": "tests",
+        "to": "toy:spec/rounding",
+        "to_digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe"
+      }
+    ],
+    "files": [
+      {
+        "digest": "sha256:ff163e09cf689d1e408d626c391ee07af3ed18349af881cccbad2813016a9359",
+        "path": "circuit.rs"
+      },
+      {
+        "digest": "sha256:8b00b8b49be4159da4a5b7ec9d9f28bdcec480b3e8abc72f23a7dc8976a50367",
+        "path": "host.rs"
+      },
+      {
+        "digest": "sha256:d1a12e923b4ee660cc40cfe8ea42e2f2a44fda422b1578b91e3228a2b24636ef",
+        "path": "reference.py"
+      },
+      {
+        "digest": "sha256:5a2c7b3efaf3eeeb09d7c0e187e9fa1fe27be9e7da96a82f478ccd396c16af4d",
+        "path": "spec.json"
+      },
+      {
+        "digest": "sha256:298520c7df5c0964a496819aa952a929479cf7a7271c534629ae065006da0a1e",
+        "path": "test.rs"
+      }
+    ],
+    "nodes": [
+      {
+        "about": "range",
+        "cite": {
+          "end": 1,
+          "path": "circuit.rs",
+          "span_digest": "sha256:c37a036ffde04ccf8642bf446e0b21bb99ba17266d1932df6ee4205f27744d00",
+          "start": 1
+        },
+        "contract": "toy",
+        "id": "toy:circuit/range",
+        "role": "constraint",
+        "standing": "code",
+        "value": {
+          "high": 8,
+          "low": -8,
+          "stage": "input",
+          "type": "interval",
+          "unit": "one"
+        }
+      },
+      {
+        "about": "rounding",
+        "cite": {
+          "end": 1,
+          "path": "circuit.rs",
+          "span_digest": "sha256:dc8871c4c726533e39e4f2f0dd435a6538db553caecb78cf98c028d93d4d11a5",
+          "start": 1
+        },
+        "contract": "toy",
+        "id": "toy:circuit/rounding",
+        "role": "constraint",
+        "standing": "code",
+        "value": {
+          "mode": "nearest_ties_even",
+          "type": "rounding"
+        }
+      },
+      {
+        "about": "range",
+        "cite": {
+          "end": 2,
+          "path": "host.rs",
+          "span_digest": "sha256:94a2e9e14b25b4b6f0e7ff1ff5aced33a42a0b65ac6333c169c4c81f7ee98cf9",
+          "start": 2
+        },
+        "contract": "toy",
+        "id": "toy:host/range",
+        "role": "implementation",
+        "standing": "code",
+        "value": {
+          "high": 8,
+          "low": -8,
+          "stage": "input",
+          "type": "interval",
+          "unit": "one"
+        }
+      },
+      {
+        "about": "rounding",
+        "cite": {
+          "end": 1,
+          "path": "host.rs",
+          "span_digest": "sha256:dc8871c4c726533e39e4f2f0dd435a6538db553caecb78cf98c028d93d4d11a5",
+          "start": 1
+        },
+        "contract": "toy",
+        "id": "toy:host/rounding",
+        "role": "implementation",
+        "standing": "code",
+        "value": {
+          "mode": "nearest_ties_even",
+          "type": "rounding"
+        }
+      },
+      {
+        "about": "review",
+        "cite": null,
+        "contract": "toy",
+        "id": "toy:obligation/review",
+        "role": null,
+        "standing": "normative",
+        "value": {
+          "statement": "Somebody independent has looked.",
+          "type": "obligation"
+        }
+      },
+      {
+        "about": "total",
+        "cite": null,
+        "contract": "toy",
+        "id": "toy:obligation/total",
+        "role": null,
+        "standing": "normative",
+        "value": {
+          "statement": "Every input in range has a result.",
+          "type": "obligation"
+        }
+      },
+      {
+        "about": "range",
+        "cite": {
+          "end": 4,
+          "path": "reference.py",
+          "span_digest": "sha256:195a58435f528dc5f83a5a4e48ce721c318a312aba09ecb64b2739031303965d",
+          "start": 4
+        },
+        "contract": "toy",
+        "id": "toy:ref/range",
+        "role": "reference",
+        "standing": "code",
+        "value": {
+          "high": 8,
+          "low": -8,
+          "stage": "input",
+          "type": "interval",
+          "unit": "one"
+        }
+      },
+      {
+        "about": "rounding",
+        "cite": {
+          "end": 2,
+          "path": "reference.py",
+          "span_digest": "sha256:dc8871c4c726533e39e4f2f0dd435a6538db553caecb78cf98c028d93d4d11a5",
+          "start": 2
+        },
+        "contract": "toy",
+        "id": "toy:ref/rounding",
+        "role": "reference",
+        "standing": "code",
+        "value": {
+          "mode": "nearest_ties_even",
+          "type": "rounding"
+        }
+      },
+      {
+        "about": "range",
+        "cite": {
+          "end": 4,
+          "path": "spec.json",
+          "span_digest": "sha256:d06674f56d5b67f1f877712dc91cea8a6b8131109801511b18c31adf7fc41efc",
+          "start": 4
+        },
+        "contract": "toy",
+        "id": "toy:spec/range",
+        "role": null,
+        "standing": "normative",
+        "value": {
+          "high": 8,
+          "low": -8,
+          "stage": "input",
+          "type": "interval",
+          "unit": "one"
+        }
+      },
+      {
+        "about": "rounding",
+        "cite": {
+          "end": 3,
+          "path": "spec.json",
+          "span_digest": "sha256:deffa791724a0ee3cf79f75075b48d5bb80f40364cd94958189f6f8884b237a0",
+          "start": 3
+        },
+        "contract": "toy",
+        "id": "toy:spec/rounding",
+        "role": null,
+        "standing": "normative",
+        "value": {
+          "mode": "nearest_ties_even",
+          "type": "rounding"
+        }
+      },
+      {
+        "about": "boundary",
+        "cite": {
+          "end": 3,
+          "path": "test.rs",
+          "span_digest": "sha256:8420f7e8ebe3cd98811f10c5ce542ddc0dcdc24e05735263cd3f7ed1f3b3f0a4",
+          "start": 1
+        },
+        "contract": "toy",
+        "id": "toy:test/boundary",
+        "role": "test",
+        "standing": "code",
+        "value": {
+          "coverage": "sampled",
+          "type": "check"
+        }
+      }
+    ],
+    "schema_version": "1.0.0",
+    "source": {
+      "commit": "757785ab17b87dc8758a7c39ef0e91c9821abec7",
+      "repository": "example.invalid/synthetic/toy",
+      "tree": "def8c2e2954445951ff70a5897e9419349aec7d9"
+    }
+  }
+}

@@ -1,0 +1,223 @@
+"""Specification graph: links, contradictions, staleness and explicit unknowns (#14)."""
+
+from support import ACTOR, NOW, ContractTest, copy
+from toy_spec import CONTRACT, FILES, OBLIGATIONS, REPO, rules, source
+
+from fzkml_common import seal
+from repo_index import MemorySource
+from spec_graph import Graph, build, carry, changes, seal_trace
+from spec_graph import core
+
+ROUNDING, RANGE = "toy:spec/rounding", "toy:spec/range"
+
+
+def graph(**changed: str) -> Graph:
+    return build(source(**changed), [CONTRACT], rules(), OBLIGATIONS)
+
+
+def slots(view: Graph, node: str = ROUNDING) -> dict[str, str]:
+    return {slot: status for slot, status, _ in view.trace(node).slots}
+
+
+class Trace(ContractTest):
+    def test_boundary_from_normative_bytes_to_two_implementations(self) -> None:
+        view = graph()
+        trace = view.trace(ROUNDING)
+        self.assertEqual(trace.status, "linked")
+        places = {
+            view.nodes[key]["cite"]["path"] for _, _, nodes in trace.slots for key in nodes
+        }
+        self.assertEqual(places, {"reference.py", "host.rs", "circuit.rs", "test.rs"})
+        cite = view.nodes[ROUNDING]["cite"]
+        self.assertEqual((cite["path"], cite["start"]), ("spec.json", 3))
+
+    def test_missing_implementation_is_unknown(self) -> None:
+        view = graph(host_rs="")
+        self.assertEqual(slots(view)["implementation"], "unknown")
+        self.assertEqual(view.trace(ROUNDING).status, "unknown")
+        self.assertIn(("toy:host/rounding", "not_found"), view.uncovered()["unknowns"])
+
+    def test_ambiguous_and_unrecognized_text_is_unknown(self) -> None:
+        twice = graph(host_rs=FILES["host.rs"] + "// ties_to_even\n")
+        self.assertIn(("toy:host/rounding", "ambiguous"), twice.uncovered()["unknowns"])
+        odd = graph(host_rs=FILES["host.rs"].replace("even", "odd"))
+        self.assertIn(("toy:host/rounding", "unrecognized"), odd.uncovered()["unknowns"])
+        self.assertEqual(slots(odd)["implementation"], "unknown")
+
+    def test_code_that_differs_contradicts(self) -> None:
+        view = graph(host_rs=FILES["host.rs"].replace("even", "up"))
+        trace = view.trace(ROUNDING)
+        self.assertEqual(trace.status, "contradicted")
+        self.assertEqual(trace.conflicts, ("toy:host/rounding",))
+        self.assertEqual(slots(view)["reference"], "linked")
+
+    def test_changed_bound_contradicts(self) -> None:
+        view = graph(circuit_rs=FILES["circuit.rs"].replace("-8, 8", "-8, 9"))
+        self.assertEqual(slots(view, RANGE)["constraint"], "contradicted")
+        self.assertEqual(view.trace(ROUNDING).status, "linked")
+
+    def test_specification_that_contradicts_itself(self) -> None:
+        payload = copy(graph().payload)
+        second = copy(next(n for n in payload["nodes"] if n["id"] == ROUNDING))
+        second["id"], second["value"]["mode"] = "toy:prose/rounding", "floor"
+        payload["nodes"].append(second)
+        trace = Graph(payload).trace(ROUNDING)
+        self.assertEqual(trace.status, "contradicted")
+        self.assertIn("specification_contradicts_itself", trace.reasons)
+
+    def test_another_contract_does_not_contradict(self) -> None:
+        payload = copy(graph().payload)
+        payload["contracts"].append({**payload["contracts"][0], "id": "other"})
+        second = copy(next(n for n in payload["nodes"] if n["id"] == ROUNDING))
+        second.update(id="other:spec/rounding", contract="other", value={"type": "rounding", "mode": "floor"})
+        payload["nodes"].append(second)
+        view = Graph(payload)
+        self.assertEqual(view.trace(ROUNDING).status, "linked")
+        self.assertEqual(view.trace("other:spec/rounding").status, "unknown")
+
+    def test_example_or_observation_is_not_a_rule(self) -> None:
+        for standing in ("example", "observation"):
+            payload = copy(graph().payload)
+            payload["edges"] = []
+            next(n for n in payload["nodes"] if n["id"] == ROUNDING)["standing"] = standing
+            self.refused("not_traceable", Graph(payload).trace, ROUNDING)
+
+
+class Refresh(ContractTest):
+    def test_rounding_changed_everywhere_is_stale_not_linked(self) -> None:
+        old = graph()
+        new = graph(**{
+            path.replace(".", "_"): FILES[path].replace("ties to even", "ties to up").replace("ties_to_even", "ties_to_up")
+            for path in ("spec.json", "reference.py", "host.rs", "circuit.rs")
+        })
+        self.assertEqual(new.trace(ROUNDING).status, "linked")  # A fresh build sees equal text.
+        view = carry(old, new)
+        self.assertEqual(set(slots(view).values()), {"stale"})
+        self.assertEqual(view.obligation("toy:obligation/total"), "stale")
+        self.assertEqual(changes(old, new)["edited_in_place"], ["toy"])
+
+    def test_edited_contract_voids_unrelated_mappings_too(self) -> None:
+        old = graph()
+        view = carry(old, graph(spec_json=FILES["spec.json"].replace("-8, 8", "-8, 7")))
+        trace = view.trace(ROUNDING)
+        self.assertEqual(trace.status, "stale")
+        self.assertIn("contract_bytes_changed", trace.reasons)
+        self.assertEqual(view.trace(RANGE).status, "contradicted")
+
+    def test_changed_test_makes_only_its_slot_stale(self) -> None:
+        view = carry(graph(), graph(test_rs=FILES["test.rs"].replace("-3", "-5")))
+        self.assertEqual(slots(view), {"reference": "linked", "implementation": "linked", "constraint": "linked", "test": "stale"})
+        self.assertEqual(view.obligation("toy:obligation/total"), "stale")
+
+    def test_removed_implementation_is_stale(self) -> None:
+        view = carry(graph(), graph(host_rs=""))
+        self.assertEqual(slots(view)["implementation"], "stale")
+
+    def test_moved_text_keeps_its_mapping(self) -> None:
+        old, new = graph(), graph(host_rs="// one\n// two\n" + FILES["host.rs"])
+        self.assertEqual(carry(old, new).trace(ROUNDING).status, "linked")
+        self.assertEqual(changes(old, new)["changed"], [])
+
+    def test_carry_twice_does_not_launder_a_change(self) -> None:
+        old, new = graph(), graph(test_rs=FILES["test.rs"].replace("-3", "-5"))
+        self.assertEqual(slots(carry(carry(old, new), new))["test"], "stale")
+
+    def test_other_repository(self) -> None:
+        other = build(MemorySource("example.invalid/synthetic/else", FILES), [CONTRACT], rules())
+        self.refused("repository_mismatch", carry, graph(), other)
+
+
+class Obligations(ContractTest):
+    def test_states(self) -> None:
+        view = graph()
+        self.assertEqual(view.obligation("toy:obligation/total"), "sampled_test_present")
+        self.assertEqual(view.obligation("toy:obligation/review"), "open")
+        self.refused("not_an_obligation", view.obligation, ROUNDING)
+
+    def test_missing_test_discharges_nothing(self) -> None:
+        self.assertEqual(graph(test_rs="").obligation("toy:obligation/total"), "open")
+
+    def test_contradicted_assumption_makes_an_obligation_stale(self) -> None:
+        view = graph(circuit_rs=FILES["circuit.rs"].replace("-8, 8", "-8, 9"))
+        self.assertEqual(view.obligation("toy:obligation/total"), "stale")
+        self.assertEqual(view.obligation("toy:obligation/review"), "open")
+
+
+class Refusals(ContractTest):
+    def test_malformed_graphs(self) -> None:
+        base = graph().payload
+        pin = graph().digests[ROUNDING]
+
+        def edit(change) -> dict:  # type: ignore[no-untyped-def]
+            payload = copy(base)
+            change(payload)
+            return payload
+
+        def node(payload: dict, key: str = ROUNDING) -> dict:
+            return next(n for n in payload["nodes"] if n["id"] == key)
+
+        def edge(payload: dict, relation: str) -> dict:
+            return next(e for e in payload["edges"] if e["relation"] == relation)
+
+        cases = [
+            ("duplicate_node", lambda p: p["nodes"].append(node(p))),
+            ("duplicate_contract", lambda p: p["contracts"].append(p["contracts"][0])),
+            ("unknown_contract", lambda p: node(p).update(contract="none")),
+            ("role_mismatch", lambda p: node(p).update(role="test")),
+            ("role_mismatch", lambda p: node(p, "toy:host/rounding").update(role=None)),
+            ("uncited_fact", lambda p: node(p).update(cite=None)),
+            ("invalid_span", lambda p: node(p)["cite"].update(end=1)),
+            ("invalid_span", lambda p: node(p)["cite"].update(path="elsewhere")),
+            ("empty_interval", lambda p: node(p, RANGE)["value"].update(low=9)),
+            ("edge_mismatch", lambda p: edge(p, "implements").update(relation="tests")),
+            ("edge_mismatch", lambda p: edge(p, "implements").update(method="argument")),
+            ("edge_mismatch", lambda p: edge(p, "discharges").update(method=None)),
+            ("edge_mismatch", lambda p: edge(p, "discharges").update(to=ROUNDING, to_digest=pin)),
+            ("edge_mismatch", lambda p: edge(p, "depends_on").update({"from": ROUNDING, "from_digest": pin})),
+            ("schema_violation", lambda p: node(p)["value"].update(mode="approximately")),
+        ]
+        for code, change in cases:
+            with self.subTest(code=code):
+                self.refused(code, Graph, edit(change))
+
+    def test_an_edge_cannot_equate_different_values(self) -> None:
+        view = graph(host_rs=FILES["host.rs"].replace("even", "up"))
+        payload = copy(view.payload)
+        payload["edges"].append({
+            "relation": "implements", "method": None,
+            "from": "toy:host/rounding", "from_digest": view.digests["toy:host/rounding"],
+            "to": ROUNDING, "to_digest": view.digests[ROUNDING],
+        })
+        self.refused("edge_mismatch", Graph, payload)
+
+    def test_missing_contract_and_unknown_node(self) -> None:
+        self.refused("contract_not_found", graph, spec_json="")
+        self.refused("unknown_node", graph().trace, "toy:spec/none")
+
+
+class Records(ContractTest):
+    def test_a_link_is_never_a_verdict(self) -> None:
+        view = graph()
+        record = seal(
+            kind="spec_graph.graph", subject_id="synthetic:spec:1", payload=view.payload,
+            purpose="synthetic_test", actor=ACTOR, policy_epoch=0, created_at=NOW,
+        )
+        trace = seal_trace(record, ROUNDING, actor=ACTOR, created_at=NOW)
+        self.assertEqual(trace["payload"]["status"], "linked")
+        self.assertEqual(trace["envelope"]["decision"]["outcome"], "NO_DECISION")
+        self.assertEqual(trace["envelope"]["inputs"][0]["digest"], record["envelope"]["digest"])
+
+
+class CoreRules(ContractTest):
+    def test_a_repository_without_the_code_is_all_unknown(self) -> None:
+        heads = {
+            core.JSON: '"contract_version": "x-1"', core.PRIVATE_JSON: '"contract_version": "x-1"',
+            "specs/privacy/sensitivity-pilot-a1-v1.json": '"version": "x-1"',
+            "specs/m0/relation-v0.1.md": "# Standalone local transition relation, version 0.1\n",
+        }
+        view = core.load(MemorySource(REPO, heads))
+        self.assertEqual(view.traces(), [])
+        self.assertEqual(
+            sum(reason == "not_found" for _, reason in view.uncovered()["unknowns"]), len(core.RULES)
+        )
+        self.assertEqual({state for _, state in view.uncovered()["obligations"]}, {"open"})

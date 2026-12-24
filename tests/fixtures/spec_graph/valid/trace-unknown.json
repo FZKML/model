@@ -1,0 +1,87 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_bytes_changed",
+        "input_changed",
+        "mapped_text_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "implementation_not_found",
+        "trace_unknown"
+      ]
+    },
+    "digest": "sha256:907e988c081443864d4b50f1a8e1401ce97f199c53946b56d44858d5ee7eae56",
+    "inputs": [
+      {
+        "digest": "sha256:cac1579cb03128dfdd738f87096cd49d66be4ab92b6af682538a180a3447f285",
+        "id": "synthetic:spec:toy",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "spec_graph.trace",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c49de1e7f47dd1aef3d6e5c636f645fb3b673576bbf75a3f31c6d124cd5b8b9d",
+      "id": "synthetic:spec:toy#toy:spec/rounding"
+    }
+  },
+  "payload": {
+    "conflicts": [],
+    "graph": "sha256:5020852482d9405a8c55847786e04243f6e2fa4ac64c52b4501bc63d222e22fc",
+    "node": "toy:spec/rounding",
+    "obligations": [
+      {
+        "id": "toy:obligation/review",
+        "state": "open"
+      },
+      {
+        "id": "toy:obligation/total",
+        "state": "sampled_test_present"
+      }
+    ],
+    "reasons": [
+      "implementation_not_found"
+    ],
+    "schema_version": "1.0.0",
+    "slots": [
+      {
+        "nodes": [
+          "toy:ref/rounding"
+        ],
+        "slot": "reference",
+        "status": "linked"
+      },
+      {
+        "nodes": [],
+        "slot": "implementation",
+        "status": "unknown"
+      },
+      {
+        "nodes": [
+          "toy:circuit/rounding"
+        ],
+        "slot": "constraint",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:test/boundary"
+        ],
+        "slot": "test",
+        "status": "linked"
+      }
+    ],
+    "status": "unknown"
+  }
+}
