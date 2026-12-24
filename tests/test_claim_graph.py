@@ -216,6 +216,46 @@ class AssessTest(ContractTest):
         self.assertEqual(found.reasons, ["superseded"])
         self.assertEqual(found.trace[0]["from"], "synthetic:newer")
 
+    def test_failed_rerun_contests_the_claim(self) -> None:
+        top, seen, other = claim(), run(), run("second")
+        bad = item("rerun", "reproduction", author=OTHER, method="test", outcome="FAIL", scope=about())
+        parts = [("supports", seen, top), ("reproduces", bad, seen)]
+        found = assess(built([top, seen, bad], *parts), TOP, T1)
+        self.assertEqual((found.supported, found.reasons), (False, ["conflicting_evidence"]))
+        self.assertIn(bad["id"], {step["from"] for step in found.trace})
+        # Another run that passed does not outvote it.
+        both = built([top, seen, bad, other], *parts, ("supports", other, top))
+        self.assertFalse(assess(both, TOP, T1).supported)
+        for gone in ({"state": "withdrawn"}, {"outcome": None}):
+            graph = built([top, seen, {**bad, **gone}], *parts)
+            self.assertTrue(assess(graph, TOP, T1).supported)
+
+    def test_a_failure_is_not_silenced_by_something_that_does_not_stand(self) -> None:
+        top, seen, fail = claim(), run(), run("fail", outcome="FAIL")
+
+        def supported(new: Any, *more: Any, stale: bool = False, against: str = "contradicts") -> bool:
+            edges = [edge("supports", seen, top), edge(against, fail, top), edge("supersedes", new, fail), *more]
+            if stale:
+                edges[2]["from_digest"] = sha256(b"earlier")
+            extra = [n for n in (item("newest", "observation", method="test", outcome="PASS", scope=about()),)
+                     if any(n["id"] in (e["from"], e["to"]) for e in more)]
+            return assess(Graph([top, seen, fail, new, *extra], edges), TOP, T1).supported
+
+        good = run("new")
+        for against in ("contradicts", "supports"):
+            self.assertTrue(supported(good, against=against))
+            self.assertFalse(supported(good, stale=True, against=against))
+            for gone in ({"state": "withdrawn"}, {"expires_at": T1}, {"outcome": "FAIL"}, {"outcome": None}):
+                self.assertFalse(supported({**good, **gone}, against=against), gone)
+        # A ring of replacements has no newest member, a chain has.
+        self.assertFalse(supported(good, edge("supersedes", fail, good)))
+        self.assertTrue(supported(good, edge("supersedes", run("newest"), good)))
+
+    def test_replaced_support_does_not_come_back(self) -> None:
+        top, old, new = claim(), run("old"), run("new", state="withdrawn")
+        graph = built([top, old, new], ("supports", old, top), ("supersedes", new, old))
+        self.assertEqual(assess(graph, TOP, T1).reasons, ["superseded"])
+
     def test_narrower_run_is_observed_but_does_not_support(self) -> None:
         top, seen = claim(of=about(quantifier="forall", x=None)), run()
         found = assess(built([top, seen], ("supports", seen, top)), TOP, T1)
@@ -254,6 +294,14 @@ class AcceptTest(ContractTest):
     def test_independent_review_accepts_the_exact_basis(self) -> None:
         self.assertEqual(self.decide(self.review(expires_at=T2)), ("PASS", ["supported_and_reviewed"]))
         self.assertEqual(self.last["payload"]["expires_at"], T2)
+
+    def test_decision_names_everything_it_rests_on(self) -> None:
+        self.decide(self.review())
+        body = self.last["payload"]
+        self.assertIn("reviewer:one", body["people"])
+        self.assertLessEqual({node["author"] for node in self.graph.nodes.values() if node["digest"] in body["evidence"]},
+                             set(body["people"]))
+        self.assertIn(self.graph.nodes["synthetic:run"]["digest"], body["evidence"])
 
     def test_reviewer_rules(self) -> None:
         self.assertEqual(self.decide(self.review("same_author"))[1], ["reviewer_not_independent"])

@@ -10,6 +10,8 @@
     "claim",
     "scope",
     "basis",
+    "evidence",
+    "people",
     "stated",
     "observed",
     "reproduced",
@@ -32,6 +34,22 @@
     },
     "basis": {
       "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "evidence": {
+      "description": "Digest of every node in the basis.",
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "people": {
+      "description": "Authors of those nodes, and the reviewers.",
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+      }
     },
     "stated": {
       "type": "boolean"
