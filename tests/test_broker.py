@@ -372,6 +372,21 @@ class Ending(Leases):
                 self.refused("revoked", world.broker.redeem, receipt, operation="read_files",
                              subject=digest("d"), now=T1)
 
+    def test_finished_work_stands_unless_permission_was_withdrawn(self) -> None:
+        world = self.world
+        parent = world.lease()
+        child = world.lease("second", parent=parent)
+        world.end(parent, "writer", "release")
+        self.assertFalse(self.broker.withdrawn(parent) or self.broker.withdrawn(child))
+        self.assertFalse(self.broker.withdrawn(expired := world.lease()))
+        self.broker.sweep(T2)
+        self.assertFalse(self.broker.withdrawn(expired))
+        world.store.revoke(AGENTS["writer"].id)
+        self.assertTrue(self.broker.withdrawn(parent) and self.broker.withdrawn(child))
+        other = world.lease("second")
+        world.end(other)
+        self.assertTrue(self.broker.withdrawn(other))
+
     def test_a_crash_before_the_receipt_leaves_no_permission(self) -> None:
         class Crash(BaseException):
             pass
