@@ -7,7 +7,7 @@ from unittest import mock
 import remote_evidence.sync
 from remote_evidence import Checkpoint, Cloud, KeyRing, Sync
 from remote_support import MASTER, WRITER, RemoteWorld
-from support import NOW, ContractTest, copy, reseal
+from support import NOW, ContractTest, copy, digest, reseal
 
 LATER = "2030-03-01T00:00:00Z"
 
@@ -179,6 +179,23 @@ class RestoreTest(RemoteTest):
         found = sync.restore(checkpoint, NOW, anchor=checkpoint.anchor)
         self.assertEqual(set(found.records), {*digests[3:], *more})
         self.assertTrue(all(sync.forgotten(digest) for digest in digests[:3]))
+
+    def test_only_the_named_checkpoint_is_restored(self) -> None:
+        (digest,) = self.world.copied("one")
+        saved = self.world.sync.checkpoint(NOW)
+        for changed, anchor in (
+            (Checkpoint(saved.parts[0], saved.parts), None), (saved, digest),
+        ):
+            found = self.world.sync.restore(changed, NOW, anchor=anchor)
+            self.assertEqual((found.report["payload"]["status"], found.records), ("REFUSED", {}))
+        self.assertEqual(self.world.sync.restore(Checkpoint(saved.parts[0], ()), NOW).report["payload"]["reason"], "wrong_record_kind")
+
+    def test_a_sealed_object_opens_only_unchanged_and_under_its_name(self) -> None:
+        keys, one, two = self.world.keys, self.world.name(digest("1")), self.world.name(digest("2"))
+        sealed = keys.seal(one, b"synthetic")
+        self.assertEqual(keys.open(one, sealed), b"synthetic")
+        for name, data in ((two, sealed), (one, sealed[:-1] + b"!"), (one, sealed[:-1]), (one, b"")):
+            self.refused("object_corrupt", keys.open, name, data)
 
     def test_two_swapped_objects(self) -> None:
         one, two = self.world.copied("one", "two")
