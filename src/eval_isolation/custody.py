@@ -147,8 +147,8 @@ class Custody:
             # A scorer reads answers, so nobody on that side may be a candidate for this set, ever.
             for body in self.db.execute("SELECT record FROM runs WHERE set_id = ?", (access["set"],)):
                 earlier = loads(body[0])["payload"]
-                if self.authority.controllers([earlier["scorer"]]) & {subject} or (
-                    self.authority.controllers([earlier["candidate"]]) & {people[scorer].controller}
+                if self.authority.store.controllers([earlier["scorer"]]) & {subject} or (
+                    self.authority.store.controllers([earlier["candidate"]]) & {people[scorer].controller}
                 ):
                     raise ContractError("same_author_scoring")
             tasks = self._tasks(access["set"])

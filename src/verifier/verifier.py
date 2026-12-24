@@ -342,7 +342,7 @@ class Verifier:
     def _shares(self, accepted: Assessment) -> bool:
         """Whether a reviewer who counted belongs to the verifier's own side."""
         reviewers = (item["envelope"]["actor"]["id"] for item in accepted.used)
-        return self.principal.controller in self.authority.controllers(reviewers)
+        return self.principal.controller in self.authority.store.controllers(reviewers)
 
     def _usable(self, digest: str, now: str) -> None:
         if self.store.is_revoked(digest):
@@ -356,7 +356,7 @@ class Verifier:
         others = producers | ({collector} if collector else set())
         if (
             collector in producers
-            or self.principal.controller in self.authority.controllers(others)
+            or self.principal.controller in self.authority.store.controllers(others)
         ):
             blocked.add("identity_not_separate")
 

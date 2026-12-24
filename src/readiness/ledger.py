@@ -272,7 +272,7 @@ class Readiness:
     def _apart(self, owner: str, found: Assessment) -> None:
         """The owner who asks is on neither the authors' nor the reviewers' side."""
         others = {*found.request["payload"]["authors"], *(item["envelope"]["actor"]["id"] for item in found.used)}
-        if self.authority.principal(owner).controller in self.authority.controllers(others):
+        if self.authority.principal(owner).controller in self.authority.store.controllers(others):
             raise ContractError("self_approval")
 
     def _resolves(self, record: Record, now: str, authenticated: bool = False) -> None:
