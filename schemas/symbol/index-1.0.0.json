@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/symbol/index-1.0.0.json",
+  "title": "Symbol index manifest payload, version 1.0.0",
+  "description": "Identity, coverage and gaps of one index. `document` is the digest of the full canonical index document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "extractor",
+    "scope",
+    "repository",
+    "selection",
+    "coverage",
+    "skipped",
+    "unresolved_paths",
+    "limitations",
+    "document",
+    "symbols",
+    "edges",
+    "dependencies"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "extractor": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "repository": {
+      "$ref": "#/$defs/repository"
+    },
+    "selection": {
+      "$ref": "#/$defs/selection"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "skipped": {
+      "$ref": "#/$defs/skipped"
+    },
+    "unresolved_paths": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "document": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "symbols": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "edges": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "dependencies": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "commit",
+        "tree"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+        },
+        "commit": {
+          "$ref": "#/$defs/oid"
+        },
+        "tree": {
+          "$ref": "#/$defs/oid"
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "features",
+        "cfg"
+      ],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "features"
+            ],
+            "properties": {
+              "package": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 1024
+                }
+              }
+            }
+          }
+        },
+        "cfg": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "flag",
+              "value"
+            ],
+            "properties": {
+              "flag": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "value": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "class",
+          "indexed",
+          "skipped"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "indexed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "skipped": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "oid",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "oid": {
+            "$ref": "#/$defs/oid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "main, or the pull request overlay an index belongs to.",
+      "type": "string",
+      "pattern": "^(main|pull/[1-9][0-9]*)$"
+    }
+  }
+}

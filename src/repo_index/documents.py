@@ -1,0 +1,138 @@
+"""Specifications, decision records, JSON contracts and workflows."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from fzkml_common import sha256
+
+_PATHLIKE = re.compile(r"[A-Za-z0-9_.][A-Za-z0-9_.\-/]*[A-Za-z0-9_]")
+_CODE = re.compile(r"`([A-Za-z_][\w]*(?:(?:::|\.)[A-Za-z_]\w*)*)(?:\(\))?`")
+_ADR = re.compile(r"(?:^|/)(?:ADR-)?(\d{3,4})-[^/]*\.md$", re.I)
+
+
+def _text(value: str) -> str:
+    return sha256(value.encode())
+
+
+class DocumentError(ValueError):
+    pass
+
+
+def mentions(text: str) -> list[str]:
+    """Tokens that may be repository paths. The linker keeps only tracked ones."""
+    return sorted({m[0] for m in _PATHLIKE.finditer(text) if "/" in m[0] or "." in m[0]})
+
+
+def markdown(path: str, text: str) -> dict:
+    lines, headings, fence = text.splitlines(), [], None
+    for number, line in enumerate(lines, 1):
+        mark = re.match(r"\s*(```+|~~~+)", line)
+        if mark:
+            fence = None if fence and mark[1].startswith(fence) else fence or mark[1]
+        elif not fence and (m := re.match(r"(#{1,6})\s+(.+?)\s*#*$", line)):
+            headings.append((number, len(m[1]), m[2]))
+    sections = []
+    for i, (number, level, title) in enumerate(headings):
+        end = headings[i + 1][0] - 1 if i + 1 < len(headings) else len(lines)
+        body = "\n".join(lines[number - 1 : end])
+        sections.append(
+            {
+                "title": title,
+                "level": level,
+                "span": [number, end],
+                "digest": _text(body),
+                "mentions": mentions(body),
+                "code": sorted(set(_CODE.findall(body))),
+            }
+        )
+    adr = _ADR.search(path)
+    status = re.search(r"^(?:[-*]\s*)?\**status\**\s*:\s*\**\s*([\w -]+)", text, re.I | re.M)
+    return {
+        "title": headings[0][2] if headings else None,
+        "sections": sections,
+        "adr": adr[1] if adr else None,
+        "status": status[1].strip() if status else None,
+        "lines": max(1, len(lines)),
+        "mentions": mentions(text),
+    }
+
+
+def _no_duplicates(pairs):
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        raise DocumentError("duplicate key")
+    return out
+
+
+def json_document(text: str) -> dict:
+    try:
+        data = json.loads(text, object_pairs_hook=_no_duplicates)
+    except DocumentError:
+        raise
+    except (ValueError, RecursionError) as error:
+        raise DocumentError(type(error).__name__) from None
+    strings, refs, stack = set(), set(), [data]
+    while stack:
+        value = stack.pop()
+        if isinstance(value, dict):
+            if isinstance(value.get("$ref"), str):
+                refs.add(value["$ref"])
+            stack.extend(value.values())
+        elif isinstance(value, list):
+            stack.extend(value)
+        elif (
+            isinstance(value, str)
+            and value.isprintable()
+            and re.fullmatch(r"(?=.*[/.]).{1,199}", value)
+        ):
+            strings.add(value)
+    top = data if isinstance(data, dict) else {}
+    schema = "$schema" in top and ("properties" in top or "$defs" in top or "$id" in top)
+    return {
+        "schema": schema,
+        "id": top.get("$id") if schema else None,
+        "defs": sorted(top.get("$defs", {})) if schema else [],
+        "refs": sorted(refs),
+        "keys": sorted(top),
+        "lines": text.count("\n") + 1,
+        "mentions": sorted({m for s in strings for m in mentions(s)}),
+    }
+
+
+def workflow(text: str) -> dict:
+    """Jobs, needs, uses and run steps from block-style YAML.
+
+    This is a line scanner, not a YAML parser: anchors and flow-style job maps
+    are not modelled. Path mentions still cover the whole file.
+    """
+    lines, jobs, name, inside, indent = text.splitlines(), [], None, False, None
+    for number, line in enumerate(lines, 1):
+        bare = line.split(" #")[0].rstrip()
+        if not bare.strip() or bare.lstrip().startswith("#"):
+            continue
+        depth = len(bare) - len(bare.lstrip())
+        if depth == 0:
+            inside = bare == "jobs:"
+            if m := re.match(r"name:\s*(.+)", bare):
+                name = m[1].strip("'\"")
+            continue
+        if not inside:
+            continue
+        indent = depth if indent is None else indent
+        if depth == indent and (m := re.match(r"\s*([\w-]+):\s*$", bare)):
+            if jobs:
+                jobs[-1]["span"][1] = number - 1
+            jobs.append({"name": m[1], "span": [number, len(lines)], "needs": [], "uses": []})
+        elif jobs:
+            word = bare.strip().removeprefix("- ")
+            if m := re.match(r"uses:\s*(\S+)", word):
+                jobs[-1]["uses"].append(m[1].strip("'\""))
+            elif depth > indent and (m := re.match(r"needs:\s*(.+)", word)):
+                jobs[-1]["needs"] += re.findall(r"[\w-]+", m[1])
+    for job in jobs:
+        body = "\n".join(lines[job["span"][0] - 1 : job["span"][1]])
+        job["digest"], job["mentions"] = _text(body), mentions(body)
+        job["uses"], job["needs"] = sorted(set(job["uses"])), sorted(set(job["needs"]))
+    return {"name": name, "jobs": jobs, "lines": max(1, len(lines)), "mentions": mentions(text)}
