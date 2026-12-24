@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/machine/classification-1.0.0.json",
+  "title": "Machine evidence classification, version 1.0.0",
+  "description": "The strongest thing one record shows, and everything it does not. It holds for the named machine and bytes only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence",
+    "level",
+    "claimed",
+    "environment",
+    "machine",
+    "firmware",
+    "kernel",
+    "image",
+    "reached",
+    "next_missing",
+    "exclusions",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "level": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/level"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claimed": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/level"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "environment": {
+      "enum": [
+        "host",
+        "emulator",
+        "physical"
+      ]
+    },
+    "machine": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "firmware": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kernel": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "image": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reached": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "evidence-1.0.0.json#/$defs/milestone"
+      }
+    },
+    "next_missing": {
+      "anyOf": [
+        {
+          "$ref": "evidence-1.0.0.json#/$defs/milestone"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "exclusions": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "independent_acceptance": {
+      "enum": [
+        "OBTAINED",
+        "NOT_OBTAINED"
+      ]
+    }
+  },
+  "$defs": {
+    "level": {
+      "enum": [
+        "HOST_COMPILATION",
+        "TARGET_LINKING",
+        "STUB_EXECUTION",
+        "EMULATOR_BOOT",
+        "KERNEL_ENTRY",
+        "FUNCTIONAL_MILESTONES",
+        "PHYSICAL_OBSERVATION"
+      ]
+    }
+  }
+}

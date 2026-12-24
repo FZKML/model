@@ -1,0 +1,85 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:e8d32e2b11dc4df7add3bb6f13f3c8450b601d77ff881210108f02dd5abb52be",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b49fd919431a15651f29dab5ceaf3345cd86e2711a450fd4ffc127cdc309dad4",
+      "id": "synthetic:bios"
+    }
+  },
+  "payload": {
+    "board": null,
+    "emulator": {
+      "accelerator": "tcg",
+      "machine_type": "q35",
+      "name": "qemu",
+      "version": "9.0"
+    },
+    "environment": "emulator",
+    "firmware": {
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "family": "seabios",
+      "revision": "synthetic-seabios"
+    },
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "observed": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "kernel": {
+      "built": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "image": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "loader": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "loader": "synthetic-loader",
+    "milestones": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner",
+      "nx_enabled",
+      "frame_allocator",
+      "kernel_page_tables",
+      "guarded_stack",
+      "interrupt_controller",
+      "test_summary"
+    ],
+    "payload_class": "kernel",
+    "schema_version": "1.0.0",
+    "serial": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "executed",
+    "target": "x86_64-unknown-none",
+    "termination": "completed",
+    "tests": {
+      "failed": 0,
+      "passed": 3
+    }
+  }
+}

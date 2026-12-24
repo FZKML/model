@@ -1,0 +1,70 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing",
+        "run_ended_in_timeout"
+      ]
+    },
+    "digest": "sha256:5a202036fa6168e10c594a2a920e18d2073dd26102f83b76d3c08b08707b74df",
+    "inputs": [
+      {
+        "digest": "sha256:b5c1a8404ea557d0fa42f1461e23ea9ef0401647b97c6f41a2d3af57ad789463",
+        "id": "synthetic:partial-boot",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.classification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:333f3d2c1c4055abc06308de0dd32c32f315eac283d7a84fbbbfb6b406347dca",
+      "id": "synthetic:partial-boot"
+    }
+  },
+  "payload": {
+    "claimed": null,
+    "environment": "emulator",
+    "evidence": "sha256:b5c1a8404ea557d0fa42f1461e23ea9ef0401647b97c6f41a2d3af57ad789463",
+    "exclusions": [
+      "isolation",
+      "kernel_function",
+      "other_firmware",
+      "other_images",
+      "other_machines",
+      "physical_hardware",
+      "security"
+    ],
+    "firmware": "synthetic-ovmf",
+    "image": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "independent_acceptance": "NOT_OBTAINED",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "level": "KERNEL_ENTRY",
+    "machine": "qemu:q35:tcg",
+    "next_missing": "frame_allocator",
+    "reached": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner",
+      "nx_enabled"
+    ],
+    "schema_version": "1.0.0"
+  }
+}
