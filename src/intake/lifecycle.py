@@ -1,6 +1,6 @@
 """Transactional acquisition state machine.
 
-The ledger is the only source of state. A file counts for nothing without the matching
+Records in the governance store are the only source of state. A file counts for nothing without the matching
 record, so a crash can leave a stray file but never an extra permission.
 """
 
@@ -15,7 +15,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256
+from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256, verify
 from policy import RightsEngine
 from trust_boundary import Gate, verify_review
 
@@ -46,21 +46,26 @@ class Acquisitions:
         self.gate = gate
         self.ledger = engine.ledger
         self.store = engine.store
+        self.records = engine.store.records
         self.authority = engine.authority
         self.monotonic = monotonic
         self.directory = directory
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # recover() deletes unknown files, so never adopt a directory that holds something else.
+        # recover() deletes unknown files, so never adopt a directory that holds something else
+        # or that belongs to another store.
         marker = directory / _MARKER
-        if not marker.exists():
-            if any(directory.iterdir()):
+        owner = marker.read_text() if marker.exists() else ""
+        if not owner:
+            if any(path != marker for path in directory.iterdir()):
                 raise ContractError("directory_not_empty")
-            marker.touch()
+            marker.write_text(self.store.instance)
+        elif owner != self.store.instance:
+            raise ContractError("directory_not_ours")
 
     # Reading state
 
     def head(self, acquisition: str) -> Record:
-        record = self.ledger.head(TRANSITION, acquisition)
+        record = self.records.head(TRANSITION, acquisition)
         if record is None:
             raise ContractError("unknown_acquisition")
         return record
@@ -69,7 +74,7 @@ class Acquisitions:
         return str(self.head(acquisition)["payload"]["state"])
 
     def plan(self, acquisition: str) -> Record:
-        record = self.ledger.get(self.head(acquisition)["payload"]["plan"])
+        record = self.records.get(self.head(acquisition)["payload"]["plan"])
         if record is None:
             raise ContractError("unknown_acquisition")
         return record
@@ -85,6 +90,7 @@ class Acquisitions:
 
     def discover(self, plan: Record, now: str) -> str:
         """Record a plan. Repeating the same plan returns the same acquisition."""
+        verify(plan)
         payload = plan["payload"]
         if plan["envelope"]["kind"] != PLAN:
             raise ContractError("wrong_record_kind")
@@ -98,10 +104,10 @@ class Acquisitions:
         digest = plan["envelope"]["digest"]
         acquisition = "acquisition:" + hashlib.sha256(digest.encode()).hexdigest()
         with self._locked():
-            if self.ledger.head(TRANSITION, acquisition) is None:
+            if self.records.head(TRANSITION, acquisition) is None:
                 if now >= payload["expires_at"]:
                     raise ContractError("plan_expired")
-                self.ledger.append(plan)
+                self.records.append(plan)
                 self._write(acquisition, None, "DISCOVERED", "plan_recorded", now, digest, [
                     reference("plan", plan), reference("identity", identity),
                 ])
@@ -147,6 +153,8 @@ class Acquisitions:
                 raise ContractError("action_mismatch")
             if request["record"]["envelope"]["actor"]["id"] != plan["requester"]:
                 raise ContractError("holder_mismatch")
+            used = [] if review is None else [reference("review", review["record"])]
+            self._refuse_reuse(acquisition, used)
         except (KeyError, TypeError):
             raise ContractError("schema_violation") from None
         passed = self.gate.check(request, capability, review=review, now=now)
@@ -166,7 +174,7 @@ class Acquisitions:
                 allowed()
                 os.chmod(partial, 0o400)
                 os.replace(partial, self._path(acquisition))
-                links = [reference("gate", passed.receipt)]
+                links = [reference("gate", passed.receipt), *used]
                 links += [reference("rights", item) for item in decisions]
                 return self._advance(acquisition, "QUARANTINED", "bytes_received", now, links)
         finally:
@@ -225,7 +233,9 @@ class Acquisitions:
         record = statement["record"]
         payload, acquisition = record["payload"], record["payload"]["acquisition"]
         link = reference("order", record)
-        with self.ledger.transaction():
+        # Bytes are deleted below, and a caller's rollback must not bring the state back.
+        self.store.refuse_nested()
+        with self.store.transaction():
             head = self.head(acquisition)
             if self._is_repeat(head, None, [link]):
                 self._discard(acquisition)
@@ -247,7 +257,8 @@ class Acquisitions:
         return result
 
     def expire(self, acquisition: str, now: str) -> Record:
-        with self.ledger.transaction():
+        self.store.refuse_nested()
+        with self.store.transaction():
             head = self.head(acquisition)
             state = head["payload"]["state"]
             if state != "EXPIRED":
@@ -262,13 +273,13 @@ class Acquisitions:
         return head
 
     def recover(self) -> list[str]:
-        """After a restart, delete every file the ledger does not vouch for.
+        """After a restart, delete every file the records do not vouch for.
 
         Run it before workers start: it also removes downloads in progress.
         """
         removed = []
         known = {}
-        for record in self.ledger.history(TRANSITION):
+        for record in self.records.history(TRANSITION):
             acquisition = record["envelope"]["subject"]["id"]
             known[self._path(acquisition).name] = record["payload"]["state"]
         for path in sorted(self.directory.iterdir()):
@@ -339,7 +350,7 @@ class Acquisitions:
         """A review or order counts once, so a rollback needs fresh evidence to undo."""
         used = {
             item["digest"]
-            for record in self.ledger.history(TRANSITION, acquisition)
+            for record in self.records.history(TRANSITION, acquisition)
             for item in record["envelope"]["inputs"]
         }
         if any(link["role"] in ("review", "order") and link["digest"] in used for link in links):
@@ -383,11 +394,11 @@ class Acquisitions:
                 "from": head["payload"]["state"] if head else None, "index_digest": index_digest,
             },
             purpose="acquisition", actor={"id": "acquisition:lifecycle", "role": "state_machine"},
-            policy_epoch=self.ledger.epoch, created_at=now, inputs=links, reasons=[reason],
+            policy_epoch=self.store.epoch, created_at=now, inputs=links, reasons=[reason],
             invalidated_by=["input_changed", "rights_changed", "source_conflict_reported"],
             previous=head,
         )
-        self.ledger.append(record)
+        self.records.append(record)
         return record
 
     def _read(self, acquisition: str) -> bytes:
@@ -402,7 +413,7 @@ class Acquisitions:
         return content
 
     def _discard(self, acquisition: str) -> None:
-        """Remove bytes once the ledger says there should be none."""
-        with self.ledger.transaction():
+        """Remove bytes once the records say there should be none."""
+        with self.store.transaction():
             if self.state(acquisition) not in WITH_BYTES:
                 self._path(acquisition).unlink(missing_ok=True)

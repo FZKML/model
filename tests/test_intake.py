@@ -11,7 +11,7 @@ from intake import Acquisitions, Response
 from intake.lifecycle import _BACK, _NEXT, ENDED
 from intake_support import CONTENT, FETCHER, ORIGIN, STEPS, IntakeWorld, MockTransport
 from source_support import artifact, subject
-from support import ContractTest, digest
+from support import ContractTest, copy, digest
 from trust_support import T0, T1
 
 STATES = (
@@ -49,7 +49,7 @@ class Lifecycle(Intake):
             self.world.step(name, self.id)
             self.assertEqual(self.restart(), [])
             self.assertEqual(self.state(), expected)
-        history = self.world.ledger.history("acquisition.transition", self.id)
+        history = self.world.store.records.history("acquisition.transition", self.id)
         self.assertEqual([item["payload"]["state"] for item in history], list(STATES))
         [decision] = self.world.rights("retrieval")
         with self.world.intake.opened(self.id, "retrieval", decision, T1) as content:
@@ -85,7 +85,7 @@ class Lifecycle(Intake):
         self.refused("invalid_transition", world.fetch, self.id, transport)
         self.assertEqual(transport.urls, [])
         self.assertEqual(intake.verify(self.id, T1), intake.verify(self.id, T1))
-        self.assertEqual(world.ledger.count("acquisition.transition"), 7)
+        self.assertEqual(world.store.records.count("acquisition.transition"), 7)
 
     def test_time_and_expiry(self) -> None:
         self.world.step("submit", self.id)
@@ -107,6 +107,9 @@ class Lifecycle(Intake):
         self.refused("plan_expired", discover, plan(self.source, max_redirects=1), AFTER_PLAN)
         real = plan(self.source, origin="https://example.com/x", allowed_hosts=["example.com"])
         self.refused("real_acquisition_disabled", discover, real, T0)
+        edited = copy(plan(self.source, max_redirects=1))
+        edited["payload"]["max_bytes"] = 1 << 30
+        self.refused("digest_mismatch", discover, edited, T0)
 
 
 class Evidence(Intake):
@@ -171,6 +174,7 @@ class Transfer(Intake):
         self.fails("size_mismatch", Response(200, [CONTENT], declared_length=5))
         self.fails("artifact_mismatch", Response(200, [b"X" + CONTENT[1:]]))
         self.fails("transfer_failed", Response(404, [CONTENT]))
+        self.fails("transfer_failed", Response(200, ["text", None]))  # type: ignore[list-item]
         endless = (b"x" * 1000 for _ in iter(int, 1))
         self.fails("size_exceeded", Response(200, endless))
         # Failures leave nothing behind that blocks a clean retry.
@@ -204,7 +208,7 @@ class Transfer(Intake):
 
     def test_changes_during_transfer(self) -> None:
         world = self.world
-        grant = world.ledger.head("rights.grant", "rights:grant:bundle")
+        grant = world.store.records.head("rights.grant", "rights:grant:bundle")
         assert grant
         self.fails("rights_withdrawn", self.during(lambda: world.withdraw(self.source, grant)))
 
@@ -275,6 +279,28 @@ class Interruption(Intake):
         self.refused("directory_not_empty", Acquisitions, world.engine, world.gate, precious)
         self.assertTrue((precious / "thesis.txt").exists())
 
+    def test_recovery_never_works_in_another_stores_directory(self) -> None:
+        self.world.advance(self.id, "fetch")
+        elsewhere = self.directory / "elsewhere"
+        elsewhere.mkdir()
+        other = IntakeWorld(elsewhere)
+        self.addCleanup(other.close)
+        self.refused(
+            "directory_not_ours", Acquisitions, other.engine, other.gate, self.directory / "bytes"
+        )
+        self.assertEqual(len(self.files()), 1)
+
+    def test_restoring_an_old_ledger_does_not_undo_a_revocation(self) -> None:
+        self.world.advance(self.id, "publish")
+        self.world.close()
+        old = (self.directory / "ledger.sqlite").read_bytes()
+        self.world = IntakeWorld(self.directory)
+        self.world.intake.order(self.world.order(self.id, "revoke"), T1)
+        self.world.close()
+        (self.directory / "ledger.sqlite").write_bytes(old)
+        self.assertEqual(self.restart(), [])
+        self.assertEqual((self.state(), self.files()), ("REVOKED", []))
+
     def test_two_workers_cannot_both_quarantine(self) -> None:
         self.world.advance(self.id, "approve")
         rival = IntakeWorld(self.directory)
@@ -324,6 +350,24 @@ class Backwards(Intake):
         self.assertEqual(self.files(), [])
         self.refused("invalid_transition", self.world.intake.order, self.world.order(self.id, "rollback"), T1)
 
+    def test_a_rolled_back_download_needs_a_new_review(self) -> None:
+        self.world.advance(self.id, "approve")
+        review = self.world.finding(self.id, "acquire")
+        self.world.fetch(self.id, review=review)
+        self.world.intake.order(self.world.order(self.id, "rollback"), T1)
+        transport = MockTransport()
+        self.refused("evidence_already_used", self.world.fetch, self.id, transport, review=review)
+        self.assertEqual(transport.urls, [])
+        self.world.fetch(self.id)
+
+    def test_an_outer_transaction_cannot_undo_an_order(self) -> None:
+        self.world.advance(self.id, "fetch")
+        order = self.world.order(self.id, "revoke")
+        with self.world.store.transaction():
+            self.refused("inside_transaction", self.world.intake.order, order, T1)
+            self.refused("inside_transaction", self.world.intake.expire, self.id, AFTER_PLAN)
+        self.assertEqual(len(self.files()), 1)
+
     def test_revoke_works_from_every_state_even_while_stopped(self) -> None:
         for last in (None, *STEPS):
             with self.subTest(last):
@@ -356,7 +400,7 @@ class Backwards(Intake):
     def test_withdrawn_rights_stop_reading_published_bytes(self) -> None:
         self.world.advance(self.id, "publish")
         [decision] = self.world.rights("retrieval")
-        grant = self.world.ledger.head("rights.grant", "rights:grant:bundle")
+        grant = self.world.store.records.head("rights.grant", "rights:grant:bundle")
         assert grant
         self.world.withdraw(self.source, grant)
         with self.assertRaises(ValueError), self.world.intake.opened(self.id, "retrieval", decision, T1):

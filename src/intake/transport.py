@@ -69,6 +69,8 @@ def download(
         for chunk in response.chunks:
             remaining()
             still_allowed()
+            if not isinstance(chunk, bytes):
+                raise ContractError("transfer_failed")
             received += len(chunk)
             if received > limit:
                 raise ContractError("size_exceeded")

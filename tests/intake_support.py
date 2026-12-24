@@ -77,7 +77,7 @@ class IntakeWorld(RightsWorld):
         return source, self.intake.discover(self.plan(source, **changes), T0)
 
     def rights(self, *operations: str, now: str = T1) -> list[Record]:
-        source = self.ledger.history("source.identity")[0]
+        source = self.store.records.history("source.identity")[0]
         found = []
         for operation in operations:
             statement = self.as_fetcher("rights.request", "rights_requester", {

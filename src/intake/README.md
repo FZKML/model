@@ -42,7 +42,7 @@ Ways back or out:
 | `EXPIRED` | Any unpublished state once the plan has run out | Anyone |
 
 Ending an acquisition, or rolling it back to `APPROVED`, deletes the bytes. Orders work while the system
-is stopped. After a rollback, a used review does not count again.
+is stopped. After a rollback, a used review does not count again, including the one for `acquire`.
 
 ## How a transfer is bounded
 
@@ -53,10 +53,10 @@ passed.
 
 ## Interruption
 
-**The ledger is the state. A file on disk means nothing by itself.** Records are written after the bytes
+**The records in the governance store are the state. A file on disk means nothing by itself.** Records are written after the bytes
 are safely on disk, and before bytes are deleted. After a restart, run `recover()` before any worker: it
 deletes every file that no current record vouches for. It only ever works in a directory this module
-created.
+created for this same store. Restoring an old product ledger does not undo a revocation.
 
 | Interrupted | Afterwards |
 |---|---|
