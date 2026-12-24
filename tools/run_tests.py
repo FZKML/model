@@ -29,9 +29,11 @@ def _classes(suite: unittest.TestSuite) -> Iterator[str]:
 def _here(names: list[str]) -> bool:
     suite = unittest.TestLoader().loadTestsFromNames(names)
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=1).run(suite)
-    print(f"tests: {result.testsRun} run, {len(result.skipped)} skipped")
-    # An empty run proves nothing, so it fails.
-    return result.wasSuccessful() and result.testsRun > 0
+    print(f"tests: {result.testsRun - len(result.skipped)} run, {len(result.skipped)} skipped")
+    for test, _ in result.skipped:
+        print(f"skipped: {test.id()}")
+    # A run that executed nothing proves nothing, so it fails.
+    return result.wasSuccessful() and result.testsRun > len(result.skipped)
 
 
 def _spawn(name: str) -> tuple[bool, int, int, str]:
@@ -50,12 +52,15 @@ def _everywhere() -> bool:
     names = sorted(set(_classes(found)))
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
         results = list(pool.map(_spawn, names))
-    for name, (passed, _, _, output) in zip(names, results):
+    for _, _, _, output in results:
+        for line in re.findall(r"^skipped: .*$", output, re.M):
+            print(line)
+    for name, (passed, _, _, output) in zip(names, results, strict=True):
         if not passed:
             print(f"--- {name}\n{output}")
     ran, skipped = sum(item[1] for item in results), sum(item[2] for item in results)
     print(f"tests: {ran} run, {skipped} skipped")
-    return ran == found.countTestCases() and ran > 0 and all(item[0] for item in results)
+    return ran + skipped == found.countTestCases() and ran > 0 and all(item[0] for item in results)
 
 
 if __name__ == "__main__":
