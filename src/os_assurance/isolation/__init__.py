@@ -7,7 +7,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, reference, seal, verify
 from os_assurance import NOT_PUBLISHED, Acceptance
-from os_assurance.boot import check, kernel_reached, machine_name
+from os_assurance.boot import board_problems, check, kernel_reached, machine_name
 
 __all__ = ["BOUNDARIES", "CONTROLS", "STATES", "matrix", "observation"]
 
@@ -54,13 +54,15 @@ def observation(
 def matrix(
     *, kernel: str, machine: str, environment: str, device_profile: str | None, created_at: str,
     observations: Iterable[Record] = (), runs: Iterable[Record] = (),
-    not_run: Iterable[str] = (), acceptance: Acceptance = NOT_PUBLISHED,
+    not_run: Iterable[str] = (), boards: Mapping[str, Mapping[str, str]] | None = None,
+    acceptance: Acceptance = NOT_PUBLISHED,
 ) -> Record:
     """One state per control for one exact subject.
 
     UNKNOWN: nothing is known. UNMEASURED: someone states the check was not run.
     ``runs`` are the machine records the observations came from. A run alone
-    changes no state: booting is not isolation.
+    changes no state: booting is not isolation. ``boards`` are the measured
+    machines, as for ``classify``.
     """
     if environment not in ("emulator", "physical"):
         raise ContractError("host_only_execution")
@@ -103,6 +105,11 @@ def matrix(
                 ("device_profile_changed", spec["device"] and body["device_profile"] != device_profile),
             ) if mismatch
         }
+        if source is not None and body["result"] == "HELD":
+            # A troubled run cannot show that something holds. A violation seen in it still counts.
+            why |= board_problems(source, boards)
+            if source["termination"] != "completed" or source["tests"]["failed"]:
+                why.add("run_failed")
         if why:
             stale[body["control"]] |= why
             if body["result"] == "VIOLATED" and (body["kernel"], body["machine"], body["environment"]) \

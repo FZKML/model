@@ -5,7 +5,7 @@ from typing import Any, Protocol
 
 from fzkml_common import ContractError, Record, reference, seal, validate, verify
 from os_assurance import NOT_PUBLISHED, Acceptance, verdict
-from os_assurance.boot import check, kernel_reached
+from os_assurance.boot import board_problems, check, kernel_reached
 
 __all__ = ["CORE", "NoContract", "NumericContract", "compare", "run"]
 
@@ -104,13 +104,15 @@ def _first_difference(a: Mapping[str, Any], b: Mapping[str, Any]) -> str | None:
 def compare(
     hosted: Record, native: Record, *, machine: Record, created_at: str,
     contract: NumericContract | None = None, merged_revisions: frozenset[str] = frozenset(),
-    releases: Mapping[str, str] | None = None, acceptance: Acceptance = NOT_PUBLISHED,
+    releases: Mapping[str, str] | None = None,
+    boards: Mapping[str, Mapping[str, str]] | None = None, acceptance: Acceptance = NOT_PUBLISHED,
 ) -> Record:
     """Compare one native run with its hosted reference.
 
     ``machine`` is the machine record of the native run (#34). ``merged_revisions``
     and ``releases`` (release name to commit) say what Core has really merged and
-    released; a run's own label is checked against them.
+    released; a run's own label is checked against them. ``boards`` are the measured
+    machines, as for ``classify``.
     """
     for item in (hosted, native):
         verify(item)
@@ -148,7 +150,7 @@ def compare(
     if where["payload_class"] != "kernel":
         raise ContractError("stub_as_kernel")
 
-    gaps = set()
+    gaps = board_problems(where, boards)
     if contract is None:
         gaps.add("numeric_contract_unavailable")
     # Both labels count, so one run cannot soften what the other says about the same commit.

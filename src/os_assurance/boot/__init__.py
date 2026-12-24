@@ -7,8 +7,8 @@ from typing import Any
 from fzkml_common import ContractError, Record, reference, seal, validate, verify
 from os_assurance import NOT_PUBLISHED, Acceptance, verdict
 
-__all__ = ["LEVELS", "MILESTONES", "applies_to", "check", "classify", "from_os_record",
-           "kernel_reached", "machine_name", "record", "same_kernel"]
+__all__ = ["LEVELS", "MILESTONES", "applies_to", "board_problems", "check", "classify",
+           "from_os_record", "kernel_reached", "machine_name", "record", "same_kernel"]
 
 # The order a good boot prints them, from tools/ci/milestones.py in fzkml-os.
 MILESTONES = (
@@ -22,8 +22,8 @@ LEVELS = (
 )
 _ALWAYS_EXCLUDED = ("isolation", "other_firmware", "other_images", "other_machines", "security")
 _EMULATORS = re.compile(
-    r"bhyve|bochs|firecracker|hyper-v|hyperv|innotek|kvm|ovmf|parallels|qemu|seabios|tianocore|virtual"
-    r"|vmware|\bxen\b"
+    r"amazon ec2|bhyve|bochs|compute engine|digitalocean|firecracker|hyper-v|hyperv|innotek|kvm"
+    r"|openstack|ovmf|parallels|qemu|seabios|tianocore|vbox|virtual|vmware|\bxen\b"
 )
 
 
@@ -38,8 +38,7 @@ def check(body: Mapping[str, Any]) -> None:
     if where == "physical":
         board = body["board"]
         firmware = body["firmware"]
-        text = " ".join((board["machine_id"], board["vendor"], board["model"], board["firmware_revision"],
-                         body["harness"]["name"])).lower()
+        text = " ".join(str(value) for value in (*board.values(), *body["harness"].values())).lower()
         # An emulator that is entered as a board is still an emulator.
         if _EMULATORS.search(text) or firmware is None or firmware["family"] != "vendor":
             raise ContractError("emulator_as_physical")
@@ -171,6 +170,22 @@ def kernel_reached(body: Mapping[str, Any]) -> bool:
     return body["payload_class"] == "kernel" and "kernel_banner" in body["milestones"]
 
 
+def board_problems(body: Mapping[str, Any], boards: Mapping[str, Mapping[str, str]] | None) -> set[str]:
+    """Why a physical record does not show which machine it ran on. Empty for other records."""
+    board = body["board"]
+    if board is None:
+        return set()
+    found = set()
+    measured = (boards or {}).get(board["machine_id"])
+    if measured is None:
+        found.add("board_not_measured")
+    elif any(measured.get(key) != board[key] for key in ("vendor", "model", "firmware_revision")):
+        found.add("wrong_machine")
+    if board["provenance"] is None:
+        found.add("provenance_missing")
+    return found
+
+
 def machine_name(body: Mapping[str, Any]) -> str | None:
     """The board's id, or the emulated machine. None for host work."""
     if body["board"]:
@@ -230,15 +245,8 @@ def classify(
         reasons.add(f"run_ended_in_{body['termination']}")
     if body["tests"]["failed"]:
         reasons.add("tests_failed")
-    board = body["board"]
-    if board is not None:
-        measured = (boards or {}).get(board["machine_id"])
-        if measured is None:
-            reasons.add("board_not_measured")
-        elif any(measured[key] != board[key] for key in ("vendor", "model", "firmware_revision")):
-            reasons.add("wrong_machine")
-        if board["provenance"] is None:
-            reasons.add("provenance_missing")
+    reasons |= board_problems(body, boards)
+    if body["board"] is not None:
         if tuple(body["milestones"]) != MILESTONES:
             reasons.add("milestones_incomplete")
         if not body["tests"]["passed"]:

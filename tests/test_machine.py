@@ -65,8 +65,12 @@ class Machine(ContractTest):
 
     def test_emulator_named_in_any_board_field(self) -> None:
         for change in ({"machine_id": "qemu-q35-01"}, {"vendor": "VMware, Inc."}, {"model": "VirtualBox"},
-                       {"vendor": "Xen"}, {"vendor": "innotek GmbH"}):
+                       {"vendor": "Xen"}, {"vendor": "innotek GmbH"}, {"procedure": "qemu-system-x86_64-guest"},
+                       {"operator": "role:qemu-runner"}, {"vendor": "Amazon EC2"},
+                       {"model": "Google Compute Engine"}, {"vendor": "OpenStack"}):
             self.refused("emulator_as_physical", seal, physical(board={**BOARD, **change}))
+        harness = {"name": "synthetic", "version": "qemu-9.0"}
+        self.refused("emulator_as_physical", seal, physical(harness=harness))
         ovmf = {"family": "ovmf", "revision": "1.0", "digest": None}
         self.refused("emulator_as_physical", seal, physical(firmware=ovmf))
 

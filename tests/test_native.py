@@ -4,7 +4,7 @@ import unittest
 from typing import Any
 
 from fzkml_common import Record
-from gen.machine import emulator, physical, seal, stub, tampered
+from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered
 from gen.native import (CONTRACT, MACHINE, MERGED, REVISION, VERIFIER, Numbers, execute, hosted, native,
                         parity)
 from os_assurance.conformance import compare
@@ -122,6 +122,18 @@ class Parity(ContractTest):
             other = seal(body)
             found, outcome = self.outcome(hosted(), native(machine_evidence=other["envelope"]["digest"]),
                                           machine=other)
+            self.assertEqual((gap in found["gaps"], outcome), (True, "NO_DECISION"))
+
+    def test_a_physical_run_needs_a_measured_board(self) -> None:
+        def physically(**board: Any) -> tuple[dict[str, Any], str]:
+            machine = seal(physical(board={**BOARD, **board}))
+            ran = native(environment="physical", machine_evidence=machine["envelope"]["digest"])
+            return self.outcome(hosted(), ran, machine=machine, boards=MEASURED)
+
+        self.assertEqual(physically()[1], "PASS")
+        for change, gap in (({"machine_id": "never-measured"}, "board_not_measured"),
+                            ({"model": "SB-2"}, "wrong_machine"), ({"provenance": None}, "provenance_missing")):
+            found, outcome = physically(**change)
             self.assertEqual((gap in found["gaps"], outcome), (True, "NO_DECISION"))
 
     def test_an_intact_envelope_is_checked_again(self) -> None:

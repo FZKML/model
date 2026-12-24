@@ -5,7 +5,7 @@ from typing import Any
 
 from fzkml_common import Record
 from gen.isolation import KERNEL, RUNS, observe, table
-from gen.machine import emulator, seal, stub, tampered
+from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered
 from os_assurance.isolation import BOUNDARIES, CONTROLS, matrix
 from support import NOW, ContractTest, digest, note
 
@@ -64,6 +64,20 @@ class Isolation(ContractTest):
         self.assertEqual(states(found)["wx_exclusive"], "UNKNOWN")
         self.assertIn("kernel_not_reached", reasons(found, "wx_exclusive"))
         self.refused("host_only_execution", table, environment="host")
+
+    def test_a_troubled_run_shows_violations_only(self) -> None:
+        for where, body, options, reason in (
+            ("emulator", emulator(termination="panic", tests={"passed": 0, "failed": 3}), {}, "run_failed"),
+            ("emulator", emulator(tests={"passed": 1, "failed": 1}), {}, "run_failed"),
+            ("physical", physical(), {"boards": None}, "board_not_measured"),
+            ("physical", physical(board={**BOARD, "provenance": None}), {}, "provenance_missing"),
+        ):
+            run = seal(body)
+            for result, state in (("HELD", "UNKNOWN"), ("VIOLATED", "FAILED")):
+                item = observe("wx_exclusive", where, result=result, evidence=run["envelope"]["digest"])
+                found = table(where, observations=[item], runs=[run], acceptance=Accepts(), **options)
+                self.assertEqual(states(found)["wx_exclusive"], state)
+                self.assertEqual(reason in reasons(found, "wx_exclusive"), result == "HELD")
 
     def test_evidence_for_something_else_does_not_count(self) -> None:
         item = observe("mmio_window_enforced")
@@ -126,7 +140,7 @@ class Isolation(ContractTest):
         # The same evidence says nothing about the next kernel.
         moved = matrix(kernel=digest("9"), machine="ref-synthetic-01", environment="physical",
                        device_profile=found["payload"]["device_profile"], created_at=NOW,
-                       observations=everything, runs=[RUNS["physical"]], acceptance=Accepts())
+                       observations=everything, runs=[RUNS["physical"]], boards=MEASURED, acceptance=Accepts())
         self.assertEqual(set(states(moved).values()), {"UNKNOWN"})
         self.assertNotEqual(KERNEL, moved["payload"]["kernel"])
 

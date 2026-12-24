@@ -25,7 +25,7 @@ host is a hosted result), `stub_as_kernel`, `machine_mismatch`, and `unmerged_as
 
 `EQUAL`, `DIFFERENT` with the first mismatch, or `NOT_COMPARABLE` if a run ended in an error or ran out
 of resources. A machine run that never reached the kernel, did not finish or had failed tests decides
-nothing. `gaps` stay in the record even on a pass, for example `no_board_evidence` and
+nothing, nor does a board that is not measured or has no provenance. `gaps` stay in the record even on a pass, for example `no_board_evidence` and
 `backend_kind_differs`. Equal results from two builds of one implementation are not an independent check.
 
 ## State today

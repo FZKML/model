@@ -53,7 +53,8 @@ an in-guest test that no page is writable and executable. A record of that run w
 ## When an observation counts
 
 The machine record it came from (#34) must be supplied, and kernel, machine, environment and, for device
-controls, the device profile must match. The kernel's banner must have been seen in that run. Otherwise the control stays `UNKNOWN` with a reason, such as
+controls, the device profile must match. The kernel's banner must have been seen in that run. To show that a control held, the run must also have ended normally without
+failed tests, and a board must be measured and have provenance. A violation counts without these. Otherwise the control stays `UNKNOWN` with a reason, such as
 `device_profile_changed` or `run_does_not_match`.
 
 Faults have to be the right kind. Stopping an emulator is not a power cut, and a clean run is neither

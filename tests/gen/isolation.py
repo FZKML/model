@@ -6,7 +6,7 @@ from fzkml_common import Record
 from os_assurance.isolation import CONTROLS, matrix, observation
 from support import NOW, digest, encode
 
-from .machine import KERNEL, emulator, physical, seal, tampered
+from .machine import KERNEL, MEASURED, emulator, physical, seal, tampered
 
 PROFILE = digest("6")
 WHERE = {"emulator": "qemu:q35:tcg", "physical": "ref-synthetic-01"}
@@ -25,7 +25,7 @@ def observe(control: str, where: str = "emulator", **changes: Any) -> Record:
 def table(where: str = "emulator", **changes: Any) -> Record:
     return matrix(**{
         "kernel": KERNEL, "machine": WHERE[where], "environment": where,
-        "device_profile": PROFILE, "created_at": NOW, "runs": [RUNS[where]], **changes})
+        "device_profile": PROFILE, "created_at": NOW, "boards": MEASURED, "runs": [RUNS[where]], **changes})
 
 
 def build() -> dict[str, bytes]:

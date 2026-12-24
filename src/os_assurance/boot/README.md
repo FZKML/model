@@ -20,7 +20,7 @@ other fails. Every level excludes isolation and security.
 
 | Code | Cause |
 |---|---|
-| `emulator_as_physical` | A known emulator's name in a board or harness field, or no vendor firmware |
+| `emulator_as_physical` | A known emulator's name in any board or harness field, or no vendor firmware |
 | `kernel_digest_not_observed` | A loader digest without the milestone that prints it |
 | `environment_mismatch` | Board and emulator fields do not fit the environment |
 | `image_digest_conflict`, `kernel_digest_conflict` | Built, packed and loaded bytes differ |
@@ -49,6 +49,6 @@ python3 tools/run_tests.py test_machine
 
 ## Limits
 
-- The emulator check looks for known names. Someone who lies about the hardware is caught only by
+- The emulator and cloud check looks for known names. Someone who lies about the hardware is caught only by
   provenance and independent acceptance.
 - `serial` is a digest. Milestones are what the caller read from it.
