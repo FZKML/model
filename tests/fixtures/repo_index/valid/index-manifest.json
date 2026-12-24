@@ -1,0 +1,79 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "commit_changed",
+        "extractor_changed",
+        "selection_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:030244822ff711b97a98329f55679da34a0029e7056d74b9de2fa1e949d13e89",
+    "inputs": [],
+    "kind": "symbol.index",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2534d611bd0e6338d3cc411d43e34d2c58e166fc6cb5a4cda8b9350e25a52327",
+      "id": "synthetic:index:4be0cef8800f3c660f1653d4a32d7132c93d8fa4"
+    }
+  },
+  "payload": {
+    "coverage": [
+      {
+        "class": "cargo-manifest",
+        "indexed": 1,
+        "skipped": 0
+      },
+      {
+        "class": "other",
+        "indexed": 0,
+        "skipped": 1
+      },
+      {
+        "class": "rust",
+        "indexed": 1,
+        "skipped": 0
+      }
+    ],
+    "dependencies": 0,
+    "document": "sha256:66c23d4ef91b4a9506ac4838922f031f516d031bdbc87f7984061cf4146b49c0",
+    "edges": 2,
+    "extractor": "repo-index-extract/1",
+    "limitations": [
+      "Static lexical index: macros are not expanded and types are not inferred.",
+      "Method calls are matched by name only and marked name-only.",
+      "An edge shows a textual reference, not that the code runs or is correct."
+    ],
+    "repository": {
+      "commit": "4be0cef8800f3c660f1653d4a32d7132c93d8fa4",
+      "id": "example.invalid/synthetic/core",
+      "tree": "29ec478f4d2e54fe985b092367c97d80693b6477"
+    },
+    "schema_version": "1.0.0",
+    "scope": "main",
+    "selection": {
+      "cfg": [],
+      "features": []
+    },
+    "skipped": [
+      {
+        "oid": "f76dd238ade08917e6712764a16a22005a50573d",
+        "path": "logo.bin",
+        "reason": "binary"
+      }
+    ],
+    "symbols": 6,
+    "unresolved_paths": 0
+  }
+}
