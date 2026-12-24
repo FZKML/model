@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/claim/decision-1.0.0.json",
+  "title": "Claim decision payload, version 1.0.0",
+  "description": "What the graph shows about one claim. The envelope outcome is PASS only for a supported claim with an independent review; otherwise NO_DECISION.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "claim",
+    "scope",
+    "basis",
+    "stated",
+    "observed",
+    "reproduced",
+    "supported",
+    "reviewed",
+    "conditions",
+    "limitations",
+    "trace",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "claim": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "scope": {
+      "$ref": "graph-1.0.0.json#/$defs/scope"
+    },
+    "basis": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "stated": {
+      "type": "boolean"
+    },
+    "observed": {
+      "type": "boolean"
+    },
+    "reproduced": {
+      "type": "boolean"
+    },
+    "supported": {
+      "type": "boolean"
+    },
+    "reviewed": {
+      "type": "boolean"
+    },
+    "conditions": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "trace": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "relation",
+          "from",
+          "to",
+          "finding"
+        ],
+        "properties": {
+          "relation": {
+            "enum": [
+              "supports",
+              "contradicts",
+              "supersedes",
+              "depends_on",
+              "reproduces"
+            ]
+          },
+          "from": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "to": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "finding": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

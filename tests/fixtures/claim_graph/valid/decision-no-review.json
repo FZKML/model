@@ -1,0 +1,84 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contradiction_reported",
+        "dependency_changed",
+        "evidence_expired",
+        "evidence_withdrawn",
+        "graph_changed",
+        "policy_epoch_advanced",
+        "review_expired",
+        "review_revoked"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_missing"
+      ]
+    },
+    "digest": "sha256:675a55c10233545e027cb882711cab56bbedfcb1efe140a60a5b6e1f0ab6f266",
+    "inputs": [
+      {
+        "digest": "sha256:fe6b5c77d616a005e0f02fb68b088649e2a94eaba25a8bcd1537cda81c767f01",
+        "id": "synthetic:claim-graph",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "claim.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b01b9fcb0cb0991875bc7f35d6a46a2014d865369a9389003d4f3713eccfb7b8",
+      "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
+    }
+  },
+  "payload": {
+    "basis": "sha256:ca35592258826ece41b1eafcf1f69e37c637661e9c071f178da979cb3548a6c7",
+    "claim": "synthetic:claim",
+    "conditions": [
+      "synthetic:no-overflow"
+    ],
+    "expires_at": null,
+    "limitations": [
+      "Two inputs only."
+    ],
+    "observed": true,
+    "reproduced": true,
+    "reviewed": false,
+    "schema_version": "1.0.0",
+    "scope": {
+      "parameters": [
+        {
+          "name": "x",
+          "values": [
+            1,
+            2
+          ]
+        }
+      ],
+      "predicate": "sum_is_exact",
+      "property": "arithmetic",
+      "quantifier": "cases",
+      "revision": "r1",
+      "subject": "synthetic:adder"
+    },
+    "stated": true,
+    "supported": true,
+    "trace": [
+      {
+        "finding": "counts",
+        "from": "synthetic:run",
+        "relation": "supports",
+        "to": "synthetic:claim"
+      }
+    ]
+  }
+}
