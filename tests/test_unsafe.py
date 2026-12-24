@@ -103,11 +103,25 @@ class Scan(ContractTest):
             f"enum E {{ {other} A, B }} unsafe impl Send for E {{}}",
             f"fn f(x: u8) {{ match x {{ {other} 1 => 1, _ => unsafe {{ g() }} }} }}",
             f"fn f({other} a: u8) {{ unsafe {{ g() }} }}",
+            f"pub fn wipe<{other} T>(p: *mut u8) {{ unsafe {{ p.write(0) }} }}",
+            f"fn w<A, {other} T: Into<A>>() {{ unsafe {{ g() }} }}",
+            f"fn w<{other} const N: usize>() {{ unsafe {{ g() }} }}",
+            f"fn w<T, {other} #[x] const N: usize>() {{ unsafe {{ g() }} }}",
+            f"fn w<{other} 'a>() {{ unsafe {{ g() }} }}",
+            f"fn w<T>() where {other} T: Copy {{ unsafe {{ g() }} }}",
+            f"fn w<T>() where T: Copy, {other} T: Copy {{ unsafe {{ g() }} }}",
+            f"fn f() {{ let c = |a: u8, {other} b: u8| {{ unsafe {{ g() }} }}; }}",
+            f"fn f() {{ let c = |{other} b| unsafe {{ g() }}; }}",
+            f"impl<{other} T> S {{ fn f() {{ unsafe {{ g() }} }} }}",
         ):
             self.assertEqual([activate(site, CFG) for site in scan("a.rs", text)], ["YES"], text)
         for text in (f"{other} pub fn f<A, B>(a: A) where B: C, A: C {{ unsafe {{ g() }} }}",
                      f"{other} impl<A, B> T for S<A, B> {{ fn f() {{ unsafe {{ g() }} }} }}",
                      f"fn f() {{ match x {{ {other} 1 => {{ unsafe {{ g() }} }} _ => 1 }} }}"):
+            self.assertEqual([activate(site, CFG) for site in scan("a.rs", text)], ["NO"], text)
+        for text in (f"{other} #[inline] unsafe fn f() {{}}", f"#[inline] {other} unsafe fn f() {{}}",
+                     f"fn f() {{ x(); {other} unsafe {{ g() }} }}",
+                     f"fn f() {{ match x {{ 1 => 1, {other} 2 => {{ unsafe {{ g() }} }} }} }}"):
             self.assertEqual([activate(site, CFG) for site in scan("a.rs", text)], ["NO"], text)
 
     def test_cfg_never_says_no_without_knowing(self) -> None:

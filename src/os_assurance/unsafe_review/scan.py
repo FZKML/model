@@ -215,19 +215,37 @@ class _File:
             i += 1
         raise ContractError("unreadable_source")
 
-    def governed_end(self, i: int) -> int:
-        """Where the thing under an attribute ends. When unsure, too early: the rest then stays active."""
-        j = i
-        if self.word(j) == "pub":
-            j = self.match[j + 1] + 1 if self.word(j + 1) == "(" else j + 1
-        if self.word(j) in _ITEMS:
-            return self.item_end(i)
+    def governed_end(self, first: int, start: int) -> int:
+        """Where the thing under an attribute ends. When unsure, too early: the rest then stays active.
+
+        ``first`` is the first token of its attributes, ``start`` the first token after them.
+        """
+        # Only after one of these can a whole item or statement begin. Elsewhere it is a parameter,
+        # a field, a variant or a match arm, and the braces that follow may belong to something else.
+        opens = first == 0 or self.word(first - 1) in (";", "{", "}")
+        i = j = start
+        if opens:
+            if self.word(j) == "pub":
+                j = self.match[j + 1] + 1 if self.word(j + 1) == "(" else j + 1
+            if self.word(j) in _ITEMS:
+                return self.item_end(start)
+        angles = 0
         while i < len(self.tokens):
-            if self.word(i) == ",":
-                return i  # a field, a variant, an argument or a match arm
-            if self.word(i) in (";", "{") or self.word(i) in _CLOSE.values():
-                return self.item_end(i)
-            i = self.match[i] + 1 if self.word(i) in _CLOSE else i + 1
+            word, before = self.word(i), self.word(i - 1)
+            if word in (",", ";", "|"):
+                return i
+            if word in _CLOSE.values():
+                return i - 1
+            if word == "{":
+                arm = before == ">" and self.word(i - 2) == "="
+                return self.match[i] if opens or arm else i - 1
+            if word == "<":
+                angles += 1
+            elif word == ">" and before not in ("=", "-"):
+                angles -= 1
+                if angles < 0:
+                    return i - 1
+            i = self.match[i] + 1 if word in _CLOSE else i + 1
         raise ContractError("unreadable_source")
 
     def comment_above(self, position: int) -> str:
@@ -267,6 +285,7 @@ def scan(path: str, text: str) -> list[dict[str, Any]]:
     # cfg predicates apply to the item, block or file that follows them.
     regions: list[tuple[int, int, str]] = []
     after = {first: last for first, last, inner in attributes if not inner}
+    ends = {last: first for first, last, _ in attributes}
     for first, last, inner in attributes:
         name = file.word(first + (3 if inner else 2))
         if name != "cfg":
@@ -284,7 +303,10 @@ def scan(path: str, text: str) -> list[dict[str, Any]]:
             start = last + 1
             while start in after:
                 start = after[start] + 1
-            regions.append((start, file.governed_end(start), predicate))
+            begin = first
+            while begin - 1 in ends:
+                begin = ends[begin - 1]
+            regions.append((start, file.governed_end(begin, start), predicate))
 
     names: list[tuple[int, int, str]] = []
     for i in range(count):
