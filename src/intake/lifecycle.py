@@ -177,6 +177,10 @@ class Acquisitions:
                 links = [reference("gate", passed.receipt), *used]
                 links += [reference("rights", item) for item in decisions]
                 return self._advance(acquisition, "QUARANTINED", "bytes_received", now, links)
+        except ContractError:
+            # The file may already be in place. Keep it only if some worker's record vouches for it.
+            self._discard(acquisition)
+            raise
         finally:
             partial.unlink(missing_ok=True)
             partial.parent.rmdir()
@@ -204,6 +208,8 @@ class Acquisitions:
         self, acquisition: str, review: Any, decisions: Sequence[Record], now: str
     ) -> Record:
         with self._rights(acquisition, ("retrieval",), decisions, now):
+            if self.state(acquisition) == "INDEXED":
+                self._read(acquisition)
             return self._reviewed(acquisition, "PUBLISHED", "publish", review, now, decisions)
 
     @contextmanager

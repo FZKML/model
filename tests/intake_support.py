@@ -54,7 +54,7 @@ class IntakeWorld(RightsWorld):
             policy_epoch=self.store.epoch,
         ))
 
-    def plan(self, source: Record, **changes: Any) -> Record:
+    def plan(self, source: Record, name: str = "plan", **changes: Any) -> Record:
         payload = {
             "schema_version": "1.0.0", "identity": subject(source),
             "artifact_digest": source["payload"]["artifact"]["digest"],
@@ -64,7 +64,7 @@ class IntakeWorld(RightsWorld):
             "expires_at": "2030-01-01T06:00:00Z", **changes,
         }
         return seal(
-            kind="acquisition.plan", subject_id="synthetic:plan", payload=payload, purpose="acquisition",
+            kind="acquisition.plan", subject_id=f"synthetic:{name}", payload=payload, purpose="acquisition",
             actor={"id": FETCHER, "role": "requester"}, policy_epoch=self.store.epoch, created_at=T0,
         )
 

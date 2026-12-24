@@ -30,7 +30,7 @@ A named review state means that review is still **waiting**. To leave it:
 | `APPROVED` | `QUARANTINED` | The same rights again, a single-use `acquire` capability with its review, and bytes that match the plan |
 | `QUARANTINED` | `VERIFIED` | Bytes read back from disk match |
 | `VERIFIED` | `INDEXED` | `indexing` right, and the digest of an index built elsewhere |
-| `INDEXED` | `PUBLISHED` | `retrieval` right and independent `publish` review |
+| `INDEXED` | `PUBLISHED` | `retrieval` right, independent `publish` review, and bytes on disk that still match |
 
 Ways back or out:
 

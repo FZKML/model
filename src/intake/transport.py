@@ -3,7 +3,8 @@
 import hashlib
 import os
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -34,6 +35,38 @@ def check_url(url: str, allowed_hosts: list[str]) -> None:
         raise ContractError("real_acquisition_disabled")
 
 
+def _open(transport: Transport, url: str, timeout_seconds: float) -> Response:
+    with _refusing():
+        return transport.open(url, timeout_seconds)
+
+
+def _chunks(response: Response) -> Iterator[bytes]:
+    with _refusing():
+        source = iter(response.chunks)
+    while True:
+        with _refusing():
+            try:
+                chunk = next(source)
+            except StopIteration:
+                return
+        if not isinstance(chunk, bytes):
+            raise ContractError("transfer_failed")
+        yield chunk
+
+
+@contextmanager
+def _refusing() -> Iterator[None]:
+    """Turn whatever the transport raises into a stable code that quotes nothing."""
+    try:
+        yield
+    except ContractError:
+        raise
+    except TimeoutError:
+        raise ContractError("transfer_timeout") from None
+    except Exception:
+        raise ContractError("transfer_failed") from None
+
+
 def download(
     transport: Transport, plan: dict[str, Any], target: Path, *,
     monotonic: Callable[[], float], still_allowed: Callable[[], None],
@@ -50,7 +83,7 @@ def download(
     url = plan["origin"]
     for _ in range(plan["max_redirects"] + 1):
         check_url(url, plan["allowed_hosts"])
-        response = transport.open(url, remaining())
+        response = _open(transport, url, remaining())
         if response.status not in (301, 302, 303, 307, 308):
             break
         if not response.location:
@@ -66,11 +99,9 @@ def download(
     received, digest = 0, hashlib.sha256()
     limit = min(plan["size"], plan["max_bytes"])
     with target.open("xb") as output:
-        for chunk in response.chunks:
+        for chunk in _chunks(response):
             remaining()
             still_allowed()
-            if not isinstance(chunk, bytes):
-                raise ContractError("transfer_failed")
             received += len(chunk)
             if received > limit:
                 raise ContractError("size_exceeded")

@@ -206,6 +206,27 @@ class Transfer(Intake):
     def test_timeout(self) -> None:
         self.fails("transfer_timeout", self.during(lambda: setattr(self.world, "time", 61.0)))
 
+    def test_plan_expiring_during_transfer_leaves_no_file(self) -> None:
+        # Seconds before the plan ends, with everything else still valid.
+        plan = self.world.plan(self.source, "short", expires_at="2030-01-01T00:01:30Z")
+        self.id = self.world.intake.discover(plan, T0)
+        self.world.advance(self.id, "approve")
+        self.fails("plan_expired", self.during(lambda: setattr(self.world, "time", 45.0)))
+
+    def test_transport_errors_have_stable_codes(self) -> None:
+        def broken(error: Exception) -> Any:
+            yield CONTENT[:100]
+            raise error
+
+        for error, code in (
+            (TimeoutError("secret"), "transfer_timeout"), (ConnectionResetError("secret"), "transfer_failed"),
+            (RuntimeError("secret"), "transfer_failed"),
+        ):
+            with self.subTest(type(error).__name__):
+                self.fails(code, error)
+                self.fails(code, Response(200, broken(error)))
+        self.fails("transfer_failed", Response(200, None))  # type: ignore[arg-type]
+
     def test_changes_during_transfer(self) -> None:
         world = self.world
         grant = world.store.records.head("rights.grant", "rights:grant:bundle")
@@ -324,6 +345,13 @@ class Interruption(Intake):
         path.write_bytes(CONTENT + b"!")
         self.refused("artifact_mismatch", self.world.step, "verify", self.id)
         self.assertEqual(self.state(), "QUARANTINED")
+
+    def test_missing_bytes_cannot_be_published(self) -> None:
+        self.world.advance(self.id, "index")
+        path = self.directory / "bytes" / self.files()[0]
+        path.unlink()
+        self.refused("bytes_missing", self.world.step, "publish", self.id)
+        self.assertEqual(self.state(), "INDEXED")
 
 
 class Backwards(Intake):
