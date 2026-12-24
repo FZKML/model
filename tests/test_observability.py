@@ -5,9 +5,9 @@ import unittest
 from typing import Any
 
 from fzkml_common import Ledger
-from metrics_support import MISSING, SECRET, MetricsWorld, attempt, estimated, measured
+from metrics_support import MISSING, SECRET, MetricsWorld, attempt, estimated, measured, review
 from observability import Budget, Metrics, run_key
-from observability.collect import ATTEMPT, CONFLICT
+from observability.collect import ATTEMPT, CONFLICT, REVIEW
 from support import NOW, ContractTest, digest
 
 
@@ -141,7 +141,28 @@ class SummaryTest(MetricsTest):
             self.world.review(task)
         self.assertEqual(self.totals()["counts"]["accepted"], 1)
         self.world.review("one", "b", decision="e")
-        self.assertLessEqual(self.totals()["counts"]["accepted"], 2)
+        # "d" fits both runs and "e" only the first, in whichever order the runs are looked at.
+        self.assertEqual(self.totals()["counts"]["accepted"], 2)
+
+    def test_a_lost_review_leaves_the_cost_unknown(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        lost = review(mark="b", cost_microunits=measured(1000000))
+        self.world.due.append((lost["run"], lost["review"]))
+        found = self.totals()
+        self.assertEqual((found["status"], found["counts"]["missing_reviews"]), ("COST_INCOMPLETE", 1))
+        self.assertIsNone(found["cost"]["per_accepted_microunits"])
+        self.assertIn("reports_missing", found["alerts"])
+
+    def test_a_report_nobody_planned_leaves_the_cost_unknown(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        self.assertEqual(self.totals()["status"], "COMPLETE")
+        for kind, payload in ((ATTEMPT, attempt(number=2)), (REVIEW, review(mark="c"))):
+            self.world.metrics.receive(kind, payload, NOW)
+        found = self.totals()
+        self.assertEqual((found["status"], found["counts"]["unplanned_reports"]), ("COST_INCOMPLETE", 2))
+        self.assertIn("unplanned_reports", found["alerts"])
 
     def test_the_verifier_is_asked_about_run_and_decision(self) -> None:
         self.world.attempt()

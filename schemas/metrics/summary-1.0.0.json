@@ -58,6 +58,8 @@
         "missing_attempts",
         "conflicts",
         "reviews",
+        "missing_reviews",
+        "unplanned_reports",
         "accepted"
       ],
       "properties": {
@@ -82,6 +84,14 @@
           "minimum": 0
         },
         "reviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_reviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unplanned_reports": {
           "type": "integer",
           "minimum": 0
         },
