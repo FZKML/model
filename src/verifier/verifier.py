@@ -170,7 +170,7 @@ class Verifier:
         for item in decision["envelope"]["inputs"]:
             if item["role"] == "policy":
                 self._in_force(item["id"], item["digest"])
-        withdrawn = [*payload["parties"], *(item["digest"] for item in decision["envelope"]["inputs"])]
+        withdrawn = [_digest(decision), *payload["parties"], *(item["digest"] for item in decision["envelope"]["inputs"])]
         if any(self.store.is_revoked(item) for item in withdrawn):
             raise ContractError("revoked")
         review = payload["acceptance"]["review"]

@@ -374,7 +374,8 @@ class Use(Case):
 
     def test_withdrawn_evidence_producer_or_review(self) -> None:
         evidence = [item["digest"] for item in self.record["envelope"]["inputs"] if item["role"] == "evidence"]
-        for item, code in ((evidence[0], "revoked"), (IDS["producer"], "revoked"), (IDS["reviewer"], "acceptance_withdrawn")):
+        own = self.record["envelope"]["digest"]
+        for item, code in ((own, "revoked"), (evidence[0], "revoked"), (IDS["producer"], "revoked"), (IDS["reviewer"], "acceptance_withdrawn")):
             with self.subTest(item=item):
                 world = VerdictWorld()
                 self.addCleanup(world.close)
