@@ -1,0 +1,101 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e13c29c8f1b5e1fb660e72b7146bfb47cda81d58c9ac1312f6bdda138e0f6b4d",
+    "inputs": [],
+    "kind": "metrics.summary",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:19decff25c85f04f6d946b2f89819b6d264cee2f6dcb190d49e6d184acd2bb48",
+      "id": "metrics:summary:synthetic"
+    }
+  },
+  "payload": {
+    "alerts": [],
+    "cost": {
+      "attempts_microunits": 200,
+      "basis": "measured",
+      "per_accepted_microunits": 240,
+      "reviews_microunits": 40
+    },
+    "counts": {
+      "accepted": 1,
+      "attempts": 2,
+      "conflicts": 0,
+      "missing_attempts": 0,
+      "retries": 1,
+      "reviews": 1,
+      "runs": 1
+    },
+    "missing": {
+      "context": 0,
+      "cost_microunits": 0,
+      "cpu_milliseconds": 0,
+      "energy_millijoules": 0,
+      "inference": 0,
+      "inference_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "peak_memory_bytes": 0,
+      "queue": 0,
+      "review_cost_microunits": 0,
+      "review_seconds": 0,
+      "verify": 0,
+      "worker": 0
+    },
+    "review_seconds": 60,
+    "schema_version": "1.0.0",
+    "stages": {
+      "context": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "inference": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "queue": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "verify": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "worker": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      }
+    },
+    "states": {
+      "CANCELLED": 0,
+      "COMPLETED": 1,
+      "FAILED": 1,
+      "LIMIT_EXCEEDED": 0,
+      "TIMED_OUT": 0
+    },
+    "status": "COMPLETE",
+    "task_class": null
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:2308c284045e6356bd269bdad90d4a8fad51c4409fe8cd59c107394d0d0e3fc8",
+    "inputs": [],
+    "kind": "metrics.attempt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:71154924f9bf283ff70963de02735c9ea557745d5a15dfa3340f84ef36a19e2c",
+      "id": "run:2faaab3188b3575f0ef794353ccaccb0/1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "inference_calls": {
+      "basis": "measured",
+      "value": 1
+    },
+    "run": "task-one",
+    "schema_version": "1.0.0",
+    "stages": {
+      "context": {
+        "basis": "measured",
+        "value": 5
+      },
+      "inference": {
+        "basis": "measured",
+        "value": 5
+      },
+      "queue": {
+        "basis": "measured",
+        "value": 5
+      },
+      "verify": {
+        "basis": "measured",
+        "value": 5
+      },
+      "worker": {
+        "basis": "measured",
+        "value": 5
+      }
+    },
+    "state": "FAILED",
+    "task_class": "patch",
+    "usage": {
+      "cost_microunits": {
+        "basis": "measured",
+        "value": 100
+      },
+      "cpu_milliseconds": {
+        "basis": "measured",
+        "value": 10
+      },
+      "energy_millijoules": {
+        "basis": "measured",
+        "value": 10
+      },
+      "input_tokens": {
+        "basis": "measured",
+        "value": 10
+      },
+      "output_tokens": {
+        "basis": "measured",
+        "value": 10
+      },
+      "peak_memory_bytes": {
+        "basis": "measured",
+        "value": 10
+      }
+    }
+  }
+}
