@@ -36,35 +36,35 @@ stay open. Almost everything was tested on invented data only, and no independen
 | [#22](https://github.com/FZKML/model/issues/22) | [#80](https://github.com/FZKML/model/pull/80) | `cfa7d2d` | Comparison of isolation options | Nothing measured. Owner picks a host. |
 | [#23](https://github.com/FZKML/model/issues/23) | [#78](https://github.com/FZKML/model/pull/78) | `54c6a7c` | Repair history and patch capture | Tests that were weakened are left to the reviewer |
 | [#24](https://github.com/FZKML/model/issues/24) | [#59](https://github.com/FZKML/model/pull/59) | `50bfb5e` | Verifier | Independent review. Fixes are in [#73](https://github.com/FZKML/model/pull/73) |
-| [#25](https://github.com/FZKML/model/issues/25) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Sanitized CI sidecars | Products do not publish the ids these need |
-| [#26](https://github.com/FZKML/model/issues/26) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Read-only CI collector | The rules in force when Core ran are unknown |
+| [#25](https://github.com/FZKML/model/issues/25) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Sanitized CI sidecars | Products do not publish the ids these need |
+| [#26](https://github.com/FZKML/model/issues/26) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Read-only CI collector | The rules in force when Core ran are unknown |
 | [#27](https://github.com/FZKML/model/issues/27) | [#71](https://github.com/FZKML/model/pull/71) | `6b7f9a0` | Twelve controls, run on #62 | **9 of 12 controls not assessed** |
 | [#28](https://github.com/FZKML/model/issues/28) | [#64](https://github.com/FZKML/model/pull/64) | `eea602b` | Privacy claim checks | No real accountant output was used |
 | [#29](https://github.com/FZKML/model/issues/29) | [#65](https://github.com/FZKML/model/pull/65) | `0b1e6ec` | Exact arithmetic grading | No signed domain review. Core was not run |
 | [#30](https://github.com/FZKML/model/issues/30) | [#66](https://github.com/FZKML/model/pull/66) | `8f08dd5` | Formal tool adapters, mock output | No checker ran |
 | [#31](https://github.com/FZKML/model/issues/31) | [#67](https://github.com/FZKML/model/pull/67) | `9209320` | Environment and rerun records | Nothing was rebuilt or rerun |
 | [#32](https://github.com/FZKML/model/issues/32) | [#68](https://github.com/FZKML/model/pull/68) | `823db1b` | Matched experiments | All values come from a formula |
-| [#33](https://github.com/FZKML/model/issues/33) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Unsafe Rust classification | No real difference was reviewed independently |
-| [#34](https://github.com/FZKML/model/issues/34) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Build, emulated and physical boot | No real boot was classified |
-| [#35](https://github.com/FZKML/model/issues/35) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Kernel isolation evidence | Every OS isolation control is `UNKNOWN` |
-| [#36](https://github.com/FZKML/model/issues/36) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Native against hosted parity | No native record exists |
+| [#33](https://github.com/FZKML/model/issues/33) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Unsafe Rust classification | No real difference was reviewed independently |
+| [#34](https://github.com/FZKML/model/issues/34) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Build, emulated and physical boot | No real boot was classified |
+| [#35](https://github.com/FZKML/model/issues/35) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Kernel isolation evidence | Every OS isolation control is `UNKNOWN` |
+| [#36](https://github.com/FZKML/model/issues/36) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Native against hosted parity | No native record exists |
 | [#37](https://github.com/FZKML/model/issues/37) | [#61](https://github.com/FZKML/model/pull/61) | `fff0b80` | Separation of evaluator answers | Someone independent must hold the answers and write fresh tasks |
 | [#38](https://github.com/FZKML/model/issues/38) | [#69](https://github.com/FZKML/model/pull/69) | `a8414be` | Scoring and 150-task blueprint | No task exists. Four categories have no threshold |
 | [#39](https://github.com/FZKML/model/issues/39) | [#70](https://github.com/FZKML/model/pull/70) | `a1e82e6` | Route comparison, mock providers | No model was approved or run |
 | [#40](https://github.com/FZKML/model/issues/40) | [#81](https://github.com/FZKML/model/pull/81) | `e512ab8` | Cost per accepted result | Nothing real was measured. |
-| [#41](https://github.com/FZKML/model/issues/41) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Release traceability | Neither product has a release |
+| [#41](https://github.com/FZKML/model/issues/41) | [#62](https://github.com/FZKML/model/pull/62) | `ba97f05` | Release traceability | Neither product has a release |
 | [#42](https://github.com/FZKML/model/issues/42) | [#82](https://github.com/FZKML/model/pull/82) | `e4df18e` | Optional remote evidence, simulated | Recommended no-go; the owner decides. |
 | [#43](https://github.com/FZKML/model/issues/43) | [#72](https://github.com/FZKML/model/pull/72) | `8660354` | Qualification ledger | L0 is blocked and L1 to L5 are unqualified |
 
 ## Tested together
 
 Every branch above, with the follow-up fixes in [#73](https://github.com/FZKML/model/pull/73), merged into one
-scratch tree (`e48f71acd7668eecc1b5e3ad285a1a195a721076`) without conflicts, on Python 3.13:
+scratch tree (`61b547e07cc65efdbe62085368532b0d49b26819`) without conflicts, on Python 3.13:
 
 | Check | Result |
 |---|---|
 | Schemas | 135 checked, 0 problems |
-| Tests | 1,233 passed, none skipped |
+| Tests | 1,234 passed, none skipped |
 | Fixtures | 347 checked, 0 problems |
 | `tools/check.py` as a whole | All checks passed |
 | [`walk.py`](walk.py) | Output equals [`walk.json`](walk.json) |
@@ -82,7 +82,7 @@ one product never counts for the other.
 | Verdict in the walk | Synthetic `PASS` | Synthetic `PASS`, for the emulated boot only |
 | Then | `main` moves, or the rights are withdrawn: the verdict stops, `artifact_withdrawn` | The boot record is revoked: the verdict stops, `artifact_withdrawn` |
 | Refused | Citing a withdrawn source | Emulated or hosted runs as physical evidence, and an emulator named as a board |
-| Real evidence so far | CI run 51511689797, metadata only: 5 of 5 jobs succeeded. Outcome `NO_DECISION` | None. CI run 51461571494 could not be read |
+| Real evidence so far | CI run 51511689797, metadata only: 5 of 5 jobs succeeded. Outcome `NO_DECISION` | CI run 51461571494, metadata only, read by the session of #26 and not repeated here: 14 of 15 jobs succeeded, the hosted baseline was skipped. Outcome `NO_DECISION` |
 | Qualification | None | None |
 
 To repeat the walk, merge every branch above into a scratch checkout, then:
