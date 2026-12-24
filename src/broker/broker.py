@@ -44,10 +44,15 @@ CREATE TABLE IF NOT EXISTS task_usage (
 CREATE TABLE IF NOT EXISTS task_nonces (
   lease TEXT NOT NULL, nonce TEXT NOT NULL, PRIMARY KEY (lease, nonce)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS task_basis (
+  lease TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (lease, item)
+) STRICT;
 CREATE TRIGGER IF NOT EXISTS task_leases_end_once BEFORE UPDATE ON task_leases
-  WHEN OLD.state <> 'ACTIVE' OR NEW.lease <> OLD.lease
+  WHEN OLD.state NOT IN ('PENDING', 'ACTIVE') OR NEW.state = 'PENDING' OR NEW.lease <> OLD.lease
   BEGIN SELECT RAISE(ABORT, 'ended leases stay ended'); END;
 CREATE TRIGGER IF NOT EXISTS task_leases_no_delete BEFORE DELETE ON task_leases
+  BEGIN SELECT RAISE(ABORT, 'append only'); END;
+CREATE TRIGGER IF NOT EXISTS task_basis_no_delete BEFORE DELETE ON task_basis
   BEGIN SELECT RAISE(ABORT, 'append only'); END;
 CREATE TRIGGER IF NOT EXISTS task_nonces_no_delete BEFORE DELETE ON task_nonces
   BEGIN SELECT RAISE(ABORT, 'append only'); END;
@@ -105,7 +110,7 @@ class Broker:
             with self.store.transaction():
                 self._require_open()
                 self._admissible(proposal["payload"], caller, now)
-                lease = self._grant(proposal, capability["record"], caller, now)
+                lease = self._grant(proposal, request, capability, caller, now)
             reason = "lease_granted"
         except ContractError as error:
             reason = error.code
@@ -114,6 +119,13 @@ class Broker:
             lease=lease["envelope"]["subject"]["id"] if lease else None,
             paths=lease["payload"]["paths"] if lease else None,
         )
+        if lease is not None:
+            # Only now, so that a crash before the receipt leaves a lease that permits nothing.
+            with self.store.transaction():
+                self.store.db.execute(
+                    "UPDATE task_leases SET state = 'ACTIVE' WHERE lease = ? AND state = 'PENDING'",
+                    (lease["envelope"]["subject"]["id"],),
+                )
         return Decision(lease is not None, reason, receipt, lease)
 
     def _bound(self, proposal: Any, request: Any, caller: Principal, now: str) -> None:
@@ -145,18 +157,19 @@ class Broker:
         if writer and head != scope["base_sha"]:
             raise ContractError("stale_base")
         rows = self._rows(
-            "SELECT * FROM task_leases WHERE task = ? AND controller = ? AND agent <> ?",
-            scope["task"], caller.controller, caller.id,
+            "SELECT * FROM task_leases WHERE task = ? AND controller = ?",
+            scope["task"], caller.controller,
         )
         duties = {self._scope(row["lease"])["role"] == "specialist" for row in rows}
         if duties - {scope["role"] == "specialist"}:
             raise ContractError("duties_not_separate")
         if writer:
             for row in self._rows(
-                "SELECT * FROM task_leases WHERE repository = ? AND writer = 1 AND state = 'ACTIVE'",
+                "SELECT * FROM task_leases WHERE repository = ? AND writer = 1"
+                " AND state IN ('PENDING', 'ACTIVE')",
                 scope["repository"],
             ):
-                if self._ended(row, now) is None and any(
+                if self._ended(row, now) in (None, "lease_pending") and any(
                     overlap(mine, theirs)
                     for mine in scope["paths"] for theirs in self._scope(row["lease"])["paths"]
                 ):
@@ -173,7 +186,10 @@ class Broker:
             if self._short(scope["parent"], scope["budget"]):
                 raise ContractError("exceeds_parent")
 
-    def _grant(self, proposal: Record, capability: Record, caller: Principal, now: str) -> Record:
+    def _grant(
+        self, proposal: Record, request: Any, statement: Any, caller: Principal, now: str
+    ) -> Record:
+        capability = statement["record"]
         scope = proposal["payload"]
         lease = "lease:" + proposal["envelope"]["digest"].removeprefix("sha256:")
         if self.store.records.head(LEASE, lease):
@@ -199,12 +215,17 @@ class Broker:
         )
         self.store.records.append(record)
         self.store.db.execute(
-            "INSERT INTO task_leases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
+            "INSERT INTO task_leases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')",
             (
                 lease, scope["task"], scope["repository"], caller.id, caller.controller,
                 int(scope["mode"] == "write"), capability["envelope"]["digest"], scope["parent"],
                 self.store.epoch, scope["expires_at"],
             ),
+        )
+        self._rests_on(
+            lease, caller.id, capability["envelope"]["actor"]["id"],
+            f"key:{request['auth']['key_id']}", f"key:{statement['auth']['key_id']}",
+            *(item["envelope"]["digest"] for item in (record, proposal, request["record"], capability)),
         )
         # A child spends its parent's budget, so splitting work cannot enlarge it.
         if scope["parent"] is not None:
@@ -236,6 +257,7 @@ class Broker:
                     self._end(row["lease"], "EXHAUSTED", "budget_exhausted", now)
                 else:
                     self._reserve(row["lease"], action["ceiling"])
+                    self._rests_on(row["lease"], f"key:{statement['auth']['key_id']}")
             reason = "budget_exhausted" if exhausted else "within_lease"
         except ContractError as error:
             reason = error.code
@@ -258,7 +280,7 @@ class Broker:
         for path in action["paths"]:
             if not any(covers(allowed, normal(path)) for allowed in scope["paths"]):
                 raise ContractError("path_escape")
-        if action["operation"] in ("read_files", "propose_patch") and not action["paths"]:
+        if action["operation"] in ("read_files", "search_index", "propose_patch") and not action["paths"]:
             raise ContractError("path_missing")
         if action["operation"] in ("run_worker", "request_inference", "propose_patch") and (
             action["subject"] is None
@@ -295,7 +317,11 @@ class Broker:
                 raise ContractError("resource_mismatch")
             if stored["envelope"]["created_at"] > now:
                 raise ContractError("issued_in_future")
+            if self.store.is_revoked(stored["envelope"]["digest"]):
+                raise ContractError("revoked")
             scope = self.require_live(decision["lease"], now)
+            if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
+                raise ContractError("stale_base")
             self.store.spend(stored["envelope"]["digest"])
         return Grant(decision["lease"], scope, tuple(decision["paths"]), decision["reserved"])
 
@@ -308,6 +334,20 @@ class Broker:
             if reason:
                 raise ContractError(reason)
             return self._scope(lease)
+
+    def withdrawn(self, lease: str) -> bool:
+        """True if governance took this permission back, by revoking or cancelling it or a parent.
+
+        For judging finished work. A lease that ran out, was used up or was given back is not withdrawn.
+        """
+        with self.store.transaction():
+            name: str | None = lease
+            while name is not None:
+                row = self._row(name)
+                if row["state"] == "CANCELLED" or self._basis_revoked(name):
+                    return True
+                name = row["parent"]
+            return False
 
     # Ending
 
@@ -338,16 +378,16 @@ class Broker:
         parse_time(now)
         ended = []
         with self.store.transaction():
-            for row in self._rows("SELECT * FROM task_leases WHERE state = 'ACTIVE' ORDER BY rowid"):
+            for row in self._rows("SELECT * FROM task_leases WHERE state IN ('PENDING', 'ACTIVE') ORDER BY rowid"):
                 reason = self._ended(self._row(row["lease"]), now)
-                if reason and reason != "lease_ended":
+                if reason and reason not in ("lease_ended", "lease_pending"):
                     state = "EXPIRED" if reason == "lease_expired" else "REVOKED"
                     self._end(row["lease"], state, reason, now)
                     ended.append(row["lease"])
         return ended
 
     def _end(self, lease: str, state: str, reason: str, now: str) -> None:
-        if self._row(lease)["state"] == "ACTIVE":
+        if self._row(lease)["state"] in ("PENDING", "ACTIVE"):
             self.store.db.execute("UPDATE task_leases SET state = ? WHERE lease = ?", (state, lease))
             previous = self._latest(lease)
             self.store.records.append(seal(
@@ -364,7 +404,9 @@ class Broker:
                 reasons=[reason],
                 previous=previous,
             ))
-        for child in self._rows("SELECT * FROM task_leases WHERE parent = ? AND state = 'ACTIVE'", lease):
+        for child in self._rows(
+            "SELECT * FROM task_leases WHERE parent = ? AND state IN ('PENDING', 'ACTIVE')", lease
+        ):
             self._end(child["lease"], "REVOKED", "parent_ended", now)
 
     # State
@@ -402,15 +444,26 @@ class Broker:
 
     def _ended(self, row: sqlite3.Row, now: str) -> str | None:
         """Why this lease gives nothing at this moment, or None if it is in force."""
-        if row["state"] != "ACTIVE":
+        if row["state"] not in ("PENDING", "ACTIVE"):
             return "lease_ended"
         if row["epoch"] != self.store.epoch:
             return "stale_policy_epoch"
-        if self.store.is_revoked(row["agent"]) or self.store.is_revoked(row["capability"]):
+        if self._basis_revoked(row["lease"]):
             return "revoked"
         if now >= row["expires_at"]:
             return "lease_expired"
-        return self._ended(self._row(row["parent"]), now) if row["parent"] else None
+        reason = self._ended(self._row(row["parent"]), now) if row["parent"] else None
+        return reason or ("lease_pending" if row["state"] == "PENDING" else None)
+
+    def _basis_revoked(self, lease: str) -> bool:
+        basis = self._rows("SELECT item FROM task_basis WHERE lease = ?", lease)
+        return any(self.store.is_revoked(item["item"]) for item in basis)
+
+    def _rests_on(self, lease: str, *items: str) -> None:
+        """Remember what was relied on. Revoking any of it ends the lease."""
+        self.store.db.executemany(
+            "INSERT OR IGNORE INTO task_basis VALUES (?, ?)", [(lease, item) for item in items]
+        )
 
     def _used(self, lease: str) -> dict[str, int]:
         found = {row["unit"]: row["used"] for row in self._rows(

@@ -1,18 +1,20 @@
 """Leases, one writer per path, budgets and revocation (#20)."""
 
+import dataclasses
 import json
 import re
 import sqlite3
 import tempfile
 import threading
 from pathlib import Path
+from unittest import mock
 
 from broker import overlap
 from broker_support import AGENTS, BASE, LIMITS, NEXT, REPOSITORY, SOON, BrokerWorld, ceiling
 from fzkml_common import Ledger
 from support import ContractTest, copy, digest, reseal
-from trust_boundary import Gate
-from trust_support import T0, T1, T2
+from trust_boundary import Authority, Gate
+from trust_support import LATER, T0, T1, T2
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -349,6 +351,85 @@ class Ending(Leases):
         decision = self.world.acquire()
         self.world.store.revoke(decision.lease["payload"]["capability"])
         self.assertEqual(self.world.act(decision.lease["envelope"]["subject"]["id"]).reason, "revoked")
+
+    def test_revoking_anything_a_lease_rests_on_ends_it(self) -> None:
+        def items(decision: object, receipt: dict) -> dict[str, str]:
+            payload = decision.lease["payload"]  # type: ignore[attr-defined]
+            return {
+                "agent": AGENTS["writer"].id, "key": "key:writer", "issuer": "governance:issuer",
+                "capability": payload["capability"], "decision": receipt["envelope"]["digest"],
+                "lease": decision.lease["envelope"]["digest"],  # type: ignore[attr-defined]
+            }
+
+        for name in ("agent", "key", "issuer", "capability", "decision", "lease"):
+            with self.subTest(name):
+                world = BrokerWorld()
+                self.addCleanup(world.close)
+                granted = world.acquire()
+                lease = granted.lease["envelope"]["subject"]["id"]
+                receipt = world.act(lease, subject=digest("d")).receipt
+                world.store.revoke(items(granted, receipt)[name])
+                self.refused("revoked", world.broker.redeem, receipt, operation="read_files",
+                             subject=digest("d"), now=T1)
+
+    def test_finished_work_stands_unless_permission_was_withdrawn(self) -> None:
+        world = self.world
+        parent = world.lease()
+        child = world.lease("second", parent=parent)
+        world.end(parent, "writer", "release")
+        self.assertFalse(self.broker.withdrawn(parent) or self.broker.withdrawn(child))
+        self.assertFalse(self.broker.withdrawn(expired := world.lease()))
+        self.broker.sweep(T2)
+        self.assertFalse(self.broker.withdrawn(expired))
+        world.store.revoke(AGENTS["writer"].id)
+        self.assertTrue(self.broker.withdrawn(parent) and self.broker.withdrawn(child))
+        other = world.lease("second")
+        world.end(other)
+        self.assertTrue(self.broker.withdrawn(other))
+
+    def test_a_crash_before_the_receipt_leaves_no_permission(self) -> None:
+        class Crash(BaseException):
+            pass
+
+        def crash(*args: object, **kwargs: object) -> None:
+            raise Crash
+
+        world, proposal = self.world, self.world.proposal(write=True)
+        crossing = world.crossing("writer", proposal)
+        with mock.patch.object(self.broker, "_record", crash), self.assertRaises(Crash):
+            self.broker.acquire(proposal, *crossing, T1)
+        (lease,) = world.store.records.history("task.lease")
+        name = lease["envelope"]["subject"]["id"]
+        self.assertEqual(world.act(name).reason, "lease_pending")
+        self.refused("lease_pending", self.broker.require_live, name, T1)
+        world.end(name)
+        self.assertTrue(world.acquire("second", write=True).allowed)
+
+    def test_a_moved_base_stops_a_write_that_was_already_allowed(self) -> None:
+        receipt = self.world.patch(self.world.lease(write=True)).receipt
+        self.world.heads[REPOSITORY] = NEXT
+        self.refused("stale_base", self.broker.redeem, receipt, operation="propose_patch",
+                     subject=digest("d"), now=T1)
+
+    def test_searching_needs_paths(self) -> None:
+        lease = self.world.lease(operations=["search_index"])
+        self.assertFalse(self.world.act(lease, operation="search_index", paths=[]).allowed)
+        self.assertTrue(self.world.act(lease, operation="search_index").allowed)
+
+    def test_an_agent_with_a_new_role_cannot_review_its_own_task(self) -> None:
+        """After a restart, governance enrolls the same agent as a reviewer."""
+        world = self.world
+        self.assertTrue(world.acquire(write=True).allowed)
+        critic = dataclasses.replace(AGENTS["writer"], roles=frozenset({"capability_holder", "review_agent"}))
+        authority = Authority(world.store)
+        for key in world.authority._keys:
+            owner = world.authority.key_owner(key)
+            entry = world.authority._keys[key]
+            authority.enroll(critic if owner.id == critic.id else owner, key, entry.secret, LATER)
+        world.authority = authority
+        world.broker = type(self.broker)(Gate(world.store, world.ledger, authority), world.heads.get)
+        with mock.patch.dict(AGENTS, writer=critic):
+            self.assertEqual(world.acquire().reason, "duties_not_separate")
 
     def test_restoring_the_product_ledger_revives_nothing(self) -> None:
         world = self.world
