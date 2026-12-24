@@ -13,6 +13,8 @@ READER = "worker:reader"
 EXTRA = {
     "rights": Principal("governance:rights", "governance", frozenset({"rights_reviewer"}), "org-d", LATER),
     "reader": Principal(READER, "retrieval", frozenset({"rights_requester"}), "org-w", LATER),
+    "rights_two": Principal("governance:rights-two", "governance", frozenset({"rights_reviewer"}), "org-e", LATER),
+    "kin": Principal("worker:kin", "retrieval", frozenset({"rights_requester"}), "org-d", LATER),
     "other": Principal("worker:other", "retrieval", frozenset({"rights_requester"}), "org-w", LATER),
 }
 
@@ -60,10 +62,10 @@ class RightsWorld(World):
     def grant(self, source: Record, name: str = "grant-1", now: str = T0, **changes: Any) -> Record:
         return self.engine.record_grant(self.grant_statement(source, name, **changes), now)
 
-    def withdraw(self, source: Record, grant: Record, status: str = "withdrawn") -> Record:
+    def withdraw(self, source: Record, grant: Record, status: str = "withdrawn", by: str = "rights") -> Record:
         name = grant["envelope"]["subject"]["id"].rsplit(":", 1)[1]
         kept = {k: v for k, v in grant["payload"].items() if k not in ("schema_version", "status")}
-        return self.grant(source, name, previous=grant, status=status, **kept)
+        return self.grant(source, name, previous=grant, status=status, by=by, **kept)
 
     def ask(self, *sources: Record, by: str = "reader", **changes: Any) -> Any:
         body = {

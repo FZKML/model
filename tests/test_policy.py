@@ -1,6 +1,7 @@
 """Rights decisions, inheritance, withdrawal races and stale caches (#9)."""
 
 import re
+import shutil
 import tempfile
 import threading
 from pathlib import Path
@@ -91,6 +92,14 @@ class Decisions(Rights):
         self.world.withdraw(self.source, ban)
         self.expect("rights_verified")
 
+    def test_a_revoked_reviewer_cannot_lift_a_prohibition(self) -> None:
+        ban = self.world.grant(self.source, "ban", effect="prohibit")
+        self.world.grant(self.source, "permit", by="rights_two")
+        self.world.withdraw(self.source, ban)
+        self.expect("rights_verified")
+        self.world.store.revoke("governance:rights")
+        self.expect("rights_conflicting")
+
     def test_withdrawal_wins_over_another_permit(self) -> None:
         first = self.world.grant(self.source, "first")
         self.world.grant(self.source, "second")
@@ -112,6 +121,14 @@ class Decisions(Rights):
             "rights_prohibited", local, operation="external_inference",
             accepted_conditions=["local_processing_only"],
         )
+
+    def test_local_data_never_leaves(self) -> None:
+        conditions = ["local_processing_only"]
+        self.world.grant(self.source, conditions=conditions, audience="public",
+                         operations=["retrieval", "redistribution"])
+        self.expect("rights_verified", accepted_conditions=conditions)
+        self.expect("rights_prohibited", accepted_conditions=conditions, audience="public")
+        self.expect("rights_prohibited", accepted_conditions=conditions, operation="redistribution")
 
     def test_same_bytes_keep_each_owners_rights(self) -> None:
         theirs = self.world.source(owner="org:beta")
@@ -195,7 +212,15 @@ class Admission(Rights):
         self.refused("reviewer_not_independent", engine.record_grant, own, T1)
         unproven = statement(self.source, proof_digest=None)
         self.refused("proof_missing", engine.record_grant, unproven, T1)
-        self.assertEqual(self.world.ledger.count("rights.grant"), 0)
+        kin = statement(self.source, principals=[READER, "worker:kin"])
+        self.refused("reviewer_not_independent", engine.record_grant, kin, T1)
+        stranger = statement(self.source, principals=["worker:stranger"])
+        self.refused("unknown_principal", engine.record_grant, stranger, T1)
+        self.assertEqual(self.world.store.records.count("rights.grant"), 0)
+
+    def test_an_outer_transaction_cannot_undo_a_withdrawal(self) -> None:
+        with self.world.store.transaction():
+            self.refused("inside_transaction", self.world.grant, self.source)
 
     def test_grant_binds_the_registered_bytes(self) -> None:
         self.refused("artifact_mismatch", self.world.grant, self.source, artifact_digest="sha256:" + "0" * 64)
@@ -238,6 +263,31 @@ class Use(Rights):
         edited["payload"]["expires_at"] = LATER
         self.refused("unknown_decision", self.use, edited)
         self.refused("unknown_decision", self.use, reseal(edited))
+        for broken in ({}, None, {"envelope": None}, {"envelope": {"digest": []}}, "text"):
+            with self.subTest(broken=broken), self.assertRaises(ContractError) as caught:
+                with self.world.engine.using(
+                    broken, principal=READER, operation="retrieval",  # type: ignore[arg-type]
+                    identity=subject(self.source), now=T1,
+                ):
+                    self.fail("must not run")
+            self.assertEqual(caught.exception.code, "unknown_decision")
+
+    def test_restoring_an_old_ledger_keeps_the_withdrawal(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store, ledger, backup = (str(Path(directory) / name) for name in ("store", "ledger", "backup"))
+            self.world = RightsWorld(store, ledger)
+            self.source = self.world.source()
+            grant = self.world.grant(self.source)
+            decision = self.decide()
+            self.world.close()
+            shutil.copy(ledger, backup)
+            self.world = RightsWorld(store, ledger)
+            self.world.withdraw(self.source, grant)
+            self.world.close()
+            self.world = RightsWorld(store, backup)
+            self.addCleanup(self.world.close)
+            self.refused("rights_withdrawn", self.use, decision)
+            self.expect("rights_withdrawn")
 
     def test_cached_decision_after_any_change(self) -> None:
         def after(reason: str, change: Any) -> None:

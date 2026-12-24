@@ -13,11 +13,14 @@ _ORDER = ("STOPPED", "ISOLATED", "PRESERVED", "RESTORED", "REAUTHORIZED")
 
 
 class Incidents:
-    """Keeps incident records in ``journal``, which is never restored with the product ledger."""
+    """Incident records live in the governance store, which is not restored with the ledger.
 
-    def __init__(self, store: GovernanceStore, journal: Ledger, authority: Authority) -> None:
+    Each step is one governance transaction: its effect and its record land together.
+    """
+
+    def __init__(self, store: GovernanceStore, authority: Authority) -> None:
         self.store = store
-        self.journal = journal
+        self.journal = store.records
         self.authority = authority
 
     def _next(
@@ -46,27 +49,44 @@ class Incidents:
         return record
 
     def stop(self, subject: str, category: str, affected: Iterable[str], now: str) -> Record:
-        """Close the gate first, then write the record. Anyone may stop; few may resume."""
+        """Close the gate. Anyone may stop; few may resume.
+
+        Stopping a known incident again starts recovery over, with everyone named so far.
+        """
         parse_time(now)
-        affected = sorted(set(affected))
-        self.store.stop(subject)
-        payload = {
-            "schema_version": "1.0.0", "category": category, "state": "STOPPED",
-            "affected": affected, "evidence": [], "checkpoint": None,
-            "policy_epoch_floor": self.store.epoch,
-        }
-        return self._write(subject, payload, now, "stop_engaged", None)
+        self.store.refuse_nested()
+        with self.store.transaction():
+            previous = self.journal.head(KIND, subject)
+            named = set(affected)
+            if previous and previous["payload"]["state"] != "REAUTHORIZED":
+                named.update(previous["payload"]["affected"])
+            self.store.mark_stopped(subject)
+            return self._write(subject, {
+                "schema_version": "1.0.0", "category": category, "state": "STOPPED",
+                "affected": sorted(named), "evidence": [], "checkpoint": None,
+                "policy_epoch_floor": self.store.epoch,
+            }, now, "stop_engaged", previous)
 
     def isolate(self, subject: str, ledger: Ledger, now: str, keys: Iterable[str] = ()) -> Record:
-        """Revoke affected principals and keys, then void every earlier capability."""
-        incident = self.journal.head(KIND, subject)
-        if incident is None or incident["payload"]["state"] != "STOPPED":
-            raise ContractError("invalid_transition")
-        for item in [*incident["payload"]["affected"], *(f"key:{key}" for key in keys)]:
-            self.store.revoke(item)
-        floor = self.store.advance_epoch(ledger, "incident_isolation")
-        self.store.synchronize(self.journal, "incident_isolation")
-        return self._next(subject, "ISOLATED", now, "authority_revoked", policy_epoch_floor=floor)
+        """Revoke affected principals, keys and key owners, then void every earlier capability."""
+        self.store.refuse_nested()
+        with self.store.transaction():
+            incident = self.journal.head(KIND, subject)
+            if incident is None or incident["payload"]["state"] != "STOPPED":
+                raise ContractError("invalid_transition")
+            keys = list(keys)
+            affected = {
+                *incident["payload"]["affected"], *(self.authority.key_owner(key).id for key in keys)
+            }
+            for item in [*affected, *(f"key:{key}" for key in keys)]:
+                self.store.mark_revoked(item)
+            floor = self.store.raise_epoch(ledger, "incident_isolation")
+            record = self._next(
+                subject, "ISOLATED", now, "authority_revoked", policy_epoch_floor=floor,
+                affected=sorted(affected),
+            )
+        self.store.synchronize(ledger, "incident_isolation")
+        return record
 
     def preserve(self, subject: str, evidence: Iterable[str], now: str) -> Record:
         digests = sorted(set(evidence))
@@ -86,30 +106,31 @@ class Incidents:
 
     def reauthorize(self, subject: str, approval: Any, now: str) -> Record:
         """Resume only on a policy owner's approval of this incident's exact last revision."""
-        approver = self.authority.verify(
-            approval, kind="trust.review", role="policy_owner", now=now
-        )
-        incident = self.journal.head(KIND, subject)
-        if incident is None:
-            raise ContractError("unknown_incident")
-        link = reference("approval", approval["record"])
-        if incident["payload"]["state"] == "REAUTHORIZED" and link in incident["envelope"]["inputs"]:
-            self.store.resume(subject)  # finish a run interrupted before this line
-            return incident
-        envelope = approval["record"]["envelope"]
-        wanted = {"id": subject, "digest": incident["envelope"]["digest"]}
-        finding = approval["record"]["payload"]
-        if finding["resource"] != wanted or finding["action"] != "resume":
-            raise ContractError("review_mismatch")
-        if envelope["decision"]["outcome"] != "PASS" or now >= finding["expires_at"]:
-            raise ContractError("review_not_passed")
-        if envelope["policy_epoch"] != self.store.epoch:
-            raise ContractError("stale_policy_epoch")
-        involved = {
-            self.authority.principal(item).controller for item in incident["payload"]["affected"]
-        }
-        if approver.plane != "governance" or approver.controller in involved:
-            raise ContractError("reviewer_not_independent")
-        record = self._next(subject, "REAUTHORIZED", now, "independently_reauthorized", [link])
-        self.store.resume(subject)
-        return record
+        self.store.refuse_nested()
+        with self.store.transaction():
+            approver = self.authority.verify(
+                approval, kind="trust.review", role="policy_owner", now=now
+            )
+            incident = self.journal.head(KIND, subject)
+            if incident is None:
+                raise ContractError("unknown_incident")
+            link = reference("approval", approval["record"])
+            state = incident["payload"]["state"]
+            if state == "REAUTHORIZED" and link in incident["envelope"]["inputs"]:
+                return incident
+            envelope = approval["record"]["envelope"]
+            wanted = {"id": subject, "digest": incident["envelope"]["digest"]}
+            finding = approval["record"]["payload"]
+            if finding["resource"] != wanted or finding["action"] != "resume":
+                raise ContractError("review_mismatch")
+            if envelope["decision"]["outcome"] != "PASS" or now >= finding["expires_at"]:
+                raise ContractError("review_not_passed")
+            if envelope["policy_epoch"] != self.store.epoch:
+                raise ContractError("stale_policy_epoch")
+            # A name nobody enrolled has no controller here, and no authority either.
+            involved = self.authority.controllers(incident["payload"]["affected"])
+            if approver.plane != "governance" or approver.controller in involved:
+                raise ContractError("reviewer_not_independent")
+            record = self._next(subject, "REAUTHORIZED", now, "independently_reauthorized", [link])
+            self.store.mark_resumed(subject)
+            return record

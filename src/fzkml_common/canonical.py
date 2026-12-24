@@ -68,7 +68,7 @@ def loads(data: bytes) -> Any:
 
 def check(value: Any, depth: int = 0) -> None:
     """Refuse any value outside the canonical data model."""
-    if depth > MAX_DEPTH:
+    if depth >= MAX_DEPTH and isinstance(value, (list, dict)):
         raise ContractError("too_deep")
     if value is None or isinstance(value, bool):
         return
