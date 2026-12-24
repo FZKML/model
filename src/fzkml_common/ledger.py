@@ -65,7 +65,9 @@ def refuse_nested(*databases: sqlite3.Connection) -> None:
 
 
 class Ledger:
-    def __init__(self, path: str | Path | sqlite3.Connection = ":memory:", reader: Reader = DEFAULT_READER) -> None:
+    def __init__(
+        self, path: str | Path | sqlite3.Connection = ":memory:", reader: Reader = DEFAULT_READER
+    ) -> None:
         # Autocommit mode: every transaction below is explicit. A shared connection must use it too.
         self.db = path if isinstance(path, sqlite3.Connection) else connect(path)
         self.db.executescript(_SCHEMA)
