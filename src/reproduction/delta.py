@@ -138,6 +138,9 @@ def compare(
             reasons.add("run_in_the_future")
         if not run["clean_start"]:
             reasons.add("not_a_clean_start")
+        if plan[slot]["operator"] == "first" and run["manifest"] != protocol["manifest"]:
+            # Otherwise two runs could agree in an environment that nobody registered.
+            reasons.add("not_the_registered_environment")
         if plan[slot]["operator"] == "second":
             if run["operator"] in first_operators:
                 reasons.add("same_operator")
