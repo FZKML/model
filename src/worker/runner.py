@@ -6,7 +6,9 @@ containment boundary and a change to this file.
 
 import os
 import stat
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -26,6 +28,12 @@ _ENDED_AS = {
     "stale_policy_epoch": "CANCELLED", "lease_expired": "TIMED_OUT", "time_exceeded": "TIMED_OUT",
     "limit_exceeded": "LIMIT_EXCEEDED",
 }
+_LARGEST = (1 << 53) - 1
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS worker_home (
+  only INTEGER PRIMARY KEY CHECK (only = 1), directory TEXT NOT NULL
+) STRICT;
+"""
 
 
 @dataclass(frozen=True)
@@ -76,41 +84,79 @@ class Runner:
         self.backend = backend
         self.clock = clock
         self.workspaces = Workspaces(directory, self.store.instance)
+        self.home = str(directory.resolve())
+        self.store.db.executescript(_SCHEMA)
+        with self.store.transaction():
+            # An open run may have left something in its own directory. Only recovery there closes it.
+            if self._home() not in (None, self.home) and self._open_runs():
+                raise ContractError("directory_changed")
+            self.store.db.execute("INSERT OR REPLACE INTO worker_home VALUES (1, ?)", (self.home,))
 
     def run(self, job: Record, image: Any, inputs: Mapping[str, bytes], decision: Record) -> Outcome:
-        """Refusals before the decision is spent raise. After that every outcome is recorded."""
+        """Refusals before the run is recorded raise. After that every outcome is recorded."""
         self.store.refuse_nested()
+        with self.workspaces.exclusive():
+            return self._run(job, image, inputs, decision)
+
+    def _run(self, job: Record, image: Any, inputs: Mapping[str, bytes], decision: Record) -> Outcome:
         if self.workspaces.leftovers() or self._open_runs():
             raise ContractError("slot_unclean")
         now = self.clock()
-        settings = plan(job, self._image(image, now))
+        approved = self._image(image, now)
+        settings = plan(job, approved)
         self._check_inputs(job["payload"], inputs)
         wanted = job["payload"]
         grant = self.broker.redeem(
             decision, operation="run_worker", subject=job["envelope"]["digest"], now=now
         )
-        run = self._write(None, "STARTING", "decision_redeemed", {
-            "job": job["envelope"]["digest"], "decision": decision["envelope"]["digest"],
-            "lease": grant.lease_id, "profile": wanted["profile"],
-        }, job, decision)
-        workspace = self.workspaces.directory / run["envelope"]["subject"]["id"].rsplit(":", 1)[1]
+        with self.store.transaction():
+            # Again, because a runner with another directory does not see our lock.
+            if self._home() != self.home or self._open_runs():
+                raise ContractError("slot_unclean")
+            run = self._write(None, "STARTING", "decision_redeemed", {
+                "job": job["envelope"]["digest"], "decision": decision["envelope"]["digest"],
+                "lease": grant.lease_id, "profile": wanted["profile"],
+            }, job, decision)
+        workspace = self.workspaces.directory / _directory(run)
         outputs: dict[str, bytes] = {}
         found: dict[str, Any] = {}
         state, reason = "INTERRUPTED", "interrupted"
+        deadline = parse_time(now) + timedelta(seconds=wanted["limits"]["wall_seconds"])
+        refused: list[ContractError] = []
+
+        def step() -> None:
+            try:
+                self._step(grant)
+                self._not_revoked(image, approved)
+                if parse_time(self.clock()) > deadline:
+                    raise ContractError("time_exceeded")
+            except ContractError as error:
+                refused.append(error)
+                raise
+
+        def ask(call: Callable[..., Any], *more: Any) -> Any:
+            """Call the backend with its own copy of the plan. Its error codes are not ours to repeat."""
+            try:
+                return call(deepcopy(settings), workspace, *more)
+            except ContractError:
+                raise (refused[0] if refused else ContractError("backend_failed")) from None
+
         try:
             self._within(wanted, grant, now)
             self._prepare(workspace, inputs)
-            observed = self.backend.start(settings, workspace)
+            observed = ask(self.backend.start)
             verify_started(settings, observed)
             if observed["boundary"] != "mock":
                 raise ContractError("execution_disabled")
             found = {"boundary": observed["boundary"], "settings": settings_digest(observed)}
             run = self._write(run, "RUNNING", "worker_verified", found)
-            ended = self.backend.run(settings, workspace, lambda: self._step(grant))
-            self._step(grant)
-            found["usage"] = {name: int(ended.usage[name]) for name in _USAGE}
+            ended = ask(self.backend.run, step)
+            if refused:
+                raise refused[0]
+            step()
+            found["usage"] = _usage(ended.usage)
             self._check_usage(wanted["limits"], found["usage"])
-            if ended.code != 0:
+            if type(ended.code) is not int or ended.code != 0:
                 raise ContractError("nonzero_exit")
             outputs = self._collect(workspace, wanted)
             self._check_unchanged(workspace, inputs)
@@ -138,11 +184,20 @@ class Runner:
         Raises, and keeps the runner blocked, if something still cannot be removed.
         """
         self.store.refuse_nested()
-        for path in self.workspaces.leftovers():
+        with self.workspaces.exclusive():
+            if self._home() != self.home:
+                raise ContractError("directory_changed")
+            return self._recover()
+
+    def _recover(self) -> list[str]:
+        open_runs = self._open_runs()
+        # Also ask about runs whose directory is gone: the worker itself may still be there.
+        paths = {self.workspaces.directory / _directory(run) for run in open_runs}
+        for path in sorted(paths.union(self.workspaces.leftovers())):
             if not self._destroy(path):
                 raise ContractError("teardown_failed")
         closed = []
-        for run in self._open_runs():
+        for run in open_runs:
             pending = run["payload"]["state"] in ("STARTING", "RUNNING")
             self._write(
                 run, "INTERRUPTED" if pending else run["payload"]["state"],
@@ -157,12 +212,20 @@ class Runner:
         signer = self.broker.authority.verify(statement, kind=IMAGE, role="image_signer", now=now)
         if signer.plane != "governance":
             raise ContractError("issuer_outside_governance")
+        if statement["record"]["envelope"]["decision"]["outcome"] in ("DENY", "FAIL", "NO_DECISION"):
+            raise ContractError("image_negative")
         image: dict[str, Any] = statement["record"]["payload"]
+        self._not_revoked(statement, image)
         if now >= image["expires_at"]:
             raise ContractError("image_expired")
         if statement["record"]["envelope"]["policy_epoch"] != self.store.epoch:
             raise ContractError("stale_policy_epoch")
         return image
+
+    def _not_revoked(self, statement: Any, image: dict[str, Any]) -> None:
+        for item in (image["digest"], statement["record"]["envelope"]["digest"]):
+            if self.store.is_revoked(item):
+                raise ContractError("revoked")
 
     @staticmethod
     def _check_inputs(job: dict[str, Any], inputs: Mapping[str, bytes]) -> None:
@@ -207,30 +270,30 @@ class Runner:
         """Read only the declared files, and refuse the whole run for anything else."""
         declared = {item["name"]: item for item in job["outputs"]}
         entries = []
-        with os.scandir(workspace / "output") as listing:
-            for entry in listing:
-                entries.append(entry.name)
-                if len(entries) > len(declared) or entry.name not in declared:
-                    raise ContractError("unexpected_output")
-        if set(entries) != set(declared):
-            raise ContractError("missing_output")
         outputs = {}
-        for name in sorted(entries):
-            limit = declared[name]["max_bytes"]
-            data = _read_plain(workspace / "output" / name, limit)
-            kind = declared[name]["kind"]
-            if kind is not None and load(data)["envelope"]["kind"] != kind:
-                raise ContractError("unexpected_output", "kind")
-            outputs[name] = data
+        with _folder(workspace, "output") as folder:
+            with os.scandir(folder) as listing:
+                for entry in listing:
+                    entries.append(entry.name)
+                    if len(entries) > len(declared) or entry.name not in declared:
+                        raise ContractError("unexpected_output")
+            if set(entries) != set(declared):
+                raise ContractError("missing_output")
+            for name in sorted(entries):
+                data = _read_plain(folder, name, declared[name]["max_bytes"])
+                kind = declared[name]["kind"]
+                if kind is not None and load(data)["envelope"]["kind"] != kind:
+                    raise ContractError("unexpected_output", "kind")
+                outputs[name] = data
         return outputs
 
     @staticmethod
     def _check_unchanged(workspace: Path, inputs: Mapping[str, bytes]) -> None:
-        directory = workspace / "input"
-        if sorted(os.listdir(directory)) != sorted(inputs) or any(
-            _read_plain(directory / name, len(data)) != data for name, data in inputs.items()
-        ):
-            raise ContractError("source_modified")
+        with _folder(workspace, "input") as folder:
+            if sorted(os.listdir(folder)) != sorted(inputs) or any(
+                _read_plain(folder, name, len(data)) != data for name, data in inputs.items()
+            ):
+                raise ContractError("source_modified")
 
     def _destroy(self, workspace: Path) -> bool:
         try:
@@ -243,6 +306,10 @@ class Runner:
             return False
 
     # Records
+
+    def _home(self) -> str | None:
+        row = self.store.db.execute("SELECT directory FROM worker_home").fetchone()
+        return str(row[0]) if row else None
 
     def _open_runs(self) -> list[Record]:
         latest = {run["envelope"]["subject"]["id"]: run for run in self.records.history(RUN)}
@@ -286,10 +353,40 @@ class Runner:
         return record
 
 
-def _read_plain(path: Path, limit: int) -> bytes:
+def _directory(run: Record) -> str:
+    return str(run["envelope"]["subject"]["id"].rsplit(":", 1)[1])
+
+
+def _usage(reported: Any) -> dict[str, int]:
+    """Exact whole numbers that a record can hold. Rounding down would hide an overrun."""
+    usage = {name: reported[name] for name in _USAGE}
+    if any(type(value) is not int or not 0 <= value <= _LARGEST for value in usage.values()):
+        raise ContractError("backend_failed")
+    return usage
+
+
+@contextmanager
+def _folder(workspace: Path, name: str) -> Iterator[int]:
+    """Open one of our directories. The command may have put a link in its place."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    try:
+        outer = os.open(workspace, flags)
+        try:
+            folder = os.open(name, flags, dir_fd=outer)
+        finally:
+            os.close(outer)
+    except OSError:
+        raise ContractError("unexpected_output", "not a directory") from None
+    try:
+        yield folder
+    finally:
+        os.close(folder)
+
+
+def _read_plain(folder: int, name: str, limit: int) -> bytes:
     """Read a regular, unshared file of at most ``limit`` bytes. Never follows a link."""
     try:
-        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        handle = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
     except OSError:
         raise ContractError("unexpected_output", "not a plain file") from None
     about = os.fstat(handle)
