@@ -17,7 +17,7 @@
         "rights_verified"
       ]
     },
-    "digest": "sha256:398e8ecca02ef2b8d1cb3c2474ff1243a38227f03818743c852782adb812d8aa",
+    "digest": "sha256:0e9449a622c6fff3c589ba1cd873cd4ed1728978723cd54ccf1fa1d826b57b88",
     "inputs": [
       {
         "digest": "sha256:58e9d69600bfb3e9c648cdc2f44f569372dfedf91f7b14285c177dabf4b73913",
@@ -38,7 +38,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:f8cb4c9560a92be82f3fa514da1551fbb6411d385b0aeb94cda2954225238137",
+      "digest": "sha256:a6931ffbd7924f163504119babd87a5d7cef4127e73fef2b001458e8267d8751",
       "id": "rights:decision:1"
     }
   },
@@ -52,6 +52,7 @@
     "grants": [
       "sha256:58e9d69600bfb3e9c648cdc2f44f569372dfedf91f7b14285c177dabf4b73913"
     ],
+    "key_id": "reader",
     "operation": "retrieval",
     "principal": "worker:reader",
     "reason": "rights_verified",
