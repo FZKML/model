@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/conflict-1.0.0.json",
+  "title": "Conflict of interest payload, version 1.0.0",
+  "description": "Private. A known relationship between a reviewer and another principal. It covers everyone under the same controllers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reviewer",
+    "against",
+    "nature",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "reviewer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "against": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "nature": {
+      "enum": [
+        "employment",
+        "funding",
+        "co_authorship",
+        "personal",
+        "prior_involvement",
+        "other"
+      ]
+    },
+    "status": {
+      "enum": [
+        "active",
+        "withdrawn"
+      ]
+    }
+  }
+}

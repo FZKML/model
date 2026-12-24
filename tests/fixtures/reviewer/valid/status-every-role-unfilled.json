@@ -1,0 +1,89 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:review_register",
+      "role": "review_register"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "appointment_changed",
+        "expired",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:bcb0df1b919f23c5214295d1e8baeebe81275f84b09de86ddd3f0331dba8e753",
+    "inputs": [],
+    "kind": "reviewer.status",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:1979fba847e09c9404943c4703068b549cde0351d1f50caec6d784506510b0d8",
+      "id": "reviewer:status"
+    }
+  },
+  "payload": {
+    "as_of": "2030-01-01T00:00:00Z",
+    "roles": [
+      {
+        "domain": "arithmetic",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "ci_security",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "cryptography",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "evaluation",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "governance",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "hardware",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "kernel",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "machine_learning",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "privacy",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "provenance",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "rights",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "rust_unsafe",
+        "status": "UNFILLED"
+      },
+      {
+        "domain": "software",
+        "status": "UNFILLED"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}
