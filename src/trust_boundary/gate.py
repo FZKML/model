@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, loads, parse_time, seal, validate, verify
+from fzkml_common.ledger import refuse_nested
 
 from .authority import Authority, Principal, Statement
 from .labels import CLASSES
@@ -42,7 +43,12 @@ class Gate:
     def check(
         self, request: Any, capability: Any, *, review: Any = None, now: str
     ) -> Decision:
-        """Decide one use, spend the capability if allowed, and record the outcome."""
+        """Decide one use, spend the capability if allowed, and record the outcome.
+
+        Not allowed inside another transaction, which could later undo the use and the receipt.
+        """
+        self.store.refuse_nested()
+        refuse_nested(self.ledger.db)
         caller: Principal | None = None
         try:
             parse_time(now)

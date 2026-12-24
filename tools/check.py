@@ -37,7 +37,12 @@ STEPS = (
 
 def _objects(node: Any, where: str) -> Iterator[tuple[str, dict[str, Any]]]:
     if isinstance(node, dict):
-        if node.get("type") == "object":
+        kinds = node.get("type")
+        # Conditional branches refine an object that is closed elsewhere.
+        refines = where.rsplit("/", 1)[-1] in ("if", "then", "else", "properties", "$defs")
+        if kinds == "object" or (isinstance(kinds, list) and "object" in kinds) or (
+            kinds is None and isinstance(node.get("properties"), dict) and not refines
+        ):
             yield where, node
         for key, value in node.items():
             yield from _objects(value, f"{where}/{key}")
@@ -93,8 +98,9 @@ def _git(*arguments: str) -> str:
 
 
 def write_receipt(target: Path, results: list[tuple[str, int, bytes]]) -> None:
-    checks = []
+    checks, skipped = [], []
     for step, code, output in results:
+        skipped += re.findall(r"^skipped: (.*)$", output.decode("utf-8", "replace"), re.M)
         ran = re.search(rb"tests: (\d+) run, (\d+) skipped", output)
         checks.append({
             "command": f"python3 {step}",
@@ -117,7 +123,10 @@ def write_receipt(target: Path, results: list[tuple[str, int, bytes]]) -> None:
             "platform": sys.platform if sys.platform in ("linux", "darwin", "win32") else "other",
         },
         "checks": checks,
-        "not_run": ["Independent review", "Any network, model, dataset or production path"],
+        "not_run": [
+            *(f"Skipped test {name.strip()}" for name in skipped),
+            "Independent review", "Any network, model, dataset or production path",
+        ],
         "limitations": ["Producer-run on synthetic fixtures; not independent verification."],
         "independent_acceptance": "NOT_OBTAINED",
     }

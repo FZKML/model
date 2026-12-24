@@ -312,12 +312,12 @@
       "properties": {
         "host": {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9.-]{0,252}$"
+          "pattern": "^(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "repository_id": {
           "description": "The host's permanent id. Names can be transferred and reused.",
           "type": "string",
-          "pattern": "^[0-9]{1,20}$"
+          "pattern": "^[1-9][0-9]{0,19}$"
         }
       }
     },

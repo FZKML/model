@@ -3,6 +3,7 @@
 import itertools
 import json
 import re
+import sqlite3
 import tempfile
 import threading
 from pathlib import Path
@@ -188,6 +189,7 @@ class Review(Boundary):
 
         denied("review_missing", None)
         denied("reviewer_not_independent", self.world.review(by="same_author"))
+        denied("reviewer_outside_governance", self.world.review(by="worker_reviewer"))
         denied("review_not_passed", self.world.review(outcome="NO_DECISION"))
         denied("review_expired", self.world.review(expires_at=T1))
         denied("review_mismatch", self.world.review(action="release"))
@@ -205,9 +207,8 @@ class Review(Boundary):
 class Recovery(Boundary):
     def setUp(self) -> None:
         super().setUp()
-        self.journal = Ledger()
-        self.addCleanup(self.journal.close)
-        self.incidents = Incidents(self.world.store, self.journal, self.world.authority)
+        self.journal = self.world.store.records
+        self.incidents = Incidents(self.world.store, self.world.authority)
 
     def approval(self, by: str = "owner", **changes: Any) -> Any:
         head = self.journal.head("incidents.incident", "synthetic:incident")
@@ -270,6 +271,81 @@ class Recovery(Boundary):
             "reviewer_not_independent", self.incidents.reauthorize, name, approval, T1
         )
         self.assertTrue(self.world.store.stopped)
+
+    def recover(self, name: str, affected: list[str], keys: list[str] = []) -> None:  # noqa: B006
+        self.incidents.stop(name, "key_compromise", affected, T0)
+        self.incidents.isolate(name, self.world.ledger, T0, keys=keys)
+        self.incidents.preserve(name, [digest("e")], T0)
+        self.incidents.restore(
+            name, self.world.ledger, expected=digest("c"), observed=digest("c"), now=T0
+        )
+
+    def test_reused_incident_id_stops_again(self) -> None:
+        name = "synthetic:incident"
+        for _ in range(2):
+            self.recover(name, ["worker:parser"])
+            self.assertTrue(self.world.store.stopped)
+            self.incidents.reauthorize(name, self.approval(), T1)
+            self.assertFalse(self.world.store.stopped)
+
+    def test_stopping_again_restarts_recovery(self) -> None:
+        name = "synthetic:incident"
+        self.recover(name, ["worker:parser"])
+        old = self.approval()
+        again = self.incidents.stop(name, "key_compromise", ["worker:agent"], T0)
+        self.assertEqual(again["payload"]["affected"], ["worker:agent", "worker:parser"])
+        self.refused("review_mismatch", self.incidents.reauthorize, name, old, T1)
+
+    def test_no_incident_is_a_dead_end(self) -> None:
+        self.refused("schema_violation", self.incidents.stop, "incident 1", "disclosure", ["a:b"], T0)
+        self.assertFalse(self.world.store.stopped)
+        self.recover("synthetic:incident", ["worker:never-enrolled"])
+        self.incidents.reauthorize("synthetic:incident", self.approval(), T1)
+        self.assertFalse(self.world.store.stopped)
+
+    def test_owner_of_a_compromised_key_is_involved(self) -> None:
+        name = "synthetic:incident"
+        self.recover(name, ["reviewer:one"], keys=["agent"])
+        self.refused(
+            "reviewer_not_independent", self.incidents.reauthorize, name, self.approval(by="worker_owner"), T1
+        )
+        self.assertTrue(self.world.store.is_revoked("worker:agent"))
+
+    def test_lasting_writes_refuse_an_outer_transaction(self) -> None:
+        world = self.world
+        capability = world.capability()
+        request = world.request(capability)
+        for action in (
+            lambda: world.store.stop("synthetic:incident"),
+            lambda: world.store.revoke("worker:parser"),
+            lambda: world.store.advance_epoch(world.ledger, "synthetic"),
+            lambda: self.incidents.stop("synthetic:incident", "disclosure", ["a:b"], T0),
+            lambda: world.gate.check(request, capability, now=T1),
+        ):
+            with world.store.transaction():
+                self.refused("inside_transaction", action)
+        with world.ledger.transaction():
+            self.refused("inside_transaction", world.gate.check, request, capability, now=T1)
+
+    def test_failed_commit_never_allows_and_never_sticks(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "store")
+            world = World(path)
+            world.store.db.execute("PRAGMA busy_timeout = 10")
+            capability = world.capability()
+            request = world.request(capability)
+            reader = sqlite3.connect(path, isolation_level=None)
+            reader.execute("BEGIN")
+            reader.execute("SELECT * FROM facts").fetchall()
+            self.assertEqual(world.gate.check(request, capability, now=T1).reason, "storage_unavailable")
+            reader.close()
+            world.store.revoke("worker:agent")
+            self.assertTrue(world.gate.check(request, capability, now=T1).allowed)
+            world.close()
+            again = World(path)
+            self.addCleanup(again.close)
+            self.assertTrue(again.store.is_revoked("worker:agent"))
+            self.assertEqual(again.gate.check(request, capability, now=T1).reason, "capability_replayed")
 
     def test_stale_restore_cannot_revive_authority(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -1,6 +1,7 @@
 """Append-only registry of identities and the occasions they were observed."""
 
 import hashlib
+import re
 from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, canonical, reference, seal, sha256
@@ -10,6 +11,7 @@ from .paths import member_path
 
 IDENTITY = "source.identity"
 OCCURRENCE = "source.occurrence"
+_ID = re.compile(r"source:[a-z_]{1,32}:[0-9a-f]{64}\Z")
 _CONFLICTS = ("changed_bytes", "conflicting_metadata")
 
 
@@ -116,7 +118,8 @@ class Registry:
         if alias:
             seen = self.ledger.find(OCCURRENCE, "alias", alias)
             if seen:
-                latest = max(seen, key=lambda item: item["payload"]["observed_at"])
+                # At equal times the later report wins.
+                latest = max(reversed(seen), key=lambda item: item["payload"]["observed_at"])
                 if latest["payload"]["identity"] != subject:
                     return "moved_ref", self.ledger.head(IDENTITY, latest["payload"]["identity"])
         return "consistent", None
@@ -126,7 +129,21 @@ class Registry:
 
         Names, paths, URLs and tags are not accepted: only an identity id selects an object.
         """
-        if not identity.startswith("source:") or identity.startswith("source:occurrence:"):
+        record = self._unconflicted(identity)
+        # A conflict above an object reaches it, even if it was reported afterwards.
+        locator = record["payload"]["locator"]
+        while parent := locator.get("container") or locator.get("repository"):
+            locator = self._unconflicted(parent)["payload"]["locator"]
+        if content is not None:
+            artifact = record["payload"]["artifact"]
+            if artifact is None:
+                raise ContractError("identity_has_no_bytes")
+            if artifact != {"digest": sha256(content), "size": len(content)}:
+                raise ContractError("artifact_mismatch")
+        return record
+
+    def _unconflicted(self, identity: str) -> Record:
+        if not _ID.match(identity) or identity.startswith("source:occurrence:"):
             raise ContractError("not_an_identity")
         record = self.ledger.head(IDENTITY, identity)
         if record is None:
@@ -136,12 +153,6 @@ class Registry:
             seen = self.ledger.find(OCCURRENCE, "identity", item["envelope"]["subject"]["id"])
             if any(entry["payload"]["status"] in _CONFLICTS for entry in seen):
                 raise ContractError("source_conflict")
-        if content is not None:
-            artifact = record["payload"]["artifact"]
-            if artifact is None:
-                raise ContractError("identity_has_no_bytes")
-            if artifact != {"digest": sha256(content), "size": len(content)}:
-                raise ContractError("artifact_mismatch")
         return record
 
     def duplicates(self, artifact_digest: str) -> list[Record]:
