@@ -39,14 +39,17 @@ class MockBackend:
         self.code = 0
         self.usage = dict(USAGE)
         self.calls: list[str] = []
+        self.meddle: Callable[[dict[str, Any]], object] = lambda settings: None
 
     def start(self, settings: dict[str, Any], workspace: Path) -> Any:
         self.calls.append("start")
+        self.meddle(settings)
         return {**copy(settings), "boundary": "mock", **self.observed}
 
     def run(self, settings: dict[str, Any], workspace: Path, step: Callable[[], None]) -> Exit:
         self.calls.append("run")
         self.script(workspace, step)
+        self.meddle(settings)
         return Exit(self.code, self.usage)
 
     def destroy(self, workspace: Path) -> bool:
