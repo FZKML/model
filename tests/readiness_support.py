@@ -129,16 +129,16 @@ class ReadinessWorld(VerdictWorld):
 
 
 @cache
-def _saved(level: int) -> tuple[bytes, int]:
-    world = ReadinessWorld().climb(level)
-    state = world.store.db.serialize(), world.count
-    world.close()
-    return state
+def _saved(level: int) -> ReadinessWorld:
+    return ReadinessWorld().climb(level)
 
 
 def climbed(level: int) -> ReadinessWorld:
-    """A world with this level qualified. Climbing is slow, so it happens once and is copied."""
-    world = ReadinessWorld()
-    data, world.count = _saved(level)
-    world.store.db.deserialize(data)
+    """A world with this level qualified. Climbing is slow, so it happens once and is copied.
+
+    ``Connection.deserialize`` would be shorter, but the interpreter crashes on a later write.
+    """
+    world, saved = ReadinessWorld(), _saved(level)
+    saved.store.db.backup(world.store.db)
+    world.count = saved.count
     return world
