@@ -90,6 +90,11 @@ class AdmitTest(LibraryTest):
         self.refused("reviewer_not_qualified", self.lib.admit, candidate, self.alpha)
         self.lib.memory = self.memory
 
+    def test_qualification_is_judged_at_admission_time(self) -> None:
+        candidate = self.lib.propose(self.alpha)
+        self.refused("reviewer_not_qualified", self.lib.admit, candidate, self.alpha, now=T2)
+        self.lib.admit(candidate, self.alpha)
+
     def test_gate_denial_is_kept(self) -> None:
         candidate = self.lib.propose(self.alpha)
         before = self.lib.ledger.count("trust.gate_decision")

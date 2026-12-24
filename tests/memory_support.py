@@ -6,7 +6,7 @@ from typing import Any
 import claim_support as claims
 from rights_support import RightsWorld
 from support import ACTOR, digest
-from trust_support import LATER, PRINCIPALS, T0, T1
+from trust_support import LATER, PRINCIPALS, T0, T1, T2
 
 from claim_graph import Graph, accept, assess, edge
 from fzkml_common import Record, seal
@@ -56,7 +56,9 @@ class Library(RightsWorld):
         options: dict[str, Any] = {
             "held_out": HELD_OUT, "actor": {"id": KEEPER, "role": "memory_keeper"},
             # Test double for the reviewer register (#6).
-            "qualified": lambda reviewer, domain: (reviewer, domain) == ("reviewer:one", "arithmetic"),
+            "qualified": lambda reviewer, domain, now: (
+                (reviewer, domain) == ("reviewer:one", "arithmetic") and now < T2
+            ),
         }
         return Memory(self.folder / "memory.db", self.engine, self.gate, **{**options, **changes})
 
