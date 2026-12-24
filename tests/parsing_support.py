@@ -90,7 +90,8 @@ class ParsingWorld(WorkerWorld):
             "expires_at": f"2030-01-01T00:05:{serial:02}Z", **changes,
         })
         return self.speak("parse", "trust.request", {
-            "capability": capability["record"]["envelope"]["digest"], "action": capability["record"]["payload"]["action"], "resource": resource,
+            "capability": capability["record"]["envelope"]["digest"], "action": capability["record"]["payload"]["action"],
+            "resource": resource,
         }), capability
 
     def rights(self, source: Record, now: str = T1, operation: str = "indexing", **changes: Any) -> Record:

@@ -29,6 +29,7 @@ _FORMATS = {".txt": "text", ".md": "markdown", ".json": "json"}
 _LOCAL = struct.Struct("<4s5H3L2H")
 _END = struct.Struct("<4s4H2LH")
 _NUMBERS = struct.Struct("<3L")
+_DIRECTORY_ENTRY, _LENGTHS_AT, _LENGTHS = 46, 28, struct.Struct("<3H")
 _USTAR = b"ustar\x0000"
 _ENCRYPTED = 0x1 | 0x40 | 0x2000
 _DESCRIPTOR = 0x8
@@ -110,6 +111,12 @@ def _check_layout(
         b"PK\x05\x06", 0, 0, len(items), len(items), end - start_of_directory, start_of_directory, 0
     ) or any(item.comment for item in items):
         raise ContractError("hidden_data")
+    # The library ignores an entry that claims more bytes than the directory has left.
+    position = start_of_directory
+    for _ in items:
+        position += _DIRECTORY_ENTRY + sum(_LENGTHS.unpack_from(data, position + _LENGTHS_AT))
+    if position != end:
+        raise ContractError("malformed_document", "directory")
     position = 0
     packed = []
     for item in sorted(items, key=lambda entry: entry.header_offset):
