@@ -27,17 +27,18 @@ repository: with it, a run can be linked to its task.
 
 | Status | Meaning | Number |
 |---|---|---|
-| `COMPLETE` | Every planned attempt reported a cost, and at least one run was accepted | Yes |
+| `COMPLETE` | Every planned attempt and every due review reported a cost, nothing else was reported, and at least one run was accepted | Yes |
 | `NO_ACCEPTED_RESULTS` | Money was spent and nothing was accepted | None. The total is shown |
-| `COST_INCOMPLETE` | A report or a cost is missing, or reports conflict | None. The known part is a lower bound |
+| `COST_INCOMPLETE` | A report or a cost is missing, a report was not planned, or reports conflict | None. The known part is a lower bound |
 | `EMPTY_COHORT` | Nothing was planned | None |
 
 - `planned` must come from the broker's receipts (#20), not from the reports. Otherwise a lost report
-  would make work look cheaper.
+  would make work look cheaper. `due` lists the reviews in the same way, from whoever ordered them.
+  A run missing from `planned` with all its attempts cannot be noticed here.
 - A run counts as accepted only if an attempt completed and `confirm` says yes. `confirm` must call
   `require_pass` of the verifier (#24) and check that the decision's commit is this run's result. Nothing
   here can accept anything.
-- One decision counts for one run.
+- One decision counts for one run, and is given out so that as many runs as possible count.
 - Median and p95 use the nearest rank. A timed-out attempt is included with the time until it was stopped,
   so real times are longer. Always show `count` next to a p95: with fewer than 20 values it is the maximum.
 - Do not compare cohorts of different task classes.
@@ -75,6 +76,7 @@ Owners are roles. Nobody is appointed yet, and nothing sends these alerts.
 | `budget_overrun` (refusal) | Policy owner | Leave new work stopped. Approve a new limit or end the week |
 | `conflicting_reports` | Security owner | Treat as a fault or tampering. Find both senders |
 | `reports_missing`, `cost_missing` | Operator | Compare broker receipts with reports. Do not publish a cost |
+| `unplanned_reports` | Operator | Find out why the plan lacks them. Do not publish a cost |
 | `no_accepted_results` | Owner of the task class | Stop retries. Look at reviews and failures |
 | `attempts_timed_out` | Operator | Check queue and stage times before raising a limit |
 

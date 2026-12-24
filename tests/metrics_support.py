@@ -42,6 +42,7 @@ class MetricsWorld:
         self.ledger = Ledger()
         self.metrics = Metrics(self.ledger)
         self.planned: list[tuple[str, int]] = []
+        self.due: list[tuple[str, str]] = []
         self.confirmed = {digest("d"), digest("e")}
 
     def close(self) -> None:
@@ -57,8 +58,10 @@ class MetricsWorld:
             self.planned.append((run, number))
 
     def review(self, *args: Any, **changes: Any) -> bool:
-        return self.metrics.receive(REVIEW, review(*args, **changes), NOW)
+        payload = review(*args, **changes)
+        self.due.append((payload["run"], payload["review"]))
+        return self.metrics.receive(REVIEW, payload, NOW)
 
     def summary(self, name: str = "synthetic", **options: Any) -> Record:
         confirm = options.pop("confirm", lambda _, decision: decision in self.confirmed)
-        return summarize(self.ledger, self.planned, confirm=confirm, now=NOW, name=name, **options)
+        return summarize(self.ledger, self.planned, due=self.due, confirm=confirm, now=NOW, name=name, **options)

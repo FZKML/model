@@ -16,19 +16,21 @@ STATES = ("COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT", "LIMIT_EXCEEDED")
 
 
 def summarize(
-    ledger: Ledger, planned: Iterable[tuple[str, int]], *, confirm: Callable[[str, str], bool],
+    ledger: Ledger, planned: Iterable[tuple[str, int]], *, due: Iterable[tuple[str, str]], confirm: Callable[[str, str], bool],
     now: str, name: str, task_class: str | None = None,
 ) -> Record:
     """Summarize the attempts that were ``planned``, whether or not they reported.
 
     ``planned`` comes from whoever started the work, such as the broker's receipts. A list made
-    from the reports themselves would hide every report that got lost.
+    from the reports themselves would hide every report that got lost. ``due`` is the same for reviews:
+    the run and review digest of every review that took place, from whoever ordered them.
 
     ``confirm(run, decision)`` must ask the independent verifier (#24) whether this decision is a
     PASS now, and whether it is about this run.
     """
     expected = sorted(set(planned))
     runs = sorted({run for run, _ in expected})
+    reviews_due = {item for item in due if item[0] in runs}
     if len(expected) and any(attempt < 1 for _, attempt in expected):
         raise ContractError("schema_violation", "planned")
     disputed = {item["envelope"]["subject"]["id"] for item in ledger.history(CONFLICT)}
@@ -44,20 +46,31 @@ def summarize(
             attempts.append(found["payload"])
     if task_class is not None and any(item["task_class"] != task_class for item in attempts):
         raise ContractError("mixed_cohort")
-    reviews = []
+    # A report nobody planned means that the plan is incomplete, and so is any cost based on it.
+    unplanned = sum(
+        item["payload"]["run"] in runs and (item["payload"]["run"], item["payload"]["attempt"]) not in expected
+        for item in ledger.history(ATTEMPT)
+    )
+    reviews, reported = [], set()
     for item in ledger.history(REVIEW):
-        if item["payload"]["run"] in runs:
-            if item["envelope"]["subject"]["id"] in disputed:
-                conflicts += 1
-            else:
-                reviews.append(item["payload"])
+        about = (item["payload"]["run"], item["payload"]["review"])
+        if about[0] not in runs:
+            continue
+        reported.add(about)
+        if about not in reviews_due:
+            unplanned += 1
+        elif item["envelope"]["subject"]["id"] in disputed:
+            conflicts += 1
+        else:
+            reviews.append(item["payload"])
+    missing_reviews = len(reviews_due - reported)
 
     accepted = _accepted(runs, attempts, reviews, confirm)
     costs = [item["usage"]["cost_microunits"] for item in attempts]
     effort = [item["cost_microunits"] for item in reviews]
     bases = {cell["basis"] for cell in costs + effort}
     basis = next((item for item in ("missing", "estimated") if item in bases), "measured")
-    if missing_attempts or conflicts:
+    if missing_attempts or missing_reviews or unplanned or conflicts:
         basis = "missing"
     spent, reviewed = _total(costs), _total(effort)
     if not expected:
@@ -77,7 +90,8 @@ def summarize(
     }
     alerts = {
         "conflicting_reports": conflicts > 0,
-        "reports_missing": missing_attempts > 0,
+        "reports_missing": missing_attempts + missing_reviews > 0,
+        "unplanned_reports": unplanned > 0,
         "cost_missing": basis == "missing" and bool(expected),
         "no_accepted_results": bool(expected) and not accepted,
         "attempts_timed_out": any(item["state"] == "TIMED_OUT" for item in attempts),
@@ -87,7 +101,7 @@ def summarize(
         "counts": {
             "runs": len(runs), "attempts": len(attempts), "retries": len(expected) - len(runs),
             "missing_attempts": missing_attempts, "conflicts": conflicts, "reviews": len(reviews),
-            "accepted": accepted,
+            "missing_reviews": missing_reviews, "unplanned_reports": unplanned, "accepted": accepted,
         },
         "states": {state: sum(item["state"] == state for item in attempts) for state in STATES},
         "stages": {name: _spread(item["stages"][name] for item in attempts) for name in STAGES},
@@ -108,15 +122,26 @@ def _accepted(
 ) -> int:
     """Runs with a completed attempt and a confirmed decision. One decision counts for one run."""
     finished = {item["run"] for item in attempts if item["state"] == "COMPLETED"}
-    used: set[str] = set()
-    for run in runs:
-        if run not in finished:
-            continue
-        for decision in sorted({item["decision"] for item in reviews if item["run"] == run} - {None} - used):
-            if confirm(run, decision) is True:
-                used.add(decision)
-                break
-    return len(used)
+    confirmed = {
+        run: sorted(
+            decision for decision in {item["decision"] for item in reviews if item["run"] == run} - {None}
+            if confirm(run, decision) is True
+        )
+        for run in runs if run in finished
+    }
+    given: dict[str, str] = {}
+
+    def give(run: str, tried: set[str]) -> bool:
+        """Find a decision for this run, moving another run to its second choice if needed."""
+        for decision in confirmed[run]:
+            if decision not in tried:
+                tried.add(decision)
+                if decision not in given or give(given[decision], tried):
+                    given[decision] = run
+                    return True
+        return False
+
+    return sum(give(run, set()) for run in confirmed)
 
 
 def _total(cells: Iterable[dict[str, Any]]) -> int:
