@@ -23,18 +23,18 @@ stay open. Almost everything was tested on invented data only, and no independen
 | [#9](https://github.com/FZKML/model/issues/9) | [#49](https://github.com/FZKML/model/pull/49) | `0c9a458` | Rights engine | A rights owner must review the decision table |
 | [#10](https://github.com/FZKML/model/issues/10) | [#52](https://github.com/FZKML/model/pull/52) | `f27462a` | Quarantine and rollback | Nothing real was acquired |
 | [#11](https://github.com/FZKML/model/issues/11) | [#53](https://github.com/FZKML/model/pull/53) | `5477d04` | Model manifest | No real model was described |
-| [#12](https://github.com/FZKML/model/issues/12) | none | `bee4836` | Parsers, in the calling process | Needs a contained worker (#21, #22). No PR, so no CI |
+| [#12](https://github.com/FZKML/model/issues/12) | [#77](https://github.com/FZKML/model/pull/77) | `bee4836` | Parsers, in the calling process | Needs a contained worker (#21, #22). |
 | [#13](https://github.com/FZKML/model/issues/13) | [#47](https://github.com/FZKML/model/pull/47) | `45d1811` | Static index of Core and OS | Independent review of the index |
 | [#14](https://github.com/FZKML/model/issues/14) | [#63](https://github.com/FZKML/model/pull/63) | `e77ddbf` | Links from specifications to code | Core code and proofs were not run |
 | [#15](https://github.com/FZKML/model/issues/15) | [#55](https://github.com/FZKML/model/pull/55) | `73e35ba` | Literature catalogue | Every paper in it is invented |
 | [#16](https://github.com/FZKML/model/issues/16) | [#54](https://github.com/FZKML/model/pull/54) | `55d106d` | Claims and evidence | Real signatures instead of the HMAC stand-in |
 | [#17](https://github.com/FZKML/model/issues/17) | [#56](https://github.com/FZKML/model/pull/56) | `f0c7ca1` | Cited retrieval under access rules | An unseen question set, and a model |
 | [#18](https://github.com/FZKML/model/issues/18) | [#57](https://github.com/FZKML/model/pull/57) | `f2713c2` | Memory admission and withdrawal | An independently witnessed recovery drill |
-| [#19](https://github.com/FZKML/model/issues/19) | none | `0d1a46e` | Inference gateway, mock provider | No backend was started or measured. No PR, so no CI |
-| [#20](https://github.com/FZKML/model/issues/20) | none | `42a2ee0` | Capability broker | It confines nothing by itself. No PR, so no CI |
-| [#21](https://github.com/FZKML/model/issues/21) | none | `22451b4` | Worker specification, mock runner | Execution is disabled until a threat review. No PR, so no CI |
-| [#22](https://github.com/FZKML/model/issues/22) | none | `cfa7d2d` | Comparison of isolation options | Nothing measured. Owner picks a host. No PR, so no CI |
-| [#23](https://github.com/FZKML/model/issues/23) | none | `bc9663c` | Repair history and patch capture | One open defect, below. No PR, so no CI |
+| [#19](https://github.com/FZKML/model/issues/19) | [#79](https://github.com/FZKML/model/pull/79) | `fcbd320` | Inference gateway, mock provider | No backend was started or measured. |
+| [#20](https://github.com/FZKML/model/issues/20) | [#75](https://github.com/FZKML/model/pull/75) | `42a2ee0` | Capability broker | It confines nothing by itself. |
+| [#21](https://github.com/FZKML/model/issues/21) | [#76](https://github.com/FZKML/model/pull/76) | `22451b4` | Worker specification, mock runner | Execution is disabled until a threat review. |
+| [#22](https://github.com/FZKML/model/issues/22) | [#80](https://github.com/FZKML/model/pull/80) | `cfa7d2d` | Comparison of isolation options | Nothing measured. Owner picks a host. |
+| [#23](https://github.com/FZKML/model/issues/23) | [#78](https://github.com/FZKML/model/pull/78) | `bc9663c` | Repair history and patch capture | One open defect, below |
 | [#24](https://github.com/FZKML/model/issues/24) | [#59](https://github.com/FZKML/model/pull/59) | `50bfb5e` | Verifier | Independent review. Fixes are in [#73](https://github.com/FZKML/model/pull/73) |
 | [#25](https://github.com/FZKML/model/issues/25) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Sanitized CI sidecars | Products do not publish the ids these need |
 | [#26](https://github.com/FZKML/model/issues/26) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Read-only CI collector | The rules in force when Core ran are unknown |
@@ -51,25 +51,25 @@ stay open. Almost everything was tested on invented data only, and no independen
 | [#37](https://github.com/FZKML/model/issues/37) | [#61](https://github.com/FZKML/model/pull/61) | `fff0b80` | Separation of evaluator answers | Someone independent must hold the answers and write fresh tasks |
 | [#38](https://github.com/FZKML/model/issues/38) | [#69](https://github.com/FZKML/model/pull/69) | `a8414be` | Scoring and 150-task blueprint | No task exists. Four categories have no threshold |
 | [#39](https://github.com/FZKML/model/issues/39) | [#70](https://github.com/FZKML/model/pull/70) | `a1e82e6` | Route comparison, mock providers | No model was approved or run |
-| [#40](https://github.com/FZKML/model/issues/40) | none | `8ac5770` | Cost per accepted result | Nothing real was measured. No PR, so no CI |
+| [#40](https://github.com/FZKML/model/issues/40) | [#81](https://github.com/FZKML/model/pull/81) | `e512ab8` | Cost per accepted result | Nothing real was measured. |
 | [#41](https://github.com/FZKML/model/issues/41) | [#62](https://github.com/FZKML/model/pull/62) | `730223d` | Release traceability | Neither product has a release |
-| [#42](https://github.com/FZKML/model/issues/42) | none | `d12191c` | Optional remote evidence, simulated | Recommended no-go; the owner decides. No PR, so no CI |
+| [#42](https://github.com/FZKML/model/issues/42) | [#82](https://github.com/FZKML/model/pull/82) | `e4df18e` | Optional remote evidence, simulated | Recommended no-go; the owner decides. |
 | [#43](https://github.com/FZKML/model/issues/43) | [#72](https://github.com/FZKML/model/pull/72) | `8660354` | Qualification ledger | L0 is blocked and L1 to L5 are unqualified |
 
 ## Tested together
 
 Every branch above, with the follow-up fixes in [#73](https://github.com/FZKML/model/pull/73), merged into one
-scratch tree (`9c3baeab8a03aeae942e2d72e96cb03dc6840fb8`) without conflicts, on Python 3.13:
+scratch tree (`89d0fde4c2601eddfb065c15121249a1f6030841`) without conflicts, on Python 3.13:
 
 | Check | Result |
 |---|---|
 | Schemas | 135 checked, 0 problems |
-| Tests | 1,229 passed, none skipped |
+| Tests | 1,230 passed, none skipped |
 | Fixtures | 347 checked, 0 problems |
 | `tools/check.py` as a whole | All checks passed |
 | [`walk.py`](walk.py) | Output equals [`walk.json`](walk.json) |
 
-CI passes on every open pull request. It has never run on the eight branches without one.
+CI passes on every open pull request.
 
 ## Core and OS, kept apart
 
@@ -105,7 +105,7 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 | #25, #26, #33 to #36 | Unsafe code behind a `cfg` on a parameter was missed | Fixed, retested |
 | #28, #32 | Withdrawing losing runs hid a negative result | Fixed, retested |
 | #6, #24, #37 to #39, #43 | An owner could use a reviewer from their own side | Fixed in #73, tested by their author only |
-| #6 with #18 | Memory admission does not see a conflict of interest between reviewer and author | **Open in #18**. The check it needs, `qualified_for`, was added to #73 after this snapshot |
+| #6 with #18 | Memory admission does not see a conflict of interest between reviewer and author | **Open in #18**. The check it needs, `qualified_for`, is in #73 |
 | #5 with #6, #24, #43 | A moved function broke three modules | Fixed |
 
 ## Decisions only the owner can make
