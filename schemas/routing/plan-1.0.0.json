@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/routing/plan-1.0.0.json",
+  "title": "Comparison plan payload, version 1.0.0",
+  "description": "Fixed before the first trial. Every arm gets the same tasks and the same budget.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "role",
+    "baseline",
+    "arms",
+    "tasks",
+    "protocol",
+    "hardware",
+    "order_seed",
+    "budget",
+    "confidence_percent",
+    "min_pairs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "role": {
+      "enum": [
+        "generalist",
+        "coding",
+        "mathematical_reasoning",
+        "formal_proof",
+        "embedding",
+        "reranking",
+        "hosted_escalation"
+      ]
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "arms": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "placement",
+          "mock",
+          "components",
+          "settings"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "placement": {
+            "enum": [
+              "local",
+              "hosted"
+            ]
+          },
+          "mock": {
+            "type": "boolean"
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "weights",
+              "tokenizer",
+              "template",
+              "engine",
+              "tools",
+              "quantization"
+            ],
+            "properties": {
+              "weights": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tokenizer": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "template": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "engine": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tools": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "quantization": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            }
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "prompt",
+              "temperature_milli",
+              "seed",
+              "context_tokens",
+              "max_output_tokens"
+            ],
+            "properties": {
+              "prompt": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "temperature_milli": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2000
+              },
+              "seed": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "context_tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000000
+              },
+              "max_output_tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          }
+        }
+      },
+      "minItems": 2,
+      "uniqueItems": true
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "hardware": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "order_seed": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "task_ms",
+        "peak_bytes",
+        "arm_cost_micros"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "task_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "peak_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1125899906842624
+        },
+        "arm_cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "confidence_percent": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 99
+    },
+    "min_pairs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  }
+}
