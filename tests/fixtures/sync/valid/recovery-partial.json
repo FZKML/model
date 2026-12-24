@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "newer_checkpoint",
+        "tombstone_added"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "objects_lost"
+      ]
+    },
+    "digest": "sha256:035e67615bf620511c214c8e38c80f24d15961ababd16df45bd4ef9fdef0c42b",
+    "inputs": [],
+    "kind": "sync.recovery",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:047989a620be26bd1ee2fa22c4c08691335406c8f61af561661be8008a0c3cb0",
+      "id": "sync:recovery:2"
+    }
+  },
+  "payload": {
+    "checkpoint": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "index_repaired": 0,
+    "reason": "objects_lost",
+    "refused": [
+      {
+        "reason": "object_missing",
+        "record": "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff"
+      }
+    ],
+    "restored": [
+      "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb"
+    ],
+    "schema_version": "1.0.0",
+    "status": "PARTIAL"
+  }
+}
