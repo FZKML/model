@@ -1,0 +1,178 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "input_changed",
+        "library_changed",
+        "proof_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "level_checked_theorem",
+        "no_correspondence",
+        "transfer_blocked"
+      ]
+    },
+    "digest": "sha256:1f85636a04a839652138fa7e8ba3bb644b9af5db5480f8b93d2dd69397890595",
+    "inputs": [
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      },
+      {
+        "digest": "sha256:0cc6f6d9e6eef810c153eb1b2c66bb3c0faf48bf0d332586827bc9defdae57a7",
+        "id": "synthetic:formal:lean",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:f05a4b87e85689e8cec34ec86ef3e9f986369dedb120958d3a24c950afc97107",
+        "id": "synthetic:formal:lean",
+        "revision": "1",
+        "role": "statement"
+      }
+    ],
+    "kind": "formal.conclusion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c2853028bb0e389f3d7f537189b3a61c6a5182ab6728f03253751cfba9491810",
+      "id": "synthetic:formal:lean#conclusion"
+    }
+  },
+  "payload": {
+    "asked": "range",
+    "assumptions": [
+      {
+        "kind": "axiom",
+        "name": "Quot.sound"
+      },
+      {
+        "kind": "axiom",
+        "name": "propext"
+      }
+    ],
+    "basis": "kernel",
+    "correspondence": null,
+    "correspondence_state": "none",
+    "first_gap": "obligation",
+    "gaps": [
+      "compiled_artifact_not_modeled",
+      "obligation_open",
+      "semantics_differ",
+      "unmodeled_memory_safety",
+      "unmodeled_privacy",
+      "unmodeled_timing"
+    ],
+    "level": "checked_theorem",
+    "path": [
+      {
+        "state": "stated",
+        "step": "statement",
+        "subject": "synthetic:halve_range"
+      },
+      {
+        "state": "checked_theorem",
+        "step": "checker",
+        "subject": "lean"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "open",
+        "step": "obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "none",
+        "step": "correspondence",
+        "subject": "host.rs"
+      },
+      {
+        "state": "not_modeled",
+        "step": "compiled_artifact",
+        "subject": "host.rs"
+      }
+    ],
+    "problems": [
+      "no_correspondence"
+    ],
+    "receipt": "sha256:1b6bdcce8f7c3d5ce77cb6e0fdd583d185ebf3c599a4ac2667b7d3b7d62802ef",
+    "schema_version": "1.0.0",
+    "statement": "sha256:fe20da196f5086c9405f532be11c99b863a5f8c6569a74ff0e465cd405b7937e",
+    "transfer": "blocked",
+    "trusted_base": [
+      "lean_kernel"
+    ]
+  }
+}
