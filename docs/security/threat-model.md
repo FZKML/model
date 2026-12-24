@@ -33,7 +33,8 @@ flowchart LR
 
 Anything not listed is denied. The source of truth is
 [`boundary_map.json`](../../src/trust_boundary/boundary_map.json); a test compares it with this table.
-Every check, allowed or denied, writes a `trust.gate_decision` receipt.
+Every check with a well-formed time, allowed or denied, writes a `trust.gate_decision` receipt.
+One review can support several capabilities for the same action and resource until it expires.
 
 | Edge | From | To | Action | Highest data class | Longest life (s) | Independent review | Revocation owner |
 |---|---|---|---|---|---|---|---|
@@ -66,8 +67,8 @@ Unlabelled data is `restricted` and untrusted. Combined data takes the strictest
 | Poisoned research or memory | Labels only get stricter; admitting memory needs independent review | `test_labels_only_get_stricter`, `test_every_external_edge_needs_independent_review` | A reviewer can be fooled. Claims need independent evidence (#16). |
 | Compromised worker | Exact, single-use, short capabilities; workers cannot issue | `test_worker_cannot_issue_for_itself`, `test_compromised_worker_full_recovery` | Misuse of what it already holds, until expiry or revocation. |
 | Authorization replay | Atomic single use | `test_valid_capability_works_once`, `test_concurrent_use_succeeds_once` | None known within one store. More hosts need one shared store. |
-| Stale policy | Every statement binds the current epoch | `test_compromised_worker_full_recovery` | Work already running when the epoch moves. |
-| Stale restore | Revocations, spent capabilities and the epoch floor live outside the restored ledger | `test_stale_restore_cannot_revive_authority` | Rolling back both stores together. Needs an external anchor. |
+| Stale policy | Every permission binds the current epoch. Orders that only take something away stay valid | `test_compromised_worker_full_recovery` | Work already running when the epoch moves. |
+| Stale restore | Everything that can deny lives in the governance store, outside the restored ledger | `test_stale_restore_cannot_revive_authority` | Rolling back the governance store itself. Needs an external anchor. |
 | Dependency or artifact substitution | Capability binds the exact digest; dependencies are hash-locked | `test_every_binding_is_exact`, `test_edited_capability` | A malicious release that was approved. |
 | Revoked or conflicted reviewer | Revocation checked at use; reviewer's controller must differ | `test_revoked_reviewer`, `test_independent_review_is_required_and_exact` | Undeclared relationships. Enrolment must catch them (#6). |
 | Key compromise | Key revocation, expiry, new epoch | `test_compromised_worker_full_recovery`, `test_time_and_lifetime` | HMAC verifiers can forge. See limits. |
