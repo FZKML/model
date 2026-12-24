@@ -269,6 +269,9 @@ class Sealing(ContractTest):
             verify(sealed)
             self.assertEqual(sealed["envelope"]["decision"]["outcome"], outcome)
             self.assertEqual(sealed["payload"]["statement"], payload_digest(item))
+        altered = copy(parts[1])
+        altered["payload"]["assumptions"] = [{"name": "sorryAx", "kind": "admitted"}]
+        self.refused("digest_mismatch", seal_conclusion, parts[0], altered, parts[2], **options)
         self.refused("wrong_kind", seal_conclusion, parts[1], parts[0], parts[2], **options)
 
 

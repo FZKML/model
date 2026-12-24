@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate
+from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
 from spec_graph import Graph
 
 Payload = dict[str, Any]
@@ -261,9 +261,9 @@ def seal_conclusion(
     **current: Any,
 ) -> Record:
     """FAIL if the statement was refuted, otherwise NO_DECISION. Nothing here accepts anything."""
-    kinds = [item["envelope"]["kind"] for item in (statement, receipt, graph)]
+    kinds = [verify(item)["envelope"]["kind"] for item in (statement, receipt, graph)]
     if kinds != ["formal.statement", "formal.receipt", "spec_graph.graph"] or (
-        correspondence and correspondence["envelope"]["kind"] != "formal.correspondence"
+        correspondence and verify(correspondence)["envelope"]["kind"] != "formal.correspondence"
     ):
         raise ContractError("wrong_kind")
     payload = judge(
