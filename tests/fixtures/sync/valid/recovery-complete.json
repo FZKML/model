@@ -15,7 +15,7 @@
         "all_objects_verified"
       ]
     },
-    "digest": "sha256:e773e99834e98fa06f2673d3511f1119051d457f173260478fd80df94d6e166e",
+    "digest": "sha256:dba00be23a64087e7689c5084ef938dbb02f7cc50248a202e8283e4b65e8444b",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,19 +23,21 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:6828cb095e1960f56dc76067e1f7efb0da05390157911e4bfe1a46bed1eb5bb6",
+      "digest": "sha256:968d064de13f973c6a6e91a81a4fbe9032994f3463199595ea5baa300e3b9963",
       "id": "sync:recovery:1"
     }
   },
   "payload": {
-    "checkpoint": "sha256:1f5958dacb02f267f7c91ec2b3dc28e17721912f7311526089ebe225128629f7",
+    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
     "index_repaired": 0,
     "reason": "all_objects_verified",
-    "refused": [],
-    "restored": [
-      "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff",
-      "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb"
-    ],
+    "refused": {
+      "forgotten": 0,
+      "key_missing": 0,
+      "object_corrupt": 0,
+      "object_missing": 0
+    },
+    "restored": 2,
     "schema_version": "1.0.0",
     "status": "COMPLETE"
   }

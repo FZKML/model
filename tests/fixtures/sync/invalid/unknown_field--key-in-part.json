@@ -14,32 +14,33 @@
         "recorded"
       ]
     },
-    "digest": "sha256:0b1871fbed24816f117b2ea1b66ec584377d0884a4e5c28380ee66f8daf5002c",
+    "digest": "sha256:7087021277f05c06f3bd2cd265dcefff79131e453df1504860bb2d1e39213385",
     "inputs": [],
-    "kind": "sync.checkpoint",
+    "kind": "sync.part",
     "policy_epoch": 0,
     "purpose": "governance",
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:bfd73477517d3f0de5b679788cb65b62db20c4114f58472b7be7a7bb679a9b15",
-      "id": "sync:checkpoint"
+      "digest": "sha256:1903c1c7adcffa11c9af2335a37419b979c358bc0cb69751ca17674b00842500",
+      "id": "sync:part:1"
     }
   },
   "payload": {
     "forgotten": [
       "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
     ],
-    "instance": "00000000000000000000000000000000",
     "key": "synthetic",
     "objects": [
       {
+        "created_at": "2030-01-02T03:04:05Z",
         "name": "526afee8f7cd7eae8e92b805695b6bb8e1dc475213d0949bed76072fae4ec70b",
         "record": "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff",
         "sealed_digest": "sha256:eff07cd56c37f189bb053c191b2c97ef8aef61f42996cbcd1a80c9e0e41ea721",
         "size": 615
       },
       {
+        "created_at": "2030-01-02T03:04:05Z",
         "name": "a21195015ce8cb012847af0000a80b49384d08be81ce2cc57fb32535b2a83cfb",
         "record": "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb",
         "sealed_digest": "sha256:4c0dbe3271fecd2477a5d85c2df18f1b7267623a1bebd3ec6b382a001996a067",

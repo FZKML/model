@@ -46,10 +46,12 @@ Rules, each tested in the simulation:
 4. **Names reveal nothing.** A name is a keyed hash. A plain digest would let the provider test guesses.
    The provider still sees sizes, times and counts.
 5. **Forgetting:** tombstone, then key, then object. A crash in between leaves something unreadable or refused.
-6. **Only the newest checkpoint** is restored. On a new machine, its digest must come from a copy kept
-   elsewhere, the anchor.
-7. **Restored is not authorized.** Records come back outside the live ledger, with a report. Old policy
-   epochs stay void, and the order of work in [incident recovery](../../security/incident-recovery.md) applies.
+   A revoked record counts as forgotten. `due` lists what still has to be deleted.
+6. **Only the newest checkpoint** is restored, with all its parts. On a new machine, its digest must come from
+   a copy kept elsewhere, the anchor. The new machine takes over what was forgotten before it fetches anything.
+7. **Restored is not authorized.** Records come back outside the live ledger, with a report. A new machine moves
+   policy past the epoch of the checkpoint, so all restored permissions are void. Revoked people, agents and keys
+   are **not** in a checkpoint: enroll again only who should have access. The order of work in [incident recovery](../../security/incident-recovery.md) applies.
 8. **Class.** Only `public` and `internal`. Never prompts, raw logs, evaluator answers or credentials.
 
 ## Drill results
@@ -61,10 +63,12 @@ Synthetic, run by the author, in `tests/test_remote_evidence.py`. Not run by an 
 | Duplicate delivery | One object, one row |
 | Corrupt, swapped or missing object | Named in the report. The others return. `PARTIAL` |
 | Partial index | Rebuilt from the checkpoint |
+| 4,500 records, more than one part holds | All returned |
 | Missing key | Nothing returns. `key_missing` |
 | Revoked or forgotten record, also when the provider brings it back | Refused |
 | Stale or edited checkpoint | `REFUSED`, nothing returns |
 | New machine without an anchor | `REFUSED` |
+| New machine, then a second checkpoint and an old ledger copy | Forgotten and revoked records stay refused |
 | Object locked by a retention rule | Refused and unreadable at once, deleted when the lock ends |
 | Cloud disabled | Local work goes on |
 

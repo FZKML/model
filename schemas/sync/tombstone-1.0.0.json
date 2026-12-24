@@ -22,7 +22,8 @@
       "enum": [
         "revoked",
         "expired",
-        "withdrawn"
+        "withdrawn",
+        "recovered"
       ]
     },
     "remote": {

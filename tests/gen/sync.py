@@ -24,16 +24,18 @@ def build() -> dict[str, bytes]:
         changed["payload"].update(changes)
         return encode(reseal(changed))
 
+    (part,) = checkpoint.parts
     return {
-        "valid/checkpoint.json": encode(checkpoint),
+        "valid/checkpoint.json": encode(checkpoint.record),
+        "valid/part.json": encode(part),
         "valid/tombstone.json": encode(tombstone),
         "valid/recovery-complete.json": encode(complete),
         "valid/recovery-partial.json": encode(partial),
         "valid/recovery-refused.json": encode(refused),
-        "invalid/unknown_field--key-in-checkpoint.json": broken(checkpoint, key="synthetic"),
-        "invalid/unknown_field--location-in-checkpoint.json": broken(checkpoint, bucket="synthetic"),
+        "invalid/unknown_field--key-in-part.json": broken(part, key="synthetic"),
+        "invalid/unknown_field--location-in-checkpoint.json": broken(checkpoint.record, bucket="synthetic"),
         "invalid/schema_violation--reason-unknown.json": broken(tombstone, reason="tidy"),
         "invalid/schema_violation--digest-as-name.json": broken(
-            checkpoint, objects=[{**checkpoint["payload"]["objects"][0], "name": three}]
+            part, objects=[{**part["payload"]["objects"][0], "name": three}]
         ),
     }

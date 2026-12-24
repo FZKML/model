@@ -1,6 +1,6 @@
 """A synthetic local store and an in-memory stand-in for a cloud."""
 
-from fzkml_common import Ledger, Record
+from fzkml_common import Ledger
 from remote_evidence import Cloud, KeyRing, Sync
 from support import NOW, note
 from trust_boundary import GovernanceStore
@@ -41,6 +41,3 @@ class RemoteWorld:
         store, ledger = GovernanceStore(), Ledger()
         return Sync(store, ledger, keys or KeyRing(MASTER), self.cloud), store, ledger
 
-
-def refusals(report: Record) -> dict[str, str]:
-    return {item["record"]: item["reason"] for item in report["payload"]["refused"]}
