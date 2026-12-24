@@ -508,15 +508,13 @@ class Memory:
 
     def _permit_withdrawn(self, identity: str) -> bool:
         """The rights engine refuses these too. Checked here so that copies are deleted."""
+        records = self.engine.registry.ledger  # Where the engine keeps its grants.
         subjects = {
             record["envelope"]["subject"]["id"]
-            for record in self.ledger.find("rights.grant", "identity", identity)
+            for record in records.find("rights.grant", "identity", identity)
         }
-        heads = [self.ledger.head("rights.grant", subject) for subject in subjects]
-        return any(
-            head["payload"]["effect"] == "permit" and head["payload"]["status"] == "withdrawn"
-            for head in heads
-        )
+        heads = [records.head("rights.grant", subject)["payload"] for subject in subjects]
+        return any(head["effect"] == "permit" and head["status"] == "withdrawn" for head in heads)
 
     # Removal
 
@@ -529,8 +527,7 @@ class Memory:
         record = statement["record"]
         self.store.revoke(record["payload"]["target"])
         self.watch("revoked")
-        with self.store.transaction():
-            epoch: int = self.store.advance_epoch(self.ledger, "memory_withdrawal")
+        epoch: int = self.store.advance_epoch(self.ledger, "memory_withdrawal")
         return epoch
 
     def purge(self, now: str) -> Record:
