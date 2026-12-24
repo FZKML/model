@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:writer",
+      "role": "capability_holder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:b94fdc8ac09b7a8ef9e63e6ad0edfa5964fe02ff1706059bf50abfa87553667a",
+    "inputs": [],
+    "kind": "task.action",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fa1e9db69266241412fc9c20c85d36ff0f470fa2be4aec3056f7a04a38edfe42",
+      "id": "synthetic:task.action"
+    }
+  },
+  "payload": {
+    "ceiling": {
+      "actions": 1,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "nonce": "00000000000000000000000000000004",
+    "operation": "read_files",
+    "paths": [
+      "src/broker/broker.py"
+    ],
+    "schema_version": "1.0.0",
+    "subject": null
+  }
+}

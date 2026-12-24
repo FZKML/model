@@ -1,0 +1,84 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "capability_revoked",
+        "expired",
+        "parent_ended",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "ALLOW",
+      "reasons": [
+        "lease_granted"
+      ]
+    },
+    "digest": "sha256:643e955e08c6e06cbc13d9d6a202866dcf0a7839ec767b52b6b445b8f34e0c1f",
+    "inputs": [
+      {
+        "digest": "sha256:ea5e64d39ab44f9316d01a8d50e47f62488564b1bbc74c49a14af5f7e7aca3db",
+        "id": "synthetic:trust.capability",
+        "revision": "1",
+        "role": "capability"
+      },
+      {
+        "digest": "sha256:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+        "id": "synthetic:proposal",
+        "revision": "1",
+        "role": "proposal"
+      }
+    ],
+    "kind": "task.lease",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:46a401f9d80bd2cdfa60cc528838508590eeb9811ec64f529b11883cbd80d2d2",
+      "id": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129"
+    }
+  },
+  "payload": {
+    "agent": "agent:writer",
+    "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "budget": {
+      "actions": 5,
+      "cost_microunits": 1000,
+      "cpu_seconds": 600,
+      "output_bytes": 1048576,
+      "tokens": 10000
+    },
+    "capability": "sha256:ea5e64d39ab44f9316d01a8d50e47f62488564b1bbc74c49a14af5f7e7aca3db",
+    "expires_at": "2030-01-01T00:20:00Z",
+    "mode": "write",
+    "nonce": "00000000000000000000000000000001",
+    "operations": [
+      "read_files",
+      "propose_patch"
+    ],
+    "parent": null,
+    "paths": [
+      "src/broker"
+    ],
+    "proposal": "sha256:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "reason": "lease_granted",
+    "repository": "git.invalid/alpha/core",
+    "role": "specialist",
+    "schema_version": "1.0.0",
+    "state": "ACTIVE",
+    "task": "synthetic:task:1",
+    "used": {
+      "actions": 0,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "worker_profile": null
+  }
+}

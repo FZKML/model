@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/task/action-1.0.0.json",
+  "title": "Task action payload, version 1.0.0",
+  "description": "The holder of a lease asks to do one thing. Authenticated by the holder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "lease",
+    "operation",
+    "paths",
+    "subject",
+    "ceiling",
+    "nonce"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "operation": {
+      "enum": [
+        "read_files",
+        "search_index",
+        "request_inference",
+        "run_worker",
+        "record_finding",
+        "propose_patch"
+      ]
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      }
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What exactly is run, sent or proposed, so permission for one thing cannot be used for another."
+    },
+    "ceiling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actions",
+        "cpu_seconds",
+        "tokens",
+        "output_bytes",
+        "cost_microunits"
+      ],
+      "properties": {
+        "actions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cpu_seconds": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "tokens": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "output_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_microunits": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      },
+      "description": "The most this action may use. Reserved in full, enforced by whoever executes it."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    }
+  }
+}
