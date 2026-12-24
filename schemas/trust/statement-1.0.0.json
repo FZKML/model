@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trust/statement-1.0.0.json",
+  "title": "Authenticated statement, version 1.0.0",
+  "description": "A record plus an authenticator over its envelope digest. Not a record kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record",
+    "auth"
+  ],
+  "properties": {
+    "record": {
+      "$ref": "../common/record-1.0.0.json"
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_id",
+        "mac"
+      ],
+      "properties": {
+        "key_id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "mac": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

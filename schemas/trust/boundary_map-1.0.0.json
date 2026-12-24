@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trust/boundary_map-1.0.0.json",
+  "title": "Boundary map payload, version 1.0.0",
+  "description": "Every permitted crossing between planes. Anything not listed is denied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from",
+          "to",
+          "holder",
+          "action",
+          "max_data_class",
+          "max_ttl_seconds",
+          "independent_review",
+          "receipt",
+          "revocation_owner"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "from": {
+            "enum": [
+              "acquisition",
+              "processing",
+              "retrieval",
+              "execution",
+              "governance",
+              "external_source",
+              "external_provider",
+              "external_recipient"
+            ]
+          },
+          "to": {
+            "enum": [
+              "acquisition",
+              "processing",
+              "retrieval",
+              "execution",
+              "governance",
+              "external_source",
+              "external_provider",
+              "external_recipient"
+            ]
+          },
+          "holder": {
+            "description": "Plane whose principal may hold the capability.",
+            "enum": [
+              "acquisition",
+              "processing",
+              "retrieval",
+              "execution",
+              "governance"
+            ]
+          },
+          "action": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "max_data_class": {
+            "description": "Least to most sensitive. Unclassified data is treated as restricted.",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ]
+          },
+          "max_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "independent_review": {
+            "type": "boolean"
+          },
+          "receipt": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/kind"
+          },
+          "revocation_owner": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  }
+}

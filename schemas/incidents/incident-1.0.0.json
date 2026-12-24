@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/incidents/incident-1.0.0.json",
+  "title": "Incident payload, version 1.0.0",
+  "description": "One revision per recovery step. Contains no raw evidence, private data or exploit detail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "category",
+    "state",
+    "affected",
+    "evidence",
+    "checkpoint",
+    "policy_epoch_floor"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "category": {
+      "enum": [
+        "prompt_injection",
+        "poisoned_source",
+        "compromised_worker",
+        "key_compromise",
+        "reviewer_revoked",
+        "stale_policy",
+        "stale_restore",
+        "dependency_substitution",
+        "disclosure"
+      ]
+    },
+    "state": {
+      "enum": [
+        "STOPPED",
+        "ISOLATED",
+        "PRESERVED",
+        "RESTORED",
+        "REAUTHORIZED"
+      ]
+    },
+    "affected": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+      }
+    },
+    "evidence": {
+      "description": "Digests of privately preserved evidence.",
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "checkpoint": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "policy_epoch_floor": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    }
+  }
+}
