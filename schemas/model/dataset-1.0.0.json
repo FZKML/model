@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/dataset-1.0.0.json",
+  "title": "Dataset manifest payload, version 1.0.0",
+  "description": "One dataset version and its splits. Record indexes hold hashes, never records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "license",
+    "preprocessing_digest",
+    "splits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expression",
+        "evidence_digest"
+      ],
+      "properties": {
+        "expression": {
+          "description": "SPDX expression, or NOASSERTION when unknown.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9.+() -]{1,256}$"
+        },
+        "evidence_digest": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "preprocessing_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "splits": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "identity",
+          "artifact_digest",
+          "records",
+          "index_digest"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "identity": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "artifact_digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "records": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "index_digest": {
+            "description": "Digest of the sorted list of record hashes. See src/model_manifest/README.md.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    }
+  }
+}

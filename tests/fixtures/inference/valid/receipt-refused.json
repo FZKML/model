@@ -1,0 +1,58 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:gateway",
+      "role": "gateway"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "model_revoked",
+        "profile_changed"
+      ],
+      "outcome": "DENY",
+      "reasons": [
+        "tool_not_allowed"
+      ]
+    },
+    "digest": "sha256:295d8161a88ae6cd4272e94884374adf37794250fe68a0e8d4910688120304aa",
+    "inputs": [
+      {
+        "digest": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+        "id": "synthetic:inference.profile",
+        "revision": "1",
+        "role": "profile"
+      },
+      {
+        "digest": "sha256:8f28061c89ac422bd3de5746e30ca5389169f1a90bfdff8ef8ca894a2a559ede",
+        "id": "synthetic:inference:1",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "inference.receipt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ed729e951398d2b8c98eccdb1a5601e14611f36b6bd57dbe4ad25c5d4f7ae42a",
+      "id": "inference:receipt:3"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "build_digest": null,
+    "lease": null,
+    "profile": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+    "provider_called": false,
+    "reason": "tool_not_allowed",
+    "request": "sha256:8f28061c89ac422bd3de5746e30ca5389169f1a90bfdff8ef8ca894a2a559ede",
+    "response_digest": null,
+    "route": "local",
+    "schema_version": "1.0.0",
+    "state": "REFUSED",
+    "tool_calls": 0,
+    "usage": null
+  }
+}

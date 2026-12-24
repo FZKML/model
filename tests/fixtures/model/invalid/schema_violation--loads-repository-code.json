@@ -1,0 +1,298 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "builder:one",
+      "role": "model_builder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:68fedf4bd49fa8d08409c42e61bcf40f680e7130a87828ba26ba6be84d7b374c",
+    "inputs": [],
+    "kind": "model.manifest",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0f11ea5a24c5579874ee6a5c61d214a6d26fb33577e94e8bf0f7dba4d3ec587e",
+      "id": "synthetic:model:tiny"
+    }
+  },
+  "payload": {
+    "adapters": [
+      {
+        "base": {
+          "config_digest": "sha256:c0fd1234072120dd372bb58393584a33c1cf71250fa4fb26db63103cdfc1884e",
+          "tokenizer_digest": "sha256:7b0c147c8d57997069ad3938e9a7b6a12b24f02a112f07dadda6ba7acacff506",
+          "weights_digest": "sha256:fb13ccf8cd00f3ed51576e2d006dccca6a44d6a02a1627cf917ad318f6548813"
+        },
+        "config": "adapter.json",
+        "method": "lora",
+        "name": "style",
+        "weights": "adapter.safetensors"
+      }
+    ],
+    "base_model": null,
+    "builder": "builder:one",
+    "compatibility": {
+      "config_digest": "sha256:c0fd1234072120dd372bb58393584a33c1cf71250fa4fb26db63103cdfc1884e",
+      "config_vocabulary_size": 64,
+      "tokenizer_digest": "sha256:7b0c147c8d57997069ad3938e9a7b6a12b24f02a112f07dadda6ba7acacff506",
+      "tokenizer_vocabulary_size": 60
+    },
+    "components": [
+      {
+        "artifact_digest": "sha256:f9388be08185d14fec257434f5a5e96808e2b81f78344a9f342e47d6a929793e",
+        "format": "json",
+        "identity": "source:acquired_artifact:cdb27226c8f221e6c35bc2f80f41bd7baa5d517bb7c9651fb9dac31dacf6a2df",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "adapter.json",
+        "role": "adapter_config",
+        "shard": null,
+        "size": 22
+      },
+      {
+        "artifact_digest": "sha256:98a0e27fe07f193d42044125f792235918440d713a2e90517070769c09c29239",
+        "format": "safetensors",
+        "identity": "source:acquired_artifact:e89e041e8a5e63c3b77c127e8e635371b01e828e5384398742ede75119dab50a",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "adapter.safetensors",
+        "role": "adapter_weights",
+        "shard": null,
+        "size": 29
+      },
+      {
+        "artifact_digest": "sha256:b91cce4ab4fb72157d3489328ae438689f180777895aa07517c24f50b2c7e912",
+        "format": "markdown",
+        "identity": "source:acquired_artifact:a1267a846d5c5918368f8c4b3fded68670c05ecab573a26374b9140aeed0b55f",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "card.md",
+        "role": "model_card",
+        "shard": null,
+        "size": 17
+      },
+      {
+        "artifact_digest": "sha256:4bd3227711f3ebbc08a3f9051e98dfbc16e66a5076c6b4090c3ca4854ff767f6",
+        "format": "json",
+        "identity": "source:acquired_artifact:74fb06b72f7795edc042befbc9abe410432aef7b834fcc94cef6f5e6bebd5104",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "config.json",
+        "role": "config",
+        "shard": null,
+        "size": 21
+      },
+      {
+        "artifact_digest": "sha256:83a325a72160b98fc871e936b016c8bc1d7d5f8824cafd5f57153b62bf0daadb",
+        "format": "text",
+        "identity": "source:acquired_artifact:5277ffefb95259d4b108e60715d8deab6f7334eb7f8bbbd855579fff87cec7f8",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "licence.txt",
+        "role": "license",
+        "shard": null,
+        "size": 21
+      },
+      {
+        "artifact_digest": "sha256:435f5a6d1907db49ae6e7f41e4e6354566282a3e74c2c7c52b4e4f860d54bf31",
+        "format": "text",
+        "identity": "source:acquired_artifact:54895c8eab6e5cf0cfff937b05006a37e5f8e6b4cdaddadb673fba5b9b2badcd",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "merges.txt",
+        "role": "merges",
+        "shard": null,
+        "size": 20
+      },
+      {
+        "artifact_digest": "sha256:f2cb3144fdae8771f72734fb8b5e71d3b23fea16f8edec098b362663cfb8e0fa",
+        "format": "in_toto_json",
+        "identity": "source:acquired_artifact:46b66525be8c197f29d0af437c5adb73a7266c6f869c301b3f49a2cef06ee488",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "provenance.json",
+        "role": "provenance",
+        "shard": null,
+        "size": 25
+      },
+      {
+        "artifact_digest": "sha256:8691578fd6ac4674174687f38ae67e53419930505a098b0102a6097b02a7f4a0",
+        "format": "source_archive",
+        "identity": "source:acquired_artifact:1bfb6c732313885ce25f070fdad2b9765f38b7477a2bfda69664c226df51a92b",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "quantizer.tar",
+        "role": "quantizer",
+        "shard": null,
+        "size": 23
+      },
+      {
+        "artifact_digest": "sha256:4002d774f22f743d457e5ca1564b0102d64eeae6db260a412a4b38f3bedeb373",
+        "format": "runtime_image",
+        "identity": "source:acquired_artifact:79a914fe1dd8e8bd547541f47d221524ae2b98837053b9c9b66b88a9ad24daeb",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "runtime.img",
+        "role": "runtime",
+        "shard": null,
+        "size": 21
+      },
+      {
+        "artifact_digest": "sha256:bf90bb2321f9991267829aadc147f7df6f27a3fa28606c7eb9e51a8f81e736fc",
+        "format": "spdx_json",
+        "identity": "source:acquired_artifact:6e193a8ab95cd334b098360fe404fc64b90c6a4ac7c9a9af03f9fad90dcef631",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "sbom.json",
+        "role": "sbom",
+        "shard": null,
+        "size": 19
+      },
+      {
+        "artifact_digest": "sha256:4e81e6985042c86a4bdd35c3058e21f2cede02cbcc77fe7c9bfb021a8dddedb8",
+        "format": "json",
+        "identity": "source:acquired_artifact:4b484cb20d09f51ff1101c3e016a7e4ac89a9a2e2f8fc46064faab57a218874b",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "tokenizer.json",
+        "role": "tokenizer",
+        "shard": null,
+        "size": 24
+      },
+      {
+        "artifact_digest": "sha256:bb30061c7de4cfdb014aca93437786578851a83964fe6433fdf4c7747059cedf",
+        "format": "json",
+        "identity": "source:acquired_artifact:0b2c7f10b64e01dde6941c107f506840bac4d80b8624adb04c8f679e9efeacee",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "vocab.json",
+        "role": "vocabulary",
+        "shard": null,
+        "size": 20
+      },
+      {
+        "artifact_digest": "sha256:8b84e44a899ed33b8f90c7a22646f053078c81d3074685b0e5945ff8358d8652",
+        "format": "safetensors",
+        "identity": "source:acquired_artifact:7184a04b1fc30a2ffb73c30b2e5d4d06c9eb8d7e717dd85ae7f03011920bc407",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "weights-1.safetensors",
+        "role": "weights",
+        "shard": {
+          "count": 2,
+          "index": 1
+        },
+        "size": 31
+      },
+      {
+        "artifact_digest": "sha256:240bc18d50a06f1190ebadfc2263db4aea543b87239863ee55eb302856de62bf",
+        "format": "safetensors",
+        "identity": "source:acquired_artifact:76633a2578baeeca8f6daadcd18461bddf412fdaf0f0e6139deed4c15ab75ed8",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "weights-2.safetensors",
+        "role": "weights",
+        "shard": {
+          "count": 2,
+          "index": 2
+        },
+        "size": 31
+      },
+      {
+        "artifact_digest": "sha256:a1501242cb13b7bc76707ac92abc7d1fc51af6ee466e564257a10147ab2e14fb",
+        "format": "json",
+        "identity": "source:acquired_artifact:ca7c3464334859e0c008f34ea6e949a38016eda1f97461253bfe4f1c5bbefc77",
+        "license": {
+          "evidence_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "expression": "Apache-2.0"
+        },
+        "name": "weights.index.json",
+        "role": "weights_index",
+        "shard": null,
+        "size": 107
+      }
+    ],
+    "datasets": [
+      {
+        "dataset": {
+          "digest": "sha256:e1452a580733d2950b51709fb78309b609701e1f9a1ec82db1fb0088c2dcaebc",
+          "id": "synthetic:dataset:train"
+        },
+        "splits": [
+          "main"
+        ],
+        "use": "pretraining"
+      },
+      {
+        "dataset": {
+          "digest": "sha256:e1452a580733d2950b51709fb78309b609701e1f9a1ec82db1fb0088c2dcaebc",
+          "id": "synthetic:dataset:train"
+        },
+        "splits": [
+          "tuning"
+        ],
+        "use": "fine_tuning"
+      },
+      {
+        "dataset": {
+          "digest": "sha256:43485c4d456c8a4f42a5e533f298808410b2de3590a80286ae0a45e8d0128743",
+          "id": "synthetic:dataset:test"
+        },
+        "splits": [
+          "main"
+        ],
+        "use": "evaluation"
+      }
+    ],
+    "loads_repository_code": true,
+    "name": "synthetic/tiny",
+    "quantization": {
+      "bits": 8,
+      "parameters_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "quantizer": "quantizer.tar",
+      "scheme": "int8",
+      "source_weights_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "schema_version": "1.0.0",
+    "training_data_disclosure": "complete"
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/inference/profile-1.0.0.json",
+  "title": "Inference profile, version 1.0.0",
+  "description": "One qualified model build on one backend, and what may be sent to it. Counts only when signed by a policy owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "route",
+    "destination",
+    "backend",
+    "backend_version",
+    "served_name",
+    "manifest",
+    "build_digest",
+    "tokenizer_digest",
+    "template_digest",
+    "max_data_class",
+    "context_tokens",
+    "max_output_tokens",
+    "timeout_seconds",
+    "price",
+    "tools",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "route": {
+      "enum": [
+        "local",
+        "hosted"
+      ]
+    },
+    "destination": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "backend": {
+      "enum": [
+        "mock",
+        "mlx_lm",
+        "llama_cpp",
+        "openai_compatible",
+        "vllm",
+        "hosted"
+      ]
+    },
+    "backend_version": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "served_name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "manifest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "digest"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "build_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tokenizer_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "template_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "max_data_class": {
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "context_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16777216
+    },
+    "max_output_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_microunits_per_kilotoken",
+        "output_microunits_per_kilotoken"
+      ],
+      "properties": {
+        "input_microunits_per_kilotoken": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "output_microunits_per_kilotoken": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,47}$"
+          },
+          "arguments": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "type",
+                "required",
+                "maximum"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                },
+                "type": {
+                  "enum": [
+                    "string",
+                    "integer",
+                    "boolean"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "maximum": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
