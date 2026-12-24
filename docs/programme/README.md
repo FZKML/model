@@ -105,6 +105,7 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 | #25, #26, #33 to #36 | Unsafe code behind a `cfg` on a parameter was missed | Fixed, retested |
 | #28, #32 | Withdrawing losing runs hid a negative result | Fixed, retested |
 | #6, #24, #37 to #39, #43 | An owner could use a reviewer from their own side | Fixed in #73, tested by their author only |
+| #6 with #18 | Memory admission does not see a conflict of interest between reviewer and author | **Open in #18**. The check it needs, `qualified_for`, was added to #73 after this snapshot |
 | #5 with #6, #24, #43 | A moved function broke three modules | Fixed |
 
 ## Decisions only the owner can make
