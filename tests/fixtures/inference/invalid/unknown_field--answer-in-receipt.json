@@ -1,0 +1,63 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:gateway",
+      "role": "gateway"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "model_revoked",
+        "profile_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "reply_accepted"
+      ]
+    },
+    "digest": "sha256:d3bc328b1dc14424d9f0f3162f5fdd418eacd6d32fd3db594c39fff3633cde50",
+    "inputs": [
+      {
+        "digest": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+        "id": "synthetic:inference.profile",
+        "revision": "1",
+        "role": "profile"
+      },
+      {
+        "digest": "sha256:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54",
+        "id": "synthetic:inference:1",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "inference.receipt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:8888c2de7ae4971c0778405b31fd42423f2b2be8cb9579dca61e63a496055eb2",
+      "id": "inference:receipt:1"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "lease": "lease:c0c1f18f89dd68be9dadc33ad0e96eec4118595cb053163eefc1379ad5f8aee8",
+    "profile": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+    "provider_called": true,
+    "reason": "reply_accepted",
+    "request": "sha256:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54",
+    "response_digest": "sha256:3021301c75e4b97d108df87c40559d654657e825a05ab0fce6a44a28e41be9a3",
+    "route": "local",
+    "schema_version": "1.0.0",
+    "state": "COMPLETED",
+    "text": "synthetic",
+    "tool_calls": 0,
+    "usage": {
+      "cost_microunits": 9,
+      "input_tokens": 2,
+      "output_tokens": 2
+    }
+  }
+}
