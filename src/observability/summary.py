@@ -16,7 +16,7 @@ STATES = ("COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT", "LIMIT_EXCEEDED")
 
 
 def summarize(
-    ledger: Ledger, planned: Iterable[tuple[str, int]], *, due: Iterable[tuple[str, str]], confirm: Callable[[str, str], bool],
+    ledger: Ledger, planned: Iterable[tuple[str, int]], *, due: Iterable[tuple[str, str]], lost: int, confirm: Callable[[str, str], bool],
     now: str, name: str, task_class: str | None = None,
 ) -> Record:
     """Summarize the attempts that were ``planned``, whether or not they reported.
@@ -25,11 +25,16 @@ def summarize(
     from the reports themselves would hide every report that got lost. ``due`` is the same for reviews:
     the run and review digest of every review that took place, from whoever ordered them.
 
+    ``lost`` is the sum of ``Metrics.dropped`` of every reporter in this period. A lost report names
+    no run, so a single one leaves the cost unknown.
+
     ``confirm(run, decision)`` must ask the independent verifier (#24) whether this decision is a
     PASS now, and whether it is about this run.
     """
     expected = sorted(set(planned))
     runs = sorted({run for run, _ in expected})
+    if type(lost) is not int or lost < 0:
+        raise ContractError("schema_violation", "lost")
     reviews_due = {item for item in due if item[0] in runs}
     if len(expected) and any(attempt < 1 for _, attempt in expected):
         raise ContractError("schema_violation", "planned")
@@ -70,7 +75,7 @@ def summarize(
     effort = [item["cost_microunits"] for item in reviews]
     bases = {cell["basis"] for cell in costs + effort}
     basis = next((item for item in ("missing", "estimated") if item in bases), "measured")
-    if missing_attempts or missing_reviews or unplanned or conflicts:
+    if missing_attempts or missing_reviews or lost or unplanned or conflicts:
         basis = "missing"
     spent, reviewed = _total(costs), _total(effort)
     if not expected:
@@ -90,7 +95,7 @@ def summarize(
     }
     alerts = {
         "conflicting_reports": conflicts > 0,
-        "reports_missing": missing_attempts + missing_reviews > 0,
+        "reports_missing": missing_attempts + missing_reviews + lost > 0,
         "unplanned_reports": unplanned > 0,
         "cost_missing": basis == "missing" and bool(expected),
         "no_accepted_results": bool(expected) and not accepted,
@@ -101,7 +106,8 @@ def summarize(
         "counts": {
             "runs": len(runs), "attempts": len(attempts), "retries": len(expected) - len(runs),
             "missing_attempts": missing_attempts, "conflicts": conflicts, "reviews": len(reviews),
-            "missing_reviews": missing_reviews, "unplanned_reports": unplanned, "accepted": accepted,
+            "missing_reviews": missing_reviews, "lost_reports": lost, "unplanned_reports": unplanned,
+            "accepted": accepted,
         },
         "states": {state: sum(item["state"] == state for item in attempts) for state in STATES},
         "stages": {name: _spread(item["stages"][name] for item in attempts) for name in STAGES},
