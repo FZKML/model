@@ -14,6 +14,8 @@ EXTRA = {
     "rights": Principal("governance:rights", "governance", frozenset({"rights_reviewer"}), "org-d", LATER),
     "reader": Principal(READER, "retrieval", frozenset({"rights_requester"}), "org-w", LATER),
     "rights_two": Principal("governance:rights-two", "governance", frozenset({"rights_reviewer"}), "org-e", LATER),
+    "rights_0": Principal("governance:rights-0", "governance", frozenset({"rights_reviewer"}), "org-f", LATER),
+    "rights_1": Principal("governance:rights-1", "governance", frozenset({"rights_reviewer"}), "org-f", LATER),
     "kin": Principal("worker:kin", "retrieval", frozenset({"rights_requester"}), "org-d", LATER),
     "other": Principal("worker:other", "retrieval", frozenset({"rights_requester"}), "org-w", LATER),
 }
