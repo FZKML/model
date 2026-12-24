@@ -271,6 +271,12 @@ class Conflicts(Case):
         self.refused("unknown_principal", self.register.report_conflict,
                      self.world.authority.sign("owner", reseal(record)), T0)
 
+    def test_a_conflict_outlives_whoever_reported_it(self) -> None:
+        self.world.register.decide(self.world.decision(), T0)
+        self.world.register.report_conflict(self.world.conflict("reviewer", "agent", by="deputy"), T0)
+        self.world.store.revoke(IDS["deputy"])
+        self.judged("NO_DECISION", "conflict_undisclosed")
+
     def test_only_an_uninvolved_owner_lifts_a_conflict(self) -> None:
         report = self.world.register.report_conflict
         report(self.world.conflict("reviewer", "agent"), T0)
@@ -410,6 +416,23 @@ class Dissent(Case):
                 self.assertEqual(found.outcome, "NO_DECISION")
                 self.assertIn("contested", found.reasons)
                 world.close()
+
+    def test_a_change_of_mind_outlives_an_ordinary_expiry(self) -> None:
+        end = "2030-02-01T00:00:00Z"
+        brief = Principal("reviewer:brief", "governance", frozenset({"reviewer"}), "org-t", end)
+        self.world.authority.enroll(brief, "brief", b"t" * 32, end)
+        IDS["brief"] = brief.id
+        self.world.register.appoint(self.world.appointment("brief"), T0)
+        self.world.register.decide(self.world.decision("reviewer"), T0)
+        for outcome in ("FAIL", "PASS"):
+            self.world.register.decide(self.world.decision("brief", outcome), T0)
+        self.judged("PASS", "independently_reviewed", now=end)
+
+    def test_a_revoked_revision_does_not_bring_back_an_older_approval(self) -> None:
+        self.world.register.decide(self.world.decision("reviewer"), T0)
+        later = self.world.register.decide(self.world.decision("reviewer", expires_at="2030-05-01T00:00:00Z"), T0)
+        self.world.store.revoke(later["envelope"]["digest"])
+        self.judged("NO_DECISION", "revoked")
 
     def test_a_reviewer_can_change_their_mind(self) -> None:
         first = self.register.decide(self.world.decision(outcome="FAIL"), T1)

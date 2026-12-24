@@ -158,6 +158,16 @@ class Evidence(Case):
         both = [self.world.evidence(run={**run, "attempt": 1}, state="skipped"), self.world.evidence(run=run)]
         self.assertNotIn("attempt_missing", self.world.judge([*both, other])["envelope"]["decision"]["reasons"])
 
+    def test_one_job_missing_its_first_attempt_is_enough_to_stop(self) -> None:
+        whole = self.world.evidence(run={"id": "run-x", "attempt": 1, "job": "checks"})
+        partial = self.world.evidence(run={"id": "run-x", "attempt": 2, "job": "lint"})
+        other = self.world.evidence("schemas_closed")
+        self.check(self.world.judge([whole, partial, other]), "NO_DECISION", "attempt_missing")
+
+    def test_a_canceled_run_needs_no_artifact(self) -> None:
+        canceled = self.world.evidence(run={"id": "run-c", "attempt": 1, "job": "checks"}, state="canceled", conclusion="none", artifacts=[])
+        self.check(self.world.judge([canceled, *self.world.complete()]), "PASS", "run_not_counted")
+
     def test_a_result_needs_something_to_check(self) -> None:
         self.check(self.world.judge([self.world.evidence(artifacts=[]), self.world.evidence("schemas_closed")]), "NO_DECISION", "artifact_missing")
 
@@ -414,6 +424,17 @@ class Use(Case):
         self.world.register.request(self.world.request(evidence=other, head_commit=NEXT, diff_digest=digest("8")), T0)
         self.world.register.decide(self.world.decision(evidence=other), T1)
         self.refused("acceptance_withdrawn", self.world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_reviewer_from_the_verifiers_side_who_joins_later_ends_acceptance(self) -> None:
+        world = self.world
+        near = Principal("reviewer:near", "governance", frozenset({"reviewer"}), "org-v", LATER)
+        world.authority.enroll(near, "near", b"n" * 32, LATER)
+        IDS["near"] = near.id
+        record = world.judge()
+        world.register.appoint(world.appointment("near"), T0)
+        read = world.store.records.head("reviewer.request", "synthetic:review:1")["payload"]["evidence"]
+        world.register.decide(world.decision("near", evidence=read), T1)
+        self.refused("acceptance_withdrawn", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
 
     def test_a_withdrawn_artifact_stops_new_and_old_decisions(self) -> None:
         log, gone = sha256(LOG), set()
