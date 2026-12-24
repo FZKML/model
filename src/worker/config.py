@@ -1,5 +1,6 @@
 """Derive complete launch settings from a job, and check that a started worker matches them."""
 
+from copy import deepcopy
 from functools import cache
 from typing import Any
 
@@ -65,7 +66,7 @@ def plan(job: Record, image: dict[str, Any]) -> Settings:
         "root_filesystem": "read_only",
         "privileged": False,
         "scratch_entries": 0,
-        "limits": wanted["limits"],
+        "limits": deepcopy(wanted["limits"]),
     }
     validate(settings, SCHEMA)
     return settings
