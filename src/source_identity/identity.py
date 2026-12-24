@@ -37,35 +37,46 @@ def identity_id(payload: dict[str, Any]) -> str:
     return f"source:{payload['type']}:{_hash({'coordinate': coordinate(payload), 'digest': digest})}"
 
 
-def make_identity(
-    *,
-    type: str,
-    ecosystem: str,
-    owner: str,
-    locator: dict[str, Any],
-    revision: str,
-    content: bytes | None,
-    actor: dict[str, str],
-    purpose: str,
-    observed_at: str,
-    policy_epoch: int,
+def _build(
+    *, type: str, ecosystem: str, owner: str, locator: dict[str, Any], revision: str,
+    native: dict[str, str] | None, artifact: dict[str, Any] | None,
+    actor: dict[str, str], purpose: str, observed_at: str, policy_epoch: int,
 ) -> Record:
-    """Build an identity from the bytes themselves, so digests are computed, not claimed."""
-    native = None
-    if type.startswith("git_") and content is not None:
-        algorithm = locator.get("object_format", "")
-        value = git_object_id(type[4:], content, algorithm)
-        native = {"algorithm": f"git-{algorithm}", "value": value}
     payload: dict[str, Any] = {
         "schema_version": "1.0.0", "type": type, "ecosystem": ecosystem, "owner": owner,
-        "locator": locator, "revision": revision, "native_digest": native,
-        "artifact": None if content is None else {"digest": sha256(content), "size": len(content)},
+        "locator": locator, "revision": revision, "native_digest": native, "artifact": artifact,
     }
     payload["coordinate"] = coordinate(payload)
     return verify_identity(seal(
         kind="source.identity", subject_id=identity_id(payload), payload=payload, purpose=purpose,
         actor=actor, policy_epoch=policy_epoch, created_at=observed_at,
     ))
+
+
+def make_identity(*, content: bytes | None, **fields: Any) -> Record:
+    """Build an identity from the bytes themselves, so digests are computed, not claimed.
+
+    ``fields`` are type, ecosystem, owner, locator, revision, actor, purpose, observed_at
+    and policy_epoch. ``content`` is None only for a repository.
+    """
+    native = None
+    if fields["type"].startswith("git_") and content is not None:
+        algorithm = fields["locator"].get("object_format", "")
+        value = git_object_id(fields["type"][4:], content, algorithm)
+        native = {"algorithm": f"git-{algorithm}", "value": value}
+    artifact = None if content is None else {"digest": sha256(content), "size": len(content)}
+    return _build(native=native, artifact=artifact, **fields)
+
+
+def expect_identity(*, digest: str, size: int, **fields: Any) -> Record:
+    """Name an object that has not been acquired yet, from its published digest and size.
+
+    This is a claim to check later: use Registry.require with the bytes once they exist.
+    It gives the same id as make_identity would for matching bytes.
+    """
+    if fields["type"] not in ("acquired_artifact", "package_version"):
+        raise ContractError("identity_needs_bytes")
+    return _build(native=None, artifact={"digest": digest, "size": size}, **fields)
 
 
 def verify_identity(record: Record) -> Record:

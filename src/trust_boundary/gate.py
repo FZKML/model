@@ -9,11 +9,11 @@ from fzkml_common import ContractError, Ledger, Record, loads, parse_time, seal,
 
 from .authority import Authority, Principal, Statement
 from .labels import CLASSES
+from .review import verify_review
 from .store import GovernanceStore
 
 ISSUER = "capability_issuer"
 HOLDER = "capability_holder"
-REVIEWER = "reviewer"
 
 
 @cache
@@ -81,7 +81,10 @@ class Gate:
         if not grant["not_before"] <= now < grant["expires_at"]:
             raise ContractError("capability_expired")
         if edge["independent_review"]:
-            self._reviewed(caller, issuer, grant, review, now)
+            verify_review(
+                self.authority, review, action=grant["action"], resource=grant["resource"],
+                apart_from=(caller, issuer), now=now,
+            )
 
         # State checks and the single use are one step. Stop, revoke and epoch changes
         # take the same write lock, so none can slip between the check and the use.
@@ -102,22 +105,6 @@ class Gate:
                     item, kind=envelope["kind"], role=envelope["actor"]["role"], now=now
                 )
             self.store.spend(digest)
-
-    def _reviewed(
-        self, caller: Principal, issuer: Principal, grant: dict[str, Any], review: Any, now: str
-    ) -> None:
-        if review is None:
-            raise ContractError("review_missing")
-        reviewer = self.authority.verify(review, kind="trust.review", role=REVIEWER, now=now)
-        if reviewer.controller in (caller.controller, issuer.controller):
-            raise ContractError("reviewer_not_independent")
-        finding = review["record"]["payload"]
-        if (finding["action"], finding["resource"]) != (grant["action"], grant["resource"]):
-            raise ContractError("review_mismatch")
-        if review["record"]["envelope"]["decision"]["outcome"] != "PASS":
-            raise ContractError("review_not_passed")
-        if now >= finding["expires_at"]:
-            raise ContractError("review_expired")
 
     def _record(
         self, caller: Principal | None, request: Any, capability: Any, reason: str, now: str
