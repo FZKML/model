@@ -206,6 +206,10 @@ class Records(ContractTest):
         self.assertEqual(trace["payload"]["status"], "linked")
         self.assertEqual(trace["envelope"]["decision"]["outcome"], "NO_DECISION")
         self.assertEqual(trace["envelope"]["inputs"][0]["digest"], record["envelope"]["digest"])
+        self.refused("wrong_kind", seal_trace, trace, ROUNDING, actor=ACTOR, created_at=NOW)
+        altered = copy(record)
+        altered["payload"]["nodes"].pop()
+        self.refused("digest_mismatch", seal_trace, altered, ROUNDING, actor=ACTOR, created_at=NOW)
 
 
 class CoreRules(ContractTest):

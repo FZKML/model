@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, validate
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify
 
 AXES = {
     "round": "arithmetic", "evaluate": "arithmetic",
@@ -141,7 +141,7 @@ def grade(suite: Payload, run: Payload, *, at: str) -> Payload:
 
 def seal_report(suite: Record, run: Record, *, actor: dict[str, str], created_at: str) -> Record:
     """FAIL on any disagreement, otherwise NO_DECISION. Agreement alone accepts nothing."""
-    if (suite["envelope"]["kind"], run["envelope"]["kind"]) != ("conformance.suite", "conformance.run"):
+    if (verify(suite)["envelope"]["kind"], verify(run)["envelope"]["kind"]) != ("conformance.suite", "conformance.run"):
         raise ContractError("wrong_kind")
     payload = grade(suite["payload"], run["payload"], at=created_at)
     status = {item["axis"]: item["status"] for item in payload["axes"]}

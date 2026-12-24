@@ -62,6 +62,9 @@ class Grading(ContractTest):
         report = seal_report(suite, record("conformance.run", bad), actor=ACTOR, created_at=NOW)
         self.assertEqual(report["envelope"]["decision"]["outcome"], "FAIL")
         self.refused("wrong_kind", seal_report, suite, suite, actor=ACTOR, created_at=NOW)
+        altered = record("conformance.run", good)
+        altered["payload"]["observations"].pop()
+        self.refused("digest_mismatch", seal_report, suite, altered, actor=ACTOR, created_at=NOW)
 
     def test_other_rounding_rules_are_caught_at_ties(self) -> None:
         rules = {
