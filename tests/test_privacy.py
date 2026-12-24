@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable
 from fractions import Fraction
 
-from support import ACTOR, NOW, ContractTest, digest
+from support import ACTOR, NOW, ContractTest, copy, digest
 from toy_privacy import case, view
 
 from fzkml_common import seal
@@ -103,6 +103,53 @@ class Privacy(ContractTest):
         self.expect("unprotected_view", lambda v: view(v, "coordinator", "log").update(treatment="unknown"))
         self.expect("unprotected_view", lambda v: v["claim"]["observers"].append("two-recipients"))
         self.expect("view_contradicts_itself", lambda v: view(v, "network", "share").update(shares=["s1"]))
+
+    def test_a_coalition_of_coalitions_is_the_same_people(self) -> None:
+        def group(value: dict, name: str, members: list[str]) -> None:
+            value["observers"].append({"id": name, "role": "coalition", "members": members})
+            for item in value["items"]:
+                treatment = "accounted_release" if item["id"] == "model" else "computationally_hidden"
+                value["views"].append({"observer": name, "item": item["id"], "treatment": treatment, "shares": []})
+
+        value = case()
+        value["items"][2]["reconstructed_from"]["threshold"] = 3
+        value["observers"].append({"id": "recipient-3", "role": "recipient", "members": []})
+        for item in value["items"]:
+            value["views"].append({**view(value, "recipient-1", item["id"]), "observer": "recipient-3"})
+        view(value, "recipient-3", "share")["shares"] = ["s3"]
+        for name in ("share", "clean-sum"):
+            view(value, "two-recipients", name)["treatment"] = "computationally_hidden"
+        value["releases"][0]["audience"].append("recipient-3")
+        value["claim"]["audience"].append("recipient-3")
+        for members in (["recipient-1", "recipient-2", "recipient-3"], ["two-recipients", "recipient-3"]):
+            tried = copy(value)
+            group(tried, "all-three", members)
+            result = assess(tried)
+            self.assertIn({"code": "threshold_reached", "subject": "all-three/clean-sum"}, result["findings"])
+        loop = copy(value)
+        group(loop, "all-three", ["two-recipients", "recipient-3"])
+        next(o for o in loop["observers"] if o["id"] == "two-recipients")["members"].append("all-three")
+        result = assess(loop)
+        self.assertEqual(result["status"], "refused")
+        self.assertIn("coalition_contains_itself", {item["code"] for item in result["findings"]})
+
+    def test_a_member_of_a_nested_coalition_adds_the_noise(self) -> None:
+        value = case()
+        value["observers"] += [
+            {"id": "inner", "role": "coalition", "members": ["operator", "network"]},
+            {"id": "outer", "role": "coalition", "members": ["inner", "public"]},
+        ]
+        value["claim"]["observers"].append("outer")
+        codes = {item["code"] for item in assess(value)["findings"]}
+        self.assertTrue(any(code.startswith("noise_") for code in codes), codes)
+
+    def test_an_altered_case_is_not_assessed(self) -> None:
+        record = seal(
+            kind="observer.case", subject_id="synthetic:case", payload=case(), purpose="synthetic_test",
+            actor=ACTOR, policy_epoch=0, created_at=NOW,
+        )
+        record["payload"]["views"].pop()
+        self.refused("digest_mismatch", seal_assessment, record, actor=ACTOR, created_at=NOW)
 
     def test_an_unclaimed_coalition_is_still_shown(self) -> None:
         rows = {row["observer"]: row for row in assess(case())["matrix"]}

@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from fzkml_common import ContractError, Record, canonical, reference, seal, sha256, validate
+from fzkml_common import ContractError, Record, canonical, reference, seal, sha256, validate, verify
 
 GRAPH = "spec_graph/graph-1.0.0.json"
 Node = dict[str, Any]
@@ -270,6 +270,8 @@ def changes(old: Graph, new: Graph) -> dict[str, list[str]]:
 
 def seal_trace(graph: Record, node_id: str, *, actor: dict[str, str], created_at: str) -> Record:
     """Record one trace. A link is a mapping, not a verdict, so the outcome is NO_DECISION."""
+    if verify(graph)["envelope"]["kind"] != "spec_graph.graph":
+        raise ContractError("wrong_kind")
     trace = Graph(graph["payload"]).trace(node_id)
     envelope = graph["envelope"]
     return seal(
