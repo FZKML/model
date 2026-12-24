@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, loads, parse_time, seal, validate, verify
-
 from fzkml_common.ledger import refuse_nested
 
 from .authority import Authority, Principal, Statement
