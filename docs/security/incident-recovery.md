@@ -19,12 +19,15 @@ States cannot be skipped. `trust_boundary.Incidents` enforces the order.
 | Step | State | Do | Accountable role |
 |---|---|---|---|
 | 1 | `STOPPED` | Close the gate. Every request is denied from this moment. | Whoever notices |
-| 2 | `ISOLATED` | Revoke affected principals and keys. Advance the policy epoch, which voids all earlier capabilities. Rotate credentials at their provider too. | Security owner |
+| 2 | `ISOLATED` | Revoke affected principals, keys and the keys' owners, who need a new enrolment. Advance the policy epoch, which voids all earlier capabilities. Rotate credentials at their provider too. | Security owner |
 | 3 | `PRESERVED` | Copy ledgers, receipts and worker state to private storage before cleaning. Record digests only. | Security owner |
 | 4 | `RESTORED` | Choose a checkpoint from before the incident. Restore it only if its digest matches. Its epoch is raised to the current floor. | Operator |
 | 5 | `REAUTHORIZED` | A policy owner not connected to an affected principal approves the exact incident revision. | Policy owner |
 
-After step 5, issue new capabilities. Old ones stay void.
+After step 5, issue new capabilities. Old ones stay void. Reporting the same incident again, open or
+closed, stops the system and starts at step 1.
+
+**Never restore the governance store from a backup as part of this.** It holds the revocations.
 
 ## Checklist
 
