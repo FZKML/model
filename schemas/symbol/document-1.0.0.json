@@ -224,6 +224,7 @@
         "cfg",
         "active",
         "test",
+        "external",
         "aliases"
       ],
       "properties": {
@@ -286,6 +287,17 @@
         },
         "test": {
           "type": "boolean"
+        },
+        "external": {
+          "description": "Digest of the names it takes from outside the repository.",
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "aliases": {
           "type": "array",

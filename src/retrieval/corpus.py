@@ -8,6 +8,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record
 from repo_index import Index
+from repo_index.text import split_lines
 from source_identity import git_object_id
 
 MAX_LINES = 120
@@ -68,6 +69,15 @@ class Chunk:
     evidence_class: str
     limitations: tuple[str, ...]
     text: str
+    expires_at: str | None = None
+    policy_epoch: int | None = None
+    """For a claim: until when, and under which epoch, its recorded status holds."""
+
+    def standing(self, now: str, epoch: int) -> bool:
+        """A status that ran out, or that predates a withdrawal, must not be shown."""
+        return (self.expires_at is None or now < self.expires_at) and (
+            self.policy_epoch in (None, epoch)
+        )
 
     def citation(self) -> dict[str, Any]:
         return {
@@ -129,7 +139,7 @@ class Corpus:
                 content = read(blob)
                 if git_object_id("blob", content) != blob:
                     raise ContractError("content_mismatch")
-                texts[blob] = content.decode("utf-8", "replace").splitlines()
+                texts[blob] = split_lines(content.decode("utf-8", "replace"))
             first, last = symbol["span"]
             stop = min(last, first + MAX_LINES - 1, len(texts[blob]))
             text = "\n".join(texts[blob][first - 1 : stop])
@@ -213,7 +223,7 @@ def claim_chunks(
 
     A claim without a decision is left out rather than shown without its status.
     """
-    lines = registry.decode().splitlines()
+    lines = split_lines(registry.decode())
     chunks = []
     for claim in json.loads(registry)["claims"]:
         record = decisions.get(claim["id"])
@@ -251,6 +261,8 @@ def claim_chunks(
                     *body["limitations"],
                 ),
                 text=claim["statement"],
+                expires_at=body["expires_at"],
+                policy_epoch=record["envelope"]["policy_epoch"],
             )
         )
     return chunks

@@ -21,7 +21,7 @@
         "supported_and_reviewed"
       ]
     },
-    "digest": "sha256:92494940a8b5317f95a2852f06b4b1cff6a975cc92adc725eb02de5b49b1dcc9",
+    "digest": "sha256:08e180e16744ebf0a46a97b756463bbe8108384429001db73706c5c0d174d437",
     "inputs": [
       {
         "digest": "sha256:fe6b5c77d616a005e0f02fb68b088649e2a94eaba25a8bcd1537cda81c767f01",
@@ -42,7 +42,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:3d52b65dfc47d4bd3b4382d5eb6528bac90f4584ded5cde415a551e8a380eec5",
+      "digest": "sha256:9ac4cf0bb7f7f594e6c9470578aff408c2eb02ad7ce2e41d9b7fb8e1f2ef2390",
       "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
     }
   },
@@ -52,11 +52,23 @@
     "conditions": [
       "synthetic:no-overflow"
     ],
+    "evidence": [
+      "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db",
+      "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+      "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6",
+      "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+      "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19",
+      "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede"
+    ],
     "expires_at": "2030-12-31T00:00:00Z",
     "limitations": [
       "Two inputs only."
     ],
     "observed": true,
+    "people": [
+      "reviewer:one",
+      "worker:agent"
+    ],
     "reproduced": true,
     "reviewed": true,
     "schema_version": "1.0.0",
