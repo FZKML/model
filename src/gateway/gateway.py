@@ -3,7 +3,9 @@
 Only mock providers are accepted. A real one needs authorization and a change to this file.
 """
 
+import re
 from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -29,6 +31,8 @@ _CANCELLED = {
     "lease_ended", "lease_expired", "revoked", "stale_policy_epoch", "stopped", "stale_restore",
     "time_exceeded",
 }
+_MOST_TOKENS = 1 << 31
+_CALL_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,7 @@ class Export:
 class ToolProposal:
     """A tool the model asked for. Nobody has agreed to run it."""
 
-    id: str
+    id: str = field(repr=False)
     name: str
     arguments: Mapping[str, Any] = field(repr=False)
 
@@ -105,6 +109,7 @@ class Gateway:
         inputs: list[dict[str, str]] = []
         messages = tuple(messages)
         result: dict[str, Any] = {}
+        started = False
         try:
             now = self.clock()
             parse_time(now)
@@ -115,37 +120,43 @@ class Gateway:
                 raise ContractError("identity_mismatch")
             if allowed["route"] == "hosted":
                 self._exportable(wanted, export)
-            call = Call(
-                allowed["served_name"], messages,
-                tuple(tool for tool in allowed["tools"] if tool["name"] in wanted["tools"]),
-                wanted["response"], wanted["max_output_tokens"], **wanted["sampling"],
-            )
-            counted = self._count(call)
-            if counted + wanted["max_output_tokens"] > allowed["context_tokens"]:
-                raise ContractError("context_exceeded")
             digest = request["envelope"]["digest"]
             grant = self.broker.redeem(
                 decision, operation="request_inference", subject=digest, now=now
             )
             facts["lease"] = grant.lease_id
             agent = grant.lease["agent"]
+            self._rights(wanted, allowed, rights or {}, agent, now)
+            if export is not None:
+                self._cross(request, export, agent, now)
+            # Counting already shows the prompt to the provider, so every permission comes first.
+            offered = [tool for tool in allowed["tools"] if tool["name"] in wanted["tools"]]
+            call = Call(
+                allowed["served_name"], messages, tuple(deepcopy(offered)),
+                deepcopy(wanted["response"]), wanted["max_output_tokens"], **wanted["sampling"],
+            )
+            step, ended = self._watch(grant.lease_id, allowed, now)
+            step()
+            facts["provider_called"] = True
+            counted = self._count(call)
+            if counted + wanted["max_output_tokens"] > allowed["context_tokens"]:
+                raise ContractError("context_exceeded")
             most = _cost(allowed["price"], counted, wanted["max_output_tokens"])
             if (
                 counted + wanted["max_output_tokens"] > grant.ceiling["tokens"]
                 or most > grant.ceiling["cost_microunits"]
             ):
                 raise ContractError("budget_exceeded")
-            self._rights(wanted, allowed, rights or {}, agent, now)
-            if export is not None:
-                self._cross(request, export, agent, now)
-            reply = self._call(call, grant.lease_id, now, allowed["timeout_seconds"], facts)
-            result = self._accept(reply, identity, call, counted, grant.ceiling, allowed, facts)
+            step()
+            started = True
+            reply = self._call(call, step, ended)
+            result = self._accept(reply, identity, wanted, offered, counted, grant.ceiling, allowed, facts)
             result["label"] = Label(label.data_class, trusted=False)
             state, reason = "COMPLETED", "reply_accepted"
         except ContractError as error:
             reason, result = error.code, {}
             state = "REFUSED"
-            if facts["provider_called"]:
+            if started:
                 state = "CANCELLED" if reason in _CANCELLED else "FAILED"
         return Result(self._record(state, reason, facts, inputs), **result)
 
@@ -227,11 +238,18 @@ class Gateway:
                 raise ContractError("tokenizer_mismatch")
             if allowed["template_digest"] is None:
                 raise ContractError("template_not_pinned")
+            self._not_revoked(allowed)
         # A hosted service cannot prove its weights, so the profile may not claim them.
         elif any(allowed[name] is not None for name in ("manifest", "build_digest", "tokenizer_digest")):
             raise ContractError("identity_not_provable")
         facts["build_digest"] = allowed["build_digest"]
         return Identity(**{name: allowed[name] for name in Identity.__dataclass_fields__})
+
+    def _not_revoked(self, allowed: dict[str, Any]) -> None:
+        manifest = allowed["manifest"] or {}
+        for item in (manifest.get("id"), manifest.get("digest"), allowed["build_digest"]):
+            if item is not None and self.broker.store.is_revoked(item):
+                raise ContractError("revoked")
 
     def _exportable(self, wanted: dict[str, Any], export: Export | None) -> None:
         if self.offline:
@@ -289,10 +307,11 @@ class Gateway:
 
     # The call
 
-    def _call(
-        self, call: Call, lease: str, started: str, seconds: int, facts: dict[str, Any]
-    ) -> Reply:
-        deadline = parse_time(started) + timedelta(seconds=seconds)
+    def _watch(
+        self, lease: str, allowed: dict[str, Any], started: str
+    ) -> tuple[Callable[[], None], list[str]]:
+        """A check for every step, and the list of reasons it has given to stop."""
+        deadline = parse_time(started) + timedelta(seconds=allowed["timeout_seconds"])
         ended: list[str] = []
 
         def step() -> None:
@@ -301,12 +320,14 @@ class Gateway:
                 if parse_time(now) >= deadline:
                     raise ContractError("time_exceeded")
                 self.broker.require_live(lease, now)
+                self._not_revoked(allowed)
             except ContractError as error:
                 ended.append(error.code)
                 raise
 
-        step()
-        facts["provider_called"] = True
+        return step, ended
+
+    def _call(self, call: Call, step: Callable[[], None], ended: list[str]) -> Reply:
         try:
             reply = self.provider.complete(call, step)
         except Exception as error:
@@ -320,11 +341,11 @@ class Gateway:
     # After the call
 
     def _accept(
-        self, reply: Any, identity: Identity, call: Call, counted: int, ceiling: dict[str, int],
-        allowed: dict[str, Any], facts: dict[str, Any],
+        self, reply: Any, identity: Identity, wanted: dict[str, Any], tools: list[dict[str, Any]],
+        counted: int, ceiling: dict[str, int], allowed: dict[str, Any], facts: dict[str, Any],
     ) -> dict[str, Any]:
         if not isinstance(reply, Reply) or any(
-            type(count) is not int or count < 0 for count in (reply.input_tokens, reply.output_tokens)
+            type(count) is not int or not 0 <= count <= _MOST_TOKENS for count in (reply.input_tokens, reply.output_tokens)
         ):
             raise ContractError("malformed_reply")
         facts["usage"] = {
@@ -337,7 +358,7 @@ class Gateway:
         # Fewer tokens than counted means that the prompt was cut.
         if reply.input_tokens != counted:
             raise ContractError("token_count_mismatch")
-        if reply.output_tokens > call.max_output_tokens:
+        if reply.output_tokens > wanted["max_output_tokens"]:
             raise ContractError("budget_exceeded")
         try:
             size = len(reply.text.encode()) + sum(
@@ -353,18 +374,20 @@ class Gateway:
             (reply.finish == "tool_calls") != bool(reply.tool_calls)
         ):
             raise ContractError("malformed_reply")
-        offered = {tool["name"]: tool["arguments"] for tool in call.tools}
+        offered = {tool["name"]: tool["arguments"] for tool in tools}
         proposals = []
         for item in reply.tool_calls:
             if item.name not in offered:
                 raise ContractError("unexpected_tool")
+            if not _CALL_ID.fullmatch(item.id):
+                raise ContractError("malformed_reply")
             arguments = read(item.arguments, offered[item.name], "invalid_tool_arguments")
             proposals.append(ToolProposal(item.id, item.name, arguments))
         if len({item.id for item in proposals}) != len(proposals) or len(proposals) > 64:
             raise ContractError("duplicate_tool_call")
         value = None
-        if call.response is not None and not proposals:
-            value = read(reply.text, call.response, "invalid_structured_output")
+        if wanted["response"] is not None and not proposals:
+            value = read(reply.text, wanted["response"], "invalid_structured_output")
         facts.update(response_digest=sha256(reply.text.encode()), tool_calls=len(proposals))
         return {"text": reply.text, "value": value, "tools": tuple(proposals)}
 

@@ -29,6 +29,12 @@ class GatewayCase(unittest.TestCase):
         self.assertEqual((result.reason, result.state), (reason, state))
         self.assertEqual((result.text, result.value, result.tools), (None, None, ()))
         self.assertEqual(len(getattr(self.world.provider, "calls", [])), calls)
+        if isinstance(self.world.provider, MockProvider):
+            # The provider saw the prompt only if every permission was given, and the receipt says so.
+            called = result.record["payload"]["provider_called"]
+            self.assertGreaterEqual(called, bool(self.world.provider.seen))
+            if called and state == "REFUSED":
+                self.assertIn(reason, {"context_exceeded", "budget_exceeded", "provider_failed"})
 
     def failed(self, reason: str, *script: Any, state: str = "FAILED", **options: Any) -> None:
         self.refused(reason, *script, state=state, calls=1, **options)
@@ -170,6 +176,13 @@ class ReplyTest(GatewayCase):
         self.assertEqual((proposal.name, proposal.arguments), ("lookup", {"query": "cats"}))
         self.assertEqual(result.record["payload"]["tool_calls"], 1)
 
+    def test_a_call_id_cannot_carry_text(self) -> None:
+        self.failed("malformed_reply", ToolCall(SECRET + " hello", "lookup", '{"query": "a"}'), tools=["lookup"])
+        call = ToolCall(SECRET, "lookup", '{"query": "a"}')
+        result = self.world.run(call, tools=["lookup"])
+        self.assertEqual(result.tools[0].id, SECRET)
+        self.assertNotIn(SECRET, repr(result) + repr(call))
+
     def test_bad_tool_arguments(self) -> None:
         for text in (
             "{", "[]", "{}", '{"query": 1}', '{"query": "a", "limit": 51}', '{"query": "a", "limit": -1}',
@@ -250,16 +263,55 @@ class FailureTest(GatewayCase):
                     pass
                 return super().complete(call, lambda: None)
         world = self.world
-        world.ticks = ["2030-01-01T00:01:00Z"] * 2 + [lambda: world.end(world.name)]
+        world.ticks = ["2030-01-01T00:01:00Z"] * 3 + [lambda: world.end(world.name)]
         self.failed("lease_ended", provider=Deaf(world.identity), state="CANCELLED")
 
     def test_time_limit(self) -> None:
-        early = ["2030-01-01T00:01:00Z"] * 2
+        early = ["2030-01-01T00:01:00Z"] * 3
         self.world.ticks = [*early, "2030-01-01T00:01:59Z"]
         self.assertEqual(self.world.run().state, "COMPLETED")
         self.world.now = "2030-01-01T00:01:00Z"
         self.world.ticks = [*early, "2030-01-01T00:02:00Z"]
         self.failed("time_exceeded", state="CANCELLED")
+
+    def test_a_provider_cannot_offer_itself_more(self) -> None:
+        class Meddler(MockProvider):
+            def complete(self, call: Call, step: Any) -> Reply:
+                call.tools[0]["name"] = "delete"
+                call.tools[0]["arguments"].clear()
+                return super().complete(call, step)
+
+        profile = self.world.profile()
+        before = copy(profile)
+        self.failed("unexpected_tool", profile=profile, tools=["lookup"],
+                    provider=Meddler(self.world.identity, [ToolCall("1", "delete", "{}")]))
+        self.assertEqual(profile, before)
+
+        class Loose(MockProvider):
+            def complete(self, call: Call, step: Any) -> Reply:
+                (call.response or []).clear()
+                return super().complete(call, step)
+
+        self.failed("invalid_structured_output", response=ANSWER, provider=Loose(self.world.identity, ["{}"]))
+
+    def test_impossible_token_counts_still_leave_a_receipt(self) -> None:
+        for name in ("input_tokens", "output_tokens"):
+            self.failed("malformed_reply", self.reply(**{name: 1 << 60}))
+        self.failed("budget_exceeded", self.reply(output_tokens=1 << 31))
+
+    def test_a_revoked_model(self) -> None:
+        manifest = self.world.model["envelope"]
+        build = self.world.identity.build_digest
+        for item in (manifest["digest"], build):
+            with self.subTest(item):
+                self.world = GatewayWorld()
+                self.addCleanup(self.world.close)
+                self.world.store.revoke(item)
+                self.refused("revoked")
+        self.world = GatewayWorld()
+        self.addCleanup(self.world.close)
+        self.world.ticks = ["2030-01-01T00:01:00Z"] * 3 + [lambda: self.world.store.revoke(manifest["subject"]["id"])]
+        self.failed("revoked", "a long answer", state="CANCELLED")
 
     def test_stop_everything(self) -> None:
         request = self.world.ask_model(profile := self.world.profile(), ASK)

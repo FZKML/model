@@ -14,10 +14,13 @@ download a model. No backend was started or measured, and mock answers show noth
 3. A local build passes `Verifier.qualified` (#11). Its build, tokenizer and template match the profile.
 4. The provider reports the same identity as the profile: route, destination, backend, version, model,
    build, tokenizer, template and context size.
-5. Prompt tokens are counted by the provider. Prompt plus largest answer must fit. Nothing is truncated.
-6. The broker's decision (#20) for this request is redeemed, once. Tokens and highest cost must fit it.
-7. The rights engine (#9) allows every source now: `rag` for a local route, `external_inference` for hosted.
-8. The provider is called once. The lease and the time limit are checked at each step.
+5. The broker's decision (#20) for this request is redeemed, once.
+6. The rights engine (#9) allows every source now: `rag` for a local route, `external_inference` for hosted.
+   A hosted request also spends its export capability.
+7. The provider counts the prompt tokens. **This is the first time it sees the prompt**, so the receipt says
+   `provider_called` from here on. Prompt plus largest answer must fit the context, the tokens and the
+   highest cost allowed. Nothing is truncated. A request that does not fit has still used its decision.
+8. The provider answers once. Lease, model revocation and the time limit are checked at each step.
 9. The reply is checked before anything is returned, and a receipt is written.
 
 A failed reply check returns no text, only a reason.
