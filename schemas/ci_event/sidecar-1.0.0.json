@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_event/sidecar-1.0.0.json",
+  "title": "CI sidecar proposal, version 1.0.0",
+  "description": "What a product workflow could publish next to a run. A proposal to its owners: no workflow emits it today. Any other field is refused.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "run_id",
+    "attempt",
+    "commit",
+    "workflow_blob",
+    "contract",
+    "results",
+    "platform"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "workflow_blob": {
+      "$ref": "#/$defs/oid"
+    },
+    "contract": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "results": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/result"
+      }
+    },
+    "platform": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "toolchain",
+            "firmware",
+            "payload_class",
+            "milestones"
+          ],
+          "properties": {
+            "toolchain": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "firmware": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "family",
+                "sha256"
+              ],
+              "properties": {
+                "family": {
+                  "enum": [
+                    "ovmf",
+                    "seabios"
+                  ]
+                },
+                "sha256": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                }
+              }
+            },
+            "payload_class": {
+              "enum": [
+                "kernel",
+                "test_stub"
+              ]
+            },
+            "milestones": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "outcome",
+        "job"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "numeric",
+            "proof",
+            "test",
+            "milestone",
+            "check"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "SKIP",
+            "UNAVAILABLE"
+          ]
+        },
+        "job": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        }
+      }
+    }
+  }
+}
