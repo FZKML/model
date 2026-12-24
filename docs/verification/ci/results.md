@@ -1,7 +1,8 @@
 # Results for the collector in #62 (#27)
 
-Subject: `src/ci_collector/` at commit `42bc579d0e1ed9f3b66f06bcd92cf537c01cff4b`. Sealed matrix:
-[`matrix-42bc579.json`](matrix-42bc579.json).
+Subject: `src/ci_collector/` at commit `730223df3d96280ce0ade2fbb372a6ac295f644b`. Sealed matrix:
+[`matrix-730223d.json`](matrix-730223d.json). The run on
+`42bc579` gave the same status for every control: [`matrix-42bc579.json`](matrix-42bc579.json).
 
 **3 controls passed, 0 failed, 9 not assessed. Outcome `NO_DECISION`.** One of the nine, c12, was partly tested.
 
@@ -39,11 +40,11 @@ counted.
 The collector is on another branch, so merge it into a scratch checkout first.
 
 ```bash
-git merge --no-edit 42bc579d0e1ed9f3b66f06bcd92cf537c01cff4b
+git merge --no-edit 730223df3d96280ce0ade2fbb372a6ac295f644b
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 42bc579d0e1ed9f3b66f06bcd92cf537c01cff4b 2026-12-24T18:10:00Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 730223df3d96280ce0ade2fbb372a6ac295f644b 2026-12-24T18:45:00Z
 ```
 
 The output must equal the sealed matrix byte for byte. It takes about 25 seconds.
