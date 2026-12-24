@@ -6,11 +6,11 @@ issue. Paths come from the issue text; this table proposes them and assigns no p
 | Issue | Code and documents | Schemas (`schemas/…`) |
 |---|---|---|
 | #2 | root files, `.github/`, `tools/`, `src/fzkml_common/`, `docs/adr/`, `docs/architecture/`, `docs/contracts/`, `docs/evidence/` | `common` |
-| #3 | `docs/recovery/history/` | |
-| #4 | `docs/recovery/register/` | `register` |
+| #3 | `src/recovery/`, `docs/recovery/history/` | `recovery` |
+| #4 | `src/register/`, `docs/recovery/register/` | `register` |
 | #5 | `src/trust_boundary/`, `docs/security/` | `incidents`, `trust` |
 | #6 | `docs/review/` | `reviewer` |
-| #7 | `docs/recovery/catalogue/` | `archive` |
+| #7 | `src/archive/`, `docs/recovery/catalogue/` | `archive` |
 | #8 | `src/source_identity/` | `source` |
 | #9 | `src/policy/` | `rights` |
 | #10 | `src/intake/` | `acquisition` |
