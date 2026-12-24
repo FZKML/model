@@ -174,6 +174,27 @@ class SummaryTest(MetricsTest):
         self.assertIsNone(found["cost"]["per_accepted_microunits"])
         self.assertIn("reports_missing", found["alerts"])
 
+    def test_a_disputed_review_leaves_the_cost_unknown(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        changed = review(cost_microunits=measured(1))
+        self.refused("conflicting_event", self.world.metrics.receive, REVIEW, changed, NOW)
+        found = self.totals()
+        self.assertEqual((found["status"], found["counts"]["conflicts"], found["counts"]["reviews"]), ("COST_INCOMPLETE", 1, 0))
+
+    def test_reports_about_other_work_change_nothing(self) -> None:
+        self.world.attempt()
+        self.world.review()
+        before = self.totals()
+        for kind, payload in ((ATTEMPT, attempt("elsewhere")), (REVIEW, review("elsewhere", "c"))):
+            self.world.metrics.receive(kind, payload, NOW)
+        self.assertEqual(self.totals(), before)
+
+    def test_impossible_plans_and_limits(self) -> None:
+        self.world.plan(run_key(SECRET, "one"), 0)
+        self.refused("schema_violation", self.totals)
+        self.refused("schema_violation", Budget, self.world.ledger, "week", -1)
+
     def test_a_report_nobody_planned_leaves_the_cost_unknown(self) -> None:
         self.world.attempt()
         self.world.review()
