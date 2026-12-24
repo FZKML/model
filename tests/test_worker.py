@@ -1,13 +1,16 @@
 """Worker settings, lifecycle, output channel and teardown, on a mock backend (#21)."""
 
+import contextlib
 import os
 import re
+import shutil
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from broker_support import AGENTS
+from fzkml_common import ContractError
 from fzkml_common.schema import ROOT, schemas
 from support import ContractTest, copy, digest, encode, note, reseal
 from trust_support import T1
@@ -209,6 +212,74 @@ class Execution(Worker):
         self.ends("FAILED", "backend_failed")
 
 
+    def test_a_backend_cannot_change_the_plan_it_is_checked_against(self) -> None:
+        def loosen(settings: dict[str, Any]) -> None:
+            settings["environment"].append("SYNTHETIC_SECRET")
+            settings["limits"]["pids"] *= 100
+
+        self.backend.meddle = loosen
+        self.ends("REFUSED", "credentials_present")
+        self.assertNotIn("run", self.backend.calls)
+
+        def only_limits(settings: dict[str, Any]) -> None:
+            settings["limits"]["pids"] *= 100
+
+        self.backend.meddle = only_limits
+        self.ends("REFUSED", "limit_not_applied")
+        # Honest at the start, and only then.
+        self.backend.meddle = lambda settings: only_limits(settings) if "run" in self.backend.calls else None
+        self.backend.usage["pids"] = SMALL["pids"] + 1
+        self.ends("LIMIT_EXCEEDED", "limit_exceeded")
+
+    def test_our_clock_decides_when_time_is_up(self) -> None:
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            report(workspace, step)
+            self.world.pass_time(SMALL["wall_seconds"] + 1)
+
+        self.backend.script = script
+        self.ends("TIMED_OUT", "time_exceeded")
+
+    def test_impossible_usage_is_still_recorded(self) -> None:
+        for value in (-1, 1 << 60, 60.9, True, None):
+            with self.subTest(value):
+                self.backend.usage["cpu_seconds"] = value  # type: ignore[assignment]
+                self.ends("FAILED", "backend_failed")
+
+    def test_a_backend_cannot_choose_what_the_record_says(self) -> None:
+        for code in ("private_marker", "revoked", "Not a code"):
+            with self.subTest(code):
+                def script(workspace: Path, step: Callable[[], None], code: str = code) -> None:
+                    raise ContractError(code)
+
+                self.backend.script = script
+                self.ends("FAILED", "backend_failed")
+
+    def test_a_backend_cannot_hide_a_refused_step(self) -> None:
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            report(workspace, step)
+            self.world.pass_time(SMALL["wall_seconds"] + 1)
+            with contextlib.suppress(ContractError):
+                step()
+            self.world.time = T1
+
+        self.backend.script = script
+        self.ends("TIMED_OUT", "time_exceeded")
+
+    def test_a_revoked_or_negative_image(self) -> None:
+        for outcome in ("DENY", "FAIL", "NO_DECISION"):
+            image = self.world.speak(
+                "images", "worker.image", self.world.image()["record"]["payload"], "image_signer", outcome=outcome)
+            self.refused("image_negative", self.world.go, image=image)
+
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            report(workspace, step)
+            self.world.store.revoke(IMAGE)
+
+        self.backend.script = script
+        self.ends("CANCELLED", "revoked")
+        self.refused("revoked", self.world.go)
+
+
 class OutputChannel(Worker):
     def writes(self, code: str, write: Callable[[Path], object]) -> None:
         def script(workspace: Path, step: Callable[[], None]) -> None:
@@ -245,6 +316,23 @@ class OutputChannel(Worker):
             with self.subTest(name):
                 self.writes(code, write)
         self.assertTrue(outside.exists())
+
+    def test_a_linked_directory(self) -> None:
+        host = self.world.directory.parent / "host"
+        host.mkdir()
+        (host / "report.json").write_bytes(encode(note("private")))
+        (host / "source.txt").write_bytes(SOURCE)
+
+        def link(name: str) -> Callable[[Path], object]:
+            def write(workspace: Path) -> None:
+                (workspace / name).rename(workspace / "moved")
+                (workspace / name).symlink_to(host)
+            return write
+
+        for name in ("output", "input"):
+            with self.subTest(name):
+                self.writes("unexpected_output", link(name))
+        self.assertTrue((host / "report.json").exists())
 
     def test_modified_input(self) -> None:
         def modify(workspace: Path) -> None:
@@ -285,6 +373,35 @@ class Teardown(Worker):
         self.refused("slot_unclean", self.world.make_runner().run, self.world.job(), None, {}, note())
         self.backend.clean = True
         self.assertEqual(len(self.world.runner.recover()), 1)
+        self.assertEqual(self.world.go().state, "SUCCEEDED")
+
+    def test_a_missing_directory_does_not_prove_a_clean_worker(self) -> None:
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            shutil.rmtree(workspace / "scratch")
+            (workspace / "input").chmod(0o700)
+            shutil.rmtree(workspace)
+
+        self.backend.script = script
+        self.backend.clean = False
+        self.assertEqual(self.world.go().reason, "teardown_failed")
+        self.assertEqual(self.world.runner.workspaces.leftovers(), [])
+        self.refused("teardown_failed", self.world.runner.recover)
+        elsewhere = self.world.directory.parent / "elsewhere"
+        self.refused("directory_changed", Runner, self.world.broker, self.backend, elsewhere, lambda: T1)
+        self.backend.clean = True
+        self.assertEqual(len(self.world.runner.recover()), 1)
+        Runner(self.world.broker, self.backend, elsewhere, lambda: T1)
+        self.refused("slot_unclean", self.world.go)
+
+    def test_one_runner_at_a_time(self) -> None:
+        other = self.world.make_runner()
+
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            report(workspace, step)
+            self.refused("runner_busy", other.recover)
+            self.refused("runner_busy", other.run, self.world.job(), None, {}, note())
+
+        self.backend.script = script
         self.assertEqual(self.world.go().state, "SUCCEEDED")
 
     def test_interrupted_run(self) -> None:

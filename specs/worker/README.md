@@ -43,11 +43,12 @@ lease, which is 30 minutes at the longest.
 ## Lifecycle
 
 1. **Plan.** Check the image signature, the job and the exact inputs. Derive complete settings. Exchange
-   the broker's decision (#20), which names this job's digest and works once.
+   the broker's decision (#20), which names this job's digest and works once. One runner per store.
 2. **Start and verify.** The backend starts an idle worker and reports its real settings. Any difference
    ends the run before the command starts.
 3. **Run.** The backend calls `step` often. If the lease, agent, policy epoch or system is no longer in
-   force, the command is killed.
+   force, the image is revoked or our clock says time is up, the command is killed. The backend works on
+   copies, and its error codes are not recorded.
 4. **Collect.** Read only declared files: plain, unlinked elsewhere, within their size. A file with a
    declared kind must be a valid record of that kind. One surprise refuses the whole run.
 5. **Destroy.** Stop everything, delete the workspace, confirm. Output is returned only after that.
@@ -65,7 +66,7 @@ lease, which is 30 minutes at the longest.
 | `INTERRUPTED` | The runner itself stopped |
 
 A failed teardown, or a run without an ending, blocks the runner until `recover` has destroyed what is
-left. A test that fails is a result: the command must report it in its output and still end with 0.
+left. The backend must confirm it, even if the directory is already gone. A test that fails is a result: the command must report it in its output and still end with 0.
 
 ## What a backend must do
 

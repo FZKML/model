@@ -1,7 +1,10 @@
 """Throw-away directories that never outlive their run."""
 
+import fcntl
 import os
 import shutil
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from fzkml_common import ContractError
@@ -24,6 +27,16 @@ class Workspaces:
         elif found != owner:
             raise ContractError("directory_not_ours")
         self.directory = directory
+
+    @contextmanager
+    def exclusive(self) -> Iterator[None]:
+        """Hold the directory. The system lets go by itself when the process dies."""
+        with open(self.directory / _MARKER, "rb") as marker:
+            try:
+                fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                raise ContractError("runner_busy") from None
+            yield
 
     def create(self, name: str) -> Path:
         path = self.directory / name
