@@ -8,7 +8,7 @@ from fractions import Fraction
 from typing import Any
 
 from fzkml_common import (
-    ContractError, Record, parse_time, payload_digest, reference, seal, validate,
+    ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify,
 )
 
 from .registration import amendments, problems
@@ -18,7 +18,7 @@ Payload = dict[str, Any]
 Scope = tuple[str, str]
 STAGES = ("eligible", "invited", "completed", "verified", "accepted", "released")
 ALL: Scope = ("all", "")
-# Signs that somebody may have chosen among results. They turn "supported" into "incomplete".
+# Signs that somebody may have chosen among results. Only a loss survives them as a finding.
 SELECTIVE = {
     "attempt_omitted", "depends_on_removed_runs", "exclusion_not_registered", "repeated_after_success",
     "run_aborted_by_operator",
@@ -142,8 +142,9 @@ def analyse(
     excluded: set[int] = set()
     # The first full result of each planned run, also if it was withdrawn or excluded later.
     original: dict[tuple[str, int], Payload] = {}
-    for run in sorted(runs, key=lambda r: (r.get("arm", ""), r.get("seed", 0), r.get("attempt", 0))):
+    for run in runs:
         _check_run(run, item)
+    for run in sorted(runs, key=lambda r: (r["arm"], r["seed"], r["attempt"])):
         key = (run["arm"], run["seed"])
         if run["attempt"] in attempts[key]:
             raise ContractError("duplicate_attempt")
@@ -217,66 +218,64 @@ def analyse(
     if ("registration", this) in withdrawn:
         status = "withdrawn"
 
-    def primary_finding(differences: list[int]) -> str:
-        if len(differences) < item["analysis"]["minimum_pairs"]:
-            return "not_estimable"
-        _, low, high = interval(
-            differences, resamples=analysis["resamples"], seed=analysis["resampling_seed"], error=error
-        )
-        return "supported" if low > margin else "worse" if high < min(margin, 0) else "not_shown"
-
-    def main_value(run: Payload, endpoint: str) -> int:
-        return int(next(e["value"] for e in run["results"] if e["endpoint"] == endpoint and e["scope"]["kind"] == "all"))
-
-    estimates, findings = [], {}
-    values = [
-        tuple({(e["endpoint"], e["scope"]["kind"], e["scope"]["id"] or ""): e["value"] for e in side["results"]} for side in pair)
-        for pair in pairs
-    ]
     analysis = item["analysis"]
     error = Fraction(analysis["error"]["num"], analysis["error"]["den"])
     limits = {entry["id"]: entry["largest_loss"] for entry in item["subgroups"]}
     margin = item["hypothesis"]["margin"] * (1 if item["hypothesis"]["kind"] == "better" else -1)
-    for endpoint in item["endpoints"]:
+
+    def differences(chosen: list[tuple[Payload, Payload]], endpoint: Payload, scope: Scope) -> list[int]:
+        def value(run: Payload) -> int:
+            return int(next(
+                e["value"] for e in run["results"]
+                if (e["endpoint"], e["scope"]["kind"], e["scope"]["id"] or "") == (endpoint["id"], *scope)
+            ))
+
         sign = 1 if endpoint["higher_is_better"] else -1
+        return [sign * (value(two) - value(one)) for one, two in chosen]
+
+    def judge(numbers: list[int], endpoint: Payload, scope: Scope) -> tuple[str, Any]:
+        """The finding and the interval behind it."""
+        if len(numbers) < analysis["minimum_pairs"]:
+            return "not_estimable", (None, None, None)
+        bounds = interval(numbers, resamples=analysis["resamples"], seed=analysis["resampling_seed"], error=error)
+        _, low, high = bounds
+        if endpoint["primary"] and scope == ALL:
+            return ("supported" if low > margin else "worse" if high < min(margin, 0) else "not_shown"), bounds
+        limit = -limits.get(scope[1], 0)
+        if endpoint["primary"] and scope[0] == "subgroup" and low < limit:
+            # Harm need not be proved. It has to be ruled out.
+            return ("worse" if high < limit else "not_shown"), bounds
+        return "described", bounds  # Reported, and no conclusion is drawn.
+
+    # The same pairs with every first result put back, whoever removed it and why.
+    restored = [
+        (original[arms["baseline"], seed], original[arms["treatment"], seed])
+        for seed in sorted(seeds)
+        if (arms["baseline"], seed) in original and (arms["treatment"], seed) in original
+    ]
+    estimates, main = [], {"finding": "not_estimable"}
+    for endpoint in item["endpoints"]:
         for scope, records in sorted(scopes.items()):
-            key = (endpoint["id"], *scope)
-            differences = [sign * (two[key] - one[key]) for one, two in values]
-            middle = low = high = None
-            if len(differences) >= analysis["minimum_pairs"]:
-                middle, low, high = interval(
-                    differences, resamples=analysis["resamples"], seed=analysis["resampling_seed"], error=error
-                )
-            if low is None or high is None:
-                finding = "not_estimable"
-            elif endpoint["primary"] and scope == ALL:
-                finding = primary_finding(differences)
-                # The same analysis with every first result put back, whoever removed it and why.
-                restored = primary_finding([
-                    sign * (main_value(original[arms["treatment"], seed], endpoint["id"])
-                            - main_value(original[arms["baseline"], seed], endpoint["id"]))
-                    for seed in sorted(seeds)
-                    if (arms["baseline"], seed) in original and (arms["treatment"], seed) in original
-                ])
-                if finding == "supported" and restored != "supported":
+            finding, (middle, low, high) = judge(differences(pairs, endpoint, scope), endpoint, scope)
+            if endpoint["primary"] and pairs != restored:
+                before, _ = judge(differences(restored, endpoint, scope), endpoint, scope)
+                if before != finding:
                     notes.add("depends_on_removed_runs")
-                # Each of these could have made the difference.
-                if finding == "supported" and (gone or notes & SELECTIVE):
-                    finding = "incomplete"
-            elif endpoint["primary"] and scope[0] == "subgroup" and low < -limits.get(scope[1], 0):
-                # Harm need not be proved. It has to be ruled out.
-                finding = "worse" if high < -limits.get(scope[1], 0) else "not_shown"
+                if scope[0] == "subgroup" and before == "worse":
+                    notes.add("subgroup_loss_before_removal")
+            if endpoint["primary"] and scope[0] == "subgroup" and finding in ("worse", "not_shown"):
                 notes.add("subgroup_loss_shown" if finding == "worse" else "subgroup_loss_not_ruled_out")
-            else:
-                finding = "described"  # Reported, and no conclusion is drawn.
-            if endpoint["primary"] and scope == ALL:
-                findings["primary"] = finding
             estimates.append({
                 "endpoint": endpoint["id"], "primary": endpoint["primary"],
                 "scope": {"kind": scope[0], "id": scope[1] or None},
                 "planned_pairs": len(seeds), "complete_pairs": len(pairs), "records": records,
                 "difference": _ratio(middle), "low": _ratio(low), "high": _ratio(high), "finding": finding,
             })
+            if endpoint["primary"] and scope == ALL:
+                main = estimates[-1]
+    # Gaps and removals can hide a loss as well as make a gain. A loss that still shows is kept.
+    if main["finding"] in ("supported", "not_shown") and (gone or notes & SELECTIVE):
+        main["finding"] = "incomplete"
 
     privacy = "no_claim"
     if item["privacy"]["claim"] != "none":
@@ -309,7 +308,7 @@ def analyse(
         "runs": sorted(payload_digest(run) for run in runs),
         "status": status, "standing": "exploratory" if exploratory else "confirmatory",
         # The estimates stay visible. Only a sound, current registration gets a finding.
-        "finding": findings["primary"] if status == "analysed" else "none",
+        "finding": main["finding"] if status == "analysed" else "none",
         "estimates": estimates,
         "pairs": {"planned": len(seeds), "complete": len(pairs), "missing": gone, "excluded": len(excluded & set(seeds))},
         "clients": [
@@ -333,8 +332,8 @@ def seal_card(
     registration: Record, runs: Sequence[Record], *, actor: dict[str, str], created_at: str, **options: Any
 ) -> Record:
     """Always NO_DECISION. A null, adverse or invalid result is sealed like any other."""
-    if registration["envelope"]["kind"] != "experiment.registration" or any(
-        run["envelope"]["kind"] != "experiment.run" for run in runs
+    if verify(registration)["envelope"]["kind"] != "experiment.registration" or any(
+        verify(run)["envelope"]["kind"] != "experiment.run" for run in runs
     ):
         raise ContractError("wrong_kind")
     payload = analyse(registration["payload"], [run["payload"] for run in runs], at=created_at, **options)

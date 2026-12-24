@@ -23,9 +23,12 @@ Version 1.0.0 admits synthetic experiments only. Every sealed card is `NO_DECISI
 | `supported` | The whole interval lies above the registered margin |
 | `not_shown` | It does not. This null result is sealed like any other. It does not show equality |
 | `worse` | The whole interval lies on the wrong side |
-| `incomplete` | It would be supported, but pairs are missing, an operator aborted a run, attempts were hidden or repeated, or it depends on runs that were withdrawn or excluded |
+| `incomplete` | It would be `supported` or `not_shown`, but pairs are missing, an operator aborted a run, attempts were hidden or repeated, or it depends on runs that were withdrawn or excluded |
 | `not_estimable` | Fewer complete pairs than registered |
 | `none` | The registration is invalid, withdrawn or superseded. The estimates stay visible |
+
+A loss that still shows is always reported as `worse`. If removing runs changed the finding, the card
+says `depends_on_removed_runs`, whichever way it changed.
 
 Only the primary endpoint over the whole population gets such a finding. Everything else is
 `described`. A subgroup loss beyond its threshold is reported even when it is only not ruled out.

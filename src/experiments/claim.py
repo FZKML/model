@@ -37,8 +37,8 @@ def check_claim(claim: Payload, card: Payload, registration: Payload) -> list[st
     kind = registration["hypothesis"]["kind"]
     if claim["direction"] == "better" and kind == "not_worse":
         found.add("stronger_than_registered")
-    if claim["direction"] in ("better", "not_worse") and {
-        "subgroup_loss_shown", "subgroup_loss_not_ruled_out"
+    if claim["direction"] != "worse" and {
+        "subgroup_loss_before_removal", "subgroup_loss_not_ruled_out", "subgroup_loss_shown",
     } & set(card["problems"]):
         found.add("subgroup_loss_not_mentioned")
 

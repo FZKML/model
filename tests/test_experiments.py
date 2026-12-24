@@ -174,6 +174,38 @@ class Findings(ContractTest):
         found = card(item, [*runs, toy.run(item, "federated", 7, 21, attempt=2)], withdrawals=withdrawals[:1])
         self.assertEqual((found["finding"], found["problems"]), ("supported", ["run_withdrawn"]))
 
+    def test_removing_runs_does_not_hide_a_loss(self) -> None:
+        item = toy.registration()
+        runs = toy.runs(item, -20)
+        self.assertEqual(card(item, runs)["finding"], "worse")
+        lost = [r for r in runs if r["arm"] == "federated"][:4]
+        again = [toy.run(item, "federated", r["seed"], 40, attempt=2) for r in lost]
+        withdrawals = [
+            {"schema_version": "1.0.0", "subject": payload_digest(r), "kind": "run", "reason": "bug", "at": NOW} for r in lost
+        ]
+        withdrawn = card(item, [*runs, *again], withdrawals=withdrawals)
+        self.assertEqual(withdrawn["finding"], "incomplete")
+        # Exclude some, for a registered reason, until too little is left to say.
+        mixed = [toy.run(item, r["arm"], r["seed"], -60 if r["seed"] < 4 else 1) for r in runs]
+        self.assertEqual(card(item, mixed)["finding"], "worse")
+        for count, finding in ((3, "incomplete"), (4, "not_estimable")):
+            excluded = card(item, [
+                {**r, "exclusion": "generator_fault"} if r["arm"] == "federated" and r["seed"] < count
+                else r
+                for r in mixed
+            ])
+            self.assertEqual(excluded["finding"], finding)
+            self.assertIn("depends_on_removed_runs", excluded["problems"])
+        for found in (withdrawn, excluded):
+            self.assertIn("depends_on_removed_runs", found["problems"])
+            self.assertIn("subgroup_loss_before_removal", found["problems"])
+            self.assertIn("finding_does_not_say_so", Claims().claim(item, found, direction="no_difference_shown"))
+
+    def test_a_missing_pair_leaves_no_null_result(self) -> None:
+        item = toy.registration()
+        self.assertEqual(card(item, toy.runs(item, 1)[:-1])["finding"], "incomplete")
+        self.assertEqual(card(item, toy.runs(item, -20)[:-1])["finding"], "worse")
+
     def losing(self, item):  # type: ignore[no-untyped-def]
         return [toy.run(item, arm, seed, 20 if seed < 6 else -100) for arm in ("local", "federated") for seed in toy.SEEDS]
 
@@ -255,6 +287,8 @@ class Findings(ContractTest):
         ):
             self.refused(code, card, item, [toy.run(item, "local", 0) | change])
         self.refused("duplicate_attempt", card, item, [toy.run(item, "local", 0)] * 2)
+        for run in (None, {}, {**toy.run(item, "local", 0), "seed": "0"}):
+            self.refused("schema_violation", card, item, [toy.run(item, "local", 1), run])
 
 
 class History(ContractTest):
@@ -356,6 +390,8 @@ class Claims(ContractTest):
         self.assertEqual(self.claim(item, null, direction="no_difference_shown"), [])
         hurt = card(item, toy.runs(item, 20, group_2=-20))
         self.assertEqual(self.claim(item, hurt), ["subgroup_loss_not_mentioned"])
+        even = card(item, toy.runs(item, 1, group_2=-20))
+        self.assertEqual(self.claim(item, even, direction="no_difference_shown"), ["subgroup_loss_not_mentioned"])
         item["hypothesis"].update(kind="not_worse", margin=5)
         self.assertEqual(self.claim(item, card(item)), ["stronger_than_registered"])
 
@@ -376,6 +412,9 @@ class Sealing(ContractTest):
             verify(sealed)
             self.assertEqual(sealed["envelope"]["decision"]["outcome"], "NO_DECISION")
             self.assertIn("review_not_obtained", sealed["envelope"]["decision"]["reasons"])
+        altered = copy(runs[0])
+        altered["payload"]["results"][0]["value"] += 1
+        self.refused("digest_mismatch", seal_card, registration, [altered], actor=ACTOR, created_at=NOW)
         self.refused("wrong_kind", seal_card, runs[0], runs, actor=ACTOR, created_at=NOW)
 
 

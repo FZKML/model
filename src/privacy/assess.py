@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate
+from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
 
 from . import accounting, views
 from .views import Case, Finding
@@ -120,7 +120,9 @@ def assess(case: Case) -> dict[str, Any]:
                 "unprotected_with": sorted(
                     group["id"]
                     for group in coalitions
-                    if item["id"] in group["members"] and exposed.get(group["id"])
+                    if item["id"] != group["id"]
+                    and item["id"] in views.everyone_in(case, group["id"])
+                    and exposed.get(group["id"])
                 ),
             }
             for item in sorted(case["observers"], key=lambda item: str(item["id"]))
@@ -133,7 +135,7 @@ def assess(case: Case) -> dict[str, Any]:
 
 def seal_assessment(case: Record, *, actor: dict[str, str], created_at: str) -> Record:
     """FAIL if the case was refused, otherwise NO_DECISION. There is no PASS."""
-    if case["envelope"]["kind"] != "observer.case":
+    if verify(case)["envelope"]["kind"] != "observer.case":
         raise ContractError("wrong_kind")
     payload = assess(case["payload"])
     codes = sorted({item["code"] for item in payload["findings"]})

@@ -253,6 +253,10 @@ class Reruns(ContractTest):
             ({"failure": "hidden"}, "failure_mismatch"),
         ):
             self.refused(code, graded, protocol, [toy.run(protocol, "clean-1") | change])
+        for item in (None, {}, [], "run"):
+            self.refused("schema_violation", graded, protocol, [item])
+            self.refused("schema_violation", graded, protocol, [], item)
+            self.refused("schema_violation", graded, item, [])
         self.refused("duplicate_attempt", graded, protocol, [toy.run(protocol, "clean-1")] * 2)
 
 
@@ -275,6 +279,9 @@ class Sealing(ContractTest):
             )
             verify(sealed)
             self.assertEqual(sealed["envelope"]["decision"]["outcome"], outcome)
+        altered = record("run", good[0])
+        altered["payload"]["outputs"] = []
+        self.refused("digest_mismatch", seal_delta, record("protocol", protocol), manifests, [altered], actor=ACTOR, created_at=NOW)
         self.refused("wrong_kind", seal_delta, manifests[0], manifests, [], actor=ACTOR, created_at=NOW)
 
 
