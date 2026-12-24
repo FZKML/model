@@ -5,9 +5,10 @@ import re
 from fzkml_common import ContractError, loads
 
 _UNSAFE_NAME = re.compile(
-    r"(?i)\.(bin|ckpt|dill|h5|hdf5|joblib|keras|mar|npy|npz|pb|pickle|pkl|pt|pt2|pth|ptl|py|pyc|so|dll|dylib)(\.|\Z)"
+    r"(?i)\.(bin|ckpt|dill|h5|hdf|hdf5|joblib|keras|mar|npy|npz|pb|pickle|pkl|pt|pt2|pth|ptl|py|pyc|pyd|pyo|pyw|so|dll|dylib)(\.|\Z)"
 )
 _MAX_HEADER = 1 << 20
+_GGUF_HEADER = 24
 _DTYPE_BITS = {
     "BOOL": 8, "U8": 8, "I8": 8, "F8_E4M3": 8, "F8_E5M2": 8, "U16": 16, "I16": 16, "F16": 16,
     "BF16": 16, "U32": 32, "I32": 32, "F32": 32, "U64": 64, "I64": 64, "F64": 64,
@@ -23,13 +24,20 @@ def check_name(name: str) -> None:
 def check_header(format: str, head: bytes, size: int) -> None:
     """Check that the start of a weight file is what it claims to be.
 
-    ``head`` must hold the whole safetensors header. Tensor data is never read.
+    ``head`` must hold the whole safetensors header, or the 24 fixed bytes of a GGUF one.
+    For GGUF only those bytes are checked. Tensor data is never read.
     """
     if format not in _WEIGHT_FORMATS:
         raise ContractError("prohibited_format")
     if format == "gguf":
         if head[:4] != b"GGUF" or int.from_bytes(head[4:8], "little") not in (2, 3):
             raise ContractError("prohibited_format")
+        if size < _GGUF_HEADER:
+            raise ContractError("malformed_header")
+        if len(head) < _GGUF_HEADER:
+            raise ContractError("header_incomplete")
+        if not 0 < int.from_bytes(head[8:16], "little") < size:
+            raise ContractError("malformed_header")
         return
     length = int.from_bytes(head[:8], "little")
     if len(head) < 8 or not 2 <= length <= min(_MAX_HEADER, size - 8) or head[8:9] != b"{":
@@ -40,9 +48,13 @@ def check_header(format: str, head: bytes, size: int) -> None:
     spans = []
     for name, tensor in header.items():
         if name == "__metadata__":
+            if type(tensor) is not dict or not all(type(value) is str for value in tensor.values()):
+                raise ContractError("malformed_header")
             continue
         try:
             (start, end), shape, bits = tensor["data_offsets"], tensor["shape"], _DTYPE_BITS[tensor["dtype"]]
+            if type(shape) is not list:
+                raise TypeError
             expected = bits // 8
             for dimension in shape:
                 if type(dimension) is not int or dimension < 0:

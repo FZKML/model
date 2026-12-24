@@ -56,6 +56,27 @@ class Components(Model):
         self.rejects("inconsistent_shards", self.edited("weights-2.safetensors", shard={"index": 2, "count": 3}))
         self.rejects("unexpected_shard", self.edited("weights-2.safetensors", shard=None))
 
+    def test_one_file_cannot_fill_two_shards(self) -> None:
+        payload = copy(self.payload)
+        first, second = (c for c in payload["components"] if c["role"] == "weights")
+        second.update({k: first[k] for k in ("identity", "artifact_digest", "size")})
+        self.rejects("duplicate_shard", payload)
+
+    def test_shard_number_in_the_file_name(self) -> None:
+        payload = self.without("weights-2.safetensors", "weights.index.json")
+        item = payload["components"][-1]
+        item["shard"] = {"index": 1, "count": 1}
+        item["name"] = "weights-00001-of-00001.safetensors"
+        self.world.check(self.world.bind(payload))
+        item["name"] = "weights-00001-of-00003.safetensors"
+        self.rejects("inconsistent_shards", self.world.bind(payload))
+
+    def test_remapped_tensors_are_another_build(self) -> None:
+        swapped = INDEX.replace(b"weights-1", b"weights-x").replace(b"weights-2", b"weights-1")
+        changed = self.world.swap(self.payload, "weights.index.json", swapped.replace(b"weights-x", b"weights-2"))
+        self.assertIn("weights", differences(self.payload, changed))
+        self.rejects("adapter_base_mismatch", changed)
+
     def test_shard_index(self) -> None:
         for content, code in (
             (json.dumps({"weight_map": {"a": "weights-1.safetensors"}}).encode(), "missing_shard"),
@@ -95,7 +116,7 @@ class Components(Model):
         self.rejects("component_mismatch", self.edited("card.md", size=1))
         self.rejects("unknown_identity", self.edited("card.md", identity="source:git_blob:" + "0" * 64))
         item = next(c for c in self.payload["components"] if c["name"] == "card.md")
-        revision = self.world.ledger.head("source.identity", item["identity"])["payload"]["revision"]  # type: ignore[index]
+        revision = self.world.store.records.head("source.identity", item["identity"])["payload"]["revision"]  # type: ignore[index]
         self.world.add(artifact(b"replaced", "card.md", revision, artifact_class="model"))
         self.rejects("source_conflict", self.payload)
 
@@ -103,7 +124,8 @@ class Components(Model):
 class Formats(Model):
     def test_unsafe_names(self) -> None:
         for name in ("pytorch_model.bin", "model.pt", "model.PTH", "x.pkl", "x.ckpt", "x.h5", "x.npy",
-                     "modeling.py", "model.pkl.safetensors", "lib.so.1", "x.keras"):
+                     "modeling.py", "model.pkl.safetensors", "lib.so.1", "x.keras",
+                     "x.pyd", "x.pyw", "x.pyo", "x.hdf"):
             with self.subTest(name):
                 self.refused("prohibited_format", check_name, name)
         for name in ("model-00001-of-00002.safetensors", "tokenizer.json", "model.gguf"):
@@ -112,6 +134,14 @@ class Formats(Model):
     def test_format_must_suit_the_role(self) -> None:
         self.rejects("prohibited_format", self.edited("weights-1.safetensors", format="json"))
         self.rejects("prohibited_format", self.edited("tokenizer.json", format="source_archive"))
+
+    def test_the_published_name_is_checked_too(self) -> None:
+        source = self.world.add(artifact(b"disguised", "card.pkl", artifact_class="model"))
+        stored = source["payload"]["artifact"]
+        self.rejects("prohibited_format", self.edited(
+            "card.md", identity=source["envelope"]["subject"]["id"],
+            artifact_digest=stored["digest"], size=stored["size"],
+        ))
 
     def test_headers(self) -> None:
         def file(header: Any, data: int, length: int | None = None) -> tuple[str, bytes, int]:
@@ -123,7 +153,11 @@ class Formats(Model):
             return {"dtype": dtype, "shape": shape, "data_offsets": [start, end]}
 
         check_header(*file({"a": tensor(0, 8, [2]), "b": tensor(8, 12, []), "__metadata__": {}}, 12))
-        check_header("gguf", b"GGUF\x03\x00\x00\x00", 100)
+        gguf = b"GGUF\x03\0\0\0" + (1).to_bytes(8, "little") + bytes(8)
+        check_header("gguf", gguf, 100)
+        self.refused("header_incomplete", check_header, "gguf", gguf[:8], 100)
+        self.refused("malformed_header", check_header, "gguf", gguf[:8], 8)
+        self.refused("malformed_header", check_header, "gguf", gguf[:8] + bytes(16), 100)
         for name, arguments in {
             "pickle": ("safetensors", b"\x80\x04\x95" + b"\0" * 20, 23),
             "zip": ("safetensors", b"PK\x03\x04" + b"\0" * 20, 24),
@@ -143,6 +177,10 @@ class Formats(Model):
             ("boolean", {"a": tensor(0, 4, [True])}, 4),
             ("dtype", {"a": tensor(0, 4, [1], "OBJECT")}, 4),
             ("empty", {}, 0),
+            ("shape-object", {"a": {**tensor(0, 4, []), "shape": {}}}, 4),
+            ("shape-text", {"a": {**tensor(0, 4, []), "shape": ""}}, 4),
+            ("metadata", {"a": tensor(0, 4, [1]), "__metadata__": {"x": [1]}}, 4),
+            ("metadata-list", {"a": tensor(0, 4, [1]), "__metadata__": []}, 4),
         ):
             with self.subTest(name):
                 self.refused("malformed_header", check_header, *file(header, data))
@@ -175,6 +213,20 @@ class Data(Model):
         self.rejects("train_evaluation_overlap", payload)
         del self.world.records[base["envelope"]["digest"]]
         self.rejects("base_manifest_missing", payload)
+
+    def test_splits_name_known_unconflicted_bytes(self) -> None:
+        data = self.world.dataset("a", main=("one",))
+        split = data["payload"]["splits"][0]
+        for code, change in (
+            ("split_mismatch", {"artifact_digest": digest("0")}),
+            ("unknown_identity", {"identity": "source:acquired_artifact:" + "0" * 64}),
+        ):
+            wrong = self.world.keep(
+                "model.dataset", "synthetic:wrong", {**data["payload"], "splits": [{**split, **change}]}
+            )
+            self.rejects(code, self.with_data(use(wrong, "pretraining", "main")))
+        self.world.add(artifact(b"replaced", "a-main", artifact_class="dataset"))
+        self.rejects("source_conflict", self.with_data(use(data, "pretraining", "main")))
 
     def test_missing_or_malformed_indexes(self) -> None:
         data = self.world.dataset("a", main=("one", "two"))
@@ -210,6 +262,10 @@ class Builders(Model):
         self.refused("unauthenticated", accept, manifest, forged, T1)
         other = self.world.attest(manifest, build_digest=digest("0"))
         self.refused("attestation_mismatch", accept, manifest, other, T1)
+        for outcome in ("FAIL", "DENY", "NO_DECISION"):
+            said = self.world.attest(manifest, outcome=outcome)
+            self.refused("attestation_negative", accept, manifest, said, T1)
+        self.refused("future_policy_epoch", accept, manifest, self.world.attest(manifest, ahead=1), T1)
         self.world.store.revoke("builder:one")
         self.refused("revoked", accept, manifest, self.world.attest(manifest), T1)
 
@@ -260,6 +316,7 @@ class Qualification(Model):
             self.refused(code, self.accept, None, self.world.qualify(self.record, self.evaluation, **changes), now)
 
         refused("reviewer_not_independent", by="same_author")
+        refused("reviewer_outside_governance", by="worker_reviewer")
         refused("qualification_not_passed", outcome="NO_DECISION")
         refused("qualification_expired", expires_at=T1)
         self.world.store.advance_epoch(self.world.ledger, "synthetic")
@@ -269,6 +326,15 @@ class Qualification(Model):
         contaminated = self.world.dataset("contaminated", main=("one", "eight"))
         approval = self.world.qualify(self.record, contaminated)
         self.refused("train_evaluation_overlap", self.accept, None, approval)
+
+    def test_an_empty_evaluation_proves_nothing(self) -> None:
+        empty = self.world.dataset("empty", main=())
+        both = [{"dataset": ref(item), "splits": ["main"]} for item in (self.evaluation, empty)]
+        for approval in (
+            self.world.qualify(self.record, empty),
+            self.world.qualify(self.record, empty, evaluations=both),
+        ):
+            self.refused("evaluation_empty", self.accept, None, approval)
 
     def test_undisclosed_training_data(self) -> None:
         for disclosure in ("partial", "unknown"):
@@ -283,6 +349,13 @@ class Qualification(Model):
 
 
 class Permissions(Model):
+    def test_base_model_data_needs_rights_too(self) -> None:
+        seen = self.world.dataset("seen", main=("eight",))
+        base = self.world.manifest({**self.payload, "datasets": [use(seen, "pretraining", "main")]}, "base")
+        child = self.world.manifest({**self.payload, "base_model": ref(base)}, "child")
+        wanted = (seen["payload"]["splits"][0]["identity"], "training")
+        self.assertIn(wanted, self.world.verifier.required_rights(child))
+
     def test_every_part_needs_its_own_live_right(self) -> None:
         world, reader = self.world, "worker:reader"
         record = world.manifest(self.payload)
@@ -290,7 +363,7 @@ class Permissions(Model):
         self.assertEqual({operation for _, operation in needed}, {"storage", "training", "fine_tuning"})
         decisions = {}
         for number, (identity, operation) in enumerate(sorted(needed)):
-            source = world.ledger.head("source.identity", identity)
+            source = world.store.records.head("source.identity", identity)
             assert source
             world.grant(source, f"g{number}", operations=[operation])
             decisions[identity, operation] = world.engine.decide(world.ask(source, operation=operation), T1)

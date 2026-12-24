@@ -138,7 +138,8 @@ class ModelWorld(RightsWorld):
         changed["components"][position] = self.component(name, content, shard=shard)
         return changed
 
-    def attest(self, manifest: Record, by: str = "builder", **changes: Any) -> Any:
+    def attest(self, manifest: Record, by: str = "builder", outcome: str = "NOT_APPLICABLE",
+               ahead: int = 0, **changes: Any) -> Any:
         envelope = manifest["envelope"]
         payload = {
             "schema_version": "1.0.0", "build_digest": build_digest(manifest["payload"]),
@@ -146,7 +147,7 @@ class ModelWorld(RightsWorld):
         }
         return self.authority.sign(by, seal(
             kind="model.attestation", subject_id="synthetic:attestation", payload=payload,
-            purpose="evidence", policy_epoch=self.store.epoch, created_at=T0,
+            purpose="evidence", policy_epoch=self.store.epoch + ahead, created_at=T0, outcome=outcome,
             actor={"id": BUILDER if by == "builder" else "builder:two", "role": "model_builder"},
         ))
 

@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:69658ce91a2fdc181b26925846dd7dd1c262a9235563618ee5562c700c6600d6",
+    "digest": "sha256:f326dcfe5ab5eb45caf798a861ffc36e0d415507e4004b3f476c2d278467e4bc",
     "inputs": [],
     "kind": "model.attestation",
     "policy_epoch": 0,
@@ -22,14 +22,14 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:7f3cd7053946d14122a6f73af9cb66a4b5e7781f44d7ccf544c5fa0112a6f58d",
+      "digest": "sha256:a838e5b43c2883e5012e7cbe71827c0495018b5f74b651c2ef9bf73e11be81c0",
       "id": "synthetic:attestation"
     }
   },
   "payload": {
-    "build_digest": "sha256:084807ed358dff4bcbf437cb40187d441ef373df75d51fce27e66dfcae3b05c7",
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
     "manifest": {
-      "digest": "sha256:73ecdc8a2f7147838d04526796e8928278445deb41dac54b2e15d2794f5010e1",
+      "digest": "sha256:ebc4a07fbcc4b599c7afae50ca879af7d8a4a0f3cefe4cbe6467bbe25781d149",
       "id": "synthetic:model:tiny"
     },
     "schema_version": "1.0.0"

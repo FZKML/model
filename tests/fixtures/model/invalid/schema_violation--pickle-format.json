@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:2f90d98a63f5471c7377d7f5b074caf8f451f1536a6a59d23a1f2e62f50ba6a3",
+    "digest": "sha256:189874090ff870d86ffe402feac4a2ec2e60d3db84c27971226ba5a7d6e6965b",
     "inputs": [],
     "kind": "model.manifest",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:028dc83ca6db6b87000c2623a0c4a147c005de2f8e3429922d0f90253b0351b7",
+      "digest": "sha256:fd9ddd29d029d58677cf4c7a480326aaf36c41385c1fa6b719d0fc54aa6224d0",
       "id": "synthetic:model:tiny"
     }
   },
@@ -32,7 +32,7 @@
         "base": {
           "config_digest": "sha256:c0fd1234072120dd372bb58393584a33c1cf71250fa4fb26db63103cdfc1884e",
           "tokenizer_digest": "sha256:7b0c147c8d57997069ad3938e9a7b6a12b24f02a112f07dadda6ba7acacff506",
-          "weights_digest": "sha256:04a131cd655dd845cd1f6982dfc146892b2b43d78ec19948caaf641ca9466b56"
+          "weights_digest": "sha256:fb13ccf8cd00f3ed51576e2d006dccca6a44d6a02a1627cf917ad318f6548813"
         },
         "config": "adapter.json",
         "method": "lora",

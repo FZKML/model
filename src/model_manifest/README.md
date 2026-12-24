@@ -24,7 +24,7 @@ flowchart TD
   W & C & T & S & Q & A & R --> BD
 ```
 
-The **build digest** covers everything that can change the output: weights in shard order, config,
+The **build digest** covers everything that can change the output: weights in shard order with the index that maps tensors to them, config,
 tokenizer, settings, quantization, adapters in order, and runtime. Documentation is left out, so a
 clearer model card does not void a qualification. `differences` names the parts that changed.
 
@@ -44,10 +44,14 @@ clearer model card does not void a qualification. `differences` names the parts 
 | No attestation by the named, enrolled builder | `builder_not_verified`, `attestation_mismatch` |
 | Qualification for a different build | `qualification_not_transferable` |
 | Qualification where training data is not fully disclosed | `training_data_unknown` |
+| Attestation that says no, or from a later policy epoch | `attestation_negative`, `future_policy_epoch` |
+| Split whose source is unknown, in conflict or different bytes | `unknown_identity`, `source_conflict`, `split_mismatch` |
+| Qualification with an evaluation set that holds no records | `evaluation_empty` |
+| Qualification by someone outside governance | `reviewer_outside_governance` |
 | Qualification by someone who shares the builder's controller | `reviewer_not_independent` |
 
 `Verifier.rights` additionally requires a live decision from #9 for each part: `storage` for files,
-`training` or `fine_tuning` for data used that way.
+`training` or `fine_tuning` for data used that way, base models included.
 
 ## Split index
 
@@ -59,6 +63,8 @@ dataset is.
 
 ## Order of use
 
+File names are not part of a build, except that an index refers to shards by name.
+
 Call `check_header` on weight files once #10 has verified their bytes, since a header can only be
 trusted if the whole file matched its digest. Then call `Verifier.manifest`, and `Verifier.qualified`
 each time a result is relied on.
@@ -66,6 +72,7 @@ each time a result is relied on.
 ## Limits
 
 - Overlap means identical records. Paraphrases, translations and near-duplicates are not found.
+- For GGUF, only the fixed 24-byte header is checked. For safetensors, the whole header is.
 - `complete` disclosure is the builder's word.
 - The format list does not prove that a runtime parses those formats safely. That is #19 and #21.
 - The SBOM and provenance files are identified, not interpreted.

@@ -25,6 +25,7 @@ _FORMATS = {
     "provenance": {"in_toto_json"}, "quantizer": {"source_archive"}, "training_code": {"source_archive"},
     "evaluation_output": {"json", "text"}, "runtime": {"runtime_image", "source_archive"},
 }
+_SHARD_NAME = re.compile(r"-0*([0-9]+)-of-0*([0-9]+)(?:\.|\Z)")
 _INDEX = re.compile(rb"(?:[0-9a-f]{64}\n)*\Z")
 _TRAINING_RIGHT = {
     "pretraining": "training", "fine_tuning": "fine_tuning", "validation": "training",
@@ -84,6 +85,8 @@ class Verifier:
             qualification, kind="model.qualification", role="reviewer", now=now
         )
         manifest = record["payload"]
+        if reviewer.plane != "governance":
+            raise ContractError("reviewer_outside_governance")
         if reviewer.controller == self.authority.principal(manifest["builder"]).controller:
             raise ContractError("reviewer_not_independent")
         envelope, finding = qualification["record"]["envelope"], qualification["record"]["payload"]
@@ -100,7 +103,10 @@ class Verifier:
             item["payload"]["training_data_disclosure"] == "complete" for item in self._lineage(record)
         ):
             raise ContractError("training_data_unknown")
-        if self._exposed(record) & self._hashes(finding["evaluations"]):
+        tested = [self._hashes([item]) for item in finding["evaluations"]]
+        if not tested or not all(tested):
+            raise ContractError("evaluation_empty")
+        if self._exposed(record) & set().union(*tested):
             raise ContractError("train_evaluation_overlap")
 
     def rights(
@@ -118,9 +124,11 @@ class Verifier:
 
     def required_rights(self, record: Record) -> set[tuple[str, str]]:
         needed = {(item["identity"], "storage") for item in record["payload"]["components"]}
-        for use in record["payload"]["datasets"]:
-            for split in self._splits(use):
-                needed.add((split["identity"], _TRAINING_RIGHT[use["use"]]))
+        # A base model's training data shaped this build too.
+        for item in self._lineage(record):
+            for use in item["payload"]["datasets"]:
+                for split in self._splits(use):
+                    needed.add((split["identity"], _TRAINING_RIGHT[use["use"]]))
         return needed
 
     # Structure
@@ -144,7 +152,10 @@ class Verifier:
                 raise ContractError("prohibited_format")
             if (item["shard"] is not None) != (item["role"] == "weights"):
                 raise ContractError("unexpected_shard")
-            artifact = self.engine.registry.require(item["identity"])["payload"]["artifact"]
+            source = self.engine.registry.require(item["identity"])["payload"]
+            for part in ("name", "filename", "path"):
+                check_name(source["locator"].get(part, ""))
+            artifact = source["artifact"]
             if artifact != {"digest": item["artifact_digest"], "size": item["size"]}:
                 raise ContractError("component_mismatch")
         self._shards(manifest)
@@ -156,11 +167,16 @@ class Verifier:
         positions = sorted(item["shard"]["index"] for item in shards)
         if len(counts) != 1 or len({item["format"] for item in shards}) != 1:
             raise ContractError("inconsistent_shards")
-        if len(set(positions)) != len(positions):
+        contents = {item["artifact_digest"] for item in shards}
+        if len(set(positions)) != len(shards) or len(contents) != len(shards):
             raise ContractError("duplicate_shard")
         count = counts.pop()
         if positions != list(range(1, count + 1)):
             raise ContractError("missing_shard")
+        for item in shards:
+            named = _SHARD_NAME.search(item["name"])
+            if named and [int(part) for part in named.groups()] != [item["shard"]["index"], count]:
+                raise ContractError("inconsistent_shards", "name")
         index = [item for item in manifest["components"] if item["role"] == "weights_index"]
         if not index:
             if count > 1:
@@ -214,7 +230,12 @@ class Verifier:
         builder = self.authority.verify(
             attestation, kind="model.attestation", role="model_builder", now=now
         )
-        payload = attestation["record"]["payload"]
+        envelope, payload = attestation["record"]["envelope"], attestation["record"]["payload"]
+        if envelope["decision"]["outcome"] in ("DENY", "FAIL", "NO_DECISION"):
+            raise ContractError("attestation_negative")
+        # An older epoch is fine, because an attestation states a fact. A later one is not possible.
+        if envelope["policy_epoch"] > self.authority.store.epoch:
+            raise ContractError("future_policy_epoch")
         if builder.id != record["payload"]["builder"]:
             raise ContractError("builder_not_verified")
         wanted = {"id": record["envelope"]["subject"]["id"], "digest": record["envelope"]["digest"]}
@@ -239,7 +260,12 @@ class Verifier:
             raise ContractError("duplicate_split")
         if not set(use["splits"]) <= set(splits):
             raise ContractError("unknown_split")
-        return [splits[name] for name in use["splits"]]
+        used = [splits[name] for name in use["splits"]]
+        for split in used:
+            source = self.engine.registry.require(split["identity"])["payload"]
+            if source["artifact"] is None or source["artifact"]["digest"] != split["artifact_digest"]:
+                raise ContractError("split_mismatch")
+        return used
 
     def _hashes(self, uses: Any) -> set[bytes]:
         """Record hashes of every split used. A split without its index cannot be cleared."""

@@ -24,7 +24,7 @@ def component(manifest: Manifest, name: str) -> dict[str, Any]:
 
 
 def component_digest(manifest: Manifest, roles: tuple[str, ...]) -> str:
-    """Digest of all components with these roles. File names do not matter; shard order does."""
+    """Digest of all components with these roles. File names do not matter."""
     return _digest(sorted(
         [item["role"], item["shard"]["index"] if item["shard"] else 0,
          item["artifact_digest"], item["format"]]
@@ -33,7 +33,20 @@ def component_digest(manifest: Manifest, roles: tuple[str, ...]) -> str:
 
 
 def weights_digest(manifest: Manifest) -> str:
-    return component_digest(manifest, ("weights",))
+    """Digest of the shards and, if there is one, the index that maps tensors to them.
+
+    An index selects shards by file name, so with an index the names count too.
+    """
+    items = manifest["components"]
+    index = [item["artifact_digest"] for item in items if item["role"] == "weights_index"]
+    return _digest({
+        "index": index,
+        "shards": sorted(
+            [item["shard"]["index"] if item["shard"] else 0, item["artifact_digest"],
+             item["format"], item["name"] if index else None]
+            for item in items if item["role"] == "weights"
+        ),
+    })
 
 
 def tokenizer_digest(manifest: Manifest) -> str:
