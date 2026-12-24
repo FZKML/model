@@ -26,7 +26,9 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
 
 ## Rules
 
-- **Digests are computed from bytes**, not accepted from a report, when an identity is built.
+- **Digests are computed from bytes**, not accepted from a report, when an identity is built. The one
+  exception is `expect_identity`, which names an artifact before it is acquired, from its published
+  digest. #10 checks the bytes against it.
 - **A name is never an identity.** `require` takes an identity id only. File names, URLs, tags and
   floating revisions such as `latest` are refused.
 - **Same bytes, two owners: two identities.** `duplicates` lists them side by side, so each keeps its

@@ -2,8 +2,10 @@
 
 from fzkml_common import Ledger, load
 from fzkml_common.schema import ROOT
-from source_identity import Registry, check_members, git_object_id, member_path, verify_identity
-from source_support import artifact, commit_content, git, identity, member, repository, subject
+from source_identity import (
+    Registry, check_members, expect_identity, git_object_id, member_path, verify_identity,
+)
+from source_support import OBSERVER, artifact, commit_content, git, identity, member, repository, subject
 from support import ContractTest, copy, reseal
 
 ORIGIN = "https://git.invalid/alpha"
@@ -35,6 +37,17 @@ class Identity(ContractTest):
             artifact(b"x", artifact_class="model"),
         ):
             self.assertNotEqual(subject(first), subject(changed))
+
+    def test_expected_identity_equals_the_acquired_one(self) -> None:
+        real = artifact(b"x")
+        fields = {k: real["payload"][k] for k in ("type", "ecosystem", "owner", "locator", "revision")}
+        fields.update(actor=OBSERVER, purpose="acquisition", observed_at=T1, policy_epoch=0)
+        expected = expect_identity(**real["payload"]["artifact"], **fields)
+        self.assertEqual(subject(expected), subject(real))
+        self.refused(
+            "identity_needs_bytes", expect_identity, digest="sha256:" + "0" * 64, size=1,
+            **{**fields, "type": "git_blob"},
+        )
 
     def test_same_bytes_as_commit_tree_and_blob_are_different_objects(self) -> None:
         repo = repository()
