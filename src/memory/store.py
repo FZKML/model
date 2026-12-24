@@ -502,9 +502,21 @@ class Memory:
             ]
             if any(item and self.store.is_revoked(item) for item in named):
                 return True
+            if payload.get("claim") and self._claim_undone(payload["claim"]):
+                return True
             if any(self.dead(source["identity"]) for source in payload["sources"]):
                 return True
         return False
+
+    def _claim_undone(self, digest: str) -> bool:
+        """Was anything the accepted claim rests on withdrawn: a run, its author, a review?"""
+        claim = self.ledger.get(digest)
+        if claim is None:
+            return True
+        body = claim["payload"]
+        behind = [body["basis"], *body["evidence"], *body["people"]]
+        behind += [item["digest"] for item in claim["envelope"]["inputs"]]
+        return any(self.store.is_revoked(item) for item in behind)
 
     def _permit_withdrawn(self, identity: str) -> bool:
         """The rights engine refuses these too. Checked here so that copies are deleted."""

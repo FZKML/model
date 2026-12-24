@@ -43,7 +43,8 @@ flowchart LR
   E --> P[Purge: delete copies, look again, write receipt]
 ```
 
-- The target can be a source, an item, a claim, a review or a person. Withdrawing a rights grant counts
+- The target can be a source, an item, a claim, a review or a person, or anything the accepted claim
+  rests on: a run, the code it ran, its author, or a review of the claim. Withdrawing a rights grant counts
   too. There is no undo.
 - Tombstones live in the governance store, content in this store, digests and lineage in the ledger.
   Restoring old content or an old ledger therefore revives nothing that was withdrawn.

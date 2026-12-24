@@ -18,10 +18,10 @@
         "review_missing"
       ]
     },
-    "digest": "sha256:c29466c86c52c55a038ed2187fae7e3916856d2cc01bb6280a9259889dbc7631",
+    "digest": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
     "inputs": [
       {
-        "digest": "sha256:02b3a615dc974cd9b7cdab017021a2334b31641d6a129e43e170cbffba0b55c3",
+        "digest": "sha256:a69715be1ca466b66a21e3d1440a22e86e6ecb51e7b7eaa0392425f88a92a734",
         "id": "claim:decision:7bc2cf4ed6d57d7d0bc4e33a5ebb759e",
         "revision": "1",
         "role": "claim"
@@ -45,8 +45,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:393172bcfd3b1487c3a5049c7fd22844ff157f1f7323ff4262d6b9406829517b",
-      "id": "memory:item:545ae97ce6886f705585d3cc243ae2bbc531ac41e5403962a357e3588a788b1c"
+      "digest": "sha256:a8bba6c960d505c033d7baadf47f77bc6813d16e045b2701c5ccc1f52eb3286a",
+      "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
     }
   },
   "payload": {
@@ -63,7 +63,7 @@
       ],
       "repository": "example.invalid/synthetic/core"
     },
-    "claim": "sha256:02b3a615dc974cd9b7cdab017021a2334b31641d6a129e43e170cbffba0b55c3",
+    "claim": "sha256:a69715be1ca466b66a21e3d1440a22e86e6ecb51e7b7eaa0392425f88a92a734",
     "content_digest": "sha256:05c3fb98577f1076eedf1d40489762355cc1540beada4d72805fb42765469b8a",
     "domain": "arithmetic",
     "parents": [],

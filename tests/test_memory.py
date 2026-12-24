@@ -285,6 +285,30 @@ class RemovalTest(LibraryTest):
                 self.refused("withdrawn", lib.read, key, source)
                 lib.close()
 
+    def test_anything_behind_the_claim(self) -> None:
+        claim = self.lib.ledger.get(self.lib.ledger.head("admission.decision", self.both)["payload"]["claim"])
+        targets = {f"evidence {n}": digest for n, digest in enumerate(claim["payload"]["evidence"])}
+        targets |= {f"person {name}": name for name in claim["payload"]["people"]}
+        targets |= {f"input {item['role']}": item["digest"] for item in claim["envelope"]["inputs"]}
+        self.assertGreaterEqual(len(targets), 6)
+        for label in sorted(targets):
+            with self.subTest(label), tempfile.TemporaryDirectory() as folder:
+                lib = Library(folder)
+                source = lib.permitted("alpha")
+                key = lib.lesson(source)
+                cached = lib.memory.derive("cache", [key], WORD, T1)
+                again = lib.ledger.get(lib.ledger.head("admission.decision", key)["payload"]["claim"])
+                own = {f"evidence {n}": item for n, item in enumerate(again["payload"]["evidence"])}
+                own |= {f"person {name}": name for name in again["payload"]["people"]}
+                own |= {f"input {item['role']}": item["digest"] for item in again["envelope"]["inputs"]}
+                self.assertEqual(lib.read(cached, source), WORD)
+                lib.withdraw_item(own[label])
+                for item in (key, cached):
+                    with self.assertRaises(ContractError):
+                        lib.read(item, source)
+                self.assertEqual(lib.memory.purge(T1)["payload"]["removed"], sorted([key, cached]))
+                lib.close()
+
     def test_rights_withdrawal_also_removes(self) -> None:
         self.lib.withdraw(self.alpha, self.lib.grants["alpha"])
         self.assertDenied(*self.gone)

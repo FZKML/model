@@ -28,6 +28,6 @@ def screen(text: str, held_out: Collection[str]) -> None:
         raise ContractError("raw_log")
     if _SECRET.search(text):
         raise ContractError("credential")
-    parts = {text, *re.split(r"\n\s*\n", text), *text.splitlines()}
+    parts = {text, *re.split(r"\n\s*\n", text), *text.split("\n"), *text.splitlines()}
     if any(sha256(part.strip().encode()) in held_out for part in parts):
         raise ContractError("held_out_task")

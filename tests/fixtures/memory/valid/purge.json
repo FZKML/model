@@ -15,7 +15,7 @@
         "purge_complete"
       ]
     },
-    "digest": "sha256:25b11fc91209c1be5e04f7cfcbd3f30774016896776d0fb0dc853e1e3d169ac6",
+    "digest": "sha256:172306bb4ea439a3b9e0cb0b627bc6f8dd04b56adca3ef63181b2e22d3cfa98f",
     "inputs": [],
     "kind": "admission.purge",
     "policy_epoch": 1,
@@ -23,7 +23,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:172f097947a30d0e0413e7bdc34ab202f12b37b95ff3a037bc15e80dabe210d8",
+      "digest": "sha256:f94fedc8b6fb5b34a36d880f3f3b06d334903e456940c83eb356d95806dd4711",
       "id": "admission:purge:1"
     }
   },
@@ -31,8 +31,8 @@
     "complete": true,
     "holders": [],
     "removed": [
-      "memory:derived:348b5d6090c5b9461f1363ebfd0f6f8636a962a5542e8adc4fc103ca5b5da7b4",
-      "memory:item:545ae97ce6886f705585d3cc243ae2bbc531ac41e5403962a357e3588a788b1c"
+      "memory:derived:0fdb7786d79f71e0f7daa8dd91265dc12ba959eaef9c8f7ba4ecc17350b113c0",
+      "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
     ],
     "residual": 0,
     "schema_version": "1.0.0"
