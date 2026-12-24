@@ -48,10 +48,11 @@ class Incidents:
     def stop(self, subject: str, category: str, affected: Iterable[str], now: str) -> Record:
         """Close the gate first, then write the record. Anyone may stop; few may resume."""
         parse_time(now)
+        affected = sorted(set(affected))
         self.store.stop(subject)
         payload = {
             "schema_version": "1.0.0", "category": category, "state": "STOPPED",
-            "affected": sorted(set(affected)), "evidence": [], "checkpoint": None,
+            "affected": affected, "evidence": [], "checkpoint": None,
             "policy_epoch_floor": self.store.epoch,
         }
         return self._write(subject, payload, now, "stop_engaged", None)
@@ -105,7 +106,7 @@ class Incidents:
         if envelope["policy_epoch"] != self.store.epoch:
             raise ContractError("stale_policy_epoch")
         involved = {
-            self.authority.controller_of(item) for item in incident["payload"]["affected"]
+            self.authority.principal(item).controller for item in incident["payload"]["affected"]
         }
         if approver.plane != "governance" or approver.controller in involved:
             raise ContractError("reviewer_not_independent")

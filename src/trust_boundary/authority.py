@@ -66,12 +66,12 @@ class Authority:
         message = _DOMAIN + key_id.encode() + b"\n" + record["envelope"]["digest"].encode()
         return hmac.new(secret, message, hashlib.sha256).hexdigest()
 
-    def controller_of(self, principal_id: str) -> str | None:
-        """Controller of an enrolled principal, even after revocation."""
+    def principal(self, principal_id: str) -> Principal:
+        """An enrolled principal, even after revocation. Says nothing about current authority."""
         for key in self._keys.values():
             if key.principal.id == principal_id:
-                return key.principal.controller
-        return None
+                return key.principal
+        raise ContractError("unknown_principal")
 
     def verify(self, statement: Any, *, kind: str, role: str, now: str) -> Principal:
         """Return the authenticated principal, or raise."""
