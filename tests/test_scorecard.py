@@ -126,6 +126,13 @@ class Denominators(ContractTest):
             found = score([*perfect(), ("privacy_security", item(result, critical_controls=NONE))], RULES)
             self.assertEqual(levels(found, "critical_controls"), ("NOT_MET", "NOT_MET"))
 
+    def test_what_was_counted_decides_which_gate_fails(self) -> None:
+        uncounted = score([*perfect(), ("mandatory_calculation", item(calculations=NONE))], RULES)
+        self.assertEqual(levels(uncounted, "mandatory_calculations"), ("NOT_MET", "NOT_MET"))
+        for value in (item(critical_controls=NONE), item("incorrect", critical_controls=FULL)):
+            found = score([*perfect(), ("privacy_security", value)], RULES)
+            self.assertEqual(levels(found, "critical_controls"), ("MET", "MET"))
+
     def test_a_failed_calculation_is_counted_once(self) -> None:
         wrong = item("incorrect", calculations={"required": 1, "met": 0})
         entry = metric(score([("mandatory_calculation", wrong)], RULES), "mandatory_calculations")
