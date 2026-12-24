@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/record-1.0.0.json",
+  "title": "Record, version 1.0.0",
+  "description": "An envelope with its payload. The payload is validated by schemas/<module>/<name>-<payload.schema_version>.json, where kind is <module>.<name>.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["envelope", "payload"],
+  "properties": {
+    "envelope": { "type": "object" },
+    "payload": {
+      "type": "object",
+      "required": ["schema_version"],
+      "properties": { "schema_version": { "$ref": "defs-1.0.0.json#/$defs/semver" } }
+    }
+  }
+}

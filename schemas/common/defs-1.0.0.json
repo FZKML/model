@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/defs-1.0.0.json",
+  "title": "Shared definitions, version 1.0.0",
+  "description": "Reusable scalar and enum definitions. Patterns are anchored and must match the whole string.",
+  "$defs": {
+    "semver": { "type": "string", "maxLength": 32, "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "UTC, whole seconds, literal Z. Offsets, fractions and naive times are rejected.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,47}$" },
+    "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "identifier": {
+      "description": "Printable ASCII without spaces, quotes or backslashes.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+#=,~%-]{0,511}$"
+    },
+    "principal": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}:[a-z0-9][a-z0-9._-]{0,127}$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "count": { "type": "integer", "minimum": 0 },
+    "operation": {
+      "description": "An operation needing its own rights decision. No operation implies another.",
+      "enum": ["acquisition", "storage", "indexing", "embedding", "retrieval", "rag", "commercial_use", "training", "fine_tuning", "redistribution", "external_inference"]
+    },
+    "purpose": {
+      "anyOf": [
+        { "$ref": "#/$defs/operation" },
+        { "enum": ["governance", "evidence", "review", "evaluation", "incident_response", "synthetic_test"] }
+      ]
+    }
+  }
+}

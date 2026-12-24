@@ -1,0 +1,35 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:383a606abb06d6584a64326697bfd708e4e30735f21a73f200fca40a18b6f7fc",
+    "inputs": [],
+    "kind": "common.note",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:13c1dc742a9285790a92be2c4a1ade2bcda1bf6a2d60c5c1bd889e70ac1ea15b",
+      "id": "synthetic:note:1"
+    }
+  },
+  "payload": {
+    "authorized": true,
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "text": "hello"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "contradictory_evidence",
+        "missing_review"
+      ]
+    },
+    "digest": "sha256:1907d37a324e458ef43d5fd34f847709e9f60be29f9bf130c56fff79ac68e73f",
+    "inputs": [
+      {
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": "synthetic:a",
+        "revision": "1",
+        "role": "source"
+      },
+      {
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "id": "synthetic:b",
+        "revision": "2",
+        "role": "source"
+      }
+    ],
+    "kind": "common.note",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3d934ce3d3621d064e66ad50bd483021c12fe4897e652242b547246d77c04eac",
+      "id": "synthetic:note:2"
+    }
+  },
+  "payload": {
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "text": "\u00e9 \ud83d\ude00 \" \\ \n \u001f"
+  }
+}
