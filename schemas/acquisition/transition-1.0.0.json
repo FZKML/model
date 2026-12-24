@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/acquisition/transition-1.0.0.json",
+  "title": "Acquisition transition payload, version 1.0.0",
+  "description": "One revision per state change of one acquisition. The latest revision is the state; a file on disk is not.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "from",
+    "state",
+    "reason",
+    "index_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "from": {
+      "anyOf": [
+        {
+          "enum": [
+            "DISCOVERED",
+            "SOURCE_REVIEW",
+            "RIGHTS_REVIEW",
+            "SECURITY_REVIEW",
+            "APPROVED",
+            "QUARANTINED",
+            "VERIFIED",
+            "INDEXED",
+            "PUBLISHED",
+            "REJECTED",
+            "EXPIRED",
+            "REVOKED"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "DISCOVERED",
+        "SOURCE_REVIEW",
+        "RIGHTS_REVIEW",
+        "SECURITY_REVIEW",
+        "APPROVED",
+        "QUARANTINED",
+        "VERIFIED",
+        "INDEXED",
+        "PUBLISHED",
+        "REJECTED",
+        "EXPIRED",
+        "REVOKED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "index_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

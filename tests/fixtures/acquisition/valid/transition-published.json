@@ -1,0 +1,58 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "acquisition:lifecycle",
+      "role": "state_machine"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed",
+        "rights_changed",
+        "source_conflict_reported"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "publish_passed"
+      ]
+    },
+    "digest": "sha256:ecf9270c7c8c05776379a93951dab8356f43c6f1e88021cc180c1fe2bb56c57b",
+    "inputs": [
+      {
+        "digest": "sha256:ae41572c638fd44f00ea5196374bae24c985a353160dde43b48a7820cb6283ef",
+        "id": "synthetic:trust.review",
+        "revision": "1",
+        "role": "review"
+      },
+      {
+        "digest": "sha256:5a5df658e69bf2066f3536d3478caa16c043e842267666ac0542eb5237833faa",
+        "id": "rights:decision:6",
+        "revision": "1",
+        "role": "rights"
+      },
+      {
+        "digest": "sha256:4dacafe750aec018ba68636ecf53a1c967f32055d76dc27dadc1f8627b6280bb",
+        "id": "acquisition:1af36ce2fb955979914cebbc5073ea912fc6ac66ef568d93dbc23e7bd4a3a81c",
+        "revision": "8",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "acquisition.transition",
+    "policy_epoch": 0,
+    "purpose": "acquisition",
+    "revision": 9,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:46b27e6003bee533e5a49e5bc10ca8aaad742f068d8b86bdd366ab0cb7ff30f1",
+      "id": "acquisition:1af36ce2fb955979914cebbc5073ea912fc6ac66ef568d93dbc23e7bd4a3a81c"
+    }
+  },
+  "payload": {
+    "from": "INDEXED",
+    "index_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "plan": "sha256:a6db382c5983ab5f681ae2f6e1a36b6929b4c2dea0f36624dae7172e911efa19",
+    "reason": "publish_passed",
+    "schema_version": "1.0.0",
+    "state": "PUBLISHED"
+  }
+}
