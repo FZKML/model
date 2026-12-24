@@ -1,0 +1,110 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:traceability",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "graph_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "requalification_needed"
+      ]
+    },
+    "digest": "sha256:7b6e4382e202363d29e0e0083f6a6140450a15c0220d89cdb09354bee9dc7985",
+    "inputs": [
+      {
+        "digest": "sha256:620e0e807584555933cf839d00c6226d586ba9cf6757d6111be569b2346c815e",
+        "id": "synthetic:graph",
+        "revision": "2",
+        "role": "after"
+      },
+      {
+        "digest": "sha256:665677f9f11a617f725709fbc0418809fdbef268db752d023273bad5541c7ffc",
+        "id": "synthetic:graph",
+        "revision": "1",
+        "role": "before"
+      }
+    ],
+    "kind": "release_link.impact",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:abb6339084b7c87c1570d9d092d20851ac8b1a9c6ab1a8832449dabea874d9a2",
+      "id": "impact:665677f9f11a617f725709fbc0418809fdbef268db752d023273bad5541c7ffc..620e0e807584555933cf839d00c6226d586ba9cf6757d6111be569b2346c815e"
+    }
+  },
+  "payload": {
+    "after": "sha256:620e0e807584555933cf839d00c6226d586ba9cf6757d6111be569b2346c815e",
+    "before": "sha256:665677f9f11a617f725709fbc0418809fdbef268db752d023273bad5541c7ffc",
+    "changed": [
+      {
+        "change": "modified",
+        "id": "core:fixture"
+      }
+    ],
+    "historical": [
+      "os:attestation",
+      "os:parity-claim",
+      "os:review"
+    ],
+    "invalidated": [
+      "core:fixture",
+      "os:attestation",
+      "os:image",
+      "os:parity-claim",
+      "os:review",
+      "os:sbom"
+    ],
+    "requalify": [
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "core:fixture",
+        "kind": "fixture"
+      },
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "os:attestation",
+        "kind": "attestation"
+      },
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "os:image",
+        "kind": "image"
+      },
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "os:parity-claim",
+        "kind": "claim"
+      },
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "os:review",
+        "kind": "review"
+      },
+      {
+        "because": [
+          "core:fixture"
+        ],
+        "id": "os:sbom",
+        "kind": "sbom"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}
