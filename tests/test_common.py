@@ -49,7 +49,8 @@ class Canonical(ContractTest):
         self.assertEqual(done.stdout.split("\n")[:-1], ours)
 
     def test_limits(self) -> None:
-        self.refused("too_deep", loads, b"[" * 40 + b"]" * 40)
+        self.refused("too_deep", loads, b"[" * 33 + b"]" * 33)
+        loads(b"[" * 32 + b"1" + b"]" * 32)
         self.refused("too_deep", loads, b"[" * 500_000)
         self.refused("too_large", loads, b" " * ((1 << 20) + 1))
         self.refused("unsupported_number", loads, b"9" * 100_000)
@@ -184,6 +185,13 @@ class Ledgers(ContractTest):
         self.refused("stale_policy_epoch", self.ledger.require_current, first)
         self.refused("stale_policy_epoch", self.ledger.append, note(subject_id="b"))
 
+    def test_a_record_too_large_to_read_is_never_stored(self) -> None:
+        inputs = [
+            {"role": "source", "id": f"{index:04}" + "x" * 500, "revision": "x" * 500, "digest": digest("a")}
+            for index in range(1000)
+        ]
+        self.refused("too_large", note, inputs=inputs)
+
     def test_history_cannot_be_rewritten(self) -> None:
         self.ledger.append(note())
         for statement in (
@@ -204,6 +212,22 @@ class Ledgers(ContractTest):
             self.ledger.append(note())
             raise RuntimeError("interrupted")
         self.assertIsNone(self.ledger.head("common.note", "synthetic:note:1"))
+
+    def test_failed_commit_does_not_leave_the_connection_open(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.sqlite"
+            ledger, reader = Ledger(path), sqlite3.connect(path, isolation_level=None)
+            ledger.db.execute("PRAGMA busy_timeout = 10")
+            reader.execute("BEGIN")
+            reader.execute("SELECT * FROM records").fetchall()
+            self.refused("storage_unavailable", ledger.append, note())
+            reader.close()
+            self.assertFalse(ledger.db.in_transaction)
+            ledger.append(note("later"))
+            ledger.close()
+            reopened = Ledger(path)
+            self.assertEqual(reopened.count("common.note"), 1)
+            reopened.close()
 
     def test_concurrent_writers_cannot_fork_a_subject(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
