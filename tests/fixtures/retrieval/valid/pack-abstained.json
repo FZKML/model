@@ -1,0 +1,43 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:retriever",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "index_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "source_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "no_permitted_answer"
+      ]
+    },
+    "digest": "sha256:4517f601007e163909761bb0c582a790e78f463c9b05939bb95054ce6e9694fb",
+    "inputs": [],
+    "kind": "context.pack",
+    "policy_epoch": 0,
+    "purpose": "rag",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6238726439a5620b5b0995d1db23b47896771901b74b821cb1c7e1372e74b85b",
+      "id": "context:pack:2"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "declared_purpose": "internal_research",
+    "passages": [],
+    "principal": "worker:reader",
+    "question": "sha256:7012a91d61fc4191dd0d7e38ab3c9b61847879d09221b5201d03dfc632b2c087",
+    "revisions": [],
+    "schema_version": "1.0.0"
+  }
+}

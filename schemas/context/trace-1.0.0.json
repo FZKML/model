@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/context/trace-1.0.0.json",
+  "title": "Retrieval trace payload, version 1.0.0",
+  "description": "For governance only: counts show how much was refused. Never return this to the caller.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "question",
+    "principal",
+    "steps",
+    "passages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "question": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "boundary",
+          "sources",
+          "permitted"
+        ],
+        "properties": {
+          "boundary": {
+            "enum": [
+              "before_search",
+              "after_ranking",
+              "before_context"
+            ]
+          },
+          "sources": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "permitted": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "passages": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    }
+  }
+}

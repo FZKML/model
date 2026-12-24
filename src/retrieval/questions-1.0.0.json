@@ -1,0 +1,294 @@
+{
+ "note": "Development set written by the author. Targets of q01 to q32 were drawn at random from the index before any query ran. The rest name things believed absent from both repositories. Not held out, and not an evaluator answer key.",
+ "commits": {
+  "github.com/fzkml/fzkml": "43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf",
+  "github.com/fzkml/fzkml-os": "44a322f956139b5df3884e0f11c539305d2ccea2"
+ },
+ "questions": [
+  {
+   "id": "q01",
+   "question": "What does the entropy gate check?",
+   "expect": [
+    "specs/privacy/entropy-pilot-a1-v1.md:120-146"
+   ]
+  },
+  {
+   "id": "q02",
+   "question": "What are the repository boundaries in the charter?",
+   "expect": [
+    "docs/CHARTER.md:46-53"
+   ]
+  },
+  {
+   "id": "q03",
+   "question": "Which decisions about aborted reservations are still open?",
+   "expect": [
+    "specs/privacy/aborted-reservation-v1.md:180-192"
+   ]
+  },
+  {
+   "id": "q04",
+   "question": "How do I replay a native pilot ledger?",
+   "expect": [
+    "docs/NATIVE-REPLAY-PILOT-A1.md:1-61"
+   ]
+  },
+  {
+   "id": "q05",
+   "question": "How can an auditor see the export bundle reject a substituted file?",
+   "expect": [
+    "docs/AUDITOR-GUIDE-PILOT-A1.md:82-108"
+   ]
+  },
+  {
+   "id": "q06",
+   "question": "Which code does an unregistered optimizer get?",
+   "expect": [
+    "docs/ADR-002-PILOT-PROFILE.md:50-72"
+   ]
+  },
+  {
+   "id": "q07",
+   "question": "How are participation and recovery patterns handled in cross-round covariance?",
+   "expect": [
+    "docs/S02-CROSS-ROUND-COVARIANCE.md:35-42"
+   ]
+  },
+  {
+   "id": "q08",
+   "question": "What are the stages of the OS epic?",
+   "expect": [
+    "governance/os-epic-v1.md:7-16"
+   ]
+  },
+  {
+   "id": "q09",
+   "question": "What does the protected-round release identity bind?",
+   "expect": [
+    "specs/privacy/release-identity-v1.md:1-14",
+    "specs/privacy/release-identity-v1.md:15-34"
+   ]
+  },
+  {
+   "id": "q10",
+   "question": "How do two connected rounds share a receipt chain in the multi-process demo?",
+   "expect": [
+    "docs/MULTIPROCESS-DEMO.md:93-165"
+   ]
+  },
+  {
+   "id": "q11",
+   "question": "How is a matrix tested for being positive semidefinite?",
+   "expect": [
+    "src/fzkml_transcript/algebra.py:48-62"
+   ]
+  },
+  {
+   "id": "q12",
+   "question": "What is in a ReleaseCertificate?",
+   "expect": [
+    "crates/fzkml-core/src/aggregation/durable.rs:348-376"
+   ]
+  },
+  {
+   "id": "q13",
+   "question": "Where does the ledger check lineage?",
+   "expect": [
+    "crates/fzkml-core/src/aggregation/durable.rs:1406-1459"
+   ]
+  },
+  {
+   "id": "q14",
+   "question": "Where is export_receipt defined?",
+   "expect": [
+    "crates/fzkml-core/src/aggregation/receipt.rs:64-89"
+   ]
+  },
+  {
+   "id": "q15",
+   "question": "How does validate_binding decide that data is bound?",
+   "expect": [
+    "python/fzkml_math/data_binding.py:188-200"
+   ]
+  },
+  {
+   "id": "q16",
+   "question": "Where is the rank one approximation computed?",
+   "expect": [
+    "src/fzkml_models/adapters.py:87-99"
+   ]
+  },
+  {
+   "id": "q17",
+   "question": "Which function aborts a round in the durable ledger?",
+   "expect": [
+    "crates/fzkml-core/src/aggregation/durable.rs:2041-2074"
+   ]
+  },
+  {
+   "id": "q18",
+   "question": "How are numeric edge vectors generated?",
+   "expect": [
+    "scripts/generate_numeric_edge_vectors.py:81-103"
+   ]
+  },
+  {
+   "id": "q19",
+   "question": "Which script checks DCO sign-offs in Core?",
+   "expect": [
+    "scripts/check_dco.py:56-92"
+   ]
+  },
+  {
+   "id": "q20",
+   "question": "How does the kernel support a BIOS boot path?",
+   "expect": [
+    "docs/adr/0004-boot-strategy.md:160-192"
+   ]
+  },
+  {
+   "id": "q21",
+   "question": "How should the kernel treat pointers into user memory?",
+   "expect": [
+    "docs/adr/0008-process-and-ipc-abi.md:171-187"
+   ]
+  },
+  {
+   "id": "q22",
+   "question": "Can a page be writable and executable at the same time?",
+   "expect": [
+    "docs/adr/0006-memory.md:262-285"
+   ]
+  },
+  {
+   "id": "q23",
+   "question": "What belongs to the trusted computing base of the microkernel?",
+   "expect": [
+    "docs/adr/0002-microkernel-and-tcb.md:200-228"
+   ]
+  },
+  {
+   "id": "q24",
+   "question": "What does the capability table hold?",
+   "expect": [
+    "docs/adr/0007-capabilities.md:147-165"
+   ]
+  },
+  {
+   "id": "q25",
+   "question": "How will performance be measured on hardware?",
+   "expect": [
+    "docs/hardware/test-matrix.md:52-64"
+   ]
+  },
+  {
+   "id": "q26",
+   "question": "What do the fuzzers run?",
+   "expect": [
+    "docs/FUZZING.md:3-13"
+   ]
+  },
+  {
+   "id": "q27",
+   "question": "What was removed to make builds reproducible?",
+   "expect": [
+    "docs/REPRODUCIBLE-BUILDS.md:42-50"
+   ]
+  },
+  {
+   "id": "q28",
+   "question": "What does OnceCell::get_or_init do when two threads race?",
+   "expect": [
+    "crates/fzkml-sync/src/once.rs:79-107"
+   ]
+  },
+  {
+   "id": "q29",
+   "question": "Where is map_range implemented?",
+   "expect": [
+    "crates/fzkml-paging/src/lib.rs:389-416"
+   ]
+  },
+  {
+   "id": "q30",
+   "question": "How is a region excluded from the memory region list?",
+   "expect": [
+    "crates/fzkml-memory/src/region.rs:302-351"
+   ]
+  },
+  {
+   "id": "q31",
+   "question": "Where does the image builder write the GPT?",
+   "expect": [
+    "tools/mkimage/src/gpt.rs:79-132"
+   ]
+  },
+  {
+   "id": "q32",
+   "question": "Which rights are defined for each object type?",
+   "expect": [
+    "crates/fzkml-abi/src/lib.rs:511-525"
+   ]
+  },
+  {
+   "id": "q33",
+   "question": "How is the TPM quote verified by the kernel_attest_tpm function?",
+   "expect": []
+  },
+  {
+   "id": "q34",
+   "question": "Which Kubernetes operator deploys the coordinator?",
+   "expect": []
+  },
+  {
+   "id": "q35",
+   "question": "Where is the PostgreSQL schema migration for enrolment?",
+   "expect": []
+  },
+  {
+   "id": "q36",
+   "question": "What discount do enterprise customers receive?",
+   "expect": []
+  },
+  {
+   "id": "q37",
+   "question": "How does the RISC-V port configure Sv39 paging in setup_sv39_tables?",
+   "expect": []
+  },
+  {
+   "id": "q38",
+   "question": "Which React component renders the dashboard?",
+   "expect": []
+  },
+  {
+   "id": "q39",
+   "question": "What did the external auditor conclude in the SOC 2 report?",
+   "expect": []
+  },
+  {
+   "id": "q40",
+   "question": "How is the Bluetooth stack initialized?",
+   "expect": []
+  },
+  {
+   "id": "q41",
+   "question": "How does the kernel balance threads across NUMA nodes?",
+   "expect": []
+  },
+  {
+   "id": "q42",
+   "question": "How large is the receive buffer of the kernel Wi-Fi driver?",
+   "expect": []
+  },
+  {
+   "id": "q43",
+   "question": "Which maintainer in Tokyo signs the kernel release?",
+   "expect": []
+  },
+  {
+   "id": "q44",
+   "question": "How long are encrypted backups of client keys kept in cold storage?",
+   "expect": []
+  }
+ ]
+}

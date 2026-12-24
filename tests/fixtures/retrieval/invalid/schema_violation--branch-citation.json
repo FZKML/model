@@ -1,0 +1,107 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:retriever",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "index_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "retrieved"
+      ]
+    },
+    "digest": "sha256:1c318313228a45d43245cda69751d18647936f57d4493de4d7184b79fb1c2472",
+    "inputs": [
+      {
+        "digest": "sha256:5decab74e678d08ccf8cf6e34c43b6c85d5010450918ed79fd5126a5e0378e03",
+        "id": "rights:decision:5",
+        "revision": "1",
+        "role": "rights_decision"
+      },
+      {
+        "digest": "sha256:d02962867fcb45f55fb80497a0f11889b93490809afc4b7c9394adee51037773",
+        "id": "rights:decision:6",
+        "revision": "1",
+        "role": "rights_decision"
+      }
+    ],
+    "kind": "context.pack",
+    "policy_epoch": 0,
+    "purpose": "rag",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:858ca49319755f277e34bf7057480d73a5d7067f07109e48baf3b2bd8dee8bc7",
+      "id": "context:pack:1"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "declared_purpose": "internal_research",
+    "passages": [
+      {
+        "citation": {
+          "blob": "c4fd31208a69dbd3745e72a0eddd57d8d613c971",
+          "commit": "main",
+          "path": "specs/overflow.md",
+          "repository": "example.invalid/synthetic/open",
+          "span": [
+            3,
+            5
+          ],
+          "symbol": "example.invalid/synthetic/open#section:specs/overflow.md#Rule",
+          "tree": "16e9895f02b78234e54ad4cc1bd1ea07b6e6c565"
+        },
+        "evidence_class": "specification",
+        "found_by": "lexical",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:c9ed3457e6ea4f6a6e69c9276eb27947db0427292873b46cb221f96acf156ea3",
+        "text": "## Rule\n\nAn addition that overflows must be refused.",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "c4fd31208a69dbd3745e72a0eddd57d8d613c971",
+          "commit": "0f3ba6fbf25e76d45e43e1f835401f2684979738",
+          "path": "specs/overflow.md",
+          "repository": "example.invalid/synthetic/open",
+          "span": [
+            1,
+            2
+          ],
+          "symbol": "example.invalid/synthetic/open#section:specs/overflow.md#Overflow",
+          "tree": "16e9895f02b78234e54ad4cc1bd1ea07b6e6c565"
+        },
+        "evidence_class": "specification",
+        "found_by": "lexical",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:c9ed3457e6ea4f6a6e69c9276eb27947db0427292873b46cb221f96acf156ea3",
+        "text": "# Overflow\n",
+        "treat_as": "data"
+      }
+    ],
+    "principal": "worker:reader",
+    "question": "sha256:28b214cc5b2cc6cfda4ef077288276919c3e91e4ffbf888b82908266f6956bae",
+    "revisions": [
+      {
+        "commit": "0f3ba6fbf25e76d45e43e1f835401f2684979738",
+        "repository": "example.invalid/synthetic/open",
+        "requested": "main"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}
