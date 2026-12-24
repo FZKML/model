@@ -22,21 +22,26 @@ Leases are read-only unless the proposal asks for `write` and governance approve
 
 | From | To | When | Children |
 |---|---|---|---|
-| none | `ACTIVE` | Capability spent, no conflict | |
+| none | `PENDING` | Capability spent, no conflict, receipt not written yet. Permits nothing | |
+| `PENDING` | `ACTIVE` | The receipt is written | |
 | `ACTIVE` | `RELEASED` | The holder gives it back | revoked |
 | `ACTIVE` | `CANCELLED` | Security owner, policy owner or capability issuer orders it | revoked |
 | `ACTIVE` | `EXPIRED` | Its time is over | revoked |
 | `ACTIVE` | `EXHAUSTED` | An action asked for more than the budget had left | revoked |
-| `ACTIVE` | `REVOKED` | Agent or capability revoked, new policy epoch, or parent ended | revoked |
+| `ACTIVE` | `REVOKED` | Something it rests on was revoked, new policy epoch, or parent ended | revoked |
 
 An ended lease never becomes active again. Expiry, revocation and a new epoch count at once, even
 before `sweep` writes the state down. The revocation epoch is the envelope's `policy_epoch`.
+
+A lease rests on: the agent, the issuer, every key used to ask for it, grant it or act on it, and the
+digests of proposal, request, capability and lease. A pending lease left by a crash still keeps other writers
+out until it expires or is cancelled.
 
 ## Rules
 
 - **One writer.** Two write leases in one repository may not overlap. The comparison ignores case and
   Unicode form, because some file systems do. Granting access is exact and case-sensitive.
-- **Base.** Writing requires the repository's current commit, checked at the grant and at each action.
+- **Base.** Writing requires the repository's current commit, checked at the grant, at each action and when its decision is redeemed.
   Reading an older commit is allowed.
 - **Children** need their own capability, stay inside the parent, and spend the parent's budget.
 - **Separate duties.** An agent holds exactly one of `specialist`, `review_agent` and
