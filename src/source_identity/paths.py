@@ -9,7 +9,14 @@ from fzkml_common import ContractError
 _CONTROL_OR_AMBIGUOUS = re.compile(r'[\x00-\x1f\x7f-\x9f\\:*?"<>|]')
 # Invisible and direction-changing characters make two different paths look the same.
 _HIDDEN = {"Cf", "Cn", "Co", "Cs", "Zl", "Zp"}
-_RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z")
+# Default-ignorable characters outside those categories: joiners, fillers, variation selectors.
+_IGNORABLE = re.compile(
+    "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\ufe00-\ufe0f\uffa0\U000e0100-\U000e01ef]"
+)
+# Windows device names, which also apply before an extension or trailing spaces.
+_RESERVED = re.compile(
+    r"(?i)(con|prn|aux|nul|conin\$|conout\$|clock\$|(com|lpt)[0-9\u00b9\u00b2\u00b3]) *(\..*)?\Z"
+)
 
 
 def member_path(raw: str) -> str:
@@ -18,6 +25,7 @@ def member_path(raw: str) -> str:
         not raw
         or len(raw) > 1024
         or bool(_CONTROL_OR_AMBIGUOUS.search(raw))
+        or bool(_IGNORABLE.search(raw))
         or unicodedata.normalize("NFC", raw) != raw
         or any(unicodedata.category(character) in _HIDDEN for character in raw)
         or any(

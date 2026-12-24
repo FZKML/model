@@ -15,6 +15,8 @@ def verify_review(
     if statement is None:
         raise ContractError("review_missing")
     reviewer = authority.verify(statement, kind="trust.review", role="reviewer", now=now)
+    if reviewer.plane != "governance":
+        raise ContractError("reviewer_outside_governance")
     if reviewer.controller in {principal.controller for principal in apart_from}:
         raise ContractError("reviewer_not_independent")
     envelope, finding = statement["record"]["envelope"], statement["record"]["payload"]

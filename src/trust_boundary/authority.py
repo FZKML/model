@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -72,6 +73,18 @@ class Authority:
             if key.principal.id == principal_id:
                 return key.principal
         raise ContractError("unknown_principal")
+
+    def key_owner(self, key_id: str) -> Principal:
+        if key_id not in self._keys:
+            raise ContractError("unknown_key")
+        return self._keys[key_id].principal
+
+    def controllers(self, principal_ids: Iterable[str]) -> set[str]:
+        """Controllers behind these principals, skipping names that were never enrolled."""
+        wanted = set(principal_ids)
+        return {
+            key.principal.controller for key in self._keys.values() if key.principal.id in wanted
+        }
 
     def verify(self, statement: Any, *, kind: str, role: str, now: str) -> Principal:
         """Return the authenticated principal, or raise."""

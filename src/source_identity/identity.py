@@ -95,6 +95,10 @@ def verify_identity(record: Record) -> Record:
             or len(native["value"]) != {"sha1": 40, "sha256": 64}[locator["object_format"]]
         ):
             raise ContractError("native_digest_mismatch")
+    if payload["type"] == "repository":
+        # One spelling per repository, or one repository could hold two sets of rights.
+        if payload["revision"] != "id:" + payload["locator"]["repository_id"]:
+            raise ContractError("repository_revision_mismatch")
     if payload["type"] == "archive_member":
         member_path(payload["locator"]["path"])
     if payload["coordinate"] != coordinate(payload):

@@ -66,6 +66,15 @@ class Identity(ContractTest):
         for name in ("latest", "HEAD", "main", "Stable"):
             self.refused("floating_revision", artifact, b"x", revision=name)
 
+    def test_a_repository_has_one_spelling(self) -> None:
+        def build(host: str, number: str, revision: str) -> object:
+            return identity("repository", {"host": host, "repository_id": number}, revision, None)
+        build("git.invalid", "1001", "id:1001")
+        self.refused("repository_revision_mismatch", build, "git.invalid", "1001", "id:1002")
+        self.refused("schema_violation", build, "git.invalid", "01001", "id:01001")
+        for host in ("git.invalid.", "git..invalid", "-git.invalid", "git-.invalid", "a" * 254):
+            self.refused("schema_violation", build, host, "1001", "id:1001")
+
     def test_origin_cannot_carry_credentials(self) -> None:
         registry = Registry(Ledger())
         for origin in (
@@ -151,7 +160,8 @@ class Observing(ContractTest):
 
     def test_names_never_identify_an_object(self) -> None:
         self.see(artifact(b"x"), requested_ref="refs/tags/v1")
-        for name in ("bundle", ORIGIN, "refs/tags/v1", "sha256:" + "0" * 64):
+        for name in ("bundle", "source:\ud800", "source:occurrence:" + "0" * 64, ORIGIN,
+                     "refs/tags/v1", "sha256:" + "0" * 64):
             self.refused("not_an_identity", self.registry.require, name)
         self.refused("unknown_identity", self.registry.require, "source:git_blob:" + "0" * 64)
         self.refused("artifact_mismatch", self.registry.require, subject(artifact(b"x")), b"y")
@@ -191,12 +201,31 @@ class Observing(ContractTest):
         self.see(artifact(b"replaced", at=T1))
         self.refused("source_conflict", self.see, member(outer, "a", b"in"))
 
+    def test_later_conflict_reaches_every_level_below(self) -> None:
+        outer = artifact(b"outer")
+        inner = member(outer, "a", b"in")
+        deepest = member(inner, "b", b"deeper")
+        for record in (outer, inner, deepest):
+            self.see(record)
+        self.registry.require(subject(deepest))
+        self.see(artifact(b"replaced", at=T1))
+        self.refused("source_conflict", self.registry.require, subject(deepest))
+
+    def test_tag_moved_twice_in_one_second(self) -> None:
+        tag = {"requested_ref": "v1"}
+        first, second = artifact(b"1", revision="r1"), artifact(b"2", revision="r2")
+        self.see(first, **tag)
+        self.assertEqual(self.see(second, **tag)["payload"]["status"], "moved_ref")
+        later = self.see(artifact(b"2", revision="r2", at=T1), **tag)
+        self.assertEqual(later["payload"]["status"], "consistent")
+
 
 class Paths(ContractTest):
     def test_ambiguous_single_paths(self) -> None:
         for path in (
             "", "/a", "a//b", "a/", "./a", "a/../b", "..", "a\\b", "C:a", "a\x00", "a\nb", "a/b ",
-            "a/b.", "e\u0301", "a\u202eb", "a\u200bb", "NUL.txt", "a/com1", "x" * 1025, "\ud800",
+            "a/b.", "e\u0301", "a\u202eb", "a\u200bb", "NUL.txt", "a/com1", "nul .txt", "COM\u00b9", "CONIN$",
+            "a\ufe0f", "a\u3164", "a\u034fb", "x" * 1025, "\ud800",
         ):
             with self.subTest(ascii(path)):
                 self.refused("ambiguous_path", member_path, path)
