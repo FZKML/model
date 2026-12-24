@@ -1,0 +1,59 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:rights_engine",
+      "role": "rights_engine"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "policy_epoch_advanced",
+        "source_conflict_reported"
+      ],
+      "outcome": "DENY",
+      "reasons": [
+        "rights_unknown"
+      ]
+    },
+    "digest": "sha256:57be48e66908794d0dc779822e1d9396255e0506e3c0cac37a2a8aaa74065ef9",
+    "inputs": [
+      {
+        "digest": "sha256:8e17778ad2416038f0fd2f18fc2cac87278a1437509f54a7ff7127893dc2410a",
+        "id": "synthetic:rights-request",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "rights.decision",
+    "policy_epoch": 0,
+    "purpose": "training",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fae7dc6c8458fa910d78f7492707a10ef398cdbeb0c53e36a03dd6cb7b957515",
+      "id": "rights:decision:2"
+    }
+  },
+  "payload": {
+    "accepted_conditions": [],
+    "allowed": false,
+    "audience": "organization",
+    "conditions": [],
+    "declared_purpose": "internal_research",
+    "expires_at": "2030-01-01T00:01:00Z",
+    "grants": [],
+    "operation": "training",
+    "principal": "worker:reader",
+    "reason": "rights_unknown",
+    "schema_version": "1.0.0",
+    "sources": [
+      {
+        "artifact_digest": "sha256:b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+        "identity": "source:acquired_artifact:d17fe8200b0382f654f12f56cef24efa01cbd893b4c04bcdf06f1be11a89cf2a",
+        "revision": "r1"
+      }
+    ]
+  }
+}

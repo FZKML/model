@@ -35,6 +35,10 @@ class GovernanceStore:
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
+        """Take the write lock. Nestable. Take this lock before any ledger lock."""
+        if self.db.in_transaction:
+            yield
+            return
         self.db.execute("BEGIN IMMEDIATE")
         try:
             yield

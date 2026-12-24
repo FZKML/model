@@ -1,0 +1,55 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:rights",
+      "role": "rights_reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5c9a7e2b19802425fcb37c4eef9939c69ad2feb720773a588a22da10c23a128a",
+    "inputs": [],
+    "kind": "rights.grant",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:01547c62a70aa86ab74733d9013414ba2427da9a2ae219882463525964dc8497",
+      "id": "rights:grant:grant-1"
+    }
+  },
+  "payload": {
+    "artifact_digest": "sha256:b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+    "audience": "organization",
+    "conditions": [
+      "ask_nicely"
+    ],
+    "effect": "permit",
+    "expires_at": "2030-06-01T00:00:00Z",
+    "identity": "source:acquired_artifact:d17fe8200b0382f654f12f56cef24efa01cbd893b4c04bcdf06f1be11a89cf2a",
+    "not_before": "2030-01-01T00:00:00Z",
+    "operations": [
+      "retrieval"
+    ],
+    "principals": [
+      "worker:reader"
+    ],
+    "proof_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "purposes": [
+      "internal_research"
+    ],
+    "revision": "r1",
+    "rights_holder": "org:alpha",
+    "schema_version": "1.0.0",
+    "status": "active",
+    "verification": "VERIFIED"
+  }
+}

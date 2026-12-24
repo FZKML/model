@@ -1,0 +1,53 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:rights",
+      "role": "rights_reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:846f6aef84f3419ea325d02175cd5c1d862120c75afe3a14343520e30f6bbdde",
+    "inputs": [],
+    "kind": "rights.grant",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:66d9e8ed8ad75497dc53125440df21099670637f1bcdc33347ff085551595b1e",
+      "id": "rights:grant:grant-1"
+    }
+  },
+  "payload": {
+    "artifact_digest": "sha256:b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+    "audience": "organization",
+    "conditions": [],
+    "effect": "permit",
+    "expires_at": "2030-06-01T00:00:00Z",
+    "identity": "https://git.invalid/alpha",
+    "not_before": "2030-01-01T00:00:00Z",
+    "operations": [
+      "retrieval"
+    ],
+    "principals": [
+      "worker:reader"
+    ],
+    "proof_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "purposes": [
+      "internal_research"
+    ],
+    "revision": "r1",
+    "rights_holder": "org:alpha",
+    "schema_version": "1.0.0",
+    "status": "active",
+    "verification": "VERIFIED"
+  }
+}
