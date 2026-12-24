@@ -128,6 +128,18 @@ class Ledger:
         ).fetchall()
         return [self.reader.load(row[0]) for row in rows]
 
+    def count(self, kind: str) -> int:
+        return int(self.db.execute("SELECT count(*) FROM records WHERE kind = ?", (kind,)).fetchone()[0])
+
+    def find(self, kind: str, field: str, value: str) -> list[Record]:
+        """Records whose top-level payload ``field`` equals ``value``, in append order."""
+        rows = self.db.execute(
+            "SELECT body FROM records WHERE kind = ?"
+            " AND json_extract(CAST(body AS TEXT), '$.payload.' || ?) = ? ORDER BY seq",
+            (kind, field, value),
+        ).fetchall()
+        return [self.reader.load(row[0]) for row in rows]
+
     def require_current(self, record: Record) -> None:
         """Refuse a record that is absent, superseded or from another policy epoch."""
         self.reader.verify(record)

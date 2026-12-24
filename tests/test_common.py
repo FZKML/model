@@ -165,6 +165,17 @@ class Ledgers(ContractTest):
         other = note("never stored")
         self.refused("broken_lineage", self.ledger.append, note("three", previous=note("2", previous=other)))
 
+    def test_find_and_count(self) -> None:
+        for index, text in enumerate(("a", "b", "a")):
+            self.ledger.append(note(text, subject_id=f"synthetic:note:{index}"))
+        found = self.ledger.find("common.note", "text", "a")
+        self.assertEqual(
+            [item["envelope"]["subject"]["id"] for item in found],
+            ["synthetic:note:0", "synthetic:note:2"],
+        )
+        self.assertEqual(self.ledger.count("common.note"), 3)
+        self.assertEqual(self.ledger.count("common.receipt"), 0)
+
     def test_policy_epoch(self) -> None:
         first = note()
         self.ledger.append(first)
