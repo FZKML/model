@@ -5,7 +5,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
-from .canonical import check, envelope_digest, loads, payload_digest
+from .canonical import MAX_BYTES, canonical, envelope_digest, loads, payload_digest
 from .errors import ContractError
 from .schema import _VERSION, SCHEMAS, payload_schema, validate
 
@@ -35,7 +35,9 @@ class Reader:
 
     def verify(self, record: Any) -> Record:
         """Return the record unchanged, or raise ContractError."""
-        check(record)
+        # Anything larger could be stored but never read back.
+        if len(canonical(record)) > MAX_BYTES:
+            raise ContractError("too_large")
         validate(record, "common/record-1.0.0.json", self.root)
         envelope, payload = record["envelope"], record["payload"]
 
