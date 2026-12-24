@@ -227,6 +227,23 @@ class Transfer(ContractTest):
         item["unmodeled"] = []
         self.refused("schema_violation", conclude, item=item)
 
+    def test_the_remaining_refusals(self) -> None:
+        item = toy.statement("lean")
+        item["specification"]["repository"] = "example.invalid/other"
+        self.assertIn("wrong_repository", conclude(item=item)["problems"])
+        item = toy.statement("lean")
+        item["domain"][0]["node"] = "toy:spec/rounding"
+        self.assertIn("domain_not_specified", conclude(item=item)["problems"])
+        item["domain"] *= 2
+        self.refused("duplicate_id", conclude, item=item)
+        self.assertIn("semantic_differences_listed", self.reviewed()["gaps"])
+        self.assertIn("output_does_not_name_statement", conclude("rocq")["gaps"])
+        for result, code in (
+            ("timeout", "checker_timeout"), ("failed", "proof_failed"), ("unknown", "solver_unknown"),
+            ("error", "output_not_understood"),
+        ):
+            self.assertIn(code, conclude(receipt={**toy.receipt("lean"), "result": result})["problems"])
+
     def test_only_mock_receipts_exist(self) -> None:
         self.refused("schema_violation", conclude, receipt={**toy.receipt("lean"), "mock": False})
 
