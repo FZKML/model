@@ -35,7 +35,7 @@ class Call:
 
 @dataclass(frozen=True)
 class ToolCall:
-    id: str
+    id: str = field(repr=False)
     name: str
     arguments: str = field(repr=False)
 

@@ -15,11 +15,13 @@ class MockProvider:
         self.identity = identity
         self.script = list(script)
         self.calls: list[Call] = []
+        self.seen: list[Call] = []
 
     def describe(self) -> Identity:
         return self.identity
 
     def count(self, call: Call) -> int:
+        self.seen.append(call)
         return sum(len(item.text.split()) for item in call.messages)
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:
