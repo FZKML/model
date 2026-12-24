@@ -335,6 +335,20 @@ class Broker:
                 raise ContractError(reason)
             return self._scope(lease)
 
+    def withdrawn(self, lease: str) -> bool:
+        """True if governance took this permission back, by revoking or cancelling it or a parent.
+
+        For judging finished work. A lease that ran out, was used up or was given back is not withdrawn.
+        """
+        with self.store.transaction():
+            name: str | None = lease
+            while name is not None:
+                row = self._row(name)
+                if row["state"] == "CANCELLED" or self._basis_revoked(name):
+                    return True
+                name = row["parent"]
+            return False
+
     # Ending
 
     def order(self, statement: Any, now: str) -> Record:
@@ -434,13 +448,16 @@ class Broker:
             return "lease_ended"
         if row["epoch"] != self.store.epoch:
             return "stale_policy_epoch"
-        basis = self._rows("SELECT item FROM task_basis WHERE lease = ?", row["lease"])
-        if any(self.store.is_revoked(item["item"]) for item in basis):
+        if self._basis_revoked(row["lease"]):
             return "revoked"
         if now >= row["expires_at"]:
             return "lease_expired"
         reason = self._ended(self._row(row["parent"]), now) if row["parent"] else None
         return reason or ("lease_pending" if row["state"] == "PENDING" else None)
+
+    def _basis_revoked(self, lease: str) -> bool:
+        basis = self._rows("SELECT item FROM task_basis WHERE lease = ?", lease)
+        return any(self.store.is_revoked(item["item"]) for item in basis)
 
     def _rests_on(self, lease: str, *items: str) -> None:
         """Remember what was relied on. Revoking any of it ends the lease."""
