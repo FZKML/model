@@ -215,6 +215,20 @@ class Freezing(WithWorld):
         self.world.happens(level=0, product=None, domain=None)
         self.assertEqual(self.world.states("os"), "FFFFFF")
 
+    def test_an_event_in_another_domain_or_already_closed_is_not_listed(self) -> None:
+        self.world.happens(level=0, domain="privacy")
+        closed = self.world.happens(level=3)
+        self.world.settle(closed)
+        found = self.world.look()
+        self.assertEqual((self.world.states(), found["open_events"], found["advancement"]), ("QQQLUU", [], "OPEN"))
+
+    def test_an_unsigned_resolution_does_not_count(self) -> None:
+        event = self.world.happens(level=2)
+        payload = {"event": event, "review": self.world.reviewed([event]), "rationale": digest("f")}
+        forged = self.world.tell("owner", "readiness.resolution", "policy_owner", "synthetic:forged", payload)
+        self.world.store.records.append(forged["record"])
+        self.assertEqual(self.world.states(), "QQFFFF")
+
     def test_withdrawn_evidence_follows_its_use(self) -> None:
         """Reported for another product, but the source is used here too."""
         given = self.world.verdicts(3, source="7")
@@ -245,7 +259,8 @@ class Freezing(WithWorld):
         self.refused("review_missing", self.world.settle, event, outcome="FAIL")
         self.refused("self_approval", self.world.settle, event, authors=("owner",))
         self.refused("role_not_held", self.world.settle, event, by="reviewer")
-        self.refused("unknown_event", self.world.settle, digest("3"))
+        for other in (digest("3"), self.world.look()["levels"][0]["claim"]):
+            self.refused("unknown_event", self.world.settle, other)
         other = {"event": event, "review": self.world.accepted, "rationale": digest("f")}
         statement = self.world.tell("owner", "readiness.resolution", "policy_owner", "synthetic:other", other)
         self.refused("review_missing", self.readiness.resolve, statement, T1)
@@ -352,6 +367,8 @@ class Regressions(ContractTest):
 
     def test_only_comparable_cards(self) -> None:
         base, after = self.cards()
+        rules = loads(build()["valid/protocol-planning.json"])
+        self.refused("unknown_kind", regressions, rules, after)
         for key, value in (("product", "os"), ("protocol", digest("1"))):
             other = copy(after)
             other["payload"][key] = value
