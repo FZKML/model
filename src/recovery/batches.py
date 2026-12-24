@@ -5,40 +5,41 @@ same short label is used by unrelated projects.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
 from fzkml_common import ContractError, canonical, sha256
 
-
-def _words(*words: str) -> re.Pattern[str]:
-    # Whole words, so "resolution" and "mapping" are not mistaken for others.
-    return re.compile(rf"(?<![a-z])(?:{'|'.join(words)})(?![a-z])", re.I)
-
-
-# Evaluator material is recognised by name and never opened.
-RESTRICTED = _words(
-    "answers?",
-    "answer[-_ ]?keys?",
-    "solutions?",
-    "grading",
-    "rubrics?",
-    "held[-_ ]?out",
-    "evaluators?",
-    "evaluator[-_ ]?only",
+# Evaluator material is recognised by name and never opened. Matching is broad on purpose: a file
+# skipped by mistake is reported, an opened answer cannot be closed again. Only the listed
+# ordinary words, such as "resolution", are let through.
+RESTRICTED = re.compile(
+    r"answer|rubric|evaluator|heldout|holdout|(?<![a-z])h[eo]ld_out(?![a-z])"
+    r"|(?<!re)(?<!dis)(?<!ab)solution|(?<!de)(?<!up)(?<!retro)grading"
 )
-TRANSPORT = _words("connection", "connectivity", "transport", "ping", "handshake", "smoke")
+TRANSPORT = re.compile(
+    r"(?<![a-z])(?:connections?|connectivity|transport|ping|handshake|smoke)(?![a-z])"
+)
 
 ROW_DOMAIN = b"fzkml.recovery.row.v1\n"
 BATCH_DOMAIN = b"fzkml.recovery.batch.v1\n"
 
 
+def _plain(name: str) -> str:
+    """Lower-case words joined by "_", whether the name used spaces, signs or capitals."""
+    text = unicodedata.normalize("NFKC", name)
+    text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", text)
+    return re.sub(r"[^a-z]+", "_", text.lower())
+
+
 def screen(name: str) -> str:
     """Route a source by name before anything reads it."""
-    if RESTRICTED.search(name):
+    plain = _plain(name)
+    if RESTRICTED.search(plain):
         return "restricted"
-    return "transport" if TRANSPORT.search(name) else "research"
+    return "transport" if TRANSPORT.search(plain) else "research"
 
 
 @dataclass(frozen=True)
