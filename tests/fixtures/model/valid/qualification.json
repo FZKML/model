@@ -1,0 +1,45 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "reviewer:one",
+      "role": "reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:b4511809bee41d80d5f741ea7892d651e219667ebf07b70d17df893d4a224842",
+    "inputs": [],
+    "kind": "model.qualification",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9de5c9890bf38838fed5dfa7e64722c952f773804f4b04cc608ed33e19755cc6",
+      "id": "synthetic:model.qualification"
+    }
+  },
+  "payload": {
+    "build_digest": "sha256:084807ed358dff4bcbf437cb40187d441ef373df75d51fce27e66dfcae3b05c7",
+    "evaluations": [
+      {
+        "dataset": {
+          "digest": "sha256:dc88a6c6abae04a67a005cb6a866680ee88bc5eb1451e7f48e2b8a13bea5fbe6",
+          "id": "synthetic:dataset:fresh"
+        },
+        "splits": [
+          "main"
+        ]
+      }
+    ],
+    "expires_at": "2030-06-01T00:00:00Z",
+    "schema_version": "1.0.0"
+  }
+}
