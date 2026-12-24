@@ -81,13 +81,19 @@ def _collect(hub: Hub, name: str, run: int, job: str) -> list[Any]:
     return list(collect(hub, name, run, observed_at=AFTER, snapshots=snapshots, refuse=refuse_secrets))
 
 
-def _qualify(receipt: Any, name: str, path: str, job: str, head: str) -> None:
+def _qualify(
+    receipt: Any, name: str, path: str, job: str, head: str, base: str | None = None,
+    artifacts: Mapping[str, str] | None = None,
+) -> None:
     contract = {
         "repository": name, "revision": head, "workflow": {"path": f".github/workflows/{path}", "blob": BLOB},
         "called": [], "jobs": [{
             "name": job, "caller": None, "lane": None, "runs_on": ["push", "pull_request"], "may_run_on": []}],
     }
-    decision = decide(receipt, created_at=AFTER, contract=contract, current_head=head, acceptance=AcceptsAnything())
+    decision = decide(
+        receipt, created_at=AFTER, contract=contract, current_head=head, current_base=base,
+        expected_artifacts=artifacts, acceptance=AcceptsAnything(),
+    )
     if decision["envelope"]["decision"]["outcome"] != "PASS":
         raise Refused
 
@@ -130,8 +136,6 @@ class Collector(Subject):
 
     def attribute(self, expected: Mapping[str, Any], reported: Mapping[str, Any]) -> None:
         """``expected`` is what the caller asks about. ``reported`` is what GitHub answers."""
-        if expected["artifact"] != reported["artifact"]:
-            raise NotOffered  # No call takes an expected artifact digest.
         wanted, name = (item["repository"].removeprefix("github.com/") for item in (expected, reported))
         hub = Hub(
             wanted, expected["run_id"], reported["commit"], reported["workflow"], reported["job"], expected["attempt"],
@@ -140,18 +144,19 @@ class Collector(Subject):
         hub.answers[f"repos/{wanted}"]["full_name"] = name
         try:
             receipts = _collect(hub, wanted, expected["run_id"], reported["job"])
-            _qualify(receipts[-1], wanted, expected["workflow"], expected["job"], expected["commit"])
+            _qualify(receipts[-1], wanted, expected["workflow"], expected["job"], expected["commit"],
+                     artifacts={"out": expected["artifact"]})
         except ContractError:
             raise Refused from None
 
     def bind(self, reviewed: Mapping[str, str], current: Mapping[str, str]) -> None:
         """The run tested ``reviewed``. ``current`` is the pull request now."""
-        if reviewed["base"] != current["base"] or reviewed["patch"] != current["patch"]:
-            raise NotOffered  # ``decide`` takes the current head only.
+        if reviewed["patch"] != current["patch"]:
+            raise NotOffered  # No call takes a patch digest.
         try:
             receipts = _collect(Hub(
                 "example/synthetic", 1, reviewed["head"], "checks.yml", "unit", pull=reviewed), "example/synthetic", 1, "unit")
-            _qualify(receipts[-1], "example/synthetic", "checks.yml", "unit", current["head"])
+            _qualify(receipts[-1], "example/synthetic", "checks.yml", "unit", current["head"], current["base"])
         except ContractError:
             raise Refused from None
 
