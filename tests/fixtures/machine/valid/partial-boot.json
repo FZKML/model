@@ -1,0 +1,80 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:b5c1a8404ea557d0fa42f1461e23ea9ef0401647b97c6f41a2d3af57ad789463",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:87bff8200c84338eefafca337e2bba447a0d6c20800278b46dae3c20497a3174",
+      "id": "synthetic:partial-boot"
+    }
+  },
+  "payload": {
+    "board": null,
+    "emulator": {
+      "accelerator": "tcg",
+      "machine_type": "q35",
+      "name": "qemu",
+      "version": "9.0"
+    },
+    "environment": "emulator",
+    "firmware": {
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "family": "ovmf",
+      "revision": "synthetic-ovmf"
+    },
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "observed": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "kernel": {
+      "built": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "image": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "loader": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "loader": "synthetic-loader",
+    "milestones": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner",
+      "nx_enabled"
+    ],
+    "payload_class": "kernel",
+    "schema_version": "1.0.0",
+    "serial": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "executed",
+    "target": "x86_64-unknown-none",
+    "termination": "timeout",
+    "tests": {
+      "failed": 0,
+      "passed": 0
+    }
+  }
+}

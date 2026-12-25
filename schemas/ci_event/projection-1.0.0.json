@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_event/projection-1.0.0.json",
+  "title": "Sanitized CI projection, version 1.0.0",
+  "description": "Workflow, job, result and telemetry status kept apart. It copies the source conclusion and never changes it, and it is never scientific acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "run_id",
+    "attempt",
+    "event",
+    "commit",
+    "tree",
+    "workflow",
+    "contract",
+    "workflow_status",
+    "jobs",
+    "results",
+    "platform",
+    "telemetry",
+    "findings",
+    "producer_gaps",
+    "scientific_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event": {
+      "enum": [
+        "push",
+        "pull_request",
+        "pull_request_target",
+        "schedule",
+        "workflow_dispatch",
+        "workflow_run",
+        "issues",
+        "pull_request_review"
+      ]
+    },
+    "commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "tree": {
+      "$ref": "#/$defs/oid"
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "blob"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+        },
+        "blob": {
+          "$ref": "#/$defs/oid"
+        }
+      }
+    },
+    "contract": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "workflow_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "conclusion"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "in_progress",
+            "queued",
+            "requested",
+            "waiting",
+            "pending"
+          ]
+        },
+        "conclusion": {
+          "enum": [
+            "success",
+            "failure",
+            "cancelled",
+            "skipped",
+            "timed_out",
+            "action_required",
+            "neutral",
+            "stale",
+            "startup_failure",
+            null
+          ]
+        }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "family",
+          "lane",
+          "expected",
+          "status",
+          "conclusion"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "family": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected": {
+            "enum": [
+              "RUNS",
+              "SKIPS",
+              "UNKNOWN"
+            ]
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "in_progress",
+              "queued",
+              "requested",
+              "waiting",
+              "pending"
+            ]
+          },
+          "conclusion": {
+            "enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped",
+              "timed_out",
+              "action_required",
+              "neutral",
+              "stale",
+              "startup_failure",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "sidecar-1.0.0.json#/$defs/result"
+      }
+    },
+    "platform": {
+      "anyOf": [
+        {
+          "$ref": "sidecar-1.0.0.json#/properties/platform/anyOf/0"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ABSENT",
+            "ACCEPTED",
+            "REJECTED"
+          ]
+        },
+        "reason": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "producer_gaps": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "scientific_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

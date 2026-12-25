@@ -1,0 +1,299 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:isolation-map",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "control_list_changed",
+        "device_profile_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "has_unknown"
+      ]
+    },
+    "digest": "sha256:54da8abcc0bffc831f6941c43c6cdbbc09dc9196cbf604afb84d3a4eb5341b91",
+    "inputs": [
+      {
+        "digest": "sha256:501bc52cd22ff6e3056b3b8f2eca756f6554d240932f72989540bfa851174418",
+        "id": "synthetic:machine",
+        "revision": "1",
+        "role": "run"
+      }
+    ],
+    "kind": "isolation.matrix",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9192cb95596857bbb49ec55285afc06fb230e5f4ca36548b0a8e5a3933a5f18c",
+      "id": "isolation:1111111111111111111111111111111111111111111111111111111111111111:ref-synthetic-01"
+    }
+  },
+  "payload": {
+    "boundaries": [
+      {
+        "boundary": "address_space",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "ipc",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "interrupt",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "driver",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "dma",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "iommu",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "persistence",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "recovery",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "process_lifecycle",
+        "state": "UNKNOWN"
+      }
+    ],
+    "controls": [
+      {
+        "boundary": "address_space",
+        "control": "wx_exclusive",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0006-memory.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "address_space",
+        "control": "cross_domain_access_denied",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0006-memory.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "address_space",
+        "control": "user_pointer_validated",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "rights_never_grow",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "stale_handle_rejected",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "quota_enforced",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "ipc",
+        "control": "ipc_rights_checked",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "ipc",
+        "control": "ipc_peer_death_reported",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "interrupt",
+        "control": "irq_not_lost",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "interrupt",
+        "control": "irq_unbound_on_revoke",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "driver",
+        "control": "mmio_window_enforced",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "driver",
+        "control": "device_page_exclusive",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "dma",
+        "control": "dma_pool_required",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "dma",
+        "control": "bus_master_off_by_default",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "iommu",
+        "control": "stray_dma_blocked_physical",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0002-microkernel-and-tcb.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "persistence",
+        "control": "power_cut_consistent",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "issues/73",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "recovery",
+        "control": "driver_restart_clean",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "recovery",
+        "control": "unstoppable_device_quarantined",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "process_lifecycle",
+        "control": "teardown_frees_and_zeroes",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "process_lifecycle",
+        "control": "fault_reaches_supervisor",
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "state": "UNKNOWN"
+      }
+    ],
+    "device_profile": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "environment": "physical",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "machine": "ref-synthetic-01",
+    "schema_version": "1.0.0",
+    "trusted": [
+      "cpu",
+      "dma_devices",
+      "dma_drivers",
+      "firmware",
+      "kernel",
+      "loader",
+      "management_controllers"
+    ]
+  }
+}

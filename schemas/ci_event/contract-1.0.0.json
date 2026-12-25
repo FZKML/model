@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_event/contract-1.0.0.json",
+  "title": "Workflow contract, version 1.0.0",
+  "description": "What one product workflow does at one revision, read from its source. The blob ids bind it: any edit makes it stale.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "revision",
+    "workflow",
+    "called",
+    "jobs",
+    "platform",
+    "max_sidecar_bytes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "revision": {
+      "$ref": "#/$defs/oid"
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "path",
+        "blob"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+        },
+        "blob": {
+          "$ref": "#/$defs/oid"
+        }
+      }
+    },
+    "called": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "blob"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+          },
+          "blob": {
+            "$ref": "#/$defs/oid"
+          }
+        }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "caller",
+          "lane",
+          "family",
+          "runs_on",
+          "may_run_on",
+          "condition"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "caller": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "family": {
+            "enum": [
+              "numeric",
+              "proof",
+              "test",
+              "governance",
+              "aggregate",
+              "boot",
+              "reproduction",
+              "fuzz",
+              "dependency",
+              "unsafe",
+              "unavailable"
+            ]
+          },
+          "runs_on": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "enum": [
+                "push",
+                "pull_request",
+                "pull_request_target",
+                "schedule",
+                "workflow_dispatch",
+                "workflow_run",
+                "issues",
+                "pull_request_review"
+              ]
+            }
+          },
+          "may_run_on": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "enum": [
+                "push",
+                "pull_request",
+                "pull_request_target",
+                "schedule",
+                "workflow_dispatch",
+                "workflow_run",
+                "issues",
+                "pull_request_review"
+              ]
+            }
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "platform": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "toolchain",
+            "firmware"
+          ],
+          "properties": {
+            "toolchain": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "firmware": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "family",
+                  "sha256"
+                ],
+                "properties": {
+                  "family": {
+                    "enum": [
+                      "ovmf",
+                      "seabios"
+                    ]
+                  },
+                  "sha256": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "max_sidecar_bytes": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

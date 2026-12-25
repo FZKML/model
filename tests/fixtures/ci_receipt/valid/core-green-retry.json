@@ -1,0 +1,306 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "artifact_expired",
+        "newer_attempt",
+        "policy_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "collected_metadata_only",
+        "collection_complete"
+      ]
+    },
+    "digest": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+    "inputs": [
+      {
+        "digest": "sha256:9c273e96aad965e5e9e4ca209b1929654014bdf76dd64aad303551128a1c17b2",
+        "id": "github:1:workflow:11:run:101:attempt:1",
+        "revision": "1",
+        "role": "earlier_attempt"
+      }
+    ],
+    "kind": "ci_receipt.receipt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2658dad795afa5577210507fa008ef5d30c9a945ad8a917245c4496b78641182",
+      "id": "github:1:workflow:11:run:101:attempt:2"
+    }
+  },
+  "payload": {
+    "artifacts": [],
+    "checks": [
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1000,
+        "name": "validate",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "failure",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1001,
+        "name": "proof",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1002,
+        "name": "conformance",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1003,
+        "name": "registry",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "failure",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1004,
+        "name": "required-cpu",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 2000,
+        "name": "validate",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 2001,
+        "name": "proof",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 2002,
+        "name": "conformance",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 2003,
+        "name": "registry",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 2004,
+        "name": "required-cpu",
+        "status": "completed"
+      }
+    ],
+    "collection": {
+      "problems": [],
+      "state": "COMPLETE"
+    },
+    "collector": {
+      "api_version": "2022-11-28",
+      "config": "sha256:c8ad50910996df64e9691c75c8b4640138e97df48c0dac8089591880c16161a5",
+      "page_size": 100,
+      "version": "1.0.0"
+    },
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "earlier_attempts": [
+      {
+        "attempt": 1,
+        "conclusion": "failure",
+        "receipt": "sha256:9c273e96aad965e5e9e4ca209b1929654014bdf76dd64aad303551128a1c17b2"
+      }
+    ],
+    "jobs": [
+      {
+        "conclusion": "success",
+        "id": 2000,
+        "name": "validate",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 2001,
+        "name": "proof",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 2002,
+        "name": "conformance",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 2003,
+        "name": "registry",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "conclusion": "success",
+        "id": 2004,
+        "name": "required-cpu",
+        "runner_labels": [
+          "ubuntu-24.04"
+        ],
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Synthetic step",
+            "number": 1,
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "logs": "NOT_READ",
+    "observed_at": "2030-01-02T04:00:00Z",
+    "pages": [
+      {
+        "endpoint": "job",
+        "items": 5,
+        "page": 1,
+        "total": 5
+      },
+      {
+        "endpoint": "check",
+        "items": 10,
+        "page": 1,
+        "total": 10
+      },
+      {
+        "endpoint": "artifact",
+        "items": 0,
+        "page": 1,
+        "total": 0
+      }
+    ],
+    "policy": {
+      "at_run": "KNOWN",
+      "contexts": [
+        {
+          "app_id": 15368,
+          "context": "required-cpu"
+        }
+      ],
+      "observed_at": [
+        "2030-01-02T01:00:00Z",
+        "2030-01-02T04:00:00Z"
+      ],
+      "source": [
+        "branch_protection",
+        "rulesets"
+      ]
+    },
+    "pull_request": null,
+    "repository": {
+      "id": 1,
+      "name": "FZKML/fzkml"
+    },
+    "run": {
+      "actor": {
+        "id": 5,
+        "type": "User"
+      },
+      "attempt": 2,
+      "conclusion": "success",
+      "event": "push",
+      "id": 101,
+      "latest_attempt": 2,
+      "started_at": "2030-01-02T02:00:00Z",
+      "status": "completed",
+      "updated_at": "2030-01-02T03:00:00Z"
+    },
+    "schema_version": "1.0.0",
+    "toolchain": {
+      "rust": "1.85.1"
+    },
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "unavailable": [
+      "attestation",
+      "lane_plan",
+      "runner_image",
+      "sbom",
+      "test_results"
+    ],
+    "workflow": {
+      "blob": "97d60c03c330ab65d987527b3e2cf711f3def933",
+      "called": [],
+      "id": 11,
+      "path": ".github/workflows/cpu.yml"
+    }
+  }
+}

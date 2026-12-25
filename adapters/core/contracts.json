@@ -1,0 +1,169 @@
+[
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml",
+  "revision": "43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf",
+  "workflow": {
+   "name": "CPU validation",
+   "path": ".github/workflows/cpu.yml",
+   "blob": "97d60c03c330ab65d987527b3e2cf711f3def933"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "validate",
+    "caller": null,
+    "lane": null,
+    "family": "test",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "proof",
+    "caller": null,
+    "lane": null,
+    "family": "proof",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "conformance",
+    "caller": null,
+    "lane": null,
+    "family": "numeric",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "registry",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "required-cpu",
+    "caller": null,
+    "lane": null,
+    "family": "aggregate",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": "always()"
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ },
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml",
+  "revision": "43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf",
+  "workflow": {
+   "name": "Governance",
+   "path": ".github/workflows/governance.yml",
+   "blob": "cc172dfa278f2c2e15acc502334517136bce7f48"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "governance",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "pull_request",
+     "push"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "dco",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "pull_request"
+    ],
+    "may_run_on": [],
+    "condition": "github.event_name == 'pull_request'"
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ },
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml",
+  "revision": "43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf",
+  "workflow": {
+   "name": "Main integration and CPU adapter",
+   "path": ".github/workflows/language.yml",
+   "blob": "455e9df273b6ee9a4028fdc39b336b4d86ed45ef"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "integration (integration)",
+    "caller": null,
+    "lane": null,
+    "family": "test",
+    "runs_on": [
+     "push"
+    ],
+    "may_run_on": [
+     "workflow_dispatch"
+    ],
+    "condition": "main only; not schedule; not the weekly tier"
+   },
+   {
+    "name": "declared-unavailable (protocol-invariants, not run, not passed)",
+    "caller": null,
+    "lane": null,
+    "family": "unavailable",
+    "runs_on": [
+     "push"
+    ],
+    "may_run_on": [
+     "workflow_dispatch"
+    ],
+    "condition": "main only; not schedule; not the weekly tier"
+   },
+   {
+    "name": "weekly",
+    "caller": null,
+    "lane": null,
+    "family": "proof",
+    "runs_on": [
+     "schedule"
+    ],
+    "may_run_on": [
+     "workflow_dispatch"
+    ],
+    "condition": "main only; Monday schedule or the weekly tier"
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ }
+]

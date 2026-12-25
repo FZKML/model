@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/isolation/matrix-1.0.0.json",
+  "title": "Boundary to evidence matrix, version 1.0.0",
+  "description": "The state of every control for one exact subject. A boot shows none of them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kernel",
+    "machine",
+    "environment",
+    "device_profile",
+    "controls",
+    "boundaries",
+    "trusted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kernel": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "machine": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "environment": {
+      "enum": [
+        "emulator",
+        "physical"
+      ]
+    },
+    "device_profile": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "controls": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "control",
+          "boundary",
+          "state",
+          "reasons",
+          "observations",
+          "source"
+        ],
+        "properties": {
+          "control": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "boundary": {
+            "$ref": "#/$defs/boundary"
+          },
+          "state": {
+            "enum": [
+              "UNKNOWN",
+              "UNMEASURED",
+              "FAILED",
+              "DEMONSTRATED",
+              "INDEPENDENTLY_VERIFIED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          },
+          "observations": {
+            "type": "array",
+            "maxItems": 1024,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          },
+          "source": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "boundary",
+          "state"
+        ],
+        "properties": {
+          "boundary": {
+            "$ref": "#/$defs/boundary"
+          },
+          "state": {
+            "enum": [
+              "UNKNOWN",
+              "UNMEASURED",
+              "FAILED",
+              "DEMONSTRATED",
+              "INDEPENDENTLY_VERIFIED"
+            ]
+          }
+        }
+      }
+    },
+    "trusted": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  },
+  "$defs": {
+    "boundary": {
+      "enum": [
+        "address_space",
+        "capability",
+        "ipc",
+        "interrupt",
+        "driver",
+        "dma",
+        "iommu",
+        "persistence",
+        "recovery",
+        "process_lifecycle"
+      ]
+    }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "newer_attempt",
+        "source_commit_changed",
+        "workflow_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "projection_only"
+      ]
+    },
+    "digest": "sha256:231718e0f76803c834d7d14b64a2ed0846bbcfb8da9aefd909fb4afbd6ee7502",
+    "inputs": [],
+    "kind": "ci_event.projection",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:88e14fff9ba932dca88c968d4d75a4a874393550357070e59478a9595e7930db",
+      "id": "github:FZKML/fzkml:run:101:attempt:1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contract": "sha256:f58b938c7ed641cb42134c8040829f3320f28c2e825b5e96a3d3419866845bf7",
+    "environment": {
+      "HOME": "synthetic"
+    },
+    "event": "push",
+    "findings": [],
+    "jobs": [
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "numeric",
+        "lane": null,
+        "name": "conformance",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "proof",
+        "lane": null,
+        "name": "proof",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "governance",
+        "lane": null,
+        "name": "registry",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "aggregate",
+        "lane": null,
+        "name": "required-cpu",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "test",
+        "lane": null,
+        "name": "validate",
+        "status": "completed"
+      }
+    ],
+    "platform": null,
+    "producer_gaps": [
+      "numeric_ids_not_published",
+      "proof_ids_not_published",
+      "test_ids_not_published"
+    ],
+    "repository": "FZKML/fzkml",
+    "results": [
+      {
+        "id": "golden:synthetic:1",
+        "job": "conformance",
+        "kind": "numeric",
+        "outcome": "PASS"
+      },
+      {
+        "id": "proof:synthetic:1",
+        "job": "proof",
+        "kind": "proof",
+        "outcome": "PASS"
+      },
+      {
+        "id": "test:synthetic:1",
+        "job": "validate",
+        "kind": "test",
+        "outcome": "PASS"
+      }
+    ],
+    "run_id": 101,
+    "schema_version": "1.0.0",
+    "scientific_acceptance": "NOT_OBTAINED",
+    "telemetry": {
+      "reason": "matches_contract",
+      "status": "ACCEPTED"
+    },
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "workflow": {
+      "blob": "97d60c03c330ab65d987527b3e2cf711f3def933",
+      "path": ".github/workflows/cpu.yml"
+    },
+    "workflow_status": {
+      "conclusion": "success",
+      "status": "completed"
+    }
+  }
+}

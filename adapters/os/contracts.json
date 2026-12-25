@@ -1,0 +1,406 @@
+[
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml-os",
+  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "workflow": {
+   "name": "ci",
+   "path": ".github/workflows/ci.yml",
+   "blob": "0d07556a6a48e188d51bc969690f2901d565f15c"
+  },
+  "called": [
+   {
+    "path": ".github/workflows/os-build.yml",
+    "blob": "0f13f5e8c150dffbae32184a4b8e07823b8879b0"
+   },
+   {
+    "path": ".github/workflows/os-qemu.yml",
+    "blob": "16b8ad3ac0df5778fec718cebb5a8d5a2283a208"
+   },
+   {
+    "path": ".github/workflows/test-matrix.yml",
+    "blob": "248c3d17eae8fc3333172c0240590f71529ca340"
+   },
+   {
+    "path": ".github/workflows/os-fixtures.yml",
+    "blob": "58a7d7780f1f1834032480cbc9c39a69d4b2ad35"
+   },
+   {
+    "path": ".github/workflows/os-deps.yml",
+    "blob": "cea1da0c646b16b2ebd994eeb4ab11f15b92dfea"
+   },
+   {
+    "path": ".github/workflows/os-unsafe.yml",
+    "blob": "6dcc8c1a9d4ac0f11de350cbdbd595f962a1e851"
+   },
+   {
+    "path": ".github/workflows/os-fuzz.yml",
+    "blob": "b95d6b78a2d0941fdc278d72587e95a8546adcd5"
+   },
+   {
+    "path": ".github/workflows/os-image.yml",
+    "blob": "7350499be42e66bcc065fcc4b36ab0ad2470482f"
+   },
+   {
+    "path": ".github/workflows/os-kernel.yml",
+    "blob": "fcb316881473bcf0ae26aece12e74eb07d5772d2"
+   },
+   {
+    "path": ".github/workflows/os-repro.yml",
+    "blob": "de924cb94f6223a63b00936ce6423c33731e6560"
+   }
+  ],
+  "jobs": [
+   {
+    "name": "classify",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "build / os-build",
+    "caller": "build",
+    "lane": "build",
+    "family": "test",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "qemu / os-qemu",
+    "caller": "qemu",
+    "lane": "qemu",
+    "family": "boot",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "test-matrix / test-matrix",
+    "caller": "test-matrix",
+    "lane": "test_matrix",
+    "family": "test",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "fixtures / fixtures",
+    "caller": "fixtures",
+    "lane": "fixtures",
+    "family": "numeric",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "fixtures / hosted-baseline",
+    "caller": "fixtures",
+    "lane": "fixtures",
+    "family": "reproduction",
+    "runs_on": [
+     "schedule"
+    ],
+    "may_run_on": [
+     "workflow_dispatch"
+    ],
+    "condition": "schedule, or a manual run with the hosted_baseline input"
+   },
+   {
+    "name": "deps / deps",
+    "caller": "deps",
+    "lane": "deps",
+    "family": "dependency",
+    "runs_on": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "every change takes this lane"
+   },
+   {
+    "name": "unsafe / audit",
+    "caller": "unsafe",
+    "lane": "unsafe",
+    "family": "unsafe",
+    "runs_on": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "every change takes this lane"
+   },
+   {
+    "name": "fuzz / fuzz",
+    "caller": "fuzz",
+    "lane": "fuzz",
+    "family": "fuzz",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "image / image",
+    "caller": "image",
+    "lane": "image",
+    "family": "reproduction",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "kernel / os-kernel",
+    "caller": "kernel",
+    "lane": "kernel",
+    "family": "boot",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "repro / build-a",
+    "caller": "repro",
+    "lane": "repro",
+    "family": "reproduction",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "repro / build-b",
+    "caller": "repro",
+    "lane": "repro",
+    "family": "reproduction",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "repro / reproducible",
+    "caller": "repro",
+    "lane": "repro",
+    "family": "reproduction",
+    "runs_on": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [
+     "pull_request"
+    ],
+    "condition": "the classifier selects the lane on pull requests"
+   },
+   {
+    "name": "ci-summary",
+    "caller": null,
+    "lane": null,
+    "family": "aggregate",
+    "runs_on": [
+     "pull_request",
+     "push",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "always()"
+   }
+  ],
+  "platform": {
+   "toolchain": "1.100.1",
+   "firmware": [
+    {
+     "family": "ovmf",
+     "sha256": "sha256:ad23261d43116abc3747d59a7837fbf578c9586a8993f4eeba064cd07eccb083"
+    },
+    {
+     "family": "seabios",
+     "sha256": "sha256:1a9ea4f17bcfb27bda5728e2c21d9fa074cf7947b9b4910bb28213a735c96735"
+    }
+   ]
+  },
+  "max_sidecar_bytes": 65536
+ },
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml-os",
+  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "workflow": {
+   "name": "governance",
+   "path": ".github/workflows/governance.yml",
+   "blob": "8c45c2d1144adae64d9c60b7fc0a8ae3458e7737"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "registry",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "issues",
+     "pull_request",
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "dco",
+    "caller": null,
+    "lane": null,
+    "family": "governance",
+    "runs_on": [
+     "pull_request"
+    ],
+    "may_run_on": [],
+    "condition": "github.event_name == 'pull_request'"
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ },
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml-os",
+  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "workflow": {
+   "name": "os-security",
+   "path": ".github/workflows/os-security.yml",
+   "blob": "ad430f44864c9a54656a78a70221f2a41c08d80b"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "seeded-bugs",
+    "caller": null,
+    "lane": null,
+    "family": "fuzz",
+    "runs_on": [
+     "pull_request",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": null
+   },
+   {
+    "name": "fuzz",
+    "caller": null,
+    "lane": null,
+    "family": "fuzz",
+    "runs_on": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "github.event_name != 'pull_request'"
+   },
+   {
+    "name": "deps",
+    "caller": null,
+    "lane": null,
+    "family": "dependency",
+    "runs_on": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "github.event_name != 'pull_request'"
+   },
+   {
+    "name": "unsafe-inventory",
+    "caller": null,
+    "lane": null,
+    "family": "unsafe",
+    "runs_on": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "may_run_on": [],
+    "condition": "github.event_name != 'pull_request'"
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ },
+ {
+  "schema_version": "1.0.0",
+  "repository": "FZKML/fzkml-os",
+  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "workflow": {
+   "name": "unsafe-review",
+   "path": ".github/workflows/unsafe-review.yml",
+   "blob": "91bd3f64cb9f1ffaad77aead2e086282095850cd"
+  },
+  "called": [],
+  "jobs": [
+   {
+    "name": "unsafe-review",
+    "caller": null,
+    "lane": null,
+    "family": "unsafe",
+    "runs_on": [
+     "pull_request_target"
+    ],
+    "may_run_on": [],
+    "condition": null
+   }
+  ],
+  "platform": null,
+  "max_sidecar_bytes": 65536
+ }
+]
