@@ -97,8 +97,14 @@ python3 tools/run_tests.py test_ci_patch
 connects a verdict of #24. It accepts a receipt only if all of this holds, and denies otherwise:
 
 - `Verifier.require_pass` succeeds now, so the verdict is current, not expired and not revoked.
+- `now` is the decision's own `created_at`, and not before the verdict was made. Otherwise the reason is
+  `verdict_checked_at_another_time`, because an expired verdict looks valid at an earlier time.
 - The verdict has the scope that the caller named, and the repository and commit of the receipt.
 - The receipt's canonical bytes are an artifact of evidence that satisfied the requirement the caller named.
+
+The decision then names the verdict and that evidence in its `inputs`, so a later reader can find and check
+them, and lists `verdict_expired` and `verdict_revoked` under `invalidated_by`. A pass by an acceptance of
+another kind is marked `verdict_not_named`.
 
 The producer of that evidence supplies `canonical(receipt)` as an artifact, so the reviewer and the verifier
 judge the same bytes. Without `acceptance`, nothing is accepted.

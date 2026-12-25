@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from typing import Any, Protocol
 
-from fzkml_common import ContractError, Record, canonical, sha256, verify
+from fzkml_common import ContractError, Record, canonical, reference, sha256, verify
 
 
 class Acceptance(Protocol):
@@ -46,24 +46,31 @@ class Verdict:
         self.current_commit, self.now = current_commit, now
 
     def accepts(self, record: Record) -> bool:
+        return bool(self.basis(record))
+
+    def basis(self, record: Record) -> list[dict[str, str]]:
+        """The verdict and the evidence that names this record, as ``inputs`` entries. Empty: not accepted."""
         try:
             verify(record)
             verify(self.decision)
+            if self.decision["envelope"]["created_at"] > self.now:
+                return []  # A time before the verdict existed would also be before its expiry.
             self.verifier.require_pass(self.decision, current_commit=self.current_commit, now=self.now)
-            return self._names(record)
+            evidence = self._names(record)
         except ContractError:
-            return False
+            return []
+        return [reference("verdict", self.decision), reference("verdict_evidence", evidence)] if evidence else []
 
-    def _names(self, record: Record) -> bool:
+    def _names(self, record: Record) -> Record | None:
         body: dict[str, Any] = self.decision["payload"]
         about = record["payload"]
         if record["envelope"]["kind"] != "ci_receipt.receipt":
-            return False
+            return None
         # A receipt uses GitHub's name. The review and verdict contracts use this form of it.
         subject = {"repository": f"github.com/{about['repository']['name'].lower()}",
                    "commit": about["commit"]}
         if body["scope"] != self.scope or body["subject"] != subject:
-            return False
+            return None
         used = {
             digest for item in body["requirements"]
             if item["id"] == self.requirement  # Satisfied, or the verdict would not be a PASS.
@@ -74,8 +81,8 @@ class Verdict:
             verify(item)
             if item["envelope"]["digest"] in used \
                     and wanted in {artifact["digest"] for artifact in item["payload"]["artifacts"]}:
-                return True
-        return False
+                return item
+        return None
 
 
 def verdict(record: Record, acceptance: Acceptance) -> str:

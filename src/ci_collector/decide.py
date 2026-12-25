@@ -5,7 +5,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
 
-from .acceptance import NOT_PUBLISHED, Acceptance, verdict
+from .acceptance import NOT_PUBLISHED, Acceptance, Verdict, verdict
 from .patch import Patch, scope
 
 
@@ -230,7 +230,16 @@ def decide(
     if receipt["run"]["attempt"] != receipt["run"]["latest_attempt"]:
         reasons.add("newer_attempt_exists")
 
-    accepted = verdict(record, acceptance)
+    basis: list[dict[str, str]] = []
+    if not isinstance(acceptance, Verdict):
+        accepted = verdict(record, acceptance)
+    elif acceptance.now != created_at:
+        # An expired verdict would look valid at an earlier time than the decision's own.
+        accepted = "NOT_OBTAINED"
+        reasons.add("verdict_checked_at_another_time")
+    else:
+        basis = acceptance.basis(record)
+        accepted = "OBTAINED" if basis else "NOT_OBTAINED"
     failed = any(item["state"] == "FAILED" for item in (*jobs, *contexts))
     if collection == "CONTRADICTORY":
         outcome = "NO_DECISION"
@@ -255,6 +264,8 @@ def decide(
         reasons.add("earlier_check_failed")
     if outcome == "PASS":
         reasons.add("required_contexts_accepted")
+        if not basis:  # Another kind of acceptance, which a later reader cannot look up.
+            reasons.add("verdict_not_named")
     link = receipt["pull_request"]
     return seal(
         kind="ci_receipt.decision",
@@ -282,9 +293,10 @@ def decide(
         actor={"id": "tool:ci-collector", "role": "producer"},
         policy_epoch=record["envelope"]["policy_epoch"],
         created_at=created_at,
-        inputs=[reference("receipt", record)],
+        inputs=[reference("receipt", record), *basis],
         outcome=outcome,
         reasons=reasons,
         invalidated_by=["base_changed", "contract_changed", "input_changed", "newer_attempt",
-                        "patch_changed", "policy_changed", "scope_changed", "source_commit_changed"],
+                        "patch_changed", "policy_changed", "scope_changed", "source_commit_changed",
+                        *(["verdict_expired", "verdict_revoked"] if accepted == "OBTAINED" else [])],
     )
