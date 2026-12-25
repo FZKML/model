@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/purge-1.0.0.json",
+  "title": "Memory purge receipt payload, version 1.0.0",
+  "description": "What was deleted and what is still unconfirmed. Holds keys, never content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "removed",
+    "residual",
+    "holders",
+    "complete"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "removed": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "string",
+        "pattern": "^memory:(item|derived|scratch):[0-9a-f]{64}$"
+      }
+    },
+    "residual": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "holders": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "state",
+          "removed",
+          "residual"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "state": {
+            "enum": [
+              "clean",
+              "copies_remain",
+              "unreachable"
+            ]
+          },
+          "removed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "residual": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  }
+}

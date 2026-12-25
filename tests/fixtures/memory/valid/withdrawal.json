@@ -1,0 +1,34 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:cadcd1319d67cc4c4db8611cb2e6dd108db92ae50d38e1b80acf8f48a1cc3f72",
+    "inputs": [],
+    "kind": "admission.withdrawal",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:143fb4cfa0f2fa6d6059f4ccee78f8847741de817effbd2808823a07fc01c751",
+      "id": "synthetic:withdrawal"
+    }
+  },
+  "payload": {
+    "reason": "rights",
+    "schema_version": "1.0.0",
+    "target": "source:acquired_artifact:9303dd059f7170a95c8bc7c172054b852c3337a70ab5683ab918d03aff8a6a3d"
+  }
+}
