@@ -16,7 +16,7 @@ Payload = dict[str, Any]
 
 
 def _check_suite(suite: Payload) -> None:
-    version = suite.get("schema_version")
+    version = suite.get("schema_version") if isinstance(suite, dict) else "1.0.0"
     if version not in ("1.0.0", "1.1.0"):
         raise ContractError("unknown_schema")
     validate(suite, f"conformance/suite-{version}.json")

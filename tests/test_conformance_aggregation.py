@@ -153,3 +153,4 @@ class Aggregation(ContractTest):
     def test_older_suites_still_load_without_the_new_operations(self) -> None:
         self.refused("schema_violation", grade, {**copy(SUITE), "schema_version": "1.0.0"}, {}, at=NOW)
         self.refused("unknown_schema", grade, {**copy(SUITE), "schema_version": "9.0.0"}, {}, at=NOW)
+        self.refused("schema_violation", grade, [SUITE], {}, at=NOW)
