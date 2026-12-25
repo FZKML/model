@@ -1,0 +1,73 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e47f04fd386719c58bcdf95469098f961d54529a6b5813aef1a6a49d847ed19b",
+    "inputs": [],
+    "kind": "inference.profile",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:dc7d3b0427363c1b0f98fc071975230c7361f63a03ecf4b881f77725a8837faa",
+      "id": "synthetic:inference.profile"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "backend_version": "1.0.0",
+    "build_digest": null,
+    "context_tokens": 64,
+    "destination": "https://inference.invalid/v1",
+    "expires_at": "2030-12-31T00:00:00Z",
+    "manifest": null,
+    "max_data_class": "internal",
+    "max_output_tokens": 16,
+    "price": {
+      "input_microunits_per_kilotoken": 1500,
+      "output_microunits_per_kilotoken": 3000
+    },
+    "route": "hosted",
+    "schema_version": "1.0.0",
+    "served_name": "outside/large",
+    "template_digest": null,
+    "timeout_seconds": 60,
+    "tokenizer_digest": null,
+    "tools": [
+      {
+        "arguments": [],
+        "name": "delete"
+      },
+      {
+        "arguments": [
+          {
+            "maximum": 50,
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "maximum": 40,
+            "name": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "lookup"
+      }
+    ]
+  }
+}
