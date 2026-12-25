@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS sync_objects (
   record TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, sealed_digest TEXT NOT NULL,
   size INTEGER NOT NULL, created_at TEXT NOT NULL, stored INTEGER NOT NULL DEFAULT 0
 ) STRICT;
+CREATE TABLE IF NOT EXISTS sync_restored (
+  id INTEGER PRIMARY KEY CHECK (id = 1), checkpoint TEXT NOT NULL, revision INTEGER NOT NULL
+) STRICT;
 """
 
 
@@ -65,6 +68,9 @@ class Sync:
         self.keys = keys
         self.cloud = cloud
         store.db.executescript(_SCHEMA)
+        # A key ring forgets what it destroyed when the process ends. The tombstones do not.
+        for item in store.records.history(TOMBSTONE):
+            keys.destroy(keys.name(item["payload"]["record"]))
 
     # Out
 
@@ -80,7 +86,7 @@ class Sync:
             raise ContractError("unknown_record")
         name = self.keys.name(digest)
         with self.store.transaction():
-            if self.forgotten(digest):
+            if self.withdrawn(digest):
                 raise ContractError("forgotten")
             sealed = self.keys.seal(name, canonical(record))
             self.store.db.execute(
@@ -102,7 +108,7 @@ class Sync:
                     "SELECT record FROM sync_objects WHERE name = ?", (message.name,)
                 ).fetchone()
                 record = self.ledger.get(row[0]) if row else None
-                if record is None or self.forgotten(row[0]):
+                if record is None or self.withdrawn(row[0]):
                     continue  # Forgotten while waiting. There is nothing left to send.
                 sealed = self.keys.seal(message.name, canonical(record))
                 signature = self.cloud.ingest.sign(self.cloud.secret, message.name, sealed)
@@ -125,6 +131,7 @@ class Sync:
                 " WHERE stored = 1 ORDER BY name"
             ).fetchall()
             gone = self._all_forgotten()
+            gone |= {row[1] for row in rows if self.withdrawn(row[1])}
             columns = ("name", "record", "sealed_digest", "size", "created_at")
             objects = [dict(zip(columns, row, strict=True)) for row in rows if row[1] not in gone]
             parts = tuple(
@@ -145,6 +152,38 @@ class Sync:
         """Also true for a record that governance revoked."""
         return self.store.is_revoked(digest) or (
             self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is not None
+        )
+
+    def withdrawn(self, digest: str, fetched: Mapping[str, Record] | None = None) -> bool:
+        """Forgotten, or made from something that was revoked or withdrawn, at any distance.
+
+        Follows the inputs of each record through ``fetched`` and the local ledger. Something that only
+        reached the end of its retention does not take what was made from it along.
+        """
+        if self.forgotten(digest):
+            return True
+        seen, todo = {digest}, [digest]
+        while todo:
+            item = todo.pop()
+            record = (fetched or {}).get(item) or self.ledger.get(item)
+            if record is None:
+                continue
+            envelope = record["envelope"]
+            if self.store.is_revoked(envelope["subject"]["id"]):
+                return True
+            for link in envelope["inputs"]:
+                if self.store.is_revoked(link["id"]) or self._taints(link["digest"]):
+                    return True
+                if link["digest"] not in seen:
+                    seen.add(link["digest"])
+                    todo.append(link["digest"])
+        return False
+
+    def _taints(self, digest: str) -> bool:
+        """The checkpoint already names what a recovered tombstone took along, so that is not guessed again."""
+        buried = self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}")
+        return self.store.is_revoked(digest) or (
+            buried is not None and buried["payload"]["reason"] in ("revoked", "withdrawn")
         )
 
     def _all_forgotten(self) -> set[str]:
@@ -180,7 +219,10 @@ class Sync:
         }, now)
 
     def due(self, now: str, days: int) -> dict[str, str]:
-        """Copies to forget now, with the reason: revoked, older than ``days``, or not deleted yet."""
+        """Copies to forget now, with the reason.
+
+        Revoked, made from something revoked or withdrawn, older than ``days``, or not deleted yet.
+        """
         limit = parse_time(now).timestamp() - days * 86400
         found = {}
         for item in self.store.records.history(TOMBSTONE):
@@ -192,6 +234,8 @@ class Sync:
             if self.store.records.head(TOMBSTONE, f"sync:tombstone:{digest}") is None:
                 if self.store.is_revoked(digest):
                     found[digest] = "revoked"
+                elif self.withdrawn(digest):
+                    found[digest] = "withdrawn"
                 elif parse_time(created).timestamp() < limit:
                     found[digest] = "expired"
         return found
@@ -222,6 +266,10 @@ class Sync:
             newest = head["envelope"]["digest"] if head else anchor
             if newest is None:
                 raise ContractError("anchor_missing")
+            last = self.store.db.execute("SELECT checkpoint, revision FROM sync_restored").fetchone()
+            revision = checkpoint["envelope"]["revision"]
+            if head is None and last and tuple(last) != (digest, revision) and revision <= last[1]:
+                raise ContractError("stale_checkpoint")
             if newest != digest or (anchor is not None and anchor != digest):
                 raise ContractError("stale_checkpoint")
             for part in saved.parts:
@@ -235,6 +283,12 @@ class Sync:
             objects, [item for part in saved.parts for item in part["payload"]["forgotten"]],
             None if head else checkpoint["envelope"]["policy_epoch"] + 1, now,
         )
+        if head is None:
+            with self.store.transaction():
+                self.store.db.execute(
+                    "INSERT OR REPLACE INTO sync_restored VALUES (1, ?, ?)",
+                    (digest, checkpoint["envelope"]["revision"]),
+                )
         records: dict[str, Record] = {}
         refused: dict[str, str] = {}
         repaired = 0
@@ -245,6 +299,13 @@ class Sync:
                 records[item["record"]] = self._fetch(item)
             except ContractError as error:
                 refused[item["record"]] = error.code
+        fetched = dict(records)
+        for item in objects:
+            if item["record"] not in records:
+                continue
+            if self.withdrawn(item["record"], fetched):
+                del records[item["record"]]
+                refused[item["record"]] = "forgotten"
                 continue
             # The checkpoint is authoritative, so a hole in the remote index can be filled from it.
             if self.cloud.index.rows.get(item["name"]) != item["sealed_digest"]:

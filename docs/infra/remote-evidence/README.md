@@ -46,9 +46,11 @@ Rules, each tested in the simulation:
 4. **Names reveal nothing.** A name is a keyed hash. A plain digest would let the provider test guesses.
    The provider still sees sizes, times and counts.
 5. **Forgetting:** tombstone, then key, then object. A crash in between leaves something unreadable or refused.
-   A revoked record counts as forgotten. `due` lists what still has to be deleted.
+   A revoked record counts as forgotten. So does everything made from something revoked or withdrawn, at any
+   distance, following the inputs of each record. The end of a retention period takes nothing else along.
+   `due` lists what still has to be deleted.
 6. **Only the newest checkpoint** is restored, with all its parts. On a new machine, its digest must come from
-   a copy kept elsewhere, the anchor. The new machine takes over what was forgotten before it fetches anything.
+   a copy kept elsewhere, the anchor. Once restored, it does not go back to an older checkpoint. The new machine takes over what was forgotten before it fetches anything.
 7. **Restored is not authorized.** Records come back outside the live ledger, with a report. A new machine moves
    policy past the epoch of the checkpoint, so all restored permissions are void. Revoked people, agents and keys
    are **not** in a checkpoint: enroll again only who should have access. The order of work in [incident recovery](../../security/incident-recovery.md) applies.
@@ -70,6 +72,13 @@ Synthetic, run by the author, in `tests/test_remote_evidence.py`. Not run by an 
 | New machine without an anchor | `REFUSED` |
 | New machine, then a second checkpoint and an old ledger copy | Forgotten and revoked records stay refused |
 | Object locked by a retention rule | Refused and unreadable at once, deleted when the lock ends |
+| Empty, cut, extended or zeroed object | `object_corrupt`. The others return |
+| Restored twice | Same records. No second tombstone and no further epoch |
+| Older checkpoint with its own anchor, after a newer one was restored | `REFUSED` |
+| Governance store from an old backup | `REFUSED`. Start with an empty store instead |
+| One of several keys missing | One record lost and named |
+| Restart after a key was destroyed | The key stays destroyed |
+| Revoked source | Everything made from it is refused, and due for deletion |
 | Cloud disabled | Local work goes on |
 
 ## Recovery objectives
