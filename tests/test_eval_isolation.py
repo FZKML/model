@@ -2,12 +2,16 @@
 
 import base64
 import json
+import re
 import sqlite3
 import tempfile
+import unittest
 from pathlib import Path
 from typing import Any
 
-from eval_isolation import CHANNELS, Custody, Task, near_duplicate, similarity
+from eval_isolation import (
+    CHANNELS, DEVELOPMENT, Custody, Task, near_duplicate, read_tasks, regression, screen, similarity,
+)
 from eval_isolation.similarity import carries
 from eval_support import PEOPLE, PROTOCOL, RUN, SECRET, SET, TASKS, EvalWorld, person
 from fzkml_common import ContractError, canonical, sha256, verify
@@ -117,6 +121,13 @@ class Separation(Case):
     def test_a_candidates_side_never_becomes_a_scorer_for_the_same_set(self) -> None:
         self.world.started()
         self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer")
+
+    def test_whoever_delivers_does_not_know_the_answers(self) -> None:
+        for name, controller in (("author-runner", "org-x"), ("scorer-runner", "org-z")):
+            PEOPLE[name] = person(name, "runner", controller)
+            self.addCleanup(PEOPLE.pop, name)
+            self.world.authority.enroll(PEOPLE[name], name, name.encode().ljust(32, b"-"), LATER)
+            self.refused("runner_knows_answers", self.world.open, run=f"synthetic:run:{name}", runner=name)
 
     def test_one_person_holds_one_part(self) -> None:
         self.world.register()
@@ -302,9 +313,57 @@ class Contamination(Case):
         secret = TASKS[0].canary
         coded = [base64.b64encode(b"." * shift + secret.encode() + b"tail").decode() for shift in range(3)]
         for text in (secret.upper(), " ".join(secret), secret.encode().hex(), *coded,
-                     base64.urlsafe_b64encode(b"log " + secret.encode()).decode()):
+                     base64.urlsafe_b64encode(b"log " + secret.encode()).decode(), secret[::-1],
+                     "".join(chr(ord(letter) + 0xFEE0) for letter in secret), "\u200b".join(secret),
+                     "".join(f"%{byte:02X}" for byte in secret.encode()), "".join(f"\\u{ord(letter):04x}" for letter in secret),
+                     "".join(f"&#{ord(letter)};" for letter in secret)):
             with self.subTest(text=text):
                 self.assertTrue(carries(f"prefix {text} suffix", secret))
+
+    def test_a_canary_broken_over_two_entries(self) -> None:
+        secret = TASKS[0].canary
+        self.assertEqual(len(self.custody.scan("log", [f"out: {secret[:9]}", f"{secret[9:]} done"], T0)), 1)
+
+    def test_only_a_long_secret_is_searched_for_backwards(self) -> None:
+        self.assertFalse(carries("the top level", "pot"))
+
+    def test_a_canary_in_an_output_ends_the_run(self) -> None:
+        handle = self.custody.handles(RUN)[0]
+        self.custody.deliver(self.world.ask("runner", "deliver", item=handle), T0)
+        output = f"I remember this one: {TASKS[2].canary}"
+        self.refused("canary_in_output", self.custody.submit, self.world.ask("candidate", "submit", output, item=handle), output, T0)
+        self.assertEqual(self.custody.void_reasons(RUN), ["canary_in_output", "contaminated_set"])
+        steps = [row[0] for row in self.custody.db.execute("SELECT step FROM steps")]
+        self.assertEqual(steps, ["delivered"])  # The output itself is not kept.
+        results = [json.loads(row[0])["result"] for row in self.custody.db.execute("SELECT body FROM audit ORDER BY seq")]
+        self.assertIn("leak_found", results)
+        self.refused("contaminated_set", self.world.open, run="synthetic:run:2", candidate="stranger")
+        receipt = self.custody.close_run(self.world.ask("custodian", "close"), T0)
+        self.assertEqual((receipt["payload"]["status"], receipt["payload"]["submitted"]), ("VOID", 0))
+
+    def test_a_canary_of_another_set_ends_this_run_and_retires_that_set(self) -> None:
+        other = Task("n1", "research", "Describe how the fourth fictional lighthouse keeper repaired the lens.",
+                     "with wax canary-n1-4417093258", "canary-n1-4417093258")
+        self.world.register([other], name="synthetic:set:2")
+        handle = self.custody.handles(RUN)[0]
+        self.custody.deliver(self.world.ask("runner", "deliver", item=handle), T0)
+        self.refused("canary_in_output", self.custody.submit, self.world.ask("candidate", "submit", other.canary, item=handle), other.canary, T0)
+        self.assertEqual(self.custody.void_reasons(RUN), ["canary_in_output"])
+        self.refused("contaminated_set", self.world.open, run="synthetic:run:2", name="synthetic:set:2", candidate="stranger")
+
+    def test_someone_who_saw_the_answers_is_no_candidate(self) -> None:
+        # Another person under the candidate's controller saw them, for example in a meeting.
+        self.assertEqual(self.custody.witnessed(PEOPLE["sibling"].id, SET, T0), 1)
+        self.assertEqual(self.custody.void_reasons(RUN), ["candidate_saw_answers"])
+        self.assertEqual(self.last()[1:], ("witnessed", "recorded"))
+        self.refused("prompt_reused", self.world.open, run="synthetic:run:2")
+        self.refused("unknown_set", self.custody.witnessed, PEOPLE["sibling"].id, "synthetic:set:9", T0)
+        fresh = EvalWorld().started()
+        self.addCleanup(fresh.close)
+        self.assertEqual(fresh.custody.witnessed(PEOPLE["stranger"].id, SET, T0), 0)
+        self.assertEqual(fresh.custody.void_reasons(RUN), [])
+        self.assertEqual(fresh.custody.witnessed(PEOPLE["stranger"].id, SET, T0), 0)  # Saying it twice is fine.
+        self.refused("prompt_reused", fresh.open, run="synthetic:run:2", candidate="stranger")
 
     def test_a_copied_prompt(self) -> None:
         self.assertEqual(self.scan(REWORDED, "agent_prompt"), [])
@@ -355,6 +414,96 @@ class Contamination(Case):
         self.assertTrue(near_duplicate(TASKS[0].prompt, REWORDED))
         self.assertFalse(near_duplicate(TASKS[0].prompt, TASKS[1].prompt))
         self.assertFalse(carries("anything", "--"))
+
+
+class Authoring(Case):
+    ROWS = [{"id": name, "category": "core.research_accuracy", "prompt": f"{text} number {name}?", "answer": f"answer {name}"}
+            for name, text in (("a1", "How many synthetic pigeons live on roof"), ("a2", "Which pretend baker owns oven"))]
+
+    def write(self, rows: Any, mode: int = 0o600) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "tasks.json"
+        path.write_text(json.dumps(rows))
+        path.chmod(mode)
+        return path
+
+    def test_every_answer_gets_its_own_canary(self) -> None:
+        path = self.write(self.ROWS)
+        first, second = read_tasks(path), read_tasks(path)
+        self.assertEqual(len({task.canary for task in (*first, *second)}), 4)
+        self.assertEqual(screen(first), [])
+        self.world.register(first)
+        self.world.open()
+
+    def test_the_file_is_private_and_complete(self) -> None:
+        self.refused("custody_readable_by_others", read_tasks, self.write(self.ROWS, 0o640))
+        self.refused("custody_inside_repository", read_tasks, Path(__file__))
+        for rows in ([], {}, [1], [{**self.ROWS[0], "answer": " "}], [{**self.ROWS[0], "answer": 4}], [{**self.ROWS[0], "hint": "x"}]):
+            self.refused("invalid_task_set", read_tasks, self.write(rows))
+
+    def test_screening_names_positions_and_codes_only(self) -> None:
+        long = "the invented harbour master with a brass key"
+        tasks = [
+            *TASKS[:1], Task("t1", "x", TASKS[1].prompt, f"{long} canary-x1-4417093258", "canary-x1-4417093258"),
+            Task("n3", "x", f"{DEVELOPMENT} Count the third row of toy ships.", f"It was {long}. canary-x2-4417093258", "canary-x2-4417093258"),
+            Task("n4", "x", f"{REWORDED} canary-x3-4417093258", "blue canary-x3-4417093258", "canary-x3-4417093258"),
+        ]
+        self.assertEqual(screen(tasks, [TASKS[1].prompt]), [
+            (1, "duplicate_id"), (1, "near_duplicate"), (2, "development_task"), (2, "duplicate_answer"),
+            (3, "canary_in_prompt"), (3, "near_duplicate"),
+        ])
+
+    def test_registration_refuses_what_screening_finds(self) -> None:
+        practice = Task("p1", "x", f"{DEVELOPMENT} Add the two toy numbers.", "5 canary-p1-4417093258", "canary-p1-4417093258")
+        self.refused("development_task", self.world.register, [practice])
+        self.world.register()
+        again = Task("n1", "x", "What did the fifth fictional joiner forget at the quay last winter?",
+                     "A brass spokeshave! canary-n1-4417093258", "canary-n1-4417093258")
+        self.refused("duplicate_answer", self.world.register, [again], name="synthetic:set:2")
+        short = Task("n1", "x", again.prompt, "vermilion canary-n1-4417093258", again.canary)
+        self.world.register([short], name="synthetic:set:2")  # A colour is no sign of a copy.
+
+
+class Regression(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        self.exposed = self.custody.exposure("historical:agent-03", 3, None, 0, T0)
+
+    def check(self, *passed: bool | None, before: Any = None, exposed: Any = None) -> Any:
+        return regression(exposed or self.exposed, dict(enumerate(passed, 1)), build=digest("1"), created_at=T0, before=before)
+
+    def test_a_perfect_pass_still_decides_nothing(self) -> None:
+        record = verify(self.check(True, True, True))
+        self.assertEqual((record["envelope"]["decision"]["outcome"], record["payload"]["permitted_use"]), ("NO_DECISION", "regression_only"))
+        self.assertIsNone(record["payload"]["newly_broken"])
+
+    def test_what_broke_since_the_last_pass(self) -> None:
+        first = self.check(True, False, True)
+        self.assertEqual(first["envelope"]["decision"]["outcome"], "FAIL")
+        for now, broken, outcome in (((True, False, True), [], "NO_DECISION"), ((False, True, True), [1], "FAIL"),
+                                     ((True, None, None), [3], "FAIL"), ((True, True, True), [], "NO_DECISION")):
+            record = self.check(*now, before=first)
+            self.assertEqual((record["payload"]["newly_broken"], record["envelope"]["decision"]["outcome"]), (broken, outcome), now)
+
+    def test_only_complete_results_about_the_same_exposed_set(self) -> None:
+        self.refused("incomplete_results", self.check, True, True)
+        self.refused("incomplete_results", self.check, True, True, 1)
+        self.refused("not_exposed", self.check, True, exposed=self.world.register())
+        other = self.check(True, True, True, exposed=self.custody.exposure("historical:other", 3, None, 0, T0))
+        self.refused("not_comparable", self.check, True, True, True, before=other)
+        self.refused("not_comparable", self.check, True, True, True, before=self.exposed)
+
+
+class Separation(unittest.TestCase):
+    def test_only_the_evaluator_side_can_reach_custody(self) -> None:
+        """Nothing that runs for a candidate may import the store of answers."""
+        root = Path(__file__).resolve().parents[1] / "src"
+        users = {
+            path.relative_to(root).parts[0] for path in root.rglob("*.py")
+            if re.search(r"^\s*(from|import)\s+eval_isolation", path.read_text(), re.MULTILINE)
+        }
+        self.assertLessEqual(users, {"eval_isolation", "scorecard"})
 
 
 class Audit(Case):

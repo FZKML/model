@@ -1,0 +1,50 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:regression",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "component_changed",
+        "input_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "regression_found"
+      ]
+    },
+    "digest": "sha256:7930e0a7b327e00fc7bf97c55fbb57a0d3ca42fad84e60b9fcbbc9c3c977e4e2",
+    "inputs": [
+      {
+        "digest": "sha256:03a81dc0d9e8d83d628583f1eca75e5737f6408c4716d5363180399c7c6dc061",
+        "id": "historical:agent-03",
+        "revision": "1",
+        "role": "exposure"
+      }
+    ],
+    "kind": "eval_request.regression",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:86984ba38a8c216b5254c10078848c04d359913633bba6e5ba693e2c144db1a1",
+      "id": "regression:historical:agent-03"
+    }
+  },
+  "payload": {
+    "build": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "exposure": "sha256:03a81dc0d9e8d83d628583f1eca75e5737f6408c4716d5363180399c7c6dc061",
+    "failed": [
+      3
+    ],
+    "newly_broken": null,
+    "not_run": [],
+    "permitted_use": "regression_only",
+    "schema_version": "1.0.0",
+    "set": "historical:agent-03",
+    "tasks": 50
+  }
+}
