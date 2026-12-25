@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trust/authority_matrix-1.0.0.json",
+  "title": "Authority matrix, version 1.0.0",
+  "description": "Who may do what, and which code checks it. Describes the code; grants nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "crossings",
+    "statements",
+    "reviews",
+    "prohibited"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "crossings": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge",
+          "state",
+          "module",
+          "note"
+        ],
+        "properties": {
+          "edge": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "state": {
+            "enum": [
+              "connected",
+              "not_connected"
+            ]
+          },
+          "module": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "statements": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "roles",
+          "plane",
+          "effect",
+          "module",
+          "state"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z_]+\\.[a-z_]+$"
+          },
+          "roles": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          },
+          "plane": {
+            "description": "governance: checked by the code. holder: the plane that holds the permission. any: not checked.",
+            "enum": [
+              "governance",
+              "holder",
+              "any"
+            ]
+          },
+          "effect": {
+            "enum": [
+              "grants",
+              "asks",
+              "claims",
+              "withdraws"
+            ]
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+          },
+          "state": {
+            "description": "planned: a proposed change adds it.",
+            "enum": [
+              "implemented",
+              "planned"
+            ]
+          }
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "module"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+          }
+        }
+      }
+    },
+    "prohibited": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "refusal",
+          "test"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "refusal": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "test": {
+            "type": "string",
+            "pattern": "^test_[a-z0-9_]+$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,432 @@
+{
+  "schema_version": "1.0.0",
+  "crossings": [
+    {
+      "edge": "e01",
+      "state": "connected",
+      "module": "src/intake/lifecycle.py",
+      "note": "Also needs live acquisition and storage rights."
+    },
+    {
+      "edge": "e02",
+      "state": "connected",
+      "module": "src/parsing/service.py",
+      "note": "Also needs a live indexing right."
+    },
+    {
+      "edge": "e03",
+      "state": "not_connected",
+      "module": null,
+      "note": "src/parsing/service.py and src/retrieval/ check rights, but spend no capability (#17)."
+    },
+    {
+      "edge": "e04",
+      "state": "not_connected",
+      "module": null,
+      "note": "src/retrieval/ checks rights on every read, but spends no capability (#17)."
+    },
+    {
+      "edge": "e05",
+      "state": "connected",
+      "module": "src/broker/broker.py",
+      "note": "The capability becomes a lease that ends with it."
+    },
+    {
+      "edge": "e06",
+      "state": "not_connected",
+      "module": null,
+      "note": "src/broker/ and src/patches/ use a lease from e05 instead (#20, #14)."
+    },
+    {
+      "edge": "e07",
+      "state": "connected",
+      "module": "src/memory/store.py",
+      "note": "Also needs live storage rights and a qualified reviewer."
+    },
+    {
+      "edge": "e08",
+      "state": "connected",
+      "module": "src/gateway/gateway.py",
+      "note": "The only transport refuses to send."
+    },
+    {
+      "edge": "e09",
+      "state": "not_connected",
+      "module": null,
+      "note": "Nothing in this repository releases anything (#33)."
+    }
+  ],
+  "statements": [
+    {
+      "kind": "trust.capability",
+      "roles": [
+        "capability_issuer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/trust_boundary/gate.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "trust.request",
+      "roles": [
+        "capability_holder"
+      ],
+      "plane": "holder",
+      "effect": "asks",
+      "module": "src/trust_boundary/gate.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "trust.request",
+      "roles": [
+        "capability_holder"
+      ],
+      "plane": "holder",
+      "effect": "asks",
+      "module": "src/broker/broker.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "trust.review",
+      "roles": [
+        "reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/trust_boundary/review.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "trust.review",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/trust_boundary/incident.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "rights.grant",
+      "roles": [
+        "rights_reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/policy/engine.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "rights.request",
+      "roles": [
+        "rights_requester"
+      ],
+      "plane": "any",
+      "effect": "asks",
+      "module": "src/policy/engine.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "task.action",
+      "roles": [
+        "capability_holder"
+      ],
+      "plane": "holder",
+      "effect": "asks",
+      "module": "src/broker/broker.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "task.order",
+      "roles": [
+        "capability_issuer",
+        "policy_owner",
+        "security_owner"
+      ],
+      "plane": "governance",
+      "effect": "withdraws",
+      "module": "src/broker/broker.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "task.order",
+      "roles": [
+        "capability_holder"
+      ],
+      "plane": "holder",
+      "effect": "withdraws",
+      "module": "src/broker/broker.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "acquisition.order",
+      "roles": [
+        "policy_owner",
+        "reviewer",
+        "rights_reviewer"
+      ],
+      "plane": "any",
+      "effect": "withdraws",
+      "module": "src/intake/lifecycle.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "admission.withdrawal",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "any",
+      "effect": "withdraws",
+      "module": "src/memory/store.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "inference.profile",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/gateway/gateway.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "worker.image",
+      "roles": [
+        "image_signer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/worker/runner.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "model.qualification",
+      "roles": [
+        "reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/model_manifest/verify.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "model.attestation",
+      "roles": [
+        "model_builder"
+      ],
+      "plane": "any",
+      "effect": "claims",
+      "module": "src/model_manifest/verify.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "verdict.policy",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/verifier/verifier.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "verdict.inventory",
+      "roles": [
+        "evidence_collector"
+      ],
+      "plane": "any",
+      "effect": "claims",
+      "module": "src/verifier/verifier.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "verdict.evidence",
+      "roles": [
+        "evidence_producer"
+      ],
+      "plane": "any",
+      "effect": "claims",
+      "module": "src/verifier/verifier.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "reviewer.appointment",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/reviewer/register.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "reviewer.conflict",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "withdraws",
+      "module": "src/reviewer/register.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "reviewer.request",
+      "roles": [
+        "review_coordinator"
+      ],
+      "plane": "governance",
+      "effect": "asks",
+      "module": "src/reviewer/register.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "reviewer.decision",
+      "roles": [
+        "reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/reviewer/register.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "reviewer.resolution",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/reviewer/register.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "eval_request.access",
+      "roles": [
+        "eval_author",
+        "eval_candidate",
+        "eval_custodian",
+        "eval_runner",
+        "eval_scorer"
+      ],
+      "plane": "any",
+      "effect": "asks",
+      "module": "src/eval_isolation/custody.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "source.resolution",
+      "roles": [
+        "source_reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/source_identity/resolution.py",
+      "state": "planned"
+    }
+  ],
+  "reviews": [
+    {
+      "action": "source_review",
+      "module": "src/intake/lifecycle.py"
+    },
+    {
+      "action": "security_review",
+      "module": "src/intake/lifecycle.py"
+    },
+    {
+      "action": "publish",
+      "module": "src/intake/lifecycle.py"
+    },
+    {
+      "action": "accept_claim",
+      "module": "src/claim_graph/assess.py"
+    },
+    {
+      "action": "accept_patch",
+      "module": "src/patches/repairs.py"
+    },
+    {
+      "action": "edit_protected_path",
+      "module": "src/patches/repairs.py"
+    }
+  ],
+  "prohibited": [
+    {
+      "operation": "Any crossing the map does not list",
+      "refusal": "no_such_edge",
+      "test": "test_only_mapped_crossings_exist"
+    },
+    {
+      "operation": "Restricted data over any edge",
+      "refusal": "data_class_exceeded",
+      "test": "test_restricted_data_is_refused_on_every_edge"
+    },
+    {
+      "operation": "Data that is not public over an external edge",
+      "refusal": "data_class_exceeded",
+      "test": "test_sensitive_data_cannot_reach_an_external_provider"
+    },
+    {
+      "operation": "Using a capability from another plane",
+      "refusal": "holder_mismatch",
+      "test": "test_only_the_mapped_plane_can_use_an_edge"
+    },
+    {
+      "operation": "Using one edge's capability for another edge's action",
+      "refusal": "no_such_edge",
+      "test": "test_a_capability_stays_on_its_own_edge"
+    },
+    {
+      "operation": "Issuing a capability outside governance",
+      "refusal": "issuer_outside_governance",
+      "test": "test_no_other_plane_can_issue"
+    },
+    {
+      "operation": "Taking content as authority, however well formed",
+      "refusal": "unauthenticated",
+      "test": "test_well_formed_capability_without_a_key"
+    },
+    {
+      "operation": "Using one kind of statement as another",
+      "refusal": "wrong_statement_kind",
+      "test": "test_no_statement_can_stand_in_for_another"
+    },
+    {
+      "operation": "Reviewing the work of one's own controller",
+      "refusal": "reviewer_not_independent",
+      "test": "test_independent_review_is_required_and_exact"
+    },
+    {
+      "operation": "Using a capability twice",
+      "refusal": "capability_replayed",
+      "test": "test_valid_capability_works_once"
+    },
+    {
+      "operation": "Acting on anything revoked",
+      "refusal": "revoked",
+      "test": "test_revoking_any_part_ends_the_permission"
+    },
+    {
+      "operation": "Any crossing while stopped",
+      "refusal": "stopped",
+      "test": "test_stopping_closes_every_edge"
+    },
+    {
+      "operation": "Resuming after one's own incident",
+      "refusal": "reviewer_not_independent",
+      "test": "test_approver_must_not_be_involved"
+    },
+    {
+      "operation": "Verifying with a second role",
+      "refusal": "verifier_not_separate",
+      "test": "test_a_verifier_holds_no_other_role"
+    },
+    {
+      "operation": "Running a worker outside the mock boundary",
+      "refusal": "execution_disabled",
+      "test": "test_only_a_mock_is_accepted"
+    }
+  ]
+}
