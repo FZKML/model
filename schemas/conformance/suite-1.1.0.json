@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/conformance/suite-1.1.0.json",
+  "title": "Conformance suite payload, version 1.1.0",
+  "description": "Synthetic questions about one contract, with answers supplied by somebody other than the implementation under test.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract",
+    "suppliers",
+    "cases",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "contract": {
+      "$ref": "#/$defs/contract"
+    },
+    "suppliers": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "digest"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "enum": [
+              "hand_calculation",
+              "published_vector",
+              "second_implementation"
+            ]
+          },
+          "revision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "description": "Bytes the answers came from.",
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "maxItems": 4096,
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "outcome": {
+      "description": "rejected has an empty value. Rejection codes differ between entry points, so only the refusal is compared.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "value"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "value",
+            "rejected"
+          ]
+        },
+        "value": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "description": "A decimal integer or lower-case hex.",
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        }
+      }
+    },
+    "contract": {
+      "description": "What is being tested. Two results are comparable only if all of this is equal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "digest",
+        "scale",
+        "rounding",
+        "overflow",
+        "encoding",
+        "field_modulus",
+        "public_inputs"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rounding": {
+          "enum": [
+            "nearest_ties_even",
+            "nearest_ties_up",
+            "nearest_ties_down",
+            "nearest_ties_away",
+            "floor",
+            "truncate"
+          ]
+        },
+        "overflow": {
+          "enum": [
+            "reject",
+            "wrap",
+            "saturate"
+          ]
+        },
+        "encoding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "length",
+            "tag",
+            "byte_order"
+          ],
+          "properties": {
+            "length": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tag": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "byte_order": {
+              "enum": [
+                "little",
+                "big"
+              ]
+            }
+          }
+        },
+        "field_modulus": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,199}$"
+        },
+        "public_inputs": {
+          "description": "Order matters.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "operation": {
+      "enum": [
+        "round",
+        "evaluate",
+        "encode",
+        "decode",
+        "public_inputs",
+        "verify",
+        "local_update",
+        "decode_sum",
+        "reconstruct",
+        "release",
+        "table",
+        "largest_change"
+      ]
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "class",
+        "operation",
+        "input",
+        "expected",
+        "derivation",
+        "mandatory"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "class": {
+          "enum": [
+            "tie",
+            "boundary",
+            "representative",
+            "golden",
+            "malformed",
+            "wrong_order",
+            "overflow",
+            "exhaustive"
+          ]
+        },
+        "operation": {
+          "$ref": "#/$defs/operation"
+        },
+        "input": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^[A-Za-z0-9_-]*$"
+          }
+        },
+        "expected": {
+          "type": "array",
+          "maxItems": 8,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "supplier",
+              "outcome"
+            ],
+            "properties": {
+              "supplier": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "outcome": {
+                "$ref": "#/$defs/outcome"
+              }
+            }
+          }
+        },
+        "derivation": {
+          "description": "How to check the answer by hand.",
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mandatory": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,9 +1,12 @@
 """Conformance suite, run and report fixtures over a synthetic contract."""
 
 from support import ACTOR, NOW, copy, encode, reseal
-from toy_conformance import CONFIGURATION, IDENTITY, graph
+from toy_conformance import CONFIGURATION, IDENTITY, aggregation_text, graph
 
-from conformance import Reading, answer, contract_from_graph, hand_suite, seal_report
+from conformance import (
+    AggregationReading, Reading, aggregation_contract, aggregation_suite, answer, contract_from_graph, hand_suite,
+    seal_report,
+)
 from fzkml_common import seal
 
 
@@ -23,7 +26,16 @@ def build() -> dict[str, bytes]:
     other["contract"]["version"] = "synthetic-2.0.0"
     merged = copy(seal_report(suite, run, actor=ACTOR, created_at=NOW))
     merged["payload"]["axes"] = merged["payload"]["axes"][:1]
+    pooled = aggregation_suite(aggregation_contract(aggregation_text()))
+    aggregated = record("suite", pooled)
+    merged_questions = copy(seal_report(suite, run, actor=ACTOR, created_at=NOW))
+    merged_questions["payload"]["assessments"].pop()
     return {
+        "valid/suite-aggregation.json": encode(aggregated),
+        "valid/report-aggregation.json": encode(seal_report(aggregated, record("run", answer(
+            pooled, AggregationReading(), identity=IDENTITY, configuration=CONFIGURATION
+        )), actor=ACTOR, created_at=NOW)),
+        "invalid/schema_violation--report-without-privacy-question.json": encode(reseal(merged_questions)),
         "valid/suite.json": encode(suite),
         "valid/run.json": encode(run),
         "valid/report.json": encode(seal_report(suite, run, actor=ACTOR, created_at=NOW)),

@@ -1,0 +1,636 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:d118c96f1421eed79525ba49f1f5b70f5c08c7f5c8172733b595ab1f41ad2b98",
+    "inputs": [],
+    "kind": "conformance.suite",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:8beac05c83394e5a4f3558984fcf2bb2ec697ddfe07fca8a975ddcaf18f07165",
+      "id": "synthetic:conformance:suite"
+    }
+  },
+  "payload": {
+    "cases": [
+      {
+        "class": "boundary",
+        "derivation": "Every update is 80: 640 - 4*80 = 320, and 320/4 = 80.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "320",
+                "4",
+                "80"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:largest",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "640"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Every update is -80.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-320",
+                "4",
+                "-80"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:smallest",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "tie",
+        "derivation": "2/4 lies between 0 and 1. 0 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "2",
+                "4",
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:tie-down",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "322"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "tie",
+        "derivation": "6/4 lies between 1 and 2. 2 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "6",
+                "4",
+                "2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:tie-up",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "326"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "tie",
+        "derivation": "-2/4 lies between -1 and 0. 0 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-2",
+                "4",
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:negative-tie-up",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "318"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "tie",
+        "derivation": "-6/4 lies between -2 and -1. -2 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-6",
+                "4",
+                "-2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:negative-tie-down",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "314"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "overflow",
+        "derivation": "More than 160 for each unit of weight.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:one-too-large",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "641"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "overflow",
+        "derivation": "-1 in the field. It must not be read as a large sum.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:wrapped-below-zero",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "2736030358979909402780800718157159386076813972158567259200215660948447373040"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "overflow",
+        "derivation": "Cut to 64 bits this would be 322.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:low-64-bits-look-valid",
+        "input": [
+          "1",
+          "2",
+          "1",
+          "18446744073709551938"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "malformed",
+        "derivation": "Weights are 1 to 4.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:weight-0",
+        "input": [
+          "1",
+          "0",
+          "1",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "malformed",
+        "derivation": "Weights are 1 to 4.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:weight-5",
+        "input": [
+          "1",
+          "5",
+          "1",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "malformed",
+        "derivation": "Weights are 1 to 4.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode_sum:weight--1",
+        "input": [
+          "1",
+          "-1",
+          "1",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "decode_sum"
+      },
+      {
+        "class": "representative",
+        "derivation": "5 + 3t is 8 at 1 and 11 at 2.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "5"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:line",
+        "input": [
+          "1",
+          "8",
+          "2",
+          "11"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "representative",
+        "derivation": "The same line at 1 and 3.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "5"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:line-13",
+        "input": [
+          "1",
+          "8",
+          "3",
+          "14"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "wrong_order",
+        "derivation": "The order of the shares does not matter.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "5"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:order",
+        "input": [
+          "2",
+          "11",
+          "1",
+          "8"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "overflow",
+        "derivation": "5 - 6t is -1 at 1 and -7 at 2.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "5"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:wrapped-slope",
+        "input": [
+          "1",
+          "2736030358979909402780800718157159386076813972158567259200215660948447373040",
+          "2",
+          "2736030358979909402780800718157159386076813972158567259200215660948447373034"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "malformed",
+        "derivation": "One share twice is one share.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:same-recipient",
+        "input": [
+          "1",
+          "8",
+          "1",
+          "8"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "malformed",
+        "derivation": "Recipients are 1, 2 and 3.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:no-such-recipient",
+        "input": [
+          "1",
+          "8",
+          "4",
+          "17"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "malformed",
+        "derivation": "The point 0 is the secret itself.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:zero-point",
+        "input": [
+          "0",
+          "5",
+          "1",
+          "8"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "malformed",
+        "derivation": "A second spelling of the same share.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "reconstruct:unreduced",
+        "input": [
+          "1",
+          "2736030358979909402780800718157159386076813972158567259200215660948447373049",
+          "2",
+          "11"
+        ],
+        "mandatory": true,
+        "operation": "reconstruct"
+      },
+      {
+        "class": "boundary",
+        "derivation": "32*32/16 = 64; (64+32)*32/16 = 192; 32 - 192/4 = -16.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-16"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "local_update:largest-step",
+        "input": [
+          "32",
+          "32",
+          "-32"
+        ],
+        "mandatory": true,
+        "operation": "local_update"
+      },
+      {
+        "class": "malformed",
+        "derivation": "Inputs end at 32.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "local_update:outside",
+        "input": [
+          "32",
+          "33",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "local_update"
+      },
+      {
+        "class": "golden",
+        "derivation": "Updates 10, 10 and 6 as in the fzknum golden case. 10 + 20 + 6 = 36, and 36/4 = 9.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "36",
+                "4",
+                "9"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "release:golden",
+        "input": [
+          "8",
+          "1",
+          "2",
+          "1",
+          "16",
+          "16",
+          "-8",
+          "-16",
+          "24",
+          "8"
+        ],
+        "mandatory": true,
+        "operation": "release"
+      },
+      {
+        "class": "boundary",
+        "derivation": "-32*-12/16 = 24; (24-32)*-12/16 = 6; 6/4 rounds to 2; each update is -34, and so is the mean.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "release:outside-parent-range",
+        "input": [
+          "-32",
+          "1",
+          "1",
+          "1",
+          "-12",
+          "32",
+          "-12",
+          "32",
+          "-12",
+          "32"
+        ],
+        "mandatory": true,
+        "operation": "release"
+      }
+    ],
+    "contract": {
+      "digest": "sha256:8c999190fcebf9669e17ae5834f8eb82d9675bb09d9615d0577e2dc1e8fa317a",
+      "encoding": {
+        "byte_order": "little",
+        "length": 32,
+        "tag": "dense-rne-offset80-v1"
+      },
+      "field_modulus": "2736030358979909402780800718157159386076813972158567259200215660948447373041",
+      "id": "protected-aggregation",
+      "overflow": "reject",
+      "public_inputs": [],
+      "rounding": "nearest_ties_even",
+      "scale": 16,
+      "version": "synthetic-aggregation"
+    },
+    "limitations": [
+      "Named cases only. Agreement says nothing about any other input."
+    ],
+    "schema_version": "1.1.0",
+    "suppliers": [
+      {
+        "digest": null,
+        "id": "reader:hand",
+        "kind": "hand_calculation",
+        "revision": "1"
+      }
+    ]
+  }
+}

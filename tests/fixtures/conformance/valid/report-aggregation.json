@@ -1,0 +1,128 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "implementation_changed",
+        "input_changed",
+        "suite_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "arithmetic_agrees",
+        "independent_review_not_obtained",
+        "proof_verification_no_evidence",
+        "protocol_security_not_assessed",
+        "serialization_no_evidence"
+      ]
+    },
+    "digest": "sha256:a3bc539ed8cd5607c414c2f3b0257e4278a29b15722d605099cd2517d5d3126c",
+    "inputs": [
+      {
+        "digest": "sha256:d449c19cd5d56a16097e2dde371e6cf438ba6c5840b836e2211787f017b51d49",
+        "id": "synthetic:conformance:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:d118c96f1421eed79525ba49f1f5b70f5c08c7f5c8172733b595ab1f41ad2b98",
+        "id": "synthetic:conformance:suite",
+        "revision": "1",
+        "role": "suite"
+      }
+    ],
+    "kind": "conformance.report",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:66bc614f1bed10b37caaac8df9ad830583fb00726258ce8e5591fbb91a53fd5b",
+      "id": "synthetic:conformance:run#report"
+    }
+  },
+  "payload": {
+    "assessments": [
+      {
+        "not_shown": "That the contract asks for the right mathematics, or that an unlisted input is right.",
+        "question": "mathematical_correctness",
+        "rests_on": "0 of 24 expected answers have more than one supplier.",
+        "status": "single_source"
+      },
+      {
+        "not_shown": "Any other implementation, build, configuration or input.",
+        "question": "implementation_conformance",
+        "rests_on": "24 cases answered as expected by synthetic:implementation at r1.",
+        "status": "agrees_on_cases"
+      },
+      {
+        "not_shown": "That the setup was honest, the relation says what is meant, or the proof system is sound.",
+        "question": "proof_validity",
+        "rests_on": "0 receipts from a verifier that did not run here.",
+        "status": "no_evidence"
+      },
+      {
+        "not_shown": "Who sees which value, and whether noise is added and accounted for. See src/privacy.",
+        "question": "privacy_assurance",
+        "rests_on": "Nothing in a conformance run speaks to it.",
+        "status": "not_assessed"
+      }
+    ],
+    "axes": [
+      {
+        "agreed": 24,
+        "axis": "arithmetic",
+        "cases": 24,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "agrees"
+      },
+      {
+        "agreed": 0,
+        "axis": "serialization",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "no_evidence"
+      },
+      {
+        "agreed": 0,
+        "axis": "proof_verification",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "no_evidence"
+      },
+      {
+        "agreed": 0,
+        "axis": "protocol_security",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_assessed"
+      },
+      {
+        "agreed": 0,
+        "axis": "independent_review",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_obtained"
+      }
+    ],
+    "problems": [],
+    "run": "sha256:4423281851da88e27760847637e71beb1fc47c92e1e5ff89016f07aa40e522f7",
+    "schema_version": "1.1.0",
+    "suite": "sha256:8beac05c83394e5a4f3558984fcf2bb2ec697ddfe07fca8a975ddcaf18f07165"
+  }
+}
