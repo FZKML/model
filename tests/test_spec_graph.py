@@ -5,8 +5,9 @@ from toy_spec import CONTRACT, FILES, OBLIGATIONS, REPO, rules, source
 
 from fzkml_common import seal
 from repo_index import MemorySource
-from spec_graph import Graph, build, carry, changes, seal_trace
-from spec_graph import core
+from repo_index import build as build_index
+from spec_graph import Graph, build, carry, changes, impact, seal_trace, symbols_at
+from spec_graph import Contract, Rule, core
 
 ROUNDING, RANGE = "toy:spec/rounding", "toy:spec/range"
 
@@ -212,11 +213,93 @@ class Records(ContractTest):
         self.refused("digest_mismatch", seal_trace, altered, ROUNDING, actor=ACTOR, created_at=NOW)
 
 
+class Impact(ContractTest):
+    def report(self, *, base: dict | None = None, **changed: str) -> dict:
+        return impact(graph(**(base or {})), graph(**changed))
+
+    def rule(self, report: dict, key: str = ROUNDING) -> dict:
+        return next(row for row in report["rules"] if row["rule"] == key)
+
+    def test_no_change(self) -> None:
+        report = self.report()
+        self.assertEqual(report["rules"], [])
+        self.assertEqual({row["state"] for row in report["contracts"]}, {"unchanged"})
+
+    def test_rule_edited_in_place(self) -> None:
+        report = self.report(spec_json=FILES["spec.json"].replace("to even", "to up"))
+        self.assertEqual(report["contracts"][0]["state"], "edited_in_place")
+        row = self.rule(report)
+        self.assertEqual(row["causes"], ["contract_edited_in_place", "rule_changed"])
+        self.assertEqual((row["before"]["mode"], row["after"]["mode"]), ("nearest_ties_even", "nearest_ties_up"))
+        self.assertEqual(row["status"], "contradicted")
+        self.assertEqual({p["path"] for p in row["places"]}, {"reference.py", "host.rs", "circuit.rs", "test.rs"})
+        self.assertEqual({o["id"]: o["state"] for o in row["obligations"]},
+                         {"toy:obligation/total": "stale", "toy:obligation/review": "stale"})
+        # The other rule kept its text, but its contract is no longer the one that was mapped.
+        self.assertEqual(self.rule(report, RANGE)["causes"], ["contract_edited_in_place"])
+
+    def test_rule_and_code_changed_together_is_not_linked(self) -> None:
+        changed = {name.replace(".", "_"): FILES[name].replace("ties to even", "ties to up").replace("to_even", "to_up")
+                   for name in ("spec.json", "reference.py", "host.rs", "circuit.rs")}
+        changed["spec_json"] = changed["spec_json"].replace("toy-1.0.0", "toy-2.0.0")
+        report = self.report(**changed)
+        self.assertEqual((report["contracts"][0]["before"], report["contracts"][0]["after"],
+                          report["contracts"][0]["state"]), ("toy-1.0.0", "toy-2.0.0", "new_version"))
+        self.assertEqual(self.rule(report)["status"], "stale")
+
+    def test_only_code_changed(self) -> None:
+        report = self.report(host_rs=FILES["host.rs"].replace("even", "up"))
+        self.assertEqual([row["rule"] for row in report["rules"]], [ROUNDING])
+        row = self.rule(report)
+        self.assertEqual((row["causes"], row["status"]), (["implementation_changed"], "contradicted"))
+        changed = [p for p in row["places"] if p["change"] == "changed"]
+        self.assertEqual([(p["node"], p["path"], p["line"]) for p in changed], [("toy:host/rounding", "host.rs", 1)])
+
+    def test_changed_and_removed_test(self) -> None:
+        report = self.report(test_rs=FILES["test.rs"].replace("-2", "-1"))
+        self.assertEqual({row["rule"]: row["causes"] for row in report["rules"]},
+                         {ROUNDING: ["test_changed"], RANGE: ["test_changed"]})
+        gone = self.rule(self.report(test_rs=""))
+        self.assertEqual((gone["status"], gone["causes"]), ("stale", ["test_lost"]))
+        self.assertEqual(self.rule(self.report(base={"test_rs": ""}))["causes"], ["test_found"])
+
+    def test_removed_and_added_rule(self) -> None:
+        without = FILES["spec.json"].replace('  "rounding": "ties to even",\n', "")
+        row = self.rule(self.report(spec_json=without))
+        self.assertEqual((row["status"], row["after"]["type"]), ("gone", "unknown"))
+        self.assertIn("rule_lost", row["causes"])
+        back = self.rule(self.report(base={"spec_json": without}))
+        self.assertEqual(back["before"]["type"], "unknown")
+
+    def test_code_that_moved_is_not_affected(self) -> None:
+        self.assertEqual(self.report(host_rs="\n\n" + FILES["host.rs"])["rules"], [])
+
+    def test_contract_naming_another_version(self) -> None:
+        def two(text: str) -> Graph:
+            other = Contract("next", "next.json", r'"version": "([^"]+)"')
+            names = Rule("next", "base", "spec", "next.json", r'"base": "([^"]+)"',
+                         lambda m: {"type": "parameter", "value": m[1]})
+            files = {**FILES, "spec.json": text, "next.json": '{"version": "n-1", "base": "toy-1.0.0"}'}
+            return build(MemorySource(REPO, files), [CONTRACT, other], [*rules(), names], OBLIGATIONS)
+
+        report = impact(two(FILES["spec.json"]), two(FILES["spec.json"].replace("toy-1.0.0", "toy-2.0.0")))
+        row = next(row for row in report["contracts"] if row["contract"] == "toy")
+        self.assertEqual((row["state"], row["named_by"]), ("new_version", ["next:spec/base"]))
+
+    def test_joined_to_the_code_index(self) -> None:
+        view, index = graph(), build_index(source())
+        rows = {row["node"]: row for row in symbols_at(view, index, list(view.nodes))}
+        self.assertEqual(rows["toy:ref/rounding"]["symbol"], f"{REPO}#item:reference.halve")
+        self.assertNotIn("toy:obligation/total", rows)
+        other = build_index(source(host_rs=""))
+        self.refused("commit_mismatch", symbols_at, view, other, ["toy:ref/rounding"])
+
+
 class CoreRules(ContractTest):
     def test_a_repository_without_the_code_is_all_unknown(self) -> None:
         heads = {
             core.JSON: '"contract_version": "x-1"', core.PRIVATE_JSON: '"contract_version": "x-1"',
-            "specs/privacy/sensitivity-pilot-a1-v1.json": '"version": "x-1"',
+            "specs/privacy/sensitivity-pilot-a1-v1.json": '"version": "x-1"', core.AGGREGATION: '"version": "x-1"',
             "specs/m0/relation-v0.1.md": "# Standalone local transition relation, version 0.1\n",
         }
         view = core.load(MemorySource(REPO, heads))

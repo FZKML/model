@@ -1,6 +1,7 @@
 """Where FZKML/fzkml states its numeric and privacy contracts, and where its code repeats them.
 
-Paths and patterns were written against 43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf. At another commit
+Paths and patterns were written against 43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf and still match at
+43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37. At another commit
 a pattern that no longer matches becomes an unknown node, not a silent pass.
 """
 
@@ -13,6 +14,7 @@ from .extract import Contract, Obligation, Rule, Source, Value, build
 from .graph import Graph
 
 NUM, PRIV, SENS, M0 = "fzknum", "fzk-private", "sensitivity-pilot-a1", "m0-relation"
+AGG = "protected-aggregation"
 JSON, PROSE = "specs/numeric-contract-v1.json", "specs/NUMERIC-CONTRACT.md"
 ORACLE, GOLDEN = "reference/numeric.py", "src/fzkml_assurance/golden.py"
 HOST, CIRCUIT = "crates/fzkml-core/src/lib.rs", "crates/fzkml-core/src/proof.rs"
@@ -21,11 +23,14 @@ DOMAIN = "crates/fzkml-core/tests/numeric_whole_domain.rs"
 DOMAIN_PY = "tests/test_numeric_domain.py"
 PRIVATE_JSON, PRIVATE = "specs/private-transition-v1.json", "crates/fzkml-core/src/private.rs"
 TRANSCRIPT = "reference/private_transcript.py"
+AGGREGATION, SECURE = "specs/aggregation-v2.json", "crates/fzkml-core/src/aggregation/"
+SENSITIVITY, STATE = "python/fzkml_math/pilot_sensitivity.py", "python/fzkml_math/state_v2.py"
 
 CONTRACTS = (
     Contract(NUM, JSON, r'"contract_version": "([^"]+)"'),
     Contract(PRIV, PRIVATE_JSON, r'"contract_version": "([^"]+)"'),
     Contract(SENS, "specs/privacy/sensitivity-pilot-a1-v1.json", r'"version": "([^"]+)"'),
+    Contract(AGG, AGGREGATION, r'"version": "([^"]+)"'),
     Contract(M0, "specs/m0/relation-v0.1.md", r"^# Standalone local transition relation, version (\S+)"),
 )
 
@@ -39,6 +44,9 @@ _MODES = {
     "greater | (equal & parity)": "nearest_ties_even",
     "greater | equal": "nearest_ties_up",
     "`2r>d`, or if `2r=d` and q is odd": "nearest_ties_even",
+    "ties-to-even": "nearest_ties_even",
+    "round_even": "nearest_ties_even",
+    "rne": "nearest_ties_even",
     "ties toward positive infinity": "nearest_ties_up",
 }
 
@@ -230,11 +238,10 @@ def _private() -> list[Rule]:
 
 def _privacy() -> list[Rule]:
     base = "specs/privacy/"
-    sensitivity = "python/fzkml_math/pilot_sensitivity.py"
     rules = [
         Rule(SENS, "sensitivity.weighted_sum", "json", base + "sensitivity-pilot-a1-v1.json", r'"max_weighted_sum_sensitivity": \{[^}]*?"weighted_sum": (\d+)', _parameter),
         Rule(SENS, "adjacency", "json", base + "sensitivity-pilot-a1-v1.json", r'"supported": "([a-z-]+)"', _parameter),
-        Rule(SENS, "adjacency", "oracle", sensitivity, r'^ADJACENCY = "([a-z-]+)"', _parameter, "reference"),
+        Rule(SENS, "adjacency", "oracle", SENSITIVITY, r'^ADJACENCY = "([a-z-]+)"', _parameter, "reference"),
     ]
     # Three later records reuse the sensitivity. If one drifts, that is a contradiction.
     for name in ("mechanism", "entropy", "accounting"):
@@ -242,7 +249,75 @@ def _privacy() -> list[Rule]:
     return rules
 
 
+def _aggregation() -> list[Rule]:
+    def spec(about: str, pattern: str, value: Callable[[re.Match[str]], Value]) -> Rule:
+        return Rule(AGG, about, "json", AGGREGATION, pattern, value)
+
+    def place(role: str, name: str, about: str, path: str, pattern: str, value: Callable[[re.Match[str]], Value] = _parameter) -> Rule:
+        return Rule(AGG, about, name, path, pattern, value, role)
+
+    def oracle(about: str, path: str, pattern: str, value: Callable[[re.Match[str]], Value] = _parameter) -> Rule:
+        return place("reference", "oracle", about, path, pattern, value)
+
+    def host(about: str, file: str, pattern: str, value: Callable[[re.Match[str]], Value] = _parameter) -> Rule:
+        return place("implementation", "host", about, SECURE + file, pattern, value)
+
+    def circuit(about: str, pattern: str, value: Callable[[re.Match[str]], Value] = _parameter) -> Rule:
+        return place("constraint", "circuit", about, SECURE + "crypto.rs", pattern, value)
+
+    def assumed(about: str, key: str) -> Rule:
+        return spec(about, rf'"{key}": "([^"]+)"', lambda m: {"type": "assumption", "statement": m[1]})
+
+    parent = _interval("input")
+    return [
+        spec("aggregate.rounding", r"subtract \d+\*denominator, then (ties-to-even) division", _rounding),
+        oracle("aggregate.rounding", SENSITIVITY, r"total = encoded - \d+ \* denominator\s+return total, denominator, (rne)\(total, denominator\)", _rounding),
+        # Core's `round_even` is itself the subject of the fzknum rounding rule.
+        host("aggregate.rounding", "durable.rs", r"i64::try_from\((round_even)\(sum\.into\(\), denominator\.into\(\)\)\?\)", _rounding),
+        spec("update.offset", r"u=local_update\+(\d+) in", _parameter),
+        oracle("update.offset", SENSITIVITY, r"total = encoded - (\d+) \* denominator"),
+        host("update.offset", "durable.rs", r"^\s+- (\d+) \* i64::from\(denominator\);"),
+        circuit("update.offset", r"&\(&update \+ field\((\d+)\)\)"),
+        spec("parent", rf"a child whose model is outside {_PAIR} is never released", parent),
+        oracle("parent", STATE, rf"^PARENT_RANGE = \({_I}, {_I}\)$", parent),
+        host("parent", "mod.rs", rf"pub const PARENT_RANGE: \(i64, i64\) = \({_I}, {_I}\);", parent),
+        circuit("parent", rf"bound\(cs\.clone\(\), &w, self\.w\.into\(\), {_I}, {_I}\)", parent),
+        spec("sequence.max", r"version 2, sequence <= (\d+),", _parameter),
+        oracle("sequence.max", STATE, r'0 <= value\["sequence"\] <= (\d+)'),
+        host("sequence.max", "mod.rs", r"self\.sequence <= (\d+)"),
+        spec("state.tag", r"State v2, hash domain ([a-z0-9-]+):", _parameter),
+        oracle("state.tag", STATE, r'return rust_hash\("(complete-state-[^"]+)", value\)'),
+        host("state.tag", "mod.rs", r'hash\("(complete-state-[^"]+)", self\)'),
+        spec("context.tag", r"Context v2, hash domain ([a-z0-9-]+):", _parameter),
+        oracle("context.tag", STATE, r'return rust_hash\("(aggregation-context-[^"]+)", ordered\)'),
+        host("context.tag", "mod.rs", r'hash\("(aggregation-context-[^"]+)", self\)'),
+        spec("relation.tag", r'"relation_id": "SHA-256\(([a-z0-9-]+) \|\|', _parameter),
+        host("relation.tag", "crypto.rs", r'hash\(\s*"([^"]+)",\s*&include_str!\("(?:\.\./){4}specs/aggregation-v2\.json"\)'),
+        spec("key_epoch.first", r"v2 key epochs start at (\d+);", _parameter),
+        host("key_epoch.first", "mod.rs", r"pub const FIRST_V2_KEY_EPOCH: u32 = (\d+);"),
+        spec("context_scalar.bytes", r"first (\d+) bytes of the aggregation-context-v2", _parameter),
+        host("context_scalar.bytes", "crypto.rs", r"CircuitField::from_le_bytes_mod_order\(&context\.id\(\)\?\[\.\.(\d+)\]\)"),
+        spec("generator.tag", r"SHA-256 domain (\S+) plus u32le counter", _parameter),
+        host("generator.tag", "crypto.rs", r'hash\.update\(b"(FZKML/Pedersen[^"]+)"\)'),
+        spec("data.packing", r"D=\(x\+(\d+)\+(\d+)\*\(y\+(\d+)\)\)\*G", _formula("x+{}+{}*(y+{})")),
+        host("data.packing", "crypto.rs", r"let packed = \(witness\.x \+ (\d+)\) \+ (\d+) \* \(witness\.y \+ (\d+)\)", _formula("x+{}+{}*(y+{})")),
+        circuit("data.packing", r"&\(x \+ field\((\d+)\) \+ \(y \+ field\((\d+)\)\) \* field\((\d+)\)\)", _formula("x+{0}+{2}*(y+{1})")),
+        spec("numeric_contract", r'"numeric_relation": "(\S+) local step', _parameter),
+        assumed("corruption_assumption", "corruption"),
+        assumed("generator_assumption", "h_derivation"),
+        _rust_test(AGG, SECURE + "durable_tests.rs", "decode_sum_rejects_out_of_range_and_wrapped_aggregate", "sampled", "update.offset", "aggregate.rounding"),
+        _rust_test(AGG, SECURE + "durable_tests.rs", "decode_sum_table_is_the_one_the_sensitivity_bound_uses", "exhaustive", "update.offset", "aggregate.rounding"),
+        _rust_test(AGG, SECURE + "v2_tests.rs", "released_model_outside_next_parent_range_follows_v2_rule", "sampled", "parent"),
+        _rust_test(AGG, SECURE + "v2_tests.rs", "context_v2_id_roundtrip", "sampled", "state.tag", "context.tag", "relation.tag"),
+        _rust_test(AGG, SECURE + "v2_tests.rs", "profile_check_binds_v2_profile_relation_and_key_epoch", "sampled", "key_epoch.first"),
+        _rust_test(AGG, SECURE + "crypto.rs", "private_relation_rejects_forged_output_and_data", "sampled", "data.packing"),
+        _rust_test(AGG, SECURE + "continuation_tests.rs", "skip_successor_is_parent_with_next_sequence", "sampled", "sequence.max"),
+        _python_test(AGG, "tests/test_state_v2.py", "test_context_id_matches_rust_vector", "sampled", "context.tag"),
+    ]
+
+
 RULES = (
+    *_aggregation(),
     *_numeric(),
     *_private(),
     *_privacy(),
@@ -259,9 +334,14 @@ OBLIGATIONS = (
     Obligation(NUM, "decoder_canonical", "Every byte string other than a canonical encoding is refused.", ("wire", "input", "count", "overflow"), ((f"{NUM}:test/byte_level_entry_paths_are_refused", "sampled_test"),)),
     Obligation(NUM, "independent_review", "A person independent of the authors has reviewed this contract and its circuit.", ("rounding",)),
     Obligation(PRIV, "commitment_binding", "Accepted commitments open to the values used in the arithmetic.", ("model_commitment.tag", "data_commitment.tag")),
+    Obligation(AGG, "aggregate_no_wrap", "A reconstructed sum outside the integer range is refused and never read as a value.", ("update.offset",), ((f"{AGG}:test/decode_sum_rejects_out_of_range_and_wrapped_aggregate", "sampled_test"),)),
+    Obligation(AGG, "aggregate_rounding_proved", "A proof covers the division that turns the weighted sum into the released model.", ("aggregate.rounding",)),
+    Obligation(AGG, "generator_independence", "Nobody knows the discrete logarithm between the two commitment generators.", ("generator.tag",)),
     Obligation(SENS, "sensitivity_derivation", "The stated sensitivity is the maximum over every public parent and weight vector.", ("sensitivity.weighted_sum", "adjacency")),
 )
 UNKNOWNS = (
+    (AGG, "output_privacy", "The relation lists privacy of the released output under unsupported."),
+    (AGG, "setup", "The proving key comes from a local randomized research setup."),
     (NUM, "cryptographic_soundness", "The contract says that its no-wrap argument is not a cryptographic soundness proof."),
     (NUM, "float_training_error", "Quantization and float training error are measurements outside the proved computation."),
     (PRIV, "hiding", "Hiding is conditional on a stated assumption that nobody independent has reviewed."),
