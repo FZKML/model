@@ -1,0 +1,49 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:mock",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:3522e3ee24223b6d31bd6f210c3c6dbe8b7e7fe390c579375df816ff300e055c",
+    "inputs": [],
+    "kind": "repair.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f54cbd7b72dbcb73ab0cfd64212e3070590189d10c8f56fd7cd1bcaf5de09828",
+      "id": "synthetic:evidence"
+    }
+  },
+  "payload": {
+    "command": "test",
+    "environment": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "failure_signature": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "fixture": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "log": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "schema_version": "1.0.0",
+    "tests": [
+      {
+        "id": "test_add",
+        "outcome": "failed"
+      },
+      {
+        "id": "test_other",
+        "outcome": "passed"
+      }
+    ],
+    "toolchain": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "tree": "8eab9544e491177ac523efab3c89d981bb56c719"
+  }
+}
