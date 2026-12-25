@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/recovery/reconciliation-1.0.0.json",
+  "title": "Redacted historical reconciliation payload, version 1.0.0",
+  "description": "Counts, label states and open questions only. Row content, private locations and restricted material have no field here. assigns_new_work is always false.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "assigns_new_work",
+    "counts",
+    "labels",
+    "batches",
+    "unresolved",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "assigns_new_work": {
+      "const": false
+    },
+    "counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "reported",
+          "observed",
+          "status"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "reported": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "contradicted",
+              "missing_evidence",
+              "not_in_baseline"
+            ]
+          }
+        }
+      }
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "status",
+          "original",
+          "unrelated_namespaces"
+        ],
+        "properties": {
+          "label": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "status": {
+            "enum": [
+              "resolved",
+              "conflicting",
+              "unresolved"
+            ]
+          },
+          "original": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "digest"
+                ],
+                "properties": {
+                  "revision": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  "digest": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  }
+                }
+              }
+            ]
+          },
+          "unrelated_namespaces": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        }
+      }
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "digest",
+          "new",
+          "duplicate",
+          "conflicting",
+          "excluded_tables"
+        ],
+        "properties": {
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "new": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "duplicate": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "conflicting": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "excluded_tables": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "question"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "question": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  }
+}
