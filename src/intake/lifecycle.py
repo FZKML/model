@@ -33,6 +33,7 @@ _BACK = {
     "PUBLISHED": "INDEXED", "INDEXED": "VERIFIED", "VERIFIED": "QUARANTINED",
     "QUARANTINED": "APPROVED",
 }
+_DAMAGE = ("artifact_mismatch", "bytes_missing")
 _MARKER = ".fzkml-intake"
 _ORDER_ROLES = ("reviewer", "policy_owner", "rights_reviewer")
 
@@ -185,12 +186,22 @@ class Acquisitions:
             partial.unlink(missing_ok=True)
             partial.parent.rmdir()
 
-    def verify(self, acquisition: str, now: str) -> Record:
-        """Read the quarantined bytes back from disk and compare them again."""
-        with self._locked():
-            if self.state(acquisition) == "QUARANTINED":
-                self._read(acquisition)
-            return self._advance(acquisition, "VERIFIED", "bytes_verified", now)
+    def verify(self, acquisition: str, decisions: Sequence[Record], now: str) -> Record:
+        """Release from quarantine: the bytes on disk still match and may still be kept.
+
+        Bytes that do not match are deleted, and the acquisition goes back to APPROVED.
+        """
+        self.store.refuse_nested()
+        try:
+            with self._rights(acquisition, ("storage",), decisions, now):
+                if self.state(acquisition) == "QUARANTINED":
+                    self._read(acquisition)
+                links = [reference("rights", item) for item in decisions]
+                return self._advance(acquisition, "VERIFIED", "bytes_verified", now, links)
+        except ContractError as error:
+            if error.code in _DAMAGE:
+                self._reset_if_damaged(acquisition, now)
+            raise
 
     def index(
         self, acquisition: str, index_digest: str, decisions: Sequence[Record], now: str
@@ -299,6 +310,34 @@ class Acquisitions:
                 path.unlink()
             removed.append(path.name)
         return removed
+
+    def reconcile(self, now: str) -> dict[str, str]:
+        """After ``recover``, check every stored file and send damaged ones back to APPROVED.
+
+        Returns the reason for each. They need a new review and capability to be fetched again.
+        This only takes away, so it also works while the system is stopped.
+        """
+        parse_time(now)
+        self.store.refuse_nested()
+        known = {item["envelope"]["subject"]["id"] for item in self.records.history(TRANSITION)}
+        reasons = {item: self._reset_if_damaged(item, now) for item in sorted(known)}
+        return {item: reason for item, reason in reasons.items() if reason}
+
+    def _reset_if_damaged(self, acquisition: str, now: str) -> str | None:
+        with self.store.transaction():
+            head = self.head(acquisition)
+            if head["payload"]["state"] not in WITH_BYTES:
+                return None
+            try:
+                self._read(acquisition)
+                return None
+            except ContractError as error:
+                if error.code not in _DAMAGE:
+                    raise
+                reason = error.code
+            self._write(acquisition, head, "APPROVED", reason, now, head["payload"]["plan"], [])
+        self._discard(acquisition)
+        return reason
 
     # Shared steps
 

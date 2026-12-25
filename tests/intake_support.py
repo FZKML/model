@@ -144,7 +144,7 @@ class IntakeWorld(RightsWorld):
         if name == "fetch":
             return self.fetch(acquisition, now=now)
         if name == "verify":
-            return intake.verify(acquisition, now)
+            return intake.verify(acquisition, self.rights("storage", now=now), now)
         if name == "index":
             return intake.index(acquisition, digest("1"), self.rights("indexing"), now)
         return intake.publish(
