@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/derivation-1.0.0.json",
+  "title": "Derived copy payload, version 1.0.0",
+  "description": "A mechanical copy of admitted items. It falls with any of its parents.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "parents",
+    "sources",
+    "content_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "enum": [
+        "embedding",
+        "cache",
+        "replica"
+      ]
+    },
+    "parents": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "pattern": "^memory:(item|derived):[0-9a-f]{64}$"
+      },
+      "minItems": 1
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "content_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

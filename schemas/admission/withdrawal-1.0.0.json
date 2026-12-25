@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/withdrawal-1.0.0.json",
+  "title": "Memory withdrawal payload, version 1.0.0",
+  "description": "Signed by a policy owner. Permanent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target",
+    "reason"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "target": {
+      "description": "A source, item, record digest or principal.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^memory:(item|derived):[0-9a-f]{64}$"
+        },
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+        }
+      ]
+    },
+    "reason": {
+      "enum": [
+        "rights",
+        "incorrect",
+        "superseded",
+        "privacy",
+        "compromised"
+      ]
+    }
+  }
+}
