@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/native/run-1.1.0.json",
+  "title": "Verifier or inference run, version 1.1.0",
+  "description": "One hosted or native execution of one workload, bound to its references, numbers, limits and backend. 1.1.0 names the input encoding, the registry that gives error codes their meaning, how resources were measured, and operations the implementation does not have.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "role",
+    "workload",
+    "upstream",
+    "numeric_contract",
+    "fixture",
+    "inputs",
+    "artifact",
+    "parser",
+    "graph",
+    "operators",
+    "quantization",
+    "limits",
+    "used",
+    "backend",
+    "environment",
+    "machine_evidence",
+    "outcome",
+    "code",
+    "outputs",
+    "encoding",
+    "code_registry",
+    "measurement",
+    "unsupported"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "role": {
+      "enum": [
+        "hosted",
+        "native"
+      ]
+    },
+    "workload": {
+      "enum": [
+        "verifier",
+        "inference"
+      ]
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "revision",
+        "status",
+        "release"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "#/$defs/oid"
+        },
+        "status": {
+          "enum": [
+            "RELEASED",
+            "MERGED",
+            "UNMERGED",
+            "UNKNOWN"
+          ]
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "numeric_contract": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest",
+          "dtype",
+          "shape"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "dtype": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "shape": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        }
+      }
+    },
+    "artifact": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "parser": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "graph": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operators": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "quantization": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tensor",
+          "scale"
+        ],
+        "properties": {
+          "tensor": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "scale": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "numerator",
+              "denominator",
+              "zero_point",
+              "rounding"
+            ],
+            "properties": {
+              "numerator": {
+                "type": "integer"
+              },
+              "denominator": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "zero_point": {
+                "type": "integer"
+              },
+              "rounding": {
+                "enum": [
+                  "half_even",
+                  "half_away",
+                  "floor",
+                  "none"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_bytes",
+        "steps"
+      ],
+      "properties": {
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "used": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_bytes",
+        "steps"
+      ],
+      "properties": {
+        "memory_bytes": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "scalar",
+            "simd"
+          ]
+        },
+        "target": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "environment": {
+      "enum": [
+        "host",
+        "emulator",
+        "physical"
+      ]
+    },
+    "machine_evidence": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "ACCEPTED",
+        "REJECTED",
+        "COMPUTED",
+        "RESOURCE_EXHAUSTED",
+        "ERROR",
+        "UNSUPPORTED"
+      ]
+    },
+    "code": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "encoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "specification"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "specification": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "code_registry": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "measurement": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "memory_bytes",
+            "steps"
+          ],
+          "properties": {
+            "memory_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "steps": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unsupported": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

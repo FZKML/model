@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/native/plan-1.0.0.json",
+  "title": "Native parity plan, version 1.0.0",
+  "description": "What a native implementation has to reproduce, fixed before it runs. A plan is not a result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workload",
+    "upstream",
+    "numeric_contract",
+    "artifact",
+    "encoding",
+    "code_registry",
+    "limits",
+    "repeats",
+    "cases",
+    "codes_without_case",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "workload": {
+      "enum": [
+        "verifier",
+        "inference"
+      ]
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "revision"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "#/$defs/oid"
+        }
+      }
+    },
+    "numeric_contract": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "artifact": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "encoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "specification"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "specification": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "code_registry": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_bytes",
+        "steps"
+      ],
+      "properties": {
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "repeats": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "inputs",
+          "fixture",
+          "outcome",
+          "code",
+          "note"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "digest",
+                "dtype",
+                "shape"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "digest": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "dtype": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "shape": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  }
+                }
+              }
+            }
+          },
+          "fixture": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "outcome": {
+            "enum": [
+              "ACCEPTED",
+              "REJECTED",
+              "COMPUTED",
+              "UNSUPPORTED"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "codes_without_case": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

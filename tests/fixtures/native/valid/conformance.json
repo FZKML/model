@@ -1,0 +1,162 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "kernel_changed",
+        "machine_changed",
+        "plan_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "has_incomplete"
+      ]
+    },
+    "digest": "sha256:89ecbcb260244e3508c0b0b5f8057c12f06b7bfb1857f6f4cdaa2f1a0fc91f7a",
+    "inputs": [
+      {
+        "digest": "sha256:7e2fc53a0f243da7366f39063bf2361cc6eb458665aaae323443465cb42aefe3",
+        "id": "synthetic:boot-1",
+        "revision": "1",
+        "role": "machine"
+      },
+      {
+        "digest": "sha256:4a6500a9039acd38926e98a404f7f99e944aea749ec84fbbf40789c6760eba07",
+        "id": "synthetic:boot-2",
+        "revision": "1",
+        "role": "machine"
+      },
+      {
+        "digest": "sha256:04e92556e48b72f0e94cd55431dd71dcdee45e6bbaea9e8653d94ff0960ebc9f",
+        "id": "synthetic:plan",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:3a82c404d8f884dc4cdc3269f56aae056bca0da13f7a5c7d90c5f50584de2f80",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:7a0762a6b170b228ae24870e6ae48b04f65d2e9ab14c5ec2ebd7bdf0c1f09b64",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:8786b183e020a1a033a4b8e67a9b0e7f6d21d8a8ef18aebbe15ed881719ac8b4",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:90bf0c39e709304ac9248c724ba3377196804f3088a82bc0745c84c73aa4f996",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:9af4a355dd4a9095bf1de8c27ebea8af5913bdc39d268cef07f62e3e2e273c54",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:a129bea3101704f35a548f254a1d8692b729c6019e65996ad793c4f239102536",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:b02b1c77b03d58e3cf46d4bcb46c45d8b3d85a496606f1c364812cb716df14d4",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:d577b8bc0af3bbc2717bf5bc40c8bdbe3dcd2b145c4d04aa14af624dbe69f32e",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:fab349f1fba677e75b9f9099eb08d5a83020fc6bc475e08a8d51cb5502d73628",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "run"
+      }
+    ],
+    "kind": "native.conformance",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:06631407580cd50b05eed3fe5993f7c39cf9cbdf8745349d776fbcc3213ea72f",
+      "id": "native:conformance:1111111111111111111111111111111111111111111111111111111111111111:qemu:q35:tcg"
+    }
+  },
+  "payload": {
+    "backend": "scalar",
+    "cases": [
+      {
+        "case": "good",
+        "evidence": [
+          "sha256:7a0762a6b170b228ae24870e6ae48b04f65d2e9ab14c5ec2ebd7bdf0c1f09b64",
+          "sha256:90bf0c39e709304ac9248c724ba3377196804f3088a82bc0745c84c73aa4f996",
+          "sha256:b02b1c77b03d58e3cf46d4bcb46c45d8b3d85a496606f1c364812cb716df14d4"
+        ],
+        "native_runs": 2,
+        "reasons": [
+          "independent_acceptance_missing",
+          "no_board_evidence",
+          "upstream_merged"
+        ],
+        "state": "INCOMPLETE"
+      },
+      {
+        "case": "bad-shape",
+        "evidence": [
+          "sha256:3a82c404d8f884dc4cdc3269f56aae056bca0da13f7a5c7d90c5f50584de2f80",
+          "sha256:8786b183e020a1a033a4b8e67a9b0e7f6d21d8a8ef18aebbe15ed881719ac8b4",
+          "sha256:d577b8bc0af3bbc2717bf5bc40c8bdbe3dcd2b145c4d04aa14af624dbe69f32e"
+        ],
+        "native_runs": 2,
+        "reasons": [
+          "independent_acceptance_missing",
+          "no_board_evidence",
+          "upstream_merged"
+        ],
+        "state": "INCOMPLETE"
+      },
+      {
+        "case": "no-softmax",
+        "evidence": [
+          "sha256:9af4a355dd4a9095bf1de8c27ebea8af5913bdc39d268cef07f62e3e2e273c54",
+          "sha256:a129bea3101704f35a548f254a1d8692b729c6019e65996ad793c4f239102536",
+          "sha256:fab349f1fba677e75b9f9099eb08d5a83020fc6bc475e08a8d51cb5502d73628"
+        ],
+        "native_runs": 2,
+        "reasons": [
+          "independent_acceptance_missing",
+          "no_board_evidence",
+          "upstream_merged"
+        ],
+        "state": "INCOMPLETE"
+      }
+    ],
+    "environment": "emulator",
+    "excluded": [],
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "machine": "qemu:q35:tcg",
+    "plan": "sha256:04e92556e48b72f0e94cd55431dd71dcdee45e6bbaea9e8653d94ff0960ebc9f",
+    "schema_version": "1.0.0"
+  }
+}

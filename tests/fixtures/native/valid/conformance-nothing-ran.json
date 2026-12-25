@@ -1,0 +1,81 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "kernel_changed",
+        "machine_changed",
+        "plan_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "has_missing"
+      ]
+    },
+    "digest": "sha256:475b2b14d83531b5282ca27d9ec3e5cf10f7f3faef4d45d7f3cebd1a773c1a2e",
+    "inputs": [
+      {
+        "digest": "sha256:04e92556e48b72f0e94cd55431dd71dcdee45e6bbaea9e8653d94ff0960ebc9f",
+        "id": "synthetic:plan",
+        "revision": "1",
+        "role": "plan"
+      }
+    ],
+    "kind": "native.conformance",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:cb2a7438312e3bffb9b28ff58f51020818a21e2308fbde060aba9f9e7d9178f4",
+      "id": "native:conformance:1111111111111111111111111111111111111111111111111111111111111111:qemu:q35:tcg"
+    }
+  },
+  "payload": {
+    "backend": "scalar",
+    "cases": [
+      {
+        "case": "good",
+        "evidence": [],
+        "native_runs": 0,
+        "reasons": [
+          "no_hosted_run",
+          "no_native_run"
+        ],
+        "state": "MISSING"
+      },
+      {
+        "case": "bad-shape",
+        "evidence": [],
+        "native_runs": 0,
+        "reasons": [
+          "no_hosted_run",
+          "no_native_run"
+        ],
+        "state": "MISSING"
+      },
+      {
+        "case": "no-softmax",
+        "evidence": [],
+        "native_runs": 0,
+        "reasons": [
+          "no_hosted_run",
+          "no_native_run"
+        ],
+        "state": "MISSING"
+      }
+    ],
+    "environment": "emulator",
+    "excluded": [],
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "machine": "qemu:q35:tcg",
+    "plan": "sha256:04e92556e48b72f0e94cd55431dd71dcdee45e6bbaea9e8653d94ff0960ebc9f",
+    "schema_version": "1.0.0"
+  }
+}
