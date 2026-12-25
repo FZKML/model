@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/parser/document-1.0.0.json",
+  "title": "Parsed document payload, version 1.0.0",
+  "description": "Bounded text or an archive listing. The content is untrusted whatever it says.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "format",
+    "parser",
+    "segments",
+    "members",
+    "hidden_characters",
+    "trusted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "digest",
+        "size"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "format": {
+      "enum": [
+        "text",
+        "markdown",
+        "json",
+        "zip",
+        "tar"
+      ]
+    },
+    "parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "implementation"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/semver"
+        },
+        "implementation": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "start_line",
+          "end_line",
+          "text"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "paragraph",
+              "heading",
+              "code",
+              "data"
+            ]
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "description": "Exactly these lines of the source.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "digest",
+          "size",
+          "format"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "format": {
+            "description": "Guessed from the name. A member is parsed only under its own identity and request.",
+            "enum": [
+              "text",
+              "markdown",
+              "json",
+              "other"
+            ]
+          }
+        }
+      }
+    },
+    "hidden_characters": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count",
+      "description": "Invisible or direction-changing characters, which can make text look like something else."
+    },
+    "trusted": {
+      "const": false
+    }
+  }
+}

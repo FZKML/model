@@ -1,0 +1,61 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:writer",
+      "role": "specialist"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:89c32530dcc0a2c5bba8991d603b2e9e8910d0287bbef3e2732db4e1f4b8d342",
+    "inputs": [],
+    "kind": "worker.job",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:10cf6b7644c2159b41f5c84b04d902ac16d61afba40607917a9d1ad531326507",
+      "id": "synthetic:job"
+    }
+  },
+  "payload": {
+    "command": "test",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "inputs": [
+      {
+        "access": "read_write",
+        "digest": "sha256:b2c70bba7bf0ef43959341e03b923efd23fed1a0b3ed1895736736d88a5b39b0",
+        "name": "source.txt",
+        "size": 17
+      }
+    ],
+    "limits": {
+      "cpu_millis": 1000,
+      "cpu_seconds": 60,
+      "memory_bytes": 268435456,
+      "open_files": 64,
+      "output_bytes": 4096,
+      "output_files": 4,
+      "pids": 4,
+      "scratch_bytes": 1048576,
+      "wall_seconds": 60
+    },
+    "outputs": [
+      {
+        "kind": "common.note",
+        "max_bytes": 4096,
+        "name": "report.json"
+      }
+    ],
+    "profile": "testing",
+    "schema_version": "1.0.0"
+  }
+}

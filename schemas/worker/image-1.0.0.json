@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/worker/image-1.0.0.json",
+  "title": "Worker image payload, version 1.0.0",
+  "description": "Identity of one reviewed image. Valid only as a statement signed by a governance image signer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "digest",
+    "profiles",
+    "sbom_digest",
+    "provenance_digest",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Digest of the image manifest. A tag is not an identity."
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "sbom_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "provenance_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
