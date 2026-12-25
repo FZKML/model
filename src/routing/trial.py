@@ -20,6 +20,10 @@ class Reply:
     cost_micros: int = 0
     tool_calls: int = 0
     tool_calls_valid: int = 0
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
+    peak_accelerator_bytes: int | None = None
+    """Memory of a separate graphics card. None where there is none, or where nobody measured it."""
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,11 @@ class Trial:
     tool_calls: int = 0
     tool_calls_valid: int = 0
     cold: bool = False
+    failed_attempts: int = 0
+    """Attempts that gave nothing back. An answer that came too late is not one of them."""
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
+    peak_accelerator_bytes: int | None = None
 
 
 Trials = dict[str, dict[str, Trial]]
@@ -127,7 +136,7 @@ def _attempt(
     elapsed = cost = attempts = 0
     while attempts < budget["attempts"] and elapsed < budget["task_ms"]:
         if spent + cost >= budget["arm_cost_micros"] and (arm["placement"] == "hosted" or spent + cost):
-            return Trial("not_run" if not attempts else "unavailable", None, attempts, elapsed, 0, cost, cold=cold)
+            return Trial("not_run" if not attempts else "unavailable", None, attempts, elapsed, 0, cost, cold=cold, failed_attempts=attempts)
         if provider.components != arm["components"]:
             raise ContractError("component_mismatch")
         reply = provider.generate(task, prompt)
@@ -146,6 +155,7 @@ def _attempt(
             state = "over_memory"
         return Trial(
             state, reply.output if state == "answered" else None, attempts, elapsed, reply.peak_bytes, cost,
-            reply.tool_calls, reply.tool_calls_valid, cold,
+            reply.tool_calls, reply.tool_calls_valid, cold, attempts - 1,
+            reply.prompt_tokens, reply.output_tokens, reply.peak_accelerator_bytes,
         )
-    return Trial("unavailable", None, attempts, elapsed, 0, cost, cold=cold)
+    return Trial("unavailable", None, attempts, elapsed, 0, cost, cold=cold, failed_attempts=attempts)
