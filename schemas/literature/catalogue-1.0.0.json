@@ -1,0 +1,575 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/literature/catalogue-1.0.0.json",
+  "title": "Literature catalogue payload, version 1.0.0",
+  "description": "Metadata about published and internal work. Holds no full text and grants no rights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "works",
+    "versions",
+    "notices",
+    "studies",
+    "links"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "works": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "versions": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/version"
+      }
+    },
+    "notices": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "type",
+          "results",
+          "date",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "version": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "type": {
+            "enum": [
+              "correction",
+              "retraction",
+              "withdrawal",
+              "expression_of_concern"
+            ]
+          },
+          "results": {
+            "description": "Empty means the whole version.",
+            "type": "array",
+            "maxItems": 1024,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          },
+          "text": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "studies": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "result",
+          "reported_in",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "enum": [
+              "reproduction",
+              "replication"
+            ]
+          },
+          "version": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "result": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "reported_in": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "outcome": {
+            "enum": [
+              "confirmed",
+              "failed",
+              "mixed"
+            ]
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "result",
+          "implementation",
+          "found_by",
+          "comparisons"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "version": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "result": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "implementation": {
+            "$ref": "#/$defs/place"
+          },
+          "found_by": {
+            "enum": [
+              "title_match",
+              "citation",
+              "author_statement",
+              "code_reading"
+            ]
+          },
+          "comparisons": {
+            "type": "array",
+            "maxItems": 1024,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assumption",
+                "status",
+                "evidence",
+                "note"
+              ],
+              "properties": {
+                "assumption": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "status": {
+                  "enum": [
+                    "matched",
+                    "violated",
+                    "unknown"
+                  ]
+                },
+                "evidence": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/place"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit",
+        "path",
+        "blob",
+        "span",
+        "symbol"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "path": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "blob": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "span": {
+          "description": "First and last line, both included.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "page",
+        "label"
+      ],
+      "properties": {
+        "section": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "work",
+        "sequence",
+        "source_class",
+        "title",
+        "authors",
+        "venue",
+        "review_statement",
+        "date",
+        "doi",
+        "url",
+        "artifact_digest",
+        "identity",
+        "access",
+        "method",
+        "assumptions",
+        "assumptions_complete",
+        "limitations",
+        "results",
+        "cites"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "work": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "sequence": {
+          "description": "Order among versions of one work.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_class": {
+          "description": "Kept apart on purpose. No class implies another.",
+          "enum": [
+            "preprint",
+            "peer_reviewed",
+            "vendor_claim",
+            "internal_experiment",
+            "independent_replication"
+          ]
+        },
+        "title": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "authors": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "person",
+              "affiliation"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "affiliation": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "venue": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_statement": {
+          "description": "Where the venue says this version was reviewed. Required for peer_reviewed.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^10\\.[0-9]{4,9}/[!-~]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https://[!-~]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_digest": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity": {
+          "description": "Source identity from #8, needed before any use of the text.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "access": {
+          "description": "How the page was reached. Says nothing about rights.",
+          "enum": [
+            "public",
+            "restricted",
+            "unknown"
+          ]
+        },
+        "method": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "assumptions": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text",
+              "at"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "text": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              "at": {
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "assumptions_complete": {
+          "description": "Someone read the whole version for assumptions.",
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        },
+        "results": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text",
+              "at",
+              "assumptions"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "text": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              "at": {
+                "$ref": "#/$defs/source"
+              },
+              "assumptions": {
+                "type": "array",
+                "maxItems": 1024,
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                }
+              }
+            }
+          }
+        },
+        "cites": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "result",
+              "use"
+            ],
+            "properties": {
+              "version": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "result": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "use": {
+                "enum": [
+                  "relies_on",
+                  "mentions",
+                  "disputes"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

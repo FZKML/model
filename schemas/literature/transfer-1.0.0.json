@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/literature/transfer-1.0.0.json",
+  "title": "Literature transfer payload, version 1.0.0",
+  "description": "One published result compared with one place in code, assumption by assumption. Never an acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "link",
+    "version",
+    "version_digest",
+    "source_class",
+    "result",
+    "implementation",
+    "rows",
+    "transferable",
+    "replication",
+    "rights"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "link": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "version": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "version_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "source_class": {
+      "description": "Kept apart on purpose. No class implies another.",
+      "enum": [
+        "preprint",
+        "peer_reviewed",
+        "vendor_claim",
+        "internal_experiment",
+        "independent_replication"
+      ]
+    },
+    "result": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "implementation": {
+      "$ref": "catalogue-1.0.0.json#/$defs/place"
+    },
+    "rows": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assumption",
+          "text",
+          "status",
+          "why"
+        ],
+        "properties": {
+          "assumption": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "text": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "status": {
+            "enum": [
+              "matched",
+              "violated",
+              "unknown"
+            ]
+          },
+          "why": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "transferable": {
+      "type": "boolean"
+    },
+    "replication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reproduction",
+        "replication"
+      ],
+      "properties": {
+        "reproduction": {
+          "enum": [
+            "none",
+            "not_independent",
+            "confirmed",
+            "failed",
+            "mixed"
+          ]
+        },
+        "replication": {
+          "enum": [
+            "none",
+            "not_independent",
+            "confirmed",
+            "failed",
+            "mixed"
+          ]
+        }
+      }
+    },
+    "rights": {
+      "const": "NOT_VERIFIED"
+    }
+  }
+}
