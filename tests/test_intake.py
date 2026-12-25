@@ -399,6 +399,27 @@ class Damage(Intake):
         self.refused("evidence_already_used", self.world.fetch, self.id, transport, review=review)
         self.assertEqual(transport.urls, [])
 
+    def test_a_directory_or_link_in_place_of_the_bytes(self) -> None:
+        def folder(path: Path) -> None:
+            (path / "deep").mkdir(parents=True)
+            (path / "deep" / "file").write_bytes(CONTENT)
+
+        def link(path: Path) -> None:
+            elsewhere = Path(self.enterContext(tempfile.TemporaryDirectory())) / "same"
+            elsewhere.write_bytes(CONTENT)
+            path.symlink_to(elsewhere)
+
+        for put, recovers in ((folder, True), (folder, False), (link, True)):
+            with self.subTest(put.__name__, recovers=recovers):
+                self.setUp()
+                self.world.advance(self.id, "verify")
+                self.spoil()
+                put(self.world.intake._path(self.id))
+                if recovers:
+                    self.assertEqual(len(self.restart()), 1)
+                self.assertEqual(self.world.intake.reconcile(T1), {self.id: "bytes_missing"})
+                self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+
     def test_reconcile_works_while_stopped_and_is_never_undone(self) -> None:
         self.world.advance(self.id, "publish")
         self.spoil()

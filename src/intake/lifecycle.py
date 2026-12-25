@@ -7,6 +7,7 @@ record, so a crash can leave a stray file but never an extra permission.
 import hashlib
 import math
 import os
+import shutil
 import tempfile
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -300,14 +301,10 @@ class Acquisitions:
             acquisition = record["envelope"]["subject"]["id"]
             known[self._path(acquisition).name] = record["payload"]["state"]
         for path in sorted(self.directory.iterdir()):
-            if path.name == _MARKER or known.get(path.name) in WITH_BYTES:
+            stored = path.is_file() and not path.is_symlink()  # The only thing this module writes.
+            if path.name == _MARKER or (stored and known.get(path.name) in WITH_BYTES):
                 continue
-            if path.is_dir() and not path.is_symlink():
-                for item in path.iterdir():
-                    item.unlink()
-                path.rmdir()
-            else:
-                path.unlink()
+            _remove(path)
             removed.append(path.name)
         return removed
 
@@ -451,7 +448,7 @@ class Acquisitions:
         try:
             with self._path(acquisition).open("rb") as stored:
                 content = stored.read(plan["size"] + 1)
-        except FileNotFoundError:
+        except (FileNotFoundError, IsADirectoryError):
             raise ContractError("bytes_missing") from None
         if len(content) != plan["size"] or sha256(content) != plan["artifact_digest"]:
             raise ContractError("artifact_mismatch")
@@ -461,4 +458,11 @@ class Acquisitions:
         """Remove bytes once the records say there should be none."""
         with self.store.transaction():
             if self.state(acquisition) not in WITH_BYTES:
-                self._path(acquisition).unlink(missing_ok=True)
+                _remove(self._path(acquisition))
+
+
+def _remove(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    else:
+        path.unlink(missing_ok=True)
