@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/context/pack-1.0.0.json",
+  "title": "Context pack payload, version 1.0.0",
+  "description": "Cited passages one principal could use at one moment. An empty pack is an abstention and does not say why beyond its reason code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "question",
+    "principal",
+    "declared_purpose",
+    "audience",
+    "revisions",
+    "passages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "question": {
+      "description": "Digest only. The question itself may be private.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "declared_purpose": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "audience": {
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "revisions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "commit",
+          "requested"
+        ],
+        "properties": {
+          "repository": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "requested": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "passages": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "citation",
+          "source",
+          "evidence_class",
+          "limitations",
+          "found_by",
+          "treat_as",
+          "text"
+        ],
+        "properties": {
+          "citation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository",
+              "commit",
+              "tree",
+              "path",
+              "blob",
+              "span",
+              "symbol"
+            ],
+            "properties": {
+              "repository": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "tree": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "blob": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "span": {
+                "description": "First and last line, both included.",
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "symbol": {
+                "description": "Symbol, section or claim. Section titles may hold spaces.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "evidence_class": {
+            "enum": [
+              "implementation",
+              "test",
+              "specification",
+              "decision",
+              "documentation",
+              "configuration",
+              "claim"
+            ]
+          },
+          "limitations": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "minItems": 1
+          },
+          "found_by": {
+            "enum": [
+              "lexical",
+              "symbol",
+              "graph"
+            ]
+          },
+          "treat_as": {
+            "const": "data"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000
+          }
+        }
+      }
+    }
+  }
+}
