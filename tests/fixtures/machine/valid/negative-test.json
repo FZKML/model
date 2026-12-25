@@ -1,0 +1,82 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:cf3f659eaab4a17a108e70e4252e1cb42792ffac86eb951bccbda43212fdc639",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a020ab677605eba54bd71b2f60e8d0f3f44c1491678ca5fe4850dba6fcdddbfe",
+      "id": "synthetic:negative"
+    }
+  },
+  "payload": {
+    "board": null,
+    "emulator": {
+      "accelerator": "tcg",
+      "machine_type": "q35",
+      "name": "qemu",
+      "version": "9.0"
+    },
+    "environment": "emulator",
+    "expected_failure": true,
+    "firmware": {
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "family": "ovmf",
+      "revision": "synthetic-ovmf"
+    },
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "observed": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "kernel": {
+      "built": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "image": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "loader": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "loader": "synthetic-loader",
+    "milestones": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner"
+    ],
+    "payload_class": "kernel",
+    "pinned": true,
+    "schema_version": "1.1.0",
+    "serial": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "source_clean": true,
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "executed",
+    "target": "x86_64-unknown-none",
+    "termination": "error",
+    "tests": {
+      "failed": 0,
+      "passed": 0
+    }
+  }
+}
