@@ -84,6 +84,19 @@ Rust and constraint sites are linked. The trace stops here:
 The statement uses unbounded integers and the target is a constraint system over a field, so
 wraparound is listed as not modelled.
 
+## For the formal methods reviewer
+
+Input: the statement printed by `python3 -m formal`, the mock outputs in `tests/toy_formal.py` and the
+format sources below.
+
+1. Does the statement say what the specification rule says, over the same domain?
+2. Is each mock output what the named tool really prints? Isabelle's is the least certain.
+3. Which axioms may a proof of this statement use? The allow-list is a proposal by its author.
+4. Is anything missing from `unresolved` that a theorem of this kind would leave open?
+
+Before real receipts: an approved isolated worker, pinned bytes for each checker, one captured real
+output for each tool compared with its adapter, and a new receipt version that admits `mock: false`.
+
 ## Limits
 
 - The output shapes follow public documentation and were not captured from installed tools. The
