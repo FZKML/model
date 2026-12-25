@@ -73,6 +73,19 @@ What the numbers do not cover:
 These are four separate questions, and this module answers only the first: is the arithmetic right, does
 the code implement it, is a proof valid, and is privacy assured.
 
+## For the privacy reviewer
+
+Input: Core at `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37` and the output of `python3 -m privacy --recalculate`.
+
+1. Do Core's formulas describe what the runtime does? Here they are only recomputed.
+2. Which delta does each profile assume? The published record does not state one.
+3. Is the listed set of observers and coalitions complete? Nobody enumerated the rest.
+4. Are the three rows that are older than the runtime still right, and what belongs in the three views
+   without a row?
+5. Is summing epsilon over all reservations the intended composition? It overstates some observers.
+
+A review names its reviewer, the commit and the rows it covers. It applies to nothing else.
+
 ## Limits
 
 - Views are declarations. Nothing here observes a process, a network or a log.
