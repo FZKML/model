@@ -4,14 +4,14 @@ import copy
 from functools import cache
 from typing import Any
 
-from fzkml_common import seal, sha256
+from fzkml_common import reference, seal, sha256
 from readiness import CLAIM, CRITERIA, EVENT, RESOLUTION, ROLLBACK, Readiness, claim_subject, verdict_scope
 from reviewer import decision_subject
 from reviewer_support import EXPIRES, IDS
 from support import digest
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
-from verdict_support import VerdictWorld
+from verdict_support import YEAR, VerdictWorld
 
 UNBLOCKED = copy.deepcopy(CRITERIA)
 for _level in UNBLOCKED["levels"]:
@@ -65,7 +65,8 @@ class ReadinessWorld(VerdictWorld):
                 "parties": [IDS["verifier"]], "valid_until": until, "authority": "NONE",
             },
             purpose="evidence", actor={"id": IDS["verifier"], "role": "verifier"}, policy_epoch=self.store.epoch,
-            created_at=T0, inputs=[{"role": "evidence", "id": "synthetic:source", "revision": "1", "digest": digest(source)}],
+            created_at=T0, inputs=[{"role": "evidence", "id": "synthetic:source", "revision": "1", "digest": digest(source)},
+                    reference("review_request", self.store.records.head("reviewer.request", self.accepted))],
             outcome=outcome, reasons=["all_requirements_met"], invalidated_by=["expired"],
             previous=self.store.records.head("verdict.decision", subject),
         )
@@ -80,6 +81,27 @@ class ReadinessWorld(VerdictWorld):
                 COMMITS[item["about"]], **changes)
             for item in CRITERIA["levels"][level]["requirements"]
         }
+
+    def decided(self, level: int, commit: str) -> dict[str, str]:
+        """Verdicts for one level, made by the verifier itself from signed evidence."""
+        found = {}
+        for item in CRITERIA["levels"][level]["requirements"]:
+            scope = verdict_scope("core", DOMAIN, item["id"])
+            rule = {"id": "met", "environment": "hosted", "max_age_seconds": YEAR}
+            policy = self.tell("owner", "verdict.policy", "policy_owner", f"synthetic:policy:{item['id']}", {
+                "scope": scope, "repository": "github.com/fzkml/model", "requirements": [rule],
+                "review_domains": ["governance"], "not_before": T0, "expires_at": LATER,
+            })
+            self.store.records.append(policy["record"])
+            subject = {"repository": "github.com/fzkml/model", "commit": commit}
+            evidence = [self.evidence("met", scope=scope, subject=subject)]
+            record = self.judge(
+                evidence, policy=policy, subject=subject, current_commit=commit,
+                inventory=self.inventory(evidence, scope=scope, subject=subject),
+                review=self.reviewed([evidence[0]["record"]["envelope"]["digest"]]),
+            )
+            found[item["id"]] = str(record["envelope"]["digest"])
+        return found
 
     def ask(self, level: int, product: str = "core", domain: str = DOMAIN, by: str = "owner", given: dict[str, str] | None = None, **changes: Any) -> Any:
         """A signed claim. Everything it needs is made on the way."""

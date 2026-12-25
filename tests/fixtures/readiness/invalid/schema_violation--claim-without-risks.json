@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:dd9fe21cb31bd707ea478ed00046e50edf36fd8fe0f4bf54c4fdbb77a37008b7",
+    "digest": "sha256:415a3ccd86ff4d54d9e96e30c1ab8be02b219182a14006924b52ca8e188e7835",
     "inputs": [],
     "kind": "readiness.claim",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:4b404be9153447c7c038d064ae4974447f16b4ddb99c7aaa4e37c6a454c2863a",
+      "digest": "sha256:16dd73301297246bd92e092ab713133d7c0a8b69e4adb5b8d65bf22387793931",
       "id": "readiness:core:kernel:l0"
     }
   },
@@ -38,23 +38,23 @@
     "evidence": [
       {
         "requirement": "authoritative_register",
-        "verdict": "sha256:eca52a1ce97cfe2dfa6ed62b1c638e840d7a37a64132977cf8f93500a81e7000"
+        "verdict": "sha256:f81ce3e595d68e42b7108f9e5e33aeaf0e8ca6cbc25203a943ef4a2e8f660e09"
       },
       {
         "requirement": "history_reconciled",
-        "verdict": "sha256:f06ffc1778b535bb005aba01c94930899b18b91b7f4041a7b31b30468fc02ebc"
+        "verdict": "sha256:1e54a3f22456632d7eef1351f1e5a1c92d5e031f367abdd41e01f0a0bf8b9979"
       },
       {
         "requirement": "rights_decided",
-        "verdict": "sha256:f88ce0f903b27905e7e88b2ff37916438560455fceca9b63b9cd2b44c96659d0"
+        "verdict": "sha256:c1f65dac46ce8f0fc6872b64acc5cff9cc71c3f44d79808fa8788ad8a0442e96"
       },
       {
         "requirement": "source_identity",
-        "verdict": "sha256:8a6e16ac3b88a8908eb023372dad552089274916c526d9eaff80783a9c0b3c93"
+        "verdict": "sha256:243c50fb28fc9d451f02e0f57919821e5ca541af98a8d530ee7fbde719ca099a"
       },
       {
         "requirement": "trust_boundaries",
-        "verdict": "sha256:f99221f44a14e3a0b915941b09c082f4f3fd0b056a7529888417512bfd9ed4f5"
+        "verdict": "sha256:142f2104fe4fb3bdceaa77678da2eea008b9fcbb471960c0c264186fca1685a5"
       }
     ],
     "expires_at": "2030-06-01T00:00:00Z",

@@ -188,6 +188,16 @@ class Approval(Case):
         self.assertEqual(self.register.assess(REVIEW, T0).payload["valid_until"], T1)
         self.judged("NO_DECISION", "review_expired")
 
+    def test_validity_ends_with_the_appointing_owner(self) -> None:
+        end = "2030-02-01T00:00:00Z"
+        short = Principal("governance:short", "governance", frozenset({"policy_owner"}), "org-s", end)
+        self.world.authority.enroll(short, "short", b"s" * 32, end)
+        IDS["short"] = short.id
+        self.world.register.appoint(self.world.appointment("reviewer", by="short"), T0)
+        self.world.register.decide(self.world.decision(), T0)
+        self.assertEqual(self.world.register.assess(REVIEW, T1).payload["valid_until"], end)
+        self.judged("NO_DECISION", "appointment_unsupported", now=end)
+
     def test_validity_is_the_earliest_of_several(self) -> None:
         self.register.appoint(self.world.appointment("rights_expert"), T0)
         self.register.decide(self.world.decision(), T0)
@@ -239,6 +249,23 @@ class Conflicts(Case):
         self.register.decide(self.world.decision(outcome="NO_DECISION", conflicts=declared), T1)
         self.judged("NO_DECISION", "reviewer_abstained")
 
+    def test_qualified_for_an_author_sees_conflicts_and_sides(self) -> None:
+        def ask(*authors: str, reviewer: str = IDS["reviewer"], domain: str = "governance", now: str = T1) -> bool:
+            return self.register.qualified_for(reviewer, domain, authors, now)
+
+        agent = IDS["agent"]
+        self.assertTrue(ask(agent))
+        self.assertFalse(ask())
+        self.assertFalse(ask("agent:stranger"))
+        self.assertFalse(ask(agent, "agent:stranger"))
+        self.assertFalse(ask(agent, domain="no-such-domain"))
+        self.assertFalse(ask(agent, now=AFTER))
+        self.assertFalse(ask(agent, reviewer="reviewer:stranger"))
+        self.assertFalse(ask(agent, IDS["reviewer"]))
+        self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
+        self.assertTrue(self.register.qualified(IDS["reviewer"], "governance", T1))
+        self.assertFalse(ask(agent))
+
     def test_a_known_conflict_must_be_declared(self) -> None:
         self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
         self.refused("conflict_undisclosed", self.register.decide, self.world.decision(), T1)
@@ -260,6 +287,27 @@ class Conflicts(Case):
         record["payload"]["against"] = "worker:stranger"
         self.refused("unknown_principal", self.register.report_conflict,
                      self.world.authority.sign("owner", reseal(record)), T0)
+
+    def test_a_conflict_outlives_whoever_reported_it(self) -> None:
+        self.world.register.decide(self.world.decision(), T0)
+        self.world.register.report_conflict(self.world.conflict("reviewer", "agent", by="deputy"), T0)
+        self.world.store.revoke(IDS["deputy"])
+        self.judged("NO_DECISION", "conflict_undisclosed")
+
+    def test_only_an_uninvolved_owner_lifts_a_conflict(self) -> None:
+        report = self.world.register.report_conflict
+        report(self.world.conflict("reviewer", "agent"), T0)
+        lifted = self.world.conflict("reviewer", "agent", by="worker_owner", status="withdrawn")
+        self.refused("owner_not_independent", report, lifted, T0)
+
+    def test_a_conflict_cannot_be_overwritten_with_other_people(self) -> None:
+        report = self.world.register.report_conflict
+        report(self.world.conflict("reviewer", "agent"), T0)
+        subject = "synthetic:conflict:reviewer:agent"
+        for who, against in (("colleague", "agent"), ("reviewer", "issuer")):
+            body = {"reviewer": IDS[who], "against": IDS[against], "nature": "employment", "status": "active"}
+            other = self.world.tell("owner", "reviewer.conflict", "policy_owner", subject, body)
+            self.refused("conflict_people_changed", report, other, T0)
 
     def test_a_withdrawn_conflict_no_longer_blocks(self) -> None:
         self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
@@ -370,6 +418,38 @@ class Dissent(Case):
         self.judged("NO_DECISION", "dissent_resolved", "domain_uncovered")
         self.register.decide(self.world.decision(), T1)
         self.judged("PASS")
+
+    def test_a_revoked_change_of_mind_brings_the_dissent_back(self) -> None:
+        for who in ("decision", "person"):
+            with self.subTest(revoked=who):
+                world = ReviewWorld().ready()
+                world.register.appoint(world.appointment("rights_expert"), T0)
+                world.register.decide(world.decision("rights_expert"), T0)
+                world.register.decide(world.decision("reviewer", "FAIL"), T0)
+                forged = world.register.decide(world.decision("reviewer", "PASS"), T1)
+                self.assertEqual(world.register.assess(REVIEW, T1).outcome, "PASS")
+                world.store.revoke(forged["envelope"]["digest"] if who == "decision" else IDS["reviewer"])
+                found = world.register.assess(REVIEW, T1)
+                self.assertEqual(found.outcome, "NO_DECISION")
+                self.assertIn("contested", found.reasons)
+                world.close()
+
+    def test_a_change_of_mind_outlives_an_ordinary_expiry(self) -> None:
+        end = "2030-02-01T00:00:00Z"
+        brief = Principal("reviewer:brief", "governance", frozenset({"reviewer"}), "org-t", end)
+        self.world.authority.enroll(brief, "brief", b"t" * 32, end)
+        IDS["brief"] = brief.id
+        self.world.register.appoint(self.world.appointment("brief"), T0)
+        self.world.register.decide(self.world.decision("reviewer"), T0)
+        for outcome in ("FAIL", "PASS"):
+            self.world.register.decide(self.world.decision("brief", outcome), T0)
+        self.judged("PASS", "independently_reviewed", now=end)
+
+    def test_a_revoked_revision_does_not_bring_back_an_older_approval(self) -> None:
+        self.world.register.decide(self.world.decision("reviewer"), T0)
+        later = self.world.register.decide(self.world.decision("reviewer", expires_at="2030-05-01T00:00:00Z"), T0)
+        self.world.store.revoke(later["envelope"]["digest"])
+        self.judged("NO_DECISION", "revoked")
 
     def test_a_reviewer_can_change_their_mind(self) -> None:
         first = self.register.decide(self.world.decision(outcome="FAIL"), T1)

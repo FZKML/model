@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import verifier
-from fzkml_common import Record, sha256
+from fzkml_common import ContractError, Record, sha256
 from reviewer_support import EXPIRES, HEAD, IDS, NEXT, REPOSITORY
 from support import ContractTest, copy, digest
 from trust_boundary import Principal
@@ -37,7 +37,7 @@ class Outcomes(Case):
         self.assertEqual(payload["valid_until"], EXPIRES)  # The reviewer's appointment ends first.
         self.world.verifier.require_pass(record, current_commit=HEAD, now=T1)
         roles = [item["role"] for item in record["envelope"]["inputs"]]
-        self.assertEqual(roles, ["evidence", "evidence", "inventory", "policy", "review_request"])
+        self.assertEqual(roles, ["artifact", "evidence", "evidence", "inventory", "policy", "review_request"])
         self.assertIn(IDS["collector"], payload["parties"])
 
     def test_a_violation_fails_even_without_review(self) -> None:
@@ -151,10 +151,34 @@ class Evidence(Case):
         payload = self.check(self.world.judge([*evidence, copy(evidence[0])]), "PASS", "evidence_duplicated")
         self.assertEqual(len(payload["requirements"][0]["evidence"]), 1)
 
+    def test_a_retry_without_its_first_attempt_is_not_enough(self) -> None:
+        other = self.world.evidence("schemas_closed")
+        run = {"id": "run-x", "attempt": 2, "job": "checks"}
+        self.check(self.world.judge([self.world.evidence(run=run), other]), "NO_DECISION", "attempt_missing")
+        both = [self.world.evidence(run={**run, "attempt": 1}, state="skipped"), self.world.evidence(run=run)]
+        self.assertNotIn("attempt_missing", self.world.judge([*both, other])["envelope"]["decision"]["reasons"])
+
+    def test_one_job_missing_its_first_attempt_is_enough_to_stop(self) -> None:
+        whole = self.world.evidence(run={"id": "run-x", "attempt": 1, "job": "checks"})
+        partial = self.world.evidence(run={"id": "run-x", "attempt": 2, "job": "lint"})
+        other = self.world.evidence("schemas_closed")
+        self.check(self.world.judge([whole, partial, other]), "NO_DECISION", "attempt_missing")
+
+    def test_a_canceled_run_needs_no_artifact(self) -> None:
+        canceled = self.world.evidence(run={"id": "run-c", "attempt": 1, "job": "checks"}, state="canceled", conclusion="none", artifacts=[])
+        self.check(self.world.judge([canceled, *self.world.complete()]), "PASS", "run_not_counted")
+
+    def test_a_result_needs_something_to_check(self) -> None:
+        self.check(self.world.judge([self.world.evidence(artifacts=[]), self.world.evidence("schemas_closed")]), "NO_DECISION", "artifact_missing")
+
+    def test_a_very_old_date_is_old(self) -> None:
+        old = self.world.evidence(observed_at="0003-01-01T00:00:00Z")
+        self.check(self.world.judge([old, self.world.evidence("schemas_closed")]), "NO_DECISION", "evidence_expired")
+
     def test_two_receipts_for_one_run_conflict(self) -> None:
         for conclusion in ("failure", "success"):
             with self.subTest(conclusion=conclusion):
-                other = self.world.evidence(by="second", conclusion=conclusion, artifacts=[])
+                other = self.world.evidence(by="second", conclusion=conclusion)
                 record = self.world.judge([*self.world.complete(), other])
                 self.check(record, "NO_DECISION", "evidence_conflicting")
 
@@ -371,6 +395,65 @@ class Use(Case):
         self.unusable("not_passed", second)
         self.assertEqual(second["envelope"]["revision"], 2)
         self.assertIsNotNone(self.world.store.records.get(self.record["envelope"]["digest"]))
+
+    def test_a_new_verdict_may_replace_a_revoked_one(self) -> None:
+        old = self.world.judge()
+        self.world.store.revoke(old["envelope"]["digest"])
+        new = self.world.judge(artifacts={sha256(LOG): LOG, sha256(b"more"): b"more"}, now=T2)
+        self.assertNotEqual(new["envelope"]["digest"], old["envelope"]["digest"])
+        self.world.verifier.require_pass(new, current_commit=HEAD, now=T2)
+
+    def test_a_revoked_key_or_policy_owner_ends_the_verdict(self) -> None:
+        for gone in ("key:producer", "key:collector", "key:owner"):
+            with self.subTest(gone=gone):
+                world = VerdictWorld()
+                record = world.judge()
+                world.store.revoke(gone)
+                self.refused("revoked", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+                world.close()
+        policy = {key: value for key, value in self.world.policy["record"]["payload"].items() if key != "schema_version"}
+        other = self.world.tell("deputy", "verdict.policy", "policy_owner", "synthetic:policy:unit", policy)
+        self.world.store.records.append(other["record"])
+        record = self.world.judge(policy=other)
+        self.world.store.revoke(IDS["deputy"])
+        self.refused("revoked", self.world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_review_that_moved_to_another_change_no_longer_accepts_this_one(self) -> None:
+        record = self.world.judge()
+        other = [digest("9")]
+        self.world.register.request(self.world.request(evidence=other, head_commit=NEXT, diff_digest=digest("8")), T0)
+        self.world.register.decide(self.world.decision(evidence=other), T1)
+        self.refused("acceptance_withdrawn", self.world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_reviewer_from_the_verifiers_side_who_joins_later_ends_acceptance(self) -> None:
+        world = self.world
+        near = Principal("reviewer:near", "governance", frozenset({"reviewer"}), "org-v", LATER)
+        world.authority.enroll(near, "near", b"n" * 32, LATER)
+        IDS["near"] = near.id
+        record = world.judge()
+        world.register.appoint(world.appointment("near"), T0)
+        read = world.store.records.head("reviewer.request", "synthetic:review:1")["payload"]["evidence"]
+        world.register.decide(world.decision("near", evidence=read), T1)
+        self.refused("acceptance_withdrawn", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_withdrawn_artifact_stops_new_and_old_decisions(self) -> None:
+        log, gone = sha256(LOG), set()
+
+        def standing(digest: str, now: str) -> None:
+            if digest in gone:
+                raise ContractError("stale_context")
+
+        world = self.world
+        watching = Verifier(world.authority, world.register, IDS["verifier"], standing)
+        for withdraw in (gone.add, world.store.revoke):
+            gone.clear()
+            record = world.judge(verifier=watching)
+            watching.require_pass(record, current_commit=HEAD, now=T1)
+            withdraw(log)
+            self.refused("artifact_withdrawn", watching.require_pass, record, current_commit=HEAD, now=T1)
+            decision = world.judge(verifier=watching)["envelope"]["decision"]
+            self.assertEqual(decision["outcome"], "NO_DECISION")
+            self.assertIn("artifact_withdrawn", decision["reasons"])
 
     def test_withdrawn_evidence_producer_or_review(self) -> None:
         evidence = [item["digest"] for item in self.record["envelope"]["inputs"] if item["role"] == "evidence"]

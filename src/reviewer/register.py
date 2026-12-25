@@ -5,7 +5,7 @@ revoked appointment or lose a dissent. Every statement is authenticated again on
 assessment: a key, person or appointment revoked since then stops counting at once.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -90,7 +90,15 @@ class Register:
         return self.statements.keep(statement)
 
     def report_conflict(self, statement: Any, now: str) -> Record:
-        _, _, payload = self.statements.open(statement, CONFLICT, now)
+        owner, record, payload = self.statements.open(statement, CONFLICT, now)
+        line = record["envelope"]["subject"]["id"]
+        for item in self.records.history(CONFLICT, line):
+            if any(item["payload"][key] != payload[key] for key in ("reviewer", "against")):
+                raise ContractError("conflict_people_changed")
+        if payload["status"] == "withdrawn" and owner.controller in self.authority.store.controllers(
+            [payload["reviewer"], payload["against"]]
+        ):
+            raise ContractError("owner_not_independent")
         if payload["status"] == "active":
             for name in (payload["reviewer"], payload["against"]):
                 self.authority.principal(name)
@@ -151,7 +159,7 @@ class Register:
         maintainer: set[str] = set()
         assistance = 0
         resolved = self._resolved(now)
-        for record in self._decisions(review):
+        for record in self._decisions(review, now):
             payload, outcome = record["payload"], record["envelope"]["decision"]["outcome"]
             independent = payload["basis"] == "independent_approval"
             try:
@@ -250,13 +258,26 @@ class Register:
     def qualified(self, reviewer: str, domain: str, now: str) -> bool:
         """Whether this reviewer holds a current independent appointment for the domain.
 
-        It says nothing about independence from a particular author.
+        It says nothing about independence from a particular author: see ``qualified_for``.
         """
         try:
             appointment = self._appointment(reviewer, now)
         except ContractError:
             return False
         return appointment["capacity"] == "independent" and domain in appointment["domains"]
+
+    def qualified_for(self, reviewer: str, domain: str, authors: Iterable[str], now: str) -> bool:
+        """``qualified``, and on another side than every author, with no conflict recorded between them.
+
+        No author, or one nobody ever enrolled, means no: independence cannot be shown.
+        """
+        names = list(authors)
+        known = self.authority.store.controllers
+        if not names or not all(known([name]) for name in names) or not self.qualified(reviewer, domain, now):
+            return False
+        return not known(names) & known([reviewer]) and not self._conflicted(
+            self.authority.principal(reviewer), names, now
+        )
 
     def hook(self, clock: Callable[[], str]) -> Callable[[str, str], bool]:
         """For callers such as the memory store (#18) whose check takes no time."""
@@ -371,18 +392,32 @@ class Register:
         appointment = self.records.head(APPOINTMENT, reviewer_subject(reviewer))
         limits = [record["payload"]["expires_at"], self.authority.principal(reviewer).expires_at]
         if appointment is not None:
-            limits.append(appointment["payload"]["expires_at"])
+            appointer = self.authority.principal(appointment["envelope"]["actor"]["id"])
+            limits += [appointment["payload"]["expires_at"], appointer.expires_at]
         return min(limits)
 
-    def _decisions(self, review: str) -> list[Record]:
+    def _decisions(self, review: str, now: str) -> list[Record]:
         """The latest decision of each reviewer on this review.
 
         Only someone appointed could decide, so the appointments name everyone to ask. Reading
         every decision ever made would make each question slower than the last.
         """
         reviewers = sorted({item["payload"]["reviewer"] for item in self.records.history(APPOINTMENT)})
-        found = (self.records.head(DECISION, decision_subject(review, name)) for name in reviewers)
+        found = (self._latest(decision_subject(review, name), now) for name in reviewers)
         return [item for item in found if item is not None]
+
+    def _latest(self, subject: str, now: str) -> Record | None:
+        """The last revision, except that a revoked one cannot have lifted a dissent."""
+        latest: Record | None = None
+        for item in self.records.history(DECISION, subject):
+            if latest is not None and latest["envelope"]["decision"]["outcome"] == "FAIL":
+                try:
+                    self.statements.authentic(item, now)
+                except ContractError as error:
+                    if error.code == "revoked":
+                        continue
+            latest = item
+        return latest
 
     def _current(self, review: str) -> Record:
         request = self.records.head(REQUEST, review)
