@@ -334,6 +334,16 @@
       "effect": "grants",
       "module": "src/register/confirmation.py",
       "state": "planned"
+    },
+    {
+      "kind": "unsafe.review",
+      "roles": [
+        "reviewer"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/os_assurance/unsafe_review/authority.py",
+      "state": "planned"
     }
   ],
   "reviews": [

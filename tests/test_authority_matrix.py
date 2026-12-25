@@ -20,7 +20,10 @@ from trust_support import LATER, T1, World
 MATRIX = loads((ROOT / "src/trust_boundary/authority_matrix.json").read_bytes())
 PLANES = ("acquisition", "processing", "retrieval", "execution", "governance")
 # These pass a kind on instead of naming it, and are compared through their role tables.
-FORWARDS = {"src/trust_boundary/gate.py", "src/reviewer/statements.py"}
+# The last one is proposed for #16. It only replaces how a signature is checked.
+FORWARDS = {
+    "src/trust_boundary/gate.py", "src/reviewer/statements.py", "src/claim_graph/attestation.py",
+}
 
 
 def calls(name: str) -> Iterator[tuple[str, ast.Call]]:

@@ -70,8 +70,9 @@ claim that is checked later, or take something away.
 | `eval_request.access` | `eval_author`, `eval_candidate`, `eval_custodian`, `eval_runner`, `eval_scorer` | any | asks | `src/eval_isolation/custody.py` |
 | `source.resolution` | `source_reviewer` | governance | grants | `src/source_identity/resolution.py` (planned) |
 | `register.confirmation` | `register_owner` | governance | grants | `src/register/confirmation.py` (planned) |
+| `unsafe.review` | `reviewer` | governance | grants | `src/os_assurance/unsafe_review/authority.py` (planned) |
 
-`planned` rows belong to proposed changes for #8 and #4.
+`planned` rows belong to proposed changes for #8, #4 and #33.
 
 ## Independent reviews outside the map
 
