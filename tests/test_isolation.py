@@ -3,10 +3,11 @@
 import unittest
 from typing import Any
 
-from fzkml_common import Record
-from gen.isolation import KERNEL, RUNS, observe, table
+from fzkml_common import Record, sha256
+from gen.isolation import KERNEL, LOG, RUNS, observe, old, specified, table
 from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered
-from os_assurance.isolation import BOUNDARIES, CONTROLS, matrix
+from os_assurance.isolation import BOUNDARIES, CASES, CONTROLS, from_serial, matrix, specification
+from os_assurance.isolation.specification import cases_of, digest_of, section
 from support import NOW, ContractTest, digest, note
 
 
@@ -143,6 +144,126 @@ class Isolation(ContractTest):
                        observations=everything, runs=[RUNS["physical"]], boards=MEASURED, acceptance=Accepts())
         self.assertEqual(set(states(moved).values()), {"UNKNOWN"})
         self.assertNotEqual(KERNEL, moved["payload"]["kernel"])
+
+
+class Cases(ContractTest):
+    """A control is assessed once every one of its cases has been shown, and not before."""
+
+    def test_every_control_has_cases_and_a_source(self) -> None:
+        self.assertEqual(set(CASES), set(CONTROLS))
+        for name, entry in CASES.items():
+            self.assertTrue(entry["cases"] and entry["sections"], name)
+            self.assertEqual(len(entry["cases"]), len(cases_of(name)))
+            # What the kernel has no code for, it has no test for either.
+            tested = [item for item in entry["cases"] if item["os_test"]]
+            self.assertEqual({"absent": 0, "implemented": len(entry["cases"])}.get(
+                entry["implementation"], len(tested)), len(tested), name)
+
+    def test_part_of_the_cases_is_unknown(self) -> None:
+        everything = sorted(cases_of("wx_exclusive"))
+        for missing in everything:
+            item = observe("wx_exclusive", cases=[case for case in everything if case != missing])
+            found = table(observations=[item], acceptance=Accepts())
+            row = next(row for row in found["payload"]["controls"] if row["control"] == "wx_exclusive")
+            self.assertEqual((row["state"], row["missing"], row["reasons"]), ("UNKNOWN", [missing], ["cases_missing"]))
+        # Several observations may share the work.
+        parts = [observe("wx_exclusive", cases=[case]) for case in everything]
+        self.assertEqual(states(table(observations=parts))["wx_exclusive"], "DEMONSTRATED")
+        self.assertEqual(states(table(observations=parts[1:]))["wx_exclusive"], "UNKNOWN")
+
+    def test_a_violated_case_shows_no_case(self) -> None:
+        items = [observe("wx_exclusive", cases=["kernel_tables_walked"], result="VIOLATED")]
+        found = table(observations=items)
+        self.assertEqual(states(found)["wx_exclusive"], "FAILED")
+        row = next(row for row in found["payload"]["controls"] if row["control"] == "wx_exclusive")
+        self.assertIn("kernel_tables_walked", row["missing"])
+
+    def test_unknown_cases(self) -> None:
+        self.refused("unknown_case", observe, "wx_exclusive", cases=[])
+        self.refused("unknown_case", observe, "wx_exclusive", cases=["frames_zeroed"])
+        self.refused("wrong_check", table, observations=[tampered(observe("wx_exclusive"), cases=["frames_zeroed"])])
+
+    def test_the_old_format_shows_violations_only(self) -> None:
+        found = table(observations=[old(observe("wx_exclusive"))], acceptance=Accepts())
+        self.assertEqual(states(found)["wx_exclusive"], "UNKNOWN")
+        self.assertIn("cases_not_stated", reasons(found, "wx_exclusive"))
+        self.assertEqual(states(table(observations=[old(observe("wx_exclusive", result="VIOLATED"))]))["wx_exclusive"],
+                         "FAILED")
+
+
+class Specification(ContractTest):
+    """A control holds against the text somebody read, at the commit the kernel was built from."""
+
+    def test_nothing_holds_without_the_text(self) -> None:
+        for record, reason in ((None, "specification_not_checked"), (specified("CHANGED"), "specification_changed"),
+                               (specified("MISSING"), "specification_changed"),
+                               (specified(source_commit="b" * 40), "other_source_commit"),
+                               (specified(controls=[]), "specification_not_checked")):
+            if record and not record["payload"]["controls"]:
+                self.refused("schema_violation", table, specified=record)
+                continue
+            found = table(observations=[observe("wx_exclusive")], specified=record, acceptance=Accepts())
+            self.assertEqual(states(found)["wx_exclusive"], "UNKNOWN")
+            self.assertEqual(reasons(found, "wx_exclusive"), sorted([reason, "only_a_boot"]))
+            bad = table(observations=[observe("wx_exclusive", result="VIOLATED")], specified=record)
+            self.assertEqual(states(bad)["wx_exclusive"], "FAILED")
+        self.refused("unknown_kind", table, specified=note())
+
+    def test_an_observation_against_another_text(self) -> None:
+        item = tampered(observe("wx_exclusive"), specification=digest("9"))
+        self.assertIn("other_specification", reasons(table(observations=[item]), "wx_exclusive"))
+        moved = specified()
+        moved["payload"]["controls"][0]["specification"] = digest("9")
+        found = table(observations=[observe(moved["payload"]["controls"][0]["control"])], specified=tampered(moved))
+        self.assertIn("specification_changed", reasons(found, moved["payload"]["controls"][0]["control"]))
+        self.assertEqual(len({digest_of(name) for name in CASES}), len(CASES))
+
+    def test_a_section(self) -> None:
+        text = b"# T\n## A\none\n### A1\ntwo\n```\n## A\n```\n## B\nthree\n"
+        self.assertEqual(section(text, "A"), b"## A\none\n### A1\ntwo\n```\n## A\n```\n")
+        self.assertEqual(section(text, "A1"), b"### A1\ntwo\n```\n## A\n```\n")
+        self.assertEqual(section(text, "B"), b"## B\nthree\n")
+        self.assertIsNone(section(text, "C"))
+        self.assertIsNone(section(text + b"## A\n", "A"))
+
+    def test_changed_and_missing_text(self) -> None:
+        def read(path: str) -> bytes | None:
+            return b"## W^X\nEverything is allowed.\n" if path.endswith("0006-memory.md") else None
+
+        found = specification("a" * 40, read, created_at=NOW)
+        rows = {row["control"]: row for row in found["payload"]["controls"]}
+        self.assertEqual((rows["wx_exclusive"]["state"], rows["wx_exclusive"]["changed"]),
+                         ("CHANGED", ["docs/adr/0006-memory.md#W^X"]))
+        self.assertEqual(rows["rights_never_grow"]["state"], "MISSING")
+        self.assertEqual(found["envelope"]["decision"]["reasons"], ["specification_changed"])
+
+
+class FromSerial(ContractTest):
+    def test_the_kernels_own_tests(self) -> None:
+        run = seal(emulator(serial=sha256(LOG)))
+        items = from_serial(run, LOG, created_at=NOW)
+        self.assertEqual([(item["payload"]["control"], item["payload"]["cases"], item["payload"]["result"])
+                          for item in items],
+                         [("wx_exclusive", ["kernel_tables_walked"], "HELD"),
+                          ("kernel_text_protected", ["write_text_faults"], "VIOLATED"),
+                          ("kernel_stack_guarded", ["guard_page_faults", "overflow_reported"], "HELD")])
+        found = states(table(runs=[run], observations=items))
+        self.assertEqual([found[name] for name in ("wx_exclusive", "kernel_text_protected", "kernel_stack_guarded")],
+                         ["UNKNOWN", "FAILED", "DEMONSTRATED"])
+
+    def test_a_test_that_did_both_failed(self) -> None:
+        log = b"fzkml-test: ktest.vm.wx-walk pass\nfzkml-test: ktest.vm.wx-walk fail\n"
+        items = from_serial(seal(emulator(serial=sha256(log))), log, created_at=NOW)
+        self.assertEqual([item["payload"]["result"] for item in items], ["VIOLATED"])
+
+    def test_refusals(self) -> None:
+        run = seal(emulator(serial=sha256(LOG)))
+        self.refused("serial_mismatch", from_serial, run, LOG + b"\n", created_at=NOW)
+        self.refused("unknown_kind", from_serial, note(), LOG, created_at=NOW)
+        self.refused("kernel_not_reached", from_serial, seal(stub()), LOG, created_at=NOW)
+        # Text that only mentions a test is not a result.
+        quiet = b"ktest: run vm.wx-walk\nfzkml-test: ktest.vm.wx-walk passed\n"
+        self.assertEqual(from_serial(seal(emulator(serial=sha256(quiet))), quiet, created_at=NOW), [])
 
 
 if __name__ == "__main__":
