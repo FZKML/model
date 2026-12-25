@@ -11,7 +11,8 @@ flowchart TD
   M[model.manifest] --> W[weights: every shard, and the publisher's index]
   M --> C[config]
   M --> T[tokenizer, vocabulary, merges]
-  M --> S[chat template, generation config]
+  M --> S[chat template, generation config, tokenizer config]
+  M --> N[module configs, such as pooling]
   M --> Q[quantization and quantizer]
   M --> A[adapters]
   M --> R[runtime]
@@ -21,7 +22,7 @@ flowchart TD
   A -. exact digests .-> W & C & T
   BA[model.attestation, by the builder] ==> M
   QU[model.qualification, by an independent reviewer] ==> BD((build digest))
-  W & C & T & S & Q & A & R --> BD
+  W & C & T & S & N & Q & A & R --> BD
 ```
 
 The **build digest** covers everything that can change the output: weights in shard order with the index that maps tensors to them, config,
@@ -52,6 +53,28 @@ clearer model card does not void a qualification. `differences` names the parts 
 
 `Verifier.rights` additionally requires a live decision from #9 for each part: `storage` for files,
 `training` or `fine_tuning` for data used that way, base models included.
+
+## Candidates
+
+`model_candidate` and `package_candidate` read one public metadata page and seal what the publisher says: exact
+revision, files, sizes, hashes, licence label and declared dependencies. **No file is fetched, and a candidate is
+never approved by this record.** It gives rights (#9) and acquisition (#10) something exact to decide about.
+
+- `gaps(candidate)` lists what is still missing for a valid manifest.
+- `check_bytes(candidate, path, data)` shows that bytes fetched later are the listed file, and gives their SHA-256.
+- `same_files(candidate, manifest)` refuses a manifest with a file left out, added or changed. A quantized or
+  converted build is another model, with the source as its base.
+
+Python files, images and pickles get no role, so they stay out of a build. The hub gives SHA-256 only for large
+files. For the others there is a Git id, which uses SHA-1, so `digest_unknown` stays until the bytes are checked.
+
+## Manifest 1.1.0
+
+It adds two roles. `tokenizer_config` sets special tokens, and sometimes the chat template. `module_config` sets
+layers such as pooling, which change every embedding. Version 1.0.0 had no place for either, so two builds that
+answer differently could share a digest. A build without such files keeps the digest it had.
+
+**Use 1.1.0 for new manifests.** A 1.0.0 manifest cannot show that such a file was left out; `same_files` can.
 
 ## Split index
 
