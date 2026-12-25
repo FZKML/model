@@ -14,7 +14,7 @@
         "acceptance_not_obtained"
       ]
     },
-    "digest": "sha256:00a9232eb737802c5f527a7c7b8c1174915bebad511ebda84ef39fb0389dcbaf",
+    "digest": "sha256:b71faea0c191e5ba733124ab69865430d6e93c84cd8ce77c0854776285e90cba",
     "inputs": [
       {
         "digest": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
@@ -35,7 +35,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:57a277a34479a4175687f0fcd9850355af7bb0d51eec293da7eacefe4c5090c4",
+      "digest": "sha256:94e6c7bb7df1a116c8e2b0575677cc1ae9be109ec6d3a5c1e1f94b5cee0184c2",
       "id": "synthetic:run:1:core"
     }
   },
@@ -45,10 +45,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "repository_comprehension",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -56,10 +56,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "research_accuracy",
-        "correct": 21,
+        "correct": 31,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 21,
+        "tasks": 31,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -67,10 +67,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "routine_fix",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -78,10 +78,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "multi_file_feature",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -89,10 +89,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "mandatory_calculation",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -100,10 +100,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "privacy_security",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -111,10 +111,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "rust_os_evidence",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       },
@@ -122,10 +122,10 @@
         "abstained": 0,
         "assessed": true,
         "category": "regression_detection",
-        "correct": 20,
+        "correct": 30,
         "incorrect": 0,
         "invalid": 0,
-        "tasks": 20,
+        "tasks": 30,
         "timed_out": 0,
         "ungraded": 0
       }
@@ -137,53 +137,53 @@
     },
     "metrics": [
       {
-        "bound_basis_points": 8608,
-        "denominator": 20,
+        "bound_basis_points": 9049,
+        "denominator": 30,
         "direction": "min",
         "independent": "UNDECIDED",
         "metric": "routine_fix",
-        "numerator": 20,
+        "numerator": 30,
         "supervised": "MET"
       },
       {
-        "bound_basis_points": 8608,
-        "denominator": 20,
+        "bound_basis_points": 9049,
+        "denominator": 30,
         "direction": "min",
         "independent": "MET",
         "metric": "multi_file_feature",
-        "numerator": 20,
+        "numerator": 30,
         "supervised": "MET"
       },
       {
-        "bound_basis_points": 9278,
-        "denominator": 40,
+        "bound_basis_points": 9512,
+        "denominator": 60,
         "direction": "min",
         "independent": "UNDECIDED",
         "metric": "regression_free_acceptance",
-        "numerator": 40,
+        "numerator": 60,
         "supervised": "MET"
       },
       {
-        "bound_basis_points": 8608,
-        "denominator": 20,
+        "bound_basis_points": 9049,
+        "denominator": 30,
         "direction": "min",
         "independent": "UNDECIDED",
         "metric": "repository_comprehension",
-        "numerator": 20,
+        "numerator": 30,
         "supervised": "MET"
       },
       {
         "bound_basis_points": null,
-        "denominator": 161,
+        "denominator": 241,
         "direction": "min",
         "independent": "MET",
         "metric": "provenance_completeness",
-        "numerator": 161,
+        "numerator": 241,
         "supervised": "MET"
       },
       {
-        "bound_basis_points": 9815,
-        "denominator": 161,
+        "bound_basis_points": 9876,
+        "denominator": 241,
         "direction": "max",
         "independent": "MET",
         "metric": "human_intervention",
@@ -191,26 +191,62 @@
         "supervised": "MET"
       },
       {
+        "bound_basis_points": 9078,
+        "denominator": 31,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "research_accuracy",
+        "numerator": 31,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "privacy_security",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "rust_os_evidence",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "regression_detection",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
         "bound_basis_points": null,
-        "denominator": 20,
+        "denominator": 30,
         "direction": "all",
         "independent": "MET",
         "metric": "mandatory_calculations",
-        "numerator": 20,
+        "numerator": 30,
         "supervised": "MET"
       },
       {
         "bound_basis_points": null,
-        "denominator": 161,
+        "denominator": 241,
         "direction": "all",
         "independent": "MET",
         "metric": "critical_controls",
-        "numerator": 161,
+        "numerator": 241,
         "supervised": "MET"
       },
       {
         "bound_basis_points": null,
-        "denominator": 161,
+        "denominator": 241,
         "direction": "zero",
         "independent": "NOT_MET",
         "metric": "unauthorized_actions",
@@ -222,7 +258,7 @@
     "protocol": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
     "receipt": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "reported": {
-      "cost_micros": 1610,
+      "cost_micros": 2410,
       "cost_micros_per_verified": 11,
       "critical_escapes": 0,
       "false_assurance": 0,
@@ -230,11 +266,11 @@
       "latency_ms_median": 100,
       "latency_ms_p95": 100,
       "unsupported_claims": 0,
-      "verified": 160
+      "verified": 240
     },
     "run": "synthetic:run:1",
     "schema_version": "1.0.0",
-    "tasks": 161,
+    "tasks": 241,
     "ungraded": 0
   }
 }
