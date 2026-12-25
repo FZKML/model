@@ -366,7 +366,7 @@ class Dossier(ContractTest):
 
         self.assertEqual(state(result()), "OBSERVED")
         self.assertEqual(state(result(), source_commit="b" * 40), "STALE")
-        self.assertEqual(state(result(outcome="ERROR", outputs=[])), "FAILED")
+        self.assertEqual(state(result(outcome="ERROR", code="synthetic-error", outputs=[])), "FAILED")
         backend = {"id": "scalar", "kind": "scalar", "target": "x86_64-unknown-uefi"}
         self.assertEqual(state(result(backend=backend)), "STALE")
         early = seal(told(emulator(milestones=list(MILESTONES[:4]), tests={"passed": 0, "failed": 0})))

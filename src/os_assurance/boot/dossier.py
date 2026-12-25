@@ -159,7 +159,7 @@ def dossier(
         elif body["backend"]["target"] != target:
             excluded[name] = {"target_mismatch"}
             late["native_workload"] = True
-        elif body["outcome"] in ("ERROR", "RESOURCE_EXHAUSTED"):
+        elif body["outcome"] not in ("ACCEPTED", "COMPUTED", "REJECTED"):  # Later formats may add others.
             bad["native_workload"].add(name)
             notes["native_workload"].add("workload_did_not_finish")
         else:
