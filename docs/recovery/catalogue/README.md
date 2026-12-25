@@ -13,6 +13,7 @@ confirmed here.
 | Occurrence | A place where an asset was seen: scope, folder, object, revision |
 | Export | A `bytes` asset linked to the native revision it came from |
 | Gap | Something the walk could not see, with a code |
+| Inventory | The chain of catalogues, with every place ever seen and what changed |
 | Submission | A claim that some assets are one piece of research |
 
 The same ZIP in two folders is one asset and two occurrences. `submissions` then reports two claims
@@ -27,10 +28,41 @@ something needs separate evidence.
 
 When a scope has a gap, `compare` lists what is no longer seen there as `unknown`, not `removed`.
 
+## Changes between walks
+
+`Inventory(ledger).advance(catalogue, now)` takes in one sealed catalogue and records what changed. Repeating it
+changes nothing. An older catalogue is refused (`stale_catalogue`), and so is one that contradicts itself
+(`lineage_invalid`, see `check_lineage`).
+
+| Change | Meaning |
+|---|---|
+| `added`, `removed`, `returned` | A place appeared, disappeared, or came back after it was removed |
+| `moved` | The same provider entry is in another folder, and the old folder was fully readable |
+| `unknown`, `seen_again` | The place was out of sight because of a gap or a scope that was not walked, and back |
+| `inaccessible`, `accessible_again` | Listed, but its content could not be read. The last known asset is kept |
+| `revised`, `revised_same_content` | New provider revision, with other or with identical bytes |
+| `changed_without_revision` | **Investigate.** Other bytes under the same provider revision |
+| `retargeted`, `visibility_changed`, `rerouted` | Shortcut target, sharing, or restricted status changed |
+
+A removed place keeps its row, with its last content and when it was last seen.
+
+## Interruption and completeness
+
+`Journal(provider, path, run)` wraps a provider and notes every page. After an interruption, walk again with the
+same file: no page is requested twice, and the result equals an uninterrupted walk. File contents are not kept and
+are read again. Failed requests are repeated.
+
+`journal.receipt(catalogue)` says for each folder how many pages and items arrived and whether the listing ended:
+`listing_ended`, `listing_unfinished`, `provider_incomplete`, `item_repeated` (the folder changed while it was
+listed) or the provider's own error. Only `listing_ended` counts
+as complete, and only if no folder was left out.
+
 ## Private and public
 
 - `archive.catalogue` is **private**. It holds provider object ids and member paths. Keep it out of
   Git; `/private/` is ignored.
+- `archive.inventory`, `archive.listing` and the journal file are **private** for the same reason. Only
+  `change_counts` may be published.
 - `archive.summary` is public. It has counts and gap codes, and no field for anything else.
 - Items with evaluator-only names are listed as `restricted`. Their content is never requested.
 - A folder with such a name is not even listed. It appears as the gap `restricted_folder`, so the
@@ -55,6 +87,8 @@ catalogue = walk(provider, {"core": CORE_ID, "os": OS_ID}, observed_at=now)
 - A digest or CRC match shows equal bytes. It does not show authorship, rights or truth.
 - Archives are read in process, with bounds on size and members. Archives from outside belong in the
   isolated worker of #12.
+- An item that moved to a folder and was copied back looks like a move. The provider's entry id decides.
+- A provider that reuses an entry id, or reports a listing as complete when it is not, is not noticed.
 - Nested archives are hashed as members and not opened.
 - Object identity across owners belongs to `source_identity` (#8). Register an asset there before
   anything relies on it.

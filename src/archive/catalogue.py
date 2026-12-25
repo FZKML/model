@@ -55,9 +55,14 @@ class Provider(Protocol):
     def read(self, object: str, revision: str) -> bytes: ...
 
 
-def _id(prefix: str, *parts: str | None) -> str:
+def stable_id(prefix: str, *parts: str | None) -> str:
     body = hashlib.sha256(b"fzkml.archive.v1\n" + canonical(list(parts))).hexdigest()
     return f"{prefix}:{body}"
+
+
+def occurrence_id(row: dict[str, Any]) -> str:
+    keys = ("scope", "provider", "parent", "place", "object", "revision")
+    return stable_id("occurrence", *(row[k] for k in keys))
 
 
 def _stricter(*routes: str) -> str:
@@ -159,7 +164,7 @@ class _Walk:
             row |= {"access": "not_requested", "disposition": route}
         elif item.kind == "native":
             row["asset"] = self.asset(
-                _id("native", self.provider.name, item.object, item.revision),
+                stable_id("native", self.provider.name, item.object, item.revision),
                 "native",
                 None,
                 None,
@@ -171,16 +176,11 @@ class _Walk:
         if item.export_of:
             source, revision = item.export_of
             row["export_of"] = {
-                "asset": _id("native", self.provider.name, source, revision),
+                "asset": stable_id("native", self.provider.name, source, revision),
                 "object": source,
                 "revision": revision,
             }
-        self.occurrences[
-            _id(
-                "occurrence",
-                *(row[k] for k in ("scope", "provider", "parent", "place", "object", "revision")),
-            )
-        ] = row
+        self.occurrences[occurrence_id(row)] = row
 
     def read(self, scope: str, place: str, item: Item, row: dict[str, Any]) -> None:
         try:
@@ -294,14 +294,18 @@ def summary(catalogue: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def blind_scopes(before: Iterable[str], new: dict[str, Any]) -> set[str]:
+    """Scopes where something not seen now may still be there."""
+    harmless = ("stale_export", "digest_mismatch")
+    blind = {gap["scope"] for gap in new["gaps"] if gap["code"] not in harmless}
+    return blind | (set(before) - set(new["scopes"]))
+
+
 def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]:
     """Occurrence changes. Something unseen behind a gap is unknown, not removed."""
     before = {r["id"]: r for r in old["occurrences"]}
     after = {r["id"] for r in new["occurrences"]}
-    blind = {
-        g["scope"] for g in new["gaps"] if g["code"] not in ("stale_export", "digest_mismatch")
-    }
-    blind |= set(old["scopes"]) - set(new["scopes"])
+    blind = blind_scopes(old["scopes"], new)
     gone = before.keys() - after
     return {
         "added": sorted(after - before.keys()),
