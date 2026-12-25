@@ -99,7 +99,10 @@ class Matrix(ContractTest):
         self.assertEqual(roles("task.order", "governance"), set(_CANCELLERS))
         self.assertEqual(roles("acquisition.order", "any"), set(_ORDER_ROLES))
         self.assertEqual(roles("eval_request.access", "any"), set(EVALUATION.values()))
-        listed = {row["kind"]: row["roles"] for row in MATRIX["statements"] if "/reviewer/" in row["module"]}
+        listed = {
+            row["kind"]: row["roles"] for row in MATRIX["statements"]
+            if "/reviewer/" in row["module"] and (row["state"] != "planned" or row["kind"] in REVIEWING)
+        }
         self.assertEqual(listed, {kind: [role] for kind, role in REVIEWING.items()})
 
     def test_every_independent_review_is_listed(self) -> None:

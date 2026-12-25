@@ -71,8 +71,9 @@ claim that is checked later, or take something away.
 | `source.resolution` | `source_reviewer` | governance | grants | `src/source_identity/resolution.py` (planned) |
 | `register.confirmation` | `register_owner` | governance | grants | `src/register/confirmation.py` (planned) |
 | `unsafe.review` | `reviewer` | governance | grants | `src/os_assurance/unsafe_review/authority.py` (planned) |
+| `reviewer.evidence` | `review_coordinator` | governance | withdraws | `src/reviewer/register.py` (planned) |
 
-`planned` rows belong to proposed changes for #8, #4 and #33.
+`planned` rows belong to proposed changes for #8, #4, #33 and #6.
 
 ## Independent reviews outside the map
 

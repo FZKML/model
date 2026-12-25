@@ -344,6 +344,16 @@
       "effect": "grants",
       "module": "src/os_assurance/unsafe_review/authority.py",
       "state": "planned"
+    },
+    {
+      "kind": "reviewer.evidence",
+      "roles": [
+        "review_coordinator"
+      ],
+      "plane": "governance",
+      "effect": "withdraws",
+      "module": "src/reviewer/register.py",
+      "state": "planned"
     }
   ],
   "reviews": [
