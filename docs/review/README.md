@@ -77,6 +77,9 @@ the public view: domains and `FILLED` or `UNFILLED`, with no field for a name.
 All thirteen: `arithmetic`, `ci_security`, `cryptography`, `evaluation`, `governance`, `hardware`,
 `kernel`, `machine_learning`, `privacy`, `provenance`, `rights`, `rust_unsafe`, `software`.
 
+Each has a [packet](packets/README.md): the question, revision, expertise, evidence, commands, acceptance
+conditions and known limits. What only the owner can decide: [owner decisions](owner-decisions.md).
+
 A role is `FILLED` only when current appointments reach every mapped path of its domain.
 
 ## For other modules
