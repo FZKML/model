@@ -43,7 +43,7 @@
             "oneOf": [
               {
                 "type": "string",
-                "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+                "pattern": "^src(/[a-z_]+){2,4}\\.py$"
               },
               {
                 "type": "null"
@@ -104,7 +104,7 @@
           },
           "module": {
             "type": "string",
-            "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+            "pattern": "^src(/[a-z_]+){2,4}\\.py$"
           },
           "state": {
             "description": "planned: a proposed change adds it.",
@@ -133,7 +133,7 @@
           },
           "module": {
             "type": "string",
-            "pattern": "^src/[a-z_]+/[a-z_]+\\.py$"
+            "pattern": "^src(/[a-z_]+){2,4}\\.py$"
           }
         }
       }
