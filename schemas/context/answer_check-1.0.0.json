@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/context/answer_check-1.0.0.json",
+  "title": "Answer check payload, version 1.0.0",
+  "description": "Faults per statement. Holds digests of statements, never their text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "statements",
+    "limitations",
+    "usable"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "statements": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statement",
+          "passages",
+          "faults"
+        ],
+        "properties": {
+          "statement": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "passages": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "faults": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          }
+        }
+      }
+    },
+    "limitations": {
+      "description": "What an answer built on these passages has to repeat.",
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "usable": {
+      "type": "boolean"
+    }
+  }
+}

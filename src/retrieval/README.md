@@ -32,6 +32,8 @@ a pack to the execution plane also needs a `read_context` capability from `trust
 
 - Each passage has repository, commit, tree, path, blob, lines, symbol, evidence class and at least one
   limitation.
+- Every section of a document repeats the status that the document gives itself near its top, such as
+  `proposed`. The words are quoted and not interpreted.
 - "Prohibited" and "does not exist" both read `no_permitted_answer`. Refused counts go only to
   `service.traces`, which is for governance.
 - Term statistics cover permitted files only, so scores say nothing about the rest.
@@ -39,6 +41,22 @@ a pack to the execution plane also needs a `read_context` capability from `trust
   still point at the indexed commit, before search and again before export.
 - Passages leave as one ASCII JSON value marked `data`. Instructions in them change no rights and no
   selection. A model may still be swayed by them, so its output stays a proposal.
+
+## Checking a drafted answer
+
+`check_answer(pack, draft)` takes statements with a passage number and a quote each. It works without a
+model and seals only digests of the statements.
+
+| Fault | When |
+|---|---|
+| `uncited`, `unknown_passage` | No citation, or one outside the pack |
+| `quote_not_found`, `quote_too_short` | The passage does not contain the quote, or it is under 12 characters |
+| `name_not_in_source`, `number_not_in_source` | A code name or number is in no cited passage |
+| `stronger_than_source` | It says verified, proven, secure or similar and no cited passage does, unless a cited claim was accepted |
+
+Without a fault the outcome is `NO_DECISION` with `meaning_not_checked`: the words are in the source,
+and whether the statement follows from them is for a reader. The record lists every limitation that
+the answer has to repeat.
 
 ## Ranking
 
