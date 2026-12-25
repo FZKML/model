@@ -1,7 +1,7 @@
 """Walk one Core question and one OS question from source to verdict, then change an input (#1).
 
-It needs every module of the programme, which are still on separate branches, so the ordinary test
-run does not load it. docs/programme/README.md has the commands. Everything in it is synthetic.
+It joins modules of many issues, so it is not part of the ordinary test run.
+docs/programme/README.md has the command. Everything in it is synthetic.
 """
 
 import json

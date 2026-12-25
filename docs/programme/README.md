@@ -1,18 +1,18 @@
 # Programme record (#1)
 
 Where all 43 issues stand, what was tested together, and what is missing before anything can qualify.
-Snapshot of 2026-12-24. Commits below are the ones tested. A newer commit needs a new run.
+State of `main` at `6814bc4` on 2026-12-25. A newer commit needs a new run.
 
-**Nothing qualifies. L0 is blocked, L1 to L5 are unqualified, and no pull request is merged.** All 43 issues
-stay open. Almost everything was tested on invented data only, and no independent person has reviewed any of it.
+**Everything is merged, and nothing qualifies. L0 is blocked and L1 to L5 are unqualified.** All 43 issues stay
+open: merging is not acceptance. Almost everything was tested on invented data only, and no independent person has reviewed any of it.
 
 ## Issues
 
-"What exists" means code and tests, not acceptance.
+"What exists" means code and tests, not acceptance. The commit is the one that was tested; all are in `main`.
 
 | Issue | Pull request | Commit | What exists | What is still missing |
 |---|---|---|---|---|
-| [#1](https://github.com/FZKML/model/issues/1) | this one | | This record | Every row below |
+| [#1](https://github.com/FZKML/model/issues/1) | [#74](https://github.com/FZKML/model/pull/74) | `41a60da` | This record | Every row below |
 | [#2](https://github.com/FZKML/model/issues/2) | [#44](https://github.com/FZKML/model/pull/44) | `4b54b37` | Shared records, ledger, checks | Owner decides DCO, licence and ADRs 0001 and 0002 |
 | [#3](https://github.com/FZKML/model/issues/3) | [#48](https://github.com/FZKML/model/pull/48) | `fd2fc15` | History reconstruction, synthetic rows | **Blocked:** no session can read the original package |
 | [#4](https://github.com/FZKML/model/issues/4) | [#51](https://github.com/FZKML/model/pull/51) | `a654d9b` | Import procedure, synthetic rows | **Blocked:** the owner has not located or confirmed the register |
@@ -58,8 +58,7 @@ stay open. Almost everything was tested on invented data only, and no independen
 
 ## Tested together
 
-Every branch above, with the follow-up fixes in [#73](https://github.com/FZKML/model/pull/73), merged into one
-scratch tree (`61b547e07cc65efdbe62085368532b0d49b26819`) without conflicts, on Python 3.13:
+`main` at `6814bc4`, tree `af1d6d1198a2b01063671898acd0463f3c88ac55`, on Python 3.13 and 3.11:
 
 | Check | Result |
 |---|---|
@@ -69,7 +68,8 @@ scratch tree (`61b547e07cc65efdbe62085368532b0d49b26819`) without conflicts, on 
 | `tools/check.py` as a whole | All checks passed |
 | [`walk.py`](walk.py) | Output equals [`walk.json`](walk.json) |
 
-CI passes on every open pull request.
+CI passes on this commit too. Some pull requests were first merged into side branches that never led to `main`;
+[#83](https://github.com/FZKML/model/pull/83) brought them in. All 43 pull requests, #44 to #86, are now contained.
 
 ## Core and OS, kept apart
 
@@ -85,7 +85,7 @@ one product never counts for the other.
 | Real evidence so far | CI run 51511689797, metadata only: 5 of 5 jobs succeeded. Outcome `NO_DECISION` | CI run 51461571494, metadata only, read by the session of #26 and not repeated here: 14 of 15 jobs succeeded, the hosted baseline was skipped. Outcome `NO_DECISION` |
 | Qualification | None | None |
 
-To repeat the walk, merge every branch above into a scratch checkout, then:
+To repeat the walk:
 
 ```bash
 PYTHONPATH=src:.:tests python3 docs/programme/walk.py
@@ -112,8 +112,10 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 
 1. Appoint real, independent reviewers for the 13 domains (#6). Nothing can pass before this.
 2. Locate and confirm the research register (#4), and give someone access to the private originals (#3, #7, #5).
-3. Decide the DCO, the licence and ADRs 0001 and 0002 (#2). No commit by an agent is signed off.
-4. Say who answers for the CI controls the collector does not perform (#27).
+3. Decide the DCO, the licence and ADRs 0001 and 0002 (#2). No commit by an agent is signed off,
+   and those commits are now in `main`.
+4. Decided on 2026-12-25 (#27): c02, c04, c05, c09, c10 and c11 stay open until a component downloads artifacts
+   or logs, and that component must pass them. There is no "not applicable". Still open: c01, c03 and c12.
 5. Set thresholds for research accuracy, privacy and security, Rust and OS evidence, and regression detection
    (#38). **Until then a model that fails all four can still meet both levels on paper.**
 6. Name someone outside engineering to write the fresh tasks and hold the answers (#37, #38).
