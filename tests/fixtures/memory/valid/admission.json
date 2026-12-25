@@ -1,0 +1,76 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "claim_expired",
+        "claim_superseded",
+        "review_revoked",
+        "rights_withdrawn",
+        "source_withdrawn"
+      ],
+      "outcome": "ALLOW",
+      "reasons": [
+        "independently_verified"
+      ]
+    },
+    "digest": "sha256:0aef50a40133f033ffd9ff5847a40777a67fc7912dce800d870937eb5beb74cf",
+    "inputs": [
+      {
+        "digest": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
+        "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09",
+        "revision": "1",
+        "role": "candidate"
+      },
+      {
+        "digest": "sha256:c8300937b635f01a6581970ac8d79800789a22a2e1bff249747d5a7c9028ee5b",
+        "id": "gate:decision:1",
+        "revision": "1",
+        "role": "gate"
+      },
+      {
+        "digest": "sha256:3a894d2b20986de3275b674c3c61c645107dbfbf006838fb01ac782767359f23",
+        "id": "synthetic:trust.review",
+        "revision": "1",
+        "role": "review"
+      },
+      {
+        "digest": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
+        "id": "rights:decision:2",
+        "revision": "1",
+        "role": "rights_decision"
+      }
+    ],
+    "kind": "admission.decision",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:27151bda96645c647992547bc379f61be6af289515b8bb48ca395bdd96f710d0",
+      "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
+    }
+  },
+  "payload": {
+    "author": "worker:author",
+    "candidate": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
+    "claim": "sha256:a69715be1ca466b66a21e3d1440a22e86e6ecb51e7b7eaa0392425f88a92a734",
+    "content_digest": "sha256:05c3fb98577f1076eedf1d40489762355cc1540beada4d72805fb42765469b8a",
+    "parents": [],
+    "review": "sha256:3a894d2b20986de3275b674c3c61c645107dbfbf006838fb01ac782767359f23",
+    "reviewer": "reviewer:one",
+    "rights": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
+    "schema_version": "1.0.0",
+    "sources": [
+      {
+        "artifact_digest": "sha256:8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+        "identity": "source:acquired_artifact:9303dd059f7170a95c8bc7c172054b852c3337a70ab5683ab918d03aff8a6a3d",
+        "revision": "r1"
+      }
+    ]
+  }
+}

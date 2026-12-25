@@ -1,0 +1,40 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "source_withdrawn",
+        "store_restored"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "purge_complete"
+      ]
+    },
+    "digest": "sha256:172306bb4ea439a3b9e0cb0b627bc6f8dd04b56adca3ef63181b2e22d3cfa98f",
+    "inputs": [],
+    "kind": "admission.purge",
+    "policy_epoch": 1,
+    "purpose": "incident_response",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f94fedc8b6fb5b34a36d880f3f3b06d334903e456940c83eb356d95806dd4711",
+      "id": "admission:purge:1"
+    }
+  },
+  "payload": {
+    "complete": true,
+    "holders": [],
+    "removed": [
+      "memory:derived:0fdb7786d79f71e0f7daa8dd91265dc12ba959eaef9c8f7ba4ecc17350b113c0",
+      "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
+    ],
+    "residual": 0,
+    "schema_version": "1.0.0"
+  }
+}
