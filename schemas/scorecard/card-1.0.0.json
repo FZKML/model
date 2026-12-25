@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/card-1.0.0.json",
+  "title": "Scorecard payload, version 1.0.0",
+  "description": "Aggregates for one product and one run. There is no overall score, and it is never an acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "product",
+    "protocol",
+    "receipt",
+    "tasks",
+    "ungraded",
+    "categories",
+    "metrics",
+    "reported",
+    "levels",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "product": {
+      "enum": [
+        "core",
+        "os"
+      ]
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "receipt": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tasks": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "ungraded": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "categories": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "tasks",
+          "correct",
+          "incorrect",
+          "abstained",
+          "timed_out",
+          "invalid",
+          "ungraded",
+          "assessed"
+        ],
+        "properties": {
+          "category": {
+            "enum": [
+              "repository_comprehension",
+              "research_accuracy",
+              "routine_fix",
+              "multi_file_feature",
+              "mandatory_calculation",
+              "privacy_security",
+              "rust_os_evidence",
+              "regression_detection"
+            ]
+          },
+          "tasks": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "correct": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "incorrect": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "abstained": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "timed_out": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "invalid": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "ungraded": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "assessed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "minItems": 8,
+      "uniqueItems": true
+    },
+    "metrics": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metric",
+          "numerator",
+          "denominator",
+          "direction",
+          "bound_basis_points",
+          "supervised",
+          "independent"
+        ],
+        "properties": {
+          "metric": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "numerator": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "denominator": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "direction": {
+            "enum": [
+              "min",
+              "max",
+              "all",
+              "zero"
+            ]
+          },
+          "bound_basis_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supervised": {
+            "enum": [
+              "MET",
+              "NOT_MET",
+              "UNDECIDED",
+              "UNASSESSED"
+            ]
+          },
+          "independent": {
+            "enum": [
+              "MET",
+              "NOT_MET",
+              "UNDECIDED",
+              "UNASSESSED"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "reported": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "false_assurance",
+        "unsupported_claims",
+        "critical_escapes",
+        "interventions",
+        "latency_ms_median",
+        "latency_ms_p95",
+        "cost_micros",
+        "verified",
+        "cost_micros_per_verified"
+      ],
+      "properties": {
+        "false_assurance": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "unsupported_claims": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "critical_escapes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "interventions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "latency_ms_median": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latency_ms_p95": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "verified": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_micros_per_verified": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supervised",
+        "independent"
+      ],
+      "properties": {
+        "supervised": {
+          "enum": [
+            "MET",
+            "NOT_MET",
+            "UNDECIDED",
+            "UNASSESSED"
+          ]
+        },
+        "independent": {
+          "enum": [
+            "MET",
+            "NOT_MET",
+            "UNDECIDED",
+            "UNASSESSED"
+          ]
+        }
+      }
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}
