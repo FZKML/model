@@ -244,7 +244,7 @@ class RightsEngine:
             parent = payload["locator"].get("container")
         repository = payload["locator"].get("repository")
         if repository:
-            self._restrictions(self._grants(repository, request["operation"])[1])
+            self._restrictions(self._grants(repository, principal, request)[1])
         return permissions
 
     def _known(self, identity: str) -> dict[str, Any]:
@@ -256,28 +256,52 @@ class RightsEngine:
             raise ContractError("rights_conflicting" if conflict else "rights_unknown") from None
         return payload
 
-    def _grants(self, identity: str, operation: str) -> tuple[list[Record], list[Record]]:
+    def _grants(
+        self, identity: str, principal: str, request: dict[str, Any]
+    ) -> tuple[list[Record], list[Record]]:
         """Latest revision of every grant naming this object and operation, then all that restrict.
 
         A grant that once covered the operation still counts, so narrowing a grant or
         withdrawing it cannot make it disappear from view.
         """
+        operation = request["operation"]
         latest: dict[str, Record] = {}
         restricting: dict[str, list[Record]] = {}
         covering: set[str] = set()
+        reached: set[str] = set()
         for record in self.store.records.find(GRANT, "identity", identity):
             subject, payload = record["envelope"]["subject"]["id"], record["payload"]
+            latest[subject] = record
+            covers = self._covers(payload, principal, request)
+            # A revision settles only what it names, and only while its reviewer is trusted.
+            # Otherwise it adds its own restrictions and leaves the earlier ones standing.
+            settles = operation in payload["operations"] and not self._disowned(record)
+            if payload["effect"] == "permit" and payload["status"] == "active":
+                settles = settles and (covers or subject not in reached)
+            standing = [] if settles else restricting.get(subject, [])
+            # An active prohibition says nothing about an operation that it does not name.
+            named = operation in payload["operations"] or (payload["effect"], payload["status"]) != (
+                "prohibit", "active"
+            )
+            restricting[subject] = [*standing, record] if named else standing
             if operation in payload["operations"]:
                 covering.add(subject)
-            latest[subject] = record
-            # Only a reviewer who is still trusted can lift a restriction. A revision by a
-            # revoked one adds its own restrictions but leaves the earlier ones standing.
-            earlier = restricting.get(subject, []) if self._disowned(record) else []
-            restricting[subject] = [*earlier, record]
+            if covers:
+                reached.add(subject)
         subjects = sorted(covering)
         return (
             [latest[subject] for subject in subjects],
             [record for subject in subjects for record in restricting[subject]],
+        )
+
+    @staticmethod
+    def _covers(payload: dict[str, Any], principal: str, request: dict[str, Any]) -> bool:
+        """Whether this revision speaks about this exact request, whatever it says."""
+        return (
+            request["operation"] in payload["operations"]
+            and principal in payload["principals"]
+            and request["declared_purpose"] in payload["purposes"]
+            and _AUDIENCES.index(request["audience"]) <= _AUDIENCES.index(payload["audience"])
         )
 
     def _disowned(self, grant: Record) -> bool:
@@ -299,7 +323,7 @@ class RightsEngine:
     def _object(
         self, identity: str, principal: str, request: dict[str, Any], now: str
     ) -> _Permission:
-        grants, restricting = self._grants(identity, request["operation"])
+        grants, restricting = self._grants(identity, principal, request)
         self._restrictions(restricting)
         usable: list[Record] = []
         reasons: set[str] = set()
