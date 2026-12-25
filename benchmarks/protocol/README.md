@@ -77,6 +77,20 @@ The best each stage could show, with **no fault at all**:
 So **neither stage can show independent level**. The owner has to choose: more patches, a lower confidence, or
 a different regression criterion.
 
+## Practice tasks
+
+`scorecard.practice.rehearse()` generates tasks for all eight categories from a seed, grades the replies mechanically and
+scores them. Use it to test an adapter, the graders and the scoring before any real task exists.
+
+- Generator, seeds and answers are public, so **a practice result is never evidence about a model**. It carries
+  `development`, which no scorecard accepts, and custody (#37) refuses to register a practice task.
+- A patch is a list of steps for a small calculator, not code. Nothing a model writes is executed.
+- An abstention, a timeout, a malformed reply and a wrong reply are four different results. All four fail the checks
+  their task has.
+- A patch that satisfies the shown examples is accepted. It is a regression if hidden inputs or other files then
+  give another result.
+- The tasks are small and regular. They do not show how hard a real task is, so do not set thresholds with them.
+
 ## Running it
 
 1. Fill in `baseline`, `hardware` and `cost_limit_micros` in [`protocol.json`](protocol.json). They are
