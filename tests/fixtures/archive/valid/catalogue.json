@@ -1,0 +1,245 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "permission_changed",
+        "provider_revision_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:c0aba4bc0b5360d45c8c3cc394f022e0699fe76a4a9c1c657f1d66c4ca05e2d4",
+    "inputs": [],
+    "kind": "archive.catalogue",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2eae11a7444a3d8d85b154b57f1276378042cc997cb71296e6dcf54b802aa006",
+      "id": "synthetic:archive.catalogue"
+    }
+  },
+  "payload": {
+    "assets": [
+      {
+        "digest": "sha256:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+        "id": "bytes:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+        "kind": "bytes",
+        "media_type": "application/octet-stream",
+        "members": null,
+        "size": 5
+      },
+      {
+        "digest": "sha256:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
+        "id": "bytes:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
+        "kind": "bytes",
+        "media_type": "application/octet-stream",
+        "members": null,
+        "size": 3
+      },
+      {
+        "digest": "sha256:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "id": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "kind": "bytes",
+        "media_type": "application/zip",
+        "members": [
+          {
+            "asset": "bytes:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+            "digest": "sha256:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+            "path": "a/notes.txt",
+            "size": 5,
+            "status": "read"
+          },
+          {
+            "asset": "bytes:7cde7fb64fd82bd152710cf238e017b9ab46c0592483edc067ba4f6c75fac108",
+            "digest": "sha256:7cde7fb64fd82bd152710cf238e017b9ab46c0592483edc067ba4f6c75fac108",
+            "path": "b/table.csv",
+            "size": 5,
+            "status": "read"
+          },
+          {
+            "asset": null,
+            "digest": null,
+            "path": "evaluator-only.csv",
+            "size": null,
+            "status": "restricted"
+          }
+        ],
+        "size": 342
+      },
+      {
+        "digest": null,
+        "id": "native:cf0cdab4364606bff978657af8e86353eb41047ccfb82d815f6f2392b9692432",
+        "kind": "native",
+        "media_type": "application/x-doc",
+        "members": null,
+        "size": null
+      }
+    ],
+    "gaps": [
+      {
+        "code": "shortcut_loop",
+        "scope": "core",
+        "where": "loop"
+      },
+      {
+        "code": "stale_export",
+        "scope": "core",
+        "where": "pdf-1"
+      }
+    ],
+    "observed_at": "2030-01-02T03:04:05Z",
+    "occurrences": [
+      {
+        "access": "readable",
+        "asset": "bytes:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
+        "disposition": "catalogued",
+        "export_of": {
+          "asset": "native:27694b44d640612d4a60a754fef65eb9490e10d66d85c721c64a1b041e0cb3ba",
+          "object": "doc-1",
+          "revision": "6"
+        },
+        "id": "occurrence:0001a01c3634d2ba6679c6a348cbfd54d459ccd0373686b53c5b3efac24117f3",
+        "integrity": "not_checked",
+        "media_type": "application/octet-stream",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "pdf-1",
+        "parent": "root-core",
+        "permitted": [],
+        "place": "pdf-1",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "via": "direct",
+        "visibility": "unknown"
+      },
+      {
+        "access": "readable",
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "export_of": null,
+        "id": "occurrence:776521aea2c8fcbd212373e5223dda5066718aa88362484fbcd24ad1baf93774",
+        "integrity": "not_checked",
+        "media_type": "application/zip",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "pack-1",
+        "parent": "root-core",
+        "permitted": [],
+        "place": "pack-1",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "via": "direct",
+        "visibility": "unknown"
+      },
+      {
+        "access": "readable",
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "export_of": null,
+        "id": "occurrence:81e0150a80b86909bb74fd81861e54681ec43a2f89fd7e4e66be466a63992e6a",
+        "integrity": "not_checked",
+        "media_type": "application/zip",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "pack-1",
+        "parent": "root-os",
+        "permitted": [],
+        "place": "link",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "os",
+        "via": "shortcut",
+        "visibility": "unknown"
+      },
+      {
+        "access": "readable",
+        "asset": "bytes:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+        "disposition": "catalogued",
+        "export_of": null,
+        "id": "occurrence:86d132fd950072af209927c135b6beec23781a00216b3e933170bfaa3e4391e2",
+        "integrity": "not_checked",
+        "media_type": "application/octet-stream",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "notes",
+        "parent": "root-os",
+        "permitted": [],
+        "place": "notes",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "os",
+        "via": "direct",
+        "visibility": "unknown"
+      },
+      {
+        "access": "readable",
+        "asset": "native:cf0cdab4364606bff978657af8e86353eb41047ccfb82d815f6f2392b9692432",
+        "disposition": "catalogued",
+        "export_of": null,
+        "id": "occurrence:ec4a1551648a42a88ebfbdd36fd7c5c30cc2ff12489eafc0cdd1b73645950ba3",
+        "integrity": "not_checked",
+        "media_type": "application/x-doc",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "doc-1",
+        "parent": "root-core",
+        "permitted": [],
+        "place": "doc-1",
+        "provider": "memory",
+        "revision": "7",
+        "scope": "core",
+        "via": "direct",
+        "visibility": "unknown"
+      },
+      {
+        "access": "readable",
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "export_of": null,
+        "id": "occurrence:ef0dfcf1098f8da0124a61da86d6f65fff7ddd9a25e903dddfa7cd23280f8b7f",
+        "integrity": "not_checked",
+        "media_type": "application/zip",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "pack-2",
+        "parent": "sub",
+        "permitted": [],
+        "place": "pack-2",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "via": "direct",
+        "visibility": "unknown"
+      },
+      {
+        "access": "not_requested",
+        "asset": null,
+        "disposition": "restricted",
+        "export_of": null,
+        "id": "occurrence:f9f66aac36c5356f72934ce3c04ee15516d772a2c663d6164f3241f6a6eb5e70",
+        "integrity": "not_checked",
+        "media_type": "application/octet-stream",
+        "modified_at": "2030-01-01T00:00:00Z",
+        "object": "secret",
+        "parent": "sub",
+        "permitted": [],
+        "place": "secret",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "via": "direct",
+        "visibility": "unknown"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "scopes": [
+      "core",
+      "os"
+    ]
+  }
+}
