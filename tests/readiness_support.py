@@ -4,11 +4,13 @@ import copy
 from functools import cache
 from typing import Any
 
-from fzkml_common import reference, seal, sha256
+from fzkml_common import canonical, reference, seal, sha256
 from readiness import CLAIM, CRITERIA, EVENT, RESOLUTION, ROLLBACK, Readiness, claim_subject, verdict_scope
 from reviewer import decision_subject
 from reviewer_support import EXPIRES, IDS
+from scorecard import planning_protocol, protocol, score
 from support import digest
+from test_scorecard import perfect
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
 from verdict_support import YEAR, VerdictWorld
@@ -23,12 +25,37 @@ REPORTER = Principal("governance:monitor", "governance", frozenset({"qualificati
 IDS["reporter"] = REPORTER.id
 
 
+@cache
+def _faultless() -> dict[str, Any]:
+    return score(perfect(), planning_protocol())
+
+
+def card(product: str = "core", levels: dict[str, str] | None = None, metrics: dict[str, dict[str, str]] | None = None) -> Any:
+    """An invented scorecard on which every mark is MET, except for what a test changes."""
+    found, met = copy.deepcopy(_faultless()), {"supervised": "MET", "independent": "MET"}
+    for item in found["metrics"]:
+        item.update({**met, **(metrics or {}).get(item["metric"], {})})
+    found["levels"] = {**met, **(levels or {})}
+    rules = protocol(planning_protocol(), created_at=T0, policy_epoch=0)
+    return seal(
+        kind="scorecard.card", subject_id=f"synthetic:run:{product}", purpose="evaluation",
+        payload={"schema_version": "1.0.0", "run": "synthetic:run", "product": product, "protocol": rules["envelope"]["digest"],
+                 "receipt": digest("3"), **found, "independent_acceptance": "NOT_OBTAINED"},
+        actor={"id": "evaluator:scorecard", "role": "eval_scorer"}, policy_epoch=0, created_at=T0,
+        inputs=[reference("protocol", rules)], outcome="NO_DECISION", reasons=["acceptance_not_obtained"], invalidated_by=["run_voided"],
+    )
+
+
+CARDED = tuple(item["id"] for level in CRITERIA["levels"] for item in level["requirements"] if "card" in item)
+
+
 class ReadinessWorld(VerdictWorld):
     def __init__(self, criteria: Any = UNBLOCKED) -> None:
         super().__init__()
         self.authority.enroll(REPORTER, "reporter", b"reporter".ljust(32, b"-"), LATER)
         self.register.appoint(self.appointment("reviewer", tuple(sorted({DOMAIN, "privacy", "governance"}))), T0)
-        self.readiness = Readiness(self.register, self.verifier, criteria)
+        self.files: dict[str, bytes] = {}
+        self.readiness = Readiness(self.register, self.verifier, criteria, self.files.get)
         self.count = 0
         self.accepted = self.reviewed([digest("e")])
 
@@ -36,7 +63,8 @@ class ReadinessWorld(VerdictWorld):
         self.count += 1
         return f"synthetic:{what}:{self.count}"
 
-    def reviewed(self, evidence: list[str], domain: str = DOMAIN, outcome: str = "PASS", authors: tuple[str, ...] = ("agent",)) -> str:
+    def reviewed(self, evidence: list[str], domain: str = DOMAIN, outcome: str = "PASS", authors: tuple[str, ...] = ("agent",),
+                 until: str = EXPIRES) -> str:
         """An independent review of these digests."""
         review = self.name("review")
         body = {
@@ -48,12 +76,20 @@ class ReadinessWorld(VerdictWorld):
         self.register.decide(self.tell("reviewer", "reviewer.decision", "reviewer", decision_subject(review, IDS["reviewer"]), {
             "review": {"id": review, "digest": request["envelope"]["digest"]}, "head_commit": "b" * 40,
             "diff_digest": digest("d"), "basis": "independent_approval", "domains": body["domains"], "conflicts": [],
-            "evidence": body["evidence"], "expires_at": EXPIRES,
+            "evidence": body["evidence"], "expires_at": until,
         }, outcome=outcome), T0)
         return review
 
-    def verdict(self, scope: str, repository: str, commit: str, source: str = "a", outcome: str = "PASS", until: str = EXPIRES) -> str:
+    def file(self, data: bytes) -> dict[str, str]:
+        """Keep these bytes as an artifact, and name them the way a verdict does."""
+        self.files[sha256(data)] = data
+        return {"role": "artifact", "id": f"synthetic:file:{sha256(data)[-8:]}", "revision": "1", "digest": sha256(data)}
+
+    def verdict(self, scope: str, repository: str, commit: str, source: str = "a", outcome: str = "PASS", until: str = EXPIRES,
+                files: list[bytes] | None = None) -> str:
         """A verdict as #24 seals it. ``source`` stands for the evidence it relied on."""
+        if files is None:
+            files = [canonical(card(scope.split("_")[0]))] if scope.endswith(CARDED) else []
         subject = f"verdict:{scope}:{commit}"
         record = seal(
             kind="verdict.decision", subject_id=subject,
@@ -66,7 +102,7 @@ class ReadinessWorld(VerdictWorld):
             },
             purpose="evidence", actor={"id": IDS["verifier"], "role": "verifier"}, policy_epoch=self.store.epoch,
             created_at=T0, inputs=[{"role": "evidence", "id": "synthetic:source", "revision": "1", "digest": digest(source)},
-                    reference("review_request", self.store.records.head("reviewer.request", self.accepted))],
+                    *map(self.file, files), reference("review_request", self.store.records.head("reviewer.request", self.accepted))],
             outcome=outcome, reasons=["all_requirements_met"], invalidated_by=["expired"],
             previous=self.store.records.head("verdict.decision", subject),
         )
@@ -163,4 +199,5 @@ def climbed(level: int) -> ReadinessWorld:
     world, saved = ReadinessWorld(), _saved(level)
     saved.store.db.backup(world.store.db)
     world.count = saved.count
+    world.files.update(saved.files)
     return world
