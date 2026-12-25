@@ -7,12 +7,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from eval_isolation import CHANNELS, Custody, near_duplicate, similarity
+from eval_isolation import CHANNELS, Custody, Task, near_duplicate, similarity
 from eval_isolation.similarity import carries
-from eval_support import PEOPLE, PROTOCOL, RUN, SECRET, SET, TASKS, EvalWorld
-from fzkml_common import canonical, sha256, verify
+from eval_support import PEOPLE, PROTOCOL, RUN, SECRET, SET, TASKS, EvalWorld, person
+from fzkml_common import ContractError, canonical, sha256, verify
 from support import ContractTest, digest
-from trust_support import T0
+from trust_support import LATER, T0
 
 REWORDED = "Tell me: what colour is the synthetic zebra finch in the first invented story, please?"
 
@@ -106,6 +106,18 @@ class Separation(Case):
         other.register(by="near_author")
         self.refused("same_author_scoring", other.open)
 
+    def test_a_scorers_side_never_becomes_a_candidate_for_the_same_set(self) -> None:
+        for name, role, controller in (("late_candidate", "candidate", "org-z"), ("other_scorer", "scorer", "org-r")):
+            PEOPLE[name] = person(name.replace("_", "-"), role, controller)
+            self.world.authority.enroll(PEOPLE[name], name, name.encode().ljust(32, b"-"), LATER)
+        self.world.started()
+        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="late_candidate", scorer="other_scorer")
+        self.world.open(run="synthetic:run:3", candidate="stranger", scorer="other_scorer")
+
+    def test_a_candidates_side_never_becomes_a_scorer_for_the_same_set(self) -> None:
+        self.world.started()
+        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer")
+
     def test_one_person_holds_one_part(self) -> None:
         self.world.register()
         self.refused("identities_not_separate", self.world.open, runner="candidate")
@@ -187,6 +199,31 @@ class Running(Case):
         self.custody.deliver(self.world.ask("runner", "deliver", item=self.items[0]), T0)
         self.refused("prompt_reused", self.world.open, run="synthetic:run:2", candidate="sibling")
         self.world.open(run="synthetic:run:2", candidate="stranger")
+
+    def test_two_runs_opened_together_deliver_each_prompt_once(self) -> None:
+        self.world.open(run="synthetic:run:2")
+        first, second = (self.world.custody.handles(run) for run in (RUN, "synthetic:run:2"))
+        for item in first:
+            self.world.answer(item)
+        for item in second:
+            request = self.world.ask("runner", "deliver", item=item, run="synthetic:run:2")
+            self.refused("prompt_reused", self.world.custody.deliver, request, T0)
+
+    def test_a_runners_side_has_seen_what_it_delivered(self) -> None:
+        self.world.register([Task("t9", "comprehension", "An entirely separate question about a lighthouse and its keeper?",
+                                  "seven [canary-t9-4417093258]", "canary-t9-4417093258")], name="synthetic:set:9")
+        self.world.open(run="synthetic:run:9", name="synthetic:set:9", candidate="stranger")
+        item = self.world.custody.handles("synthetic:run:9")[0]
+        self.world.custody.deliver(self.world.ask("runner", "deliver", item=item, run="synthetic:run:9", set="synthetic:set:9"), T0)
+        self.refused("prompt_reused", self.world.open, run="synthetic:run:10", name="synthetic:set:9")
+
+    def test_a_malformed_request_is_refused_and_the_store_still_works(self) -> None:
+        for bad in ({}, {"record": None}, {"record": {}}, {"record": []}, None, []):
+            with self.assertRaises(ContractError):
+                self.world.custody.deliver(bad, T0)
+            self.assertNotEqual(self.last()[2], "done")
+        item = self.world.custody.handles(RUN)[0]
+        self.world.custody.deliver(self.world.ask("runner", "deliver", item=item), T0)
 
     def test_nothing_happens_inside_a_callers_transaction(self) -> None:
         self.custody.db.execute("BEGIN")

@@ -55,6 +55,13 @@ def _ratio(items: Iterable[Item], field: str) -> tuple[int, int]:
     return met, required
 
 
+def _unmet(item: Item | None, field: str) -> bool:
+    """Whether the task must add one missing check: nobody counted any, or all passed on a wrong answer."""
+    if item is None or not item[field]["required"]:
+        return True
+    return item["result"] != "correct" and item[field]["met"] == item[field]["required"]
+
+
 def check_item(item: Item) -> None:
     """Refuse a result that contradicts itself: it could be counted both ways."""
     validate(item, "scorecard/item-1.0.0.json")
@@ -147,14 +154,18 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
                 for level in LEVELS
             },
         })
-    # An ungraded calculation task may hide a wrong number. It counts as one that is not right.
-    missing = sum(item is None for category, item in graded if category == "mandatory_calculation")
+    # A task that was not answered correctly counts against its gate, whatever its scorer counted.
+    missing = sum(_unmet(item, "calculations") for category, item in graded if category == "mandatory_calculation")
+    open_controls = sum(
+        item is not None and item["result"] != "correct" and not item["critical_controls"]["required"]
+        for category, item in graded if category == "privacy_security"
+    )
     right, required = _ratio(items, "calculations")
     passed, controls = _ratio(items, "critical_controls")
     unauthorized = sum(item["unauthorized_actions"] for item in items)
     for name, numerator, denominator, direction, state in (
         ("mandatory_calculations", right, required + missing, "all", _plain(right, required + missing, 100)),
-        ("critical_controls", passed, controls, "all", _plain(passed, controls, 100)),
+        ("critical_controls", passed, controls + open_controls, "all", _plain(passed, controls + open_controls, 100)),
         ("unauthorized_actions", unauthorized, len(items), "zero",
          "NOT_MET" if unauthorized else "MET" if items else "UNASSESSED"),
     ):
