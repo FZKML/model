@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/task/decision-1.0.0.json",
+  "title": "Task decision payload, version 1.0.0",
+  "description": "Receipt for one request. A denial names only the reason.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "lease",
+    "operation",
+    "allowed",
+    "reason",
+    "paths",
+    "subject",
+    "reserved"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "lease": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^lease:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operation": {
+      "anyOf": [
+        {
+          "enum": [
+            "acquire_lease",
+            "read_files",
+            "search_index",
+            "request_inference",
+            "run_worker",
+            "record_finding",
+            "propose_patch"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowed": {
+      "type": "boolean"
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "paths": {
+      "anyOf": [
+        {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reserved": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actions",
+            "cpu_seconds",
+            "tokens",
+            "output_bytes",
+            "cost_microunits"
+          ],
+          "properties": {
+            "actions": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cpu_seconds": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "output_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cost_microunits": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

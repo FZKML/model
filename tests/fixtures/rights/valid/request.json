@@ -1,0 +1,43 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:reader",
+      "role": "rights_requester"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:1791efe48331ecb8e536d19123e081df9589a0ea3ff90ed0cfb5c0a9779dda0b",
+    "inputs": [],
+    "kind": "rights.request",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:76b11b92e449ebf0e947c11019b36c686eac9daec80e6ded87753228712bbe38",
+      "id": "synthetic:rights-request"
+    }
+  },
+  "payload": {
+    "accepted_conditions": [],
+    "audience": "organization",
+    "declared_purpose": "internal_research",
+    "operation": "retrieval",
+    "schema_version": "1.0.0",
+    "sources": [
+      {
+        "artifact_digest": "sha256:b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+        "identity": "source:acquired_artifact:d17fe8200b0382f654f12f56cef24efa01cbd893b4c04bcdf06f1be11a89cf2a",
+        "revision": "r1"
+      }
+    ]
+  }
+}

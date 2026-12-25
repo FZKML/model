@@ -1,0 +1,68 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:rights_engine",
+      "role": "rights_engine"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "policy_epoch_advanced",
+        "source_conflict_reported"
+      ],
+      "outcome": "ALLOW",
+      "reasons": [
+        "rights_verified"
+      ]
+    },
+    "digest": "sha256:0e9449a622c6fff3c589ba1cd873cd4ed1728978723cd54ccf1fa1d826b57b88",
+    "inputs": [
+      {
+        "digest": "sha256:58e9d69600bfb3e9c648cdc2f44f569372dfedf91f7b14285c177dabf4b73913",
+        "id": "rights:grant:grant-1",
+        "revision": "1",
+        "role": "grant"
+      },
+      {
+        "digest": "sha256:1791efe48331ecb8e536d19123e081df9589a0ea3ff90ed0cfb5c0a9779dda0b",
+        "id": "synthetic:rights-request",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "rights.decision",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a6931ffbd7924f163504119babd87a5d7cef4127e73fef2b001458e8267d8751",
+      "id": "rights:decision:1"
+    }
+  },
+  "payload": {
+    "accepted_conditions": [],
+    "allowed": true,
+    "audience": "organization",
+    "conditions": [],
+    "declared_purpose": "internal_research",
+    "expires_at": "2030-01-01T00:16:00Z",
+    "grants": [
+      "sha256:58e9d69600bfb3e9c648cdc2f44f569372dfedf91f7b14285c177dabf4b73913"
+    ],
+    "key_id": "reader",
+    "operation": "retrieval",
+    "principal": "worker:reader",
+    "reason": "rights_verified",
+    "schema_version": "1.0.0",
+    "sources": [
+      {
+        "artifact_digest": "sha256:b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+        "identity": "source:acquired_artifact:d17fe8200b0382f654f12f56cef24efa01cbd893b4c04bcdf06f1be11a89cf2a",
+        "revision": "r1"
+      }
+    ]
+  }
+}

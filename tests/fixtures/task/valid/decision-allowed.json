@@ -1,0 +1,49 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "lease_ended",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "ALLOW",
+      "reasons": [
+        "within_lease"
+      ]
+    },
+    "digest": "sha256:5b429c18ef9a17022c52bcaf094c98bfe45ebe86cc8a2da71a097638552bc008",
+    "inputs": [],
+    "kind": "task.decision",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:376b062117b310fe5f55d182ad1ce74998734e7884cce3ac38110f3c9c882e87",
+      "id": "task:decision:2"
+    }
+  },
+  "payload": {
+    "allowed": true,
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "operation": "propose_patch",
+    "paths": [
+      "src/broker/broker.py"
+    ],
+    "reason": "within_lease",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "schema_version": "1.0.0",
+    "subject": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  }
+}

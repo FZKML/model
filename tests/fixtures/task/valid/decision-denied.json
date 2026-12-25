@@ -1,0 +1,41 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "lease_ended",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "DENY",
+      "reasons": [
+        "path_escape"
+      ]
+    },
+    "digest": "sha256:8ae2c05f093cd0eeb0b4569ebfa0f69216cb38db6a5991f7814a6c0db418541b",
+    "inputs": [],
+    "kind": "task.decision",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:cdf0d046440656abd6845274852c5399467ea8f60a5234edb3362f8640ec4f50",
+      "id": "task:decision:3"
+    }
+  },
+  "payload": {
+    "allowed": false,
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "operation": "propose_patch",
+    "paths": null,
+    "reason": "path_escape",
+    "reserved": null,
+    "schema_version": "1.0.0",
+    "subject": null
+  }
+}
