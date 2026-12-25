@@ -1,0 +1,54 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "ci:collector",
+      "role": "evidence_collector"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5d37d93db255dbd0ebef6fe44a0dac1bc3067dc86e7ea7238b4723d0bf1709d2",
+    "inputs": [],
+    "kind": "verdict.inventory",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:bbb42a49f180438ddea5e317502b2270a3f769fee9a23013120b04c5edcaf0b6",
+      "id": "synthetic:inventory:unit"
+    }
+  },
+  "payload": {
+    "items": [
+      "sha256:7d134489830ce11956c0550d0825d8589de962f3b457e8e1c87ebd23be1081c9",
+      "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb"
+    ],
+    "items_expected": 2,
+    "pages": [
+      {
+        "digest": "sha256:0621a1c111cfd4554a172d9ecd490a9a8d6e4e66e0f444491b716fb1d00ab1b9",
+        "index": 1
+      },
+      {
+        "digest": "sha256:e49b3988b52f0294eefe8339cd73ed82847ff40c1dfcabbe2ef4da1875ab7f98",
+        "index": 2
+      }
+    ],
+    "pages_expected": 2,
+    "schema_version": "1.0.0",
+    "scope": "unit",
+    "subject": {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "repository": "github.com/fzkml/model"
+    },
+    "truncated": false
+  }
+}

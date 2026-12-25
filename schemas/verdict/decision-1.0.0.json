@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/verdict/decision-1.0.0.json",
+  "title": "Verification decision payload, version 1.0.0",
+  "description": "An independent finding about one scope at one commit. It grants nothing: no merge, release, memory admission or policy change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "subject",
+    "policy",
+    "inventory",
+    "requirements",
+    "acceptance",
+    "parties",
+    "valid_until",
+    "authority"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "policy": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "inventory": {
+      "enum": [
+        "COMPLETE",
+        "INCOMPLETE"
+      ]
+    },
+    "requirements": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "reasons",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "status": {
+            "enum": [
+              "SATISFIED",
+              "VIOLATED",
+              "UNRESOLVED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review",
+        "outcome",
+        "reasons"
+      ],
+      "properties": {
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "NO_DECISION"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "parties": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "authority": {
+      "const": "NONE"
+    }
+  }
+}

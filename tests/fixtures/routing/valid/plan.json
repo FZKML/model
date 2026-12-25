@@ -1,0 +1,100 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:routing",
+      "role": "eval_custodian"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "component_changed",
+        "protocol_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:748d0a48e40486299da54756530c6a206eba4b5adbeb5b7fb07627777a6fca1e",
+    "inputs": [],
+    "kind": "routing.plan",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9be80db0ebf15b414b4a84dc09b37a09c99a053b42b267e6c427831c6346a238",
+      "id": "routing:coding"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "components": {
+          "engine": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "quantization": "none",
+          "template": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "tokenizer": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "tools": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "weights": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "id": "base",
+        "mock": true,
+        "placement": "local",
+        "settings": {
+          "context_tokens": 4096,
+          "max_output_tokens": 512,
+          "prompt": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+          "seed": 1,
+          "temperature_milli": 0
+        }
+      },
+      {
+        "components": {
+          "engine": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "quantization": "none",
+          "template": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "tokenizer": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "tools": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "weights": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        },
+        "id": "cand",
+        "mock": true,
+        "placement": "local",
+        "settings": {
+          "context_tokens": 4096,
+          "max_output_tokens": 512,
+          "prompt": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+          "seed": 1,
+          "temperature_milli": 0
+        }
+      }
+    ],
+    "baseline": "base",
+    "budget": {
+      "arm_cost_micros": 1000,
+      "attempts": 2,
+      "peak_bytes": 1000,
+      "task_ms": 1000
+    },
+    "confidence_percent": 95,
+    "hardware": "mock",
+    "min_pairs": 5,
+    "order_seed": 7,
+    "protocol": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "role": "coding",
+    "schema_version": "1.0.0",
+    "tasks": [
+      "r00",
+      "r01",
+      "r02",
+      "r03",
+      "r04",
+      "r05",
+      "r06",
+      "r07",
+      "r08",
+      "r09"
+    ]
+  }
+}
