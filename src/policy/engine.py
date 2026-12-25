@@ -303,12 +303,11 @@ class RightsEngine:
         self._restrictions(restricting)
         usable: list[Record] = []
         reasons: set[str] = set()
-        resolved_at = self.registry.resolved_at(identity)
         for grant in grants:
             if grant["payload"]["effect"] == "permit":
                 reason = self._unusable(grant, principal, request, now)
                 # Unblocking a source brings no permission back: a reviewer must grant it again.
-                if resolved_at and grant["envelope"]["created_at"] <= resolved_at:
+                if not self.registry.follows_resolution(identity, grant):
                     reason = reason or "rights_not_verified"
                 if reason:
                     reasons.add(reason)

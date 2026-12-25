@@ -194,20 +194,32 @@ class Registry:
         reports = {item["envelope"]["digest"] for item in self.conflict(payload)[1]}
         return record if reports <= set(record["payload"]["conflicts"]) else None
 
-    def resolved_at(self, identity: str) -> str | None:
-        """When a conflict about this object, or anything above it, was last settled.
+    def follows_resolution(self, identity: str, record: Record) -> bool:
+        """Whether a record came after every settled conflict about this object or anything above it.
 
-        A permission from before that moment was given for an object that was still in doubt.
+        A permission from before was given for an object that was still in doubt. The signed time
+        alone does not show that: a resolution can be admitted long after it was signed.
         """
-        times = []
         parent: str | None = identity
         while parent:
             payload = self._unconflicted(parent)["payload"]
             resolution = self._resolution(payload)
-            if resolution:
-                times.append(str(resolution["envelope"]["created_at"]))
+            if resolution and not (
+                record["envelope"]["created_at"] > resolution["envelope"]["created_at"]
+                and self._position(record) > self._position(resolution)
+            ):
+                return False
             parent = payload["locator"].get("container") or payload["locator"].get("repository")
-        return max(times, default=None)
+        return True
+
+    def _position(self, record: Record) -> int:
+        """Place in the append order, which nobody can choose."""
+        row = self.ledger.db.execute(
+            "SELECT seq FROM records WHERE digest = ?", (record["envelope"]["digest"],)
+        ).fetchone()
+        if row is None:
+            raise ContractError("unknown_record")
+        return int(row[0])
 
     def _siblings(self, payload: dict[str, Any]) -> set[str]:
         """Known identities that cannot all be right: one published name, or one repository."""

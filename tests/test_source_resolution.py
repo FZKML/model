@@ -9,7 +9,7 @@ from fzkml_common import Ledger, Record, seal
 from rights_support import READER, RightsWorld
 from source_identity import Registry, Resolutions
 from source_support import artifact, git, member, repository, subject
-from support import ContractTest, digest, reseal
+from support import ContractTest, copy, digest, reseal
 from trust_boundary import Principal
 from trust_support import LATER
 
@@ -295,6 +295,34 @@ class Permissions(Recovery):
         self.assertEqual(self.reason(self.right), "rights_verified")
         self.assertEqual(self.reason(self.right, operation="training"), "rights_unknown")
         self.assertEqual(self.reason(self.wrong), "rights_conflicting")
+
+    def test_a_permit_from_before_a_late_admission_does_not_count(self) -> None:
+        self.see(OLD, 2)
+        signed = self.statement(self.right, minute=3)
+        self.grant(self.right, "between", 4)  # Given while the source was still blocked.
+        self.resolutions.record(signed, at(6), OLD)
+        self.assertEqual(self.reason(self.right, 7), "rights_not_verified")
+        self.grant(self.right, "between", 7)
+        self.assertEqual(self.reason(self.right, 8), "rights_verified")
+
+    def test_a_permit_signed_before_the_resolution_does_not_count_when_recorded_later(self) -> None:
+        self.see(OLD, 2)
+        self.resolve(minute=6)
+        self.grant(self.right, "older", 5)
+        self.assertEqual(self.reason(self.right, 7), "rights_not_verified")
+
+    def test_a_first_report_with_a_wrong_size_cannot_be_settled(self) -> None:
+        """A known limit: the size is a stored fact of the identity, and nothing can replace it."""
+        true = self.see(b"real", 0, name="sized")
+        false = copy(true)
+        false["payload"]["artifact"]["size"] += 1
+        self.open(RightsWorld())
+        self.observe(reseal(false))
+        self.observe(true)
+        self.see(b"real", 2, name="sized")
+        known = self.world.store.records.head("source.identity", subject(true))
+        self.refused("artifact_mismatch", self.resolve, known, b"real")
+        self.blocked(true)
 
     def test_a_member_needs_a_new_permit_too(self) -> None:
         self.see(OLD, 2)

@@ -70,7 +70,7 @@ What follows from it:
 - **It can be taken back.** A `withdrawn` revision blocks the source at once and needs no evidence. Revoking the
   reviewer or the resolution does the same.
 - **It brings no permission back.** A permit for this object, or anything inside it, counts only if it was granted
-  after the resolution. Withdrawals and prohibitions stay in force.
+  after the resolution was recorded, and is also dated after it. Withdrawals and prohibitions stay in force.
 - A repository that changed owner is settled the same way. Objects under the old owner stay blocked, and the new
   owner's need their own identities and grants.
 - A `Registry` built without the governance store cannot see revocations, so it honours no resolution.
@@ -79,7 +79,8 @@ What follows from it:
 
 - The time of an observation is what the observer claims. The order of reports is not: it is the order of the ledger.
 - One false conflict report can block an object. That is the safe direction, but observers must be
-  authenticated (#5) before their reports are accepted.
+  authenticated (#5) before their reports are accepted. If the first report of an object gave a wrong size for the
+  right digest, the block cannot be lifted yet: the size is part of the stored identity.
 - Extracting archives is #12. This module only judges the listing.
 - Keep these records in `GovernanceStore.records` (#5). In a ledger that can be restored, an old backup
   would forget a conflict.
