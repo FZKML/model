@@ -1,0 +1,64 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:370fdb54e5a0c9f5d76113366113704e5580ed078ba329549047163436ca8cb3",
+    "inputs": [],
+    "kind": "formal.receipt",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7628e92afa50a3655e332d2b4d7c24b5da783b01c5a812c0833c665130fce36b",
+      "id": "synthetic:formal:verus"
+    }
+  },
+  "payload": {
+    "assumptions": [],
+    "assumptions_reported": true,
+    "dependencies": [
+      {
+        "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "id": "mock-library/rounding",
+        "state": "checked"
+      }
+    ],
+    "formal_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "mock": true,
+    "names_statement": false,
+    "negated_query": null,
+    "output_digest": "sha256:da41f4569179fadfd8d8faae6b90952fc0a4e9a6b25246676c291a835d741062",
+    "proof": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "recheck": null,
+    "result": "proved",
+    "schema_version": "1.0.0",
+    "scope": null,
+    "statement": "sha256:31be8ce3d89c5c64d35cd121404480d7b953a2afb822adcba4cd830d5ea04fde",
+    "target_digest": "sha256:8b00b8b49be4159da4a5b7ec9d9f28bdcec480b3e8abc72f23a7dc8976a50367",
+    "toolchain": {
+      "backend": "z3-4.0.0-mock",
+      "checker": "verus",
+      "library_lock": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "tool": "verus",
+      "version": "0.0.0-mock"
+    },
+    "trusted_base": [
+      "rust_semantics_model",
+      "smt_solver",
+      "verus_vcgen"
+    ]
+  }
+}

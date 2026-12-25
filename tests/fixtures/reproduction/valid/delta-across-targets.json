@@ -1,0 +1,172 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "environment_changed",
+        "input_changed",
+        "protocol_changed",
+        "protocol_expired"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "cross_target_agrees",
+        "repeatability_agrees",
+        "scientific_replication_not_assessed",
+        "second_operator_no_evidence"
+      ]
+    },
+    "digest": "sha256:5d6cf9577427f5830807cca0542c0a9c6172d34b878151ff6a7c3b84126b8e42",
+    "inputs": [
+      {
+        "digest": "sha256:aabd1d8e6ecb8f872aa142c6e768d76f16721084cdec7536dbfebafd23d2b9d1",
+        "id": "synthetic:environment:one",
+        "revision": "1",
+        "role": "manifest_1"
+      },
+      {
+        "digest": "sha256:d6a705f4d2cf9db2b3434c029702fe7babfef3f299abe0a8b5b88dca2aca4387",
+        "id": "synthetic:environment:two",
+        "revision": "1",
+        "role": "manifest_2"
+      },
+      {
+        "digest": "sha256:6fa114f28ce93749cf0bb4d741df26a52351c1cb718484006ccb63bbf9c1eec9",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "protocol_0"
+      },
+      {
+        "digest": "sha256:f3c68af5ccbe8a2d66da483894533bea3a9b77a3ea3397c5a8198166aab2154d",
+        "id": "synthetic:environment:clean-1",
+        "revision": "1",
+        "role": "run_3"
+      },
+      {
+        "digest": "sha256:5cfb4768298656ecc86cd702e9e5fa3d15130d1c6c55628c723889e35c108723",
+        "id": "synthetic:environment:clean-2",
+        "revision": "1",
+        "role": "run_4"
+      },
+      {
+        "digest": "sha256:226cddc917370333fed7179db982ef099fd82d63a1cd8f944ba66635d85b9270",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "run_5"
+      }
+    ],
+    "kind": "environment.delta",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:03d46d32ec370222875c3b0755d5ac3208b9934c02227f7ec89d2447710bfcbf",
+      "id": "synthetic:environment:rerun#delta"
+    }
+  },
+  "payload": {
+    "attempts": [
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 2,
+        "slot": "clean-1"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "clean-2"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "rerun"
+      }
+    ],
+    "findings": [
+      {
+        "pairs": 1,
+        "question": "repeatability",
+        "status": "agrees"
+      },
+      {
+        "pairs": 0,
+        "question": "second_operator",
+        "status": "no_evidence"
+      },
+      {
+        "pairs": 2,
+        "question": "cross_target",
+        "status": "agrees"
+      },
+      {
+        "pairs": 0,
+        "question": "scientific_replication",
+        "status": "not_assessed"
+      }
+    ],
+    "pairs": [
+      {
+        "changed": [],
+        "left": "sha256:f634d83ee9ed196ac75589075c4afbf99bf21824db42e873acbd41a556b8f704",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "repeatability",
+        "right": "sha256:4ebdc77f1d5647a956b322d556b153b36b96e06b1f372cfad47b6b9ca3091fed"
+      },
+      {
+        "changed": [
+          "target"
+        ],
+        "left": "sha256:f634d83ee9ed196ac75589075c4afbf99bf21824db42e873acbd41a556b8f704",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "cross_target",
+        "right": "sha256:357c39814c2008d2438ce1f4d323dc626f9e9b4103a8ed5b055e92919c7bb17c"
+      },
+      {
+        "changed": [
+          "target"
+        ],
+        "left": "sha256:4ebdc77f1d5647a956b322d556b153b36b96e06b1f372cfad47b6b9ca3091fed",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "cross_target",
+        "right": "sha256:357c39814c2008d2438ce1f4d323dc626f9e9b4103a8ed5b055e92919c7bb17c"
+      }
+    ],
+    "problems": [],
+    "protocol": "sha256:dd23c3314162b467b0ae6bf4f3159994340d652e0246aa7dba8f14aa7c7d1d26",
+    "runs": [
+      "sha256:357c39814c2008d2438ce1f4d323dc626f9e9b4103a8ed5b055e92919c7bb17c",
+      "sha256:4ebdc77f1d5647a956b322d556b153b36b96e06b1f372cfad47b6b9ca3091fed",
+      "sha256:f634d83ee9ed196ac75589075c4afbf99bf21824db42e873acbd41a556b8f704"
+    ],
+    "schema_version": "1.0.0"
+  }
+}

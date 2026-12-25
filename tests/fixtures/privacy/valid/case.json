@@ -1,0 +1,740 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:96920f5f563243ec6ad96bf30d28a40512de1bf1aefa1070254bcd3888490a06",
+    "inputs": [],
+    "kind": "observer.case",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:504dae7eded6461e1cb121a19a6760a54c21b7cf5e3f6dbc06c340287c61de97",
+      "id": "synthetic:privacy:1"
+    }
+  },
+  "payload": {
+    "claim": {
+      "accountant": {
+        "adjacency": "replace_one",
+        "composition": "basic",
+        "delta_budget": {
+          "den": 1,
+          "num": 0
+        },
+        "delta_per_application": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon_budget": {
+          "den": 1,
+          "num": 2
+        },
+        "epsilon_per_application": {
+          "den": 200,
+          "num": 107
+        },
+        "sampling": {
+          "rate": null,
+          "scheme": "none",
+          "secret": false
+        },
+        "timing": "reservation"
+      },
+      "audience": [
+        "client-1",
+        "client-2",
+        "coordinator",
+        "recipient-1",
+        "recipient-2",
+        "operator",
+        "network",
+        "ci-logs",
+        "reviewer",
+        "public"
+      ],
+      "basis": [
+        "secure_aggregation",
+        "dp_mechanism"
+      ],
+      "delta": {
+        "den": 1,
+        "num": 0
+      },
+      "epsilon": {
+        "den": 1,
+        "num": 2
+      },
+      "kind": "differential_privacy",
+      "mechanism": {
+        "abort": {
+          "depends_on_private_data": false,
+          "visible_to": [
+            "client-1",
+            "client-2",
+            "coordinator",
+            "recipient-1",
+            "recipient-2",
+            "operator",
+            "network",
+            "ci-logs",
+            "reviewer",
+            "public"
+          ]
+        },
+        "adjacency": "replace_one",
+        "clipping": {
+          "bound": 2,
+          "enforced_by": "proved_range"
+        },
+        "entropy": {
+          "honest_shares": 1,
+          "redraw": false,
+          "source": "os_csprng"
+        },
+        "max_contributions": 1,
+        "noise": {
+          "a": 7,
+          "added_by": "operator",
+          "arithmetic": "exact",
+          "b": 8,
+          "calibrated_to": 4,
+          "family": "discrete_laplace",
+          "truncated": false
+        },
+        "participation": {
+          "clients": 2,
+          "cohort": "fixed"
+        },
+        "sampling": {
+          "rate": null,
+          "scheme": "none",
+          "secret": false
+        },
+        "sensitivity": {
+          "adjacency": "replace_one",
+          "derivation": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "value": 4
+        },
+        "unit": "client"
+      },
+      "observers": [
+        "client-1",
+        "client-2",
+        "coordinator",
+        "network",
+        "public"
+      ]
+    },
+    "items": [
+      {
+        "class": "private",
+        "id": "witness",
+        "reconstructed_from": null
+      },
+      {
+        "class": "private",
+        "id": "share",
+        "reconstructed_from": null
+      },
+      {
+        "class": "clean",
+        "id": "clean-sum",
+        "reconstructed_from": {
+          "item": "share",
+          "threshold": 2
+        }
+      },
+      {
+        "class": "release",
+        "id": "model",
+        "reconstructed_from": null
+      },
+      {
+        "class": "operational",
+        "id": "log",
+        "reconstructed_from": null
+      }
+    ],
+    "limitations": [
+      "Synthetic. No participant, witness or run is described."
+    ],
+    "observations": [
+      {
+        "item": "model",
+        "observer": "public",
+        "payload": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "item": "model",
+        "observer": "coordinator",
+        "payload": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "observers": [
+      {
+        "id": "client-1",
+        "members": [],
+        "role": "client"
+      },
+      {
+        "id": "client-2",
+        "members": [],
+        "role": "client"
+      },
+      {
+        "id": "coordinator",
+        "members": [],
+        "role": "coordinator"
+      },
+      {
+        "id": "recipient-1",
+        "members": [],
+        "role": "recipient"
+      },
+      {
+        "id": "recipient-2",
+        "members": [],
+        "role": "recipient"
+      },
+      {
+        "id": "operator",
+        "members": [],
+        "role": "operator"
+      },
+      {
+        "id": "network",
+        "members": [],
+        "role": "network"
+      },
+      {
+        "id": "ci-logs",
+        "members": [],
+        "role": "logging"
+      },
+      {
+        "id": "reviewer",
+        "members": [],
+        "role": "reviewer"
+      },
+      {
+        "id": "public",
+        "members": [],
+        "role": "public"
+      },
+      {
+        "id": "two-recipients",
+        "members": [
+          "recipient-1",
+          "recipient-2"
+        ],
+        "role": "coalition"
+      },
+      {
+        "id": "coordinator-and-network",
+        "members": [
+          "coordinator",
+          "network"
+        ],
+        "role": "coalition"
+      }
+    ],
+    "releases": [
+      {
+        "audience": [
+          "client-1",
+          "client-2",
+          "coordinator",
+          "recipient-1",
+          "recipient-2",
+          "operator",
+          "network",
+          "ci-logs",
+          "reviewer",
+          "public"
+        ],
+        "id": "m1",
+        "item": "model",
+        "payload": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "reservation": "p1",
+        "sequence": 2
+      },
+      {
+        "audience": [
+          "public"
+        ],
+        "id": "m1-again",
+        "item": "model",
+        "payload": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "reservation": "p1",
+        "sequence": 3
+      },
+      {
+        "audience": [
+          "client-1",
+          "client-2",
+          "coordinator",
+          "recipient-1",
+          "recipient-2",
+          "operator",
+          "network",
+          "ci-logs",
+          "reviewer",
+          "public"
+        ],
+        "id": "m2",
+        "item": "model",
+        "payload": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "reservation": "p3",
+        "sequence": 5
+      }
+    ],
+    "reservations": [
+      {
+        "attempt": 1,
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "entropy": "e1",
+        "epsilon": {
+          "den": 200,
+          "num": 107
+        },
+        "id": "p1",
+        "round": "r1",
+        "sequence": 1,
+        "state": "released"
+      },
+      {
+        "attempt": 1,
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "entropy": "e2",
+        "epsilon": {
+          "den": 200,
+          "num": 107
+        },
+        "id": "p2",
+        "round": "r2",
+        "sequence": 3,
+        "state": "aborted"
+      },
+      {
+        "attempt": 2,
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "entropy": "e3",
+        "epsilon": {
+          "den": 200,
+          "num": 107
+        },
+        "id": "p3",
+        "round": "r2",
+        "sequence": 4,
+        "state": "released"
+      }
+    ],
+    "rounds": [
+      {
+        "attempts": 1,
+        "id": "r1"
+      },
+      {
+        "attempts": 2,
+        "id": "r2"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "source": {
+      "commit": null,
+      "repository": "example.invalid/synthetic/toy"
+    },
+    "views": [
+      {
+        "item": "witness",
+        "observer": "client-1",
+        "shares": [],
+        "treatment": "post_processing"
+      },
+      {
+        "item": "share",
+        "observer": "client-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "client-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "client-1",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "client-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "client-2",
+        "shares": [],
+        "treatment": "post_processing"
+      },
+      {
+        "item": "share",
+        "observer": "client-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "client-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "client-2",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "client-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "coordinator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "coordinator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "coordinator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "coordinator",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "coordinator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "recipient-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "recipient-1",
+        "shares": [
+          "s1"
+        ],
+        "treatment": "computationally_hidden"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "recipient-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "recipient-1",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "recipient-1",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "recipient-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "recipient-2",
+        "shares": [
+          "s2"
+        ],
+        "treatment": "computationally_hidden"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "recipient-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "recipient-2",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "recipient-2",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "operator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "operator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "operator",
+        "shares": [],
+        "treatment": "explicitly_unprotected"
+      },
+      {
+        "item": "model",
+        "observer": "operator",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "operator",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "network",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "ci-logs",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "ci-logs",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "ci-logs",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "ci-logs",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "ci-logs",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "reviewer",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "reviewer",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "reviewer",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "reviewer",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "reviewer",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "public",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "public",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "public",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "public",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "public",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "two-recipients",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "two-recipients",
+        "shares": [
+          "s1",
+          "s2"
+        ],
+        "treatment": "explicitly_unprotected"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "two-recipients",
+        "shares": [],
+        "treatment": "explicitly_unprotected"
+      },
+      {
+        "item": "model",
+        "observer": "two-recipients",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "two-recipients",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "witness",
+        "observer": "coordinator-and-network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "share",
+        "observer": "coordinator-and-network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "clean-sum",
+        "observer": "coordinator-and-network",
+        "shares": [],
+        "treatment": "not_visible"
+      },
+      {
+        "item": "model",
+        "observer": "coordinator-and-network",
+        "shares": [],
+        "treatment": "accounted_release"
+      },
+      {
+        "item": "log",
+        "observer": "coordinator-and-network",
+        "shares": [],
+        "treatment": "not_visible"
+      }
+    ]
+  }
+}

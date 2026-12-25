@@ -1,0 +1,100 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:79f7633df33477df1948a90091cf72f786ada2ef22cb32516f07fa149da0b69c",
+    "inputs": [],
+    "kind": "environment.manifest",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9a0823fb389407f4e421d024f96d4b7b08e1799196026f167883d43b62917358",
+      "id": "synthetic:environment:one"
+    }
+  },
+  "payload": {
+    "command": [
+      "synthetic-build"
+    ],
+    "dependencies": [
+      {
+        "locked": {
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "version": "1.2.3"
+        },
+        "name": "synthetic-library",
+        "observed": {
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "version": "1.2.3"
+        },
+        "repository": "example.invalid/synthetic/build"
+      }
+    ],
+    "flags": [
+      "--release"
+    ],
+    "hardware": {
+      "accelerator": null,
+      "class": "synthetic-small"
+    },
+    "image": {
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "version": "1.0"
+    },
+    "inputs": [
+      {
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "id": "synthetic:input",
+        "split": {
+          "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "name": "whole"
+        }
+      }
+    ],
+    "repositories": [
+      {
+        "clean": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locks": [
+          {
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "path": "synthetic.lock"
+          }
+        ],
+        "repository": "example.invalid/synthetic/build",
+        "toolchains": [
+          {
+            "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "id": "synthetic-compiler",
+            "version": "1.0"
+          }
+        ],
+        "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "runtime": {
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "version": "1.0"
+    },
+    "schema_version": "1.0.0",
+    "target": {
+      "cpu": "generic",
+      "features": [],
+      "triple": "synthetic-one"
+    }
+  }
+}
