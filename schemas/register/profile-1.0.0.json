@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/profile-1.0.0.json",
+  "title": "Register layout payload, version 1.0.0",
+  "description": "PRIVATE. Supplied by the register owner: exactly 28 tabs and nine tables. src/register/plan.py checks the 19 resource and 10 evidence columns. A profile is a claim until owner_confirmation is backed by the owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "namespace",
+    "register_id",
+    "owner_confirmation",
+    "tabs",
+    "tables",
+    "aliases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "namespace": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "register_id": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "owner_confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirmed",
+        "statement"
+      ],
+      "properties": {
+        "confirmed": {
+          "type": "boolean"
+        },
+        "statement": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "confirmed": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "statement": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tabs": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 28,
+      "maxItems": 28,
+      "uniqueItems": true
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "tab",
+          "key",
+          "source_key",
+          "columns"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "role": {
+            "enum": [
+              "resource",
+              "evidence",
+              "other"
+            ]
+          },
+          "tab": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "key": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "table",
+          "legacy",
+          "canonical"
+        ],
+        "properties": {
+          "table": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "legacy": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "canonical": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    }
+  }
+}

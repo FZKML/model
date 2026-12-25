@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/report-1.0.0.json",
+  "title": "Public import difference report payload, version 1.0.0",
+  "description": "Counts only. No key, digest, tab name or register identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "blockers",
+    "rows",
+    "tables",
+    "excluded_tables",
+    "outcomes",
+    "reasons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "blocked"
+      ]
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "rows": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "tables": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "excluded_tables": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "outcomes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "new",
+        "updated",
+        "duplicate",
+        "rejected",
+        "conflicting",
+        "pending"
+      ],
+      "properties": {
+        "new": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "updated": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "duplicate": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "rejected": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "conflicting": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "pending": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "count": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    }
+  }
+}
