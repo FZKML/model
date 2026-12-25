@@ -52,6 +52,11 @@ class Library(RightsWorld):
         for name, principal in PEOPLE.items():
             self.authority.enroll(principal, name, name.encode().ljust(32, b"-"), LATER)
         self.memory = self.open()
+        self.blobs: dict[str, str | None] = {"src/sum.rs": "d" * 40}
+
+    def look(self, now: str = T0, **blobs: str | None) -> Record:
+        """What the synthetic branch holds. By default the change is in place."""
+        return self.memory.observe(CHANGE.repository, "f" * 40, {**self.blobs, **blobs}.get, now)
 
     def open(self, **changes: Any) -> Memory:
         options: dict[str, Any] = {
@@ -127,6 +132,8 @@ class Library(RightsWorld):
         )
 
     def admit(self, candidate: Record, *sources: Record, by: str = "reviewer", **changes: Any) -> Record:
+        if changes.pop("look", True):
+            self.look()
         envelope = candidate["envelope"]
         resource = {"id": envelope["subject"]["id"], "digest": envelope["digest"]}
         capability = self.capability(edge="e07", action=ADMIT, holder=KEEPER, resource=resource)

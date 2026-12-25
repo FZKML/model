@@ -26,9 +26,10 @@ All at the same moment:
 5. A review of this exact candidate by someone whose controller is not the author's, and who is
    qualified for the domain and free of a recorded conflict with the author at that time. Pass the
    reviewer register's (#6) `qualified_for`. **Without one nobody qualifies.**
-6. A single-use `admit_memory` capability through the gate (edge `e07`).
+6. The change is in place: an `observe` of the followed branch, under a day old, shows the repaired blobs.
+7. A single-use `admit_memory` capability through the gate (edge `e07`).
 
-Conditions 1 to 5 are checked before the capability is spent and again in the transaction that admits. A
+Conditions 1 to 6 are checked before the capability is spent and again in the transaction that admits. A
 change in between costs the capability and admits nothing.
 
 Raw logs, credentials, held-out tasks and long texts are refused. The held-out list holds digests, so
@@ -55,6 +56,35 @@ flowchart LR
   first.
 - `restore` replays withdrawals on the copy before opening it.
 
+## When the code moves on
+
+`observe(repository, commit, blob_at, now)` records which blob each file named by a lesson has at the
+head of the followed branch. Admission and every read compare it with the change. Copies and summaries
+inherit the answer.
+
+| The file now | Refused with |
+|---|---|
+| Has the repaired blob | Not refused |
+| Has the blob from before the repair: a rejected or reverted pull request | `change_not_in_place` |
+| Has another blob, or is gone | `file_changed` |
+| Was last looked at a day or more ago | `repository_state_stale` |
+| Was never looked at | `repository_not_observed` |
+
+The item is kept, because the branch may return to that code. The comparison uses blobs and not
+commits, so a squash merge counts. It is coarse: any edit to the file blocks the lesson until it is
+proposed again. The caller vouches that the commit is the branch head.
+
+## What brings an item down for good
+
+| Event | Read | Purge |
+|---|---|---|
+| A source, permission, person, review, claim, run or **test receipt** is withdrawn | Refused | Deleted |
+| The claim is decided again, for example after contradicting evidence | Refused | Deleted, with a tombstone |
+| The claim expires | Refused | Kept |
+
+The tombstone matters after a rollback: an older copy of the ledger still shows the replaced claim as
+current, and the governance store does not.
+
 ## Recovery drill, synthetic
 
 `python3 tools/run_tests.py test_memory` runs these on real files:
@@ -67,11 +97,18 @@ flowchart LR
 | Crash at four points of the purge, then restart | Denied throughout. The next purge completes |
 | Worker offline during the purge | Serves nothing. Receipt says `NO_DECISION` until it returns |
 | Restore from a backup made before the withdrawal | Withdrawn items removed before opening |
+| Crash while a backup is written | The last whole backup stays in place |
+| Restore from an empty, cut or foreign file | Refused with `backup_damaged`. Live memory is untouched |
+| Backup holds an item that the ledger does not know | Removed before opening |
+| Ledger and content rolled back to before a claim was replaced, after a purge | Still denied, and deleted again |
 | Old database copied in by hand | Denied. The next purge removes the items |
 
 **The author ran this drill. The independently witnessed drill that #18 asks for has not happened.**
 
 ## Limits
+
+- A rollback of the ledger from before the purge that wrote the tombstone is not noticed. Purge soon
+  after a claim is decided again.
 
 - For a summary, a conflict is looked for with its own author, not with the authors of the lessons it
   summarises. Each of those had its own review.

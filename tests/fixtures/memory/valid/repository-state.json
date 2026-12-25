@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "branch_moved",
+        "observation_expired"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:936dd50c624ffbb46c524e578d29040c9286d56c557ddb8fa75845f125fd5446",
+    "inputs": [
+      {
+        "digest": "sha256:f520d446fe3ee1bedfe56329bd3599906fb6e2028d658404a74d762a379ad419",
+        "id": "example.invalid/synthetic/core",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "admission.repository_state",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:23ff44583865cce16208729af6438d2f83eac31bedba26ed9b01e2e3abf1ef6c",
+      "id": "example.invalid/synthetic/core"
+    }
+  },
+  "payload": {
+    "commit": "ffffffffffffffffffffffffffffffffffffffff",
+    "files": [
+      {
+        "blob": "dddddddddddddddddddddddddddddddddddddddd",
+        "path": "src/sum.rs"
+      }
+    ],
+    "repository": "example.invalid/synthetic/core",
+    "schema_version": "1.0.0"
+  }
+}
