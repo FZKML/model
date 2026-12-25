@@ -58,10 +58,8 @@ def check_protocol(protocol: Payload) -> list[str]:
 
 
 def _check_run(run: Payload, plan: dict[str, Payload]) -> None:
-    version = run.get("schema_version") if isinstance(run, dict) else "1.0.0"
-    if version not in ("1.0.0", "1.1.0"):
-        raise ContractError("unknown_schema")
-    validate(run, f"environment/run-{version}.json")
+    newer = isinstance(run, dict) and run.get("schema_version") == "1.1.0"
+    validate(run, f"environment/run-{'1.1.0' if newer else '1.0.0'}.json")
     if run["slot"] not in plan:
         raise ContractError("unknown_slot")
     if parse_time(run["finished_at"]) < parse_time(run["started_at"]):

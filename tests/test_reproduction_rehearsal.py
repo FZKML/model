@@ -127,7 +127,7 @@ class ResourcesTest(ContractTest):
         for bad, code in (
             ({key: value for key, value in good.items() if key != "resources"}, "schema_violation"),
             ({**good, "schema_version": "1.0.0"}, "unknown_field"),
-            ({**good, "schema_version": "2.0.0"}, "unknown_schema"),
+            ({**good, "schema_version": "2.0.0", "resources": None}, "schema_violation"),
             ({**good, "resources": {**RESOURCES, "wall_ms": -1}}, "schema_violation"),
         ):
             self.refused(code, compare, plan, [toy.manifest()], [bad], at=at)
