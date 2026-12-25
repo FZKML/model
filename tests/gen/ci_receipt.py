@@ -4,9 +4,9 @@ from base64 import b64encode
 from collections.abc import Mapping
 from typing import Any
 
-from ci_collector import PolicySnapshot, Response, collect, decide
+from ci_collector import Patch, PolicySnapshot, Response, collect, decide, scope
 from fzkml_common import Record
-from support import encode
+from support import digest, encode
 
 from .ci_event import CI, COMMIT, CPU, TREE, core
 
@@ -114,7 +114,12 @@ class World:
 
     def decide(self, receipt: Record, **options: Any) -> Record:
         settings: dict[str, Any] = {"created_at": AFTER, "contract": self.contract, "current_head": COMMIT,
-                                    "current_base": "d" * 40}
+                                    "current_base": "d" * 40, "expected_scope": scope(receipt["payload"])}
+        if self.event == "pull_request":
+            same = Patch(self.repository, "d" * 40, COMMIT, digest("9"))
+            now = same._replace(base=options.get("current_base") or same.base,
+                                head=options.get("current_head") or same.head)
+            settings.update(tested_patch=same, current_patch=now)
         return decide(receipt, **{**settings, **options})
 
 
@@ -126,6 +131,7 @@ def build() -> dict[str, bytes]:
     first, second = retried.collect()
     hosted = World(CI)
     receipt = hosted.collect()[0]
+    pull = World(CPU, "pull_request")
     return {
         "valid/core-failed-attempt.json": encode(first),
         "valid/core-green-retry.json": encode(second),
@@ -133,4 +139,5 @@ def build() -> dict[str, bytes]:
         "valid/core-retry-decision.json": encode(retried.decide(second)),
         "valid/os-optional-skip.json": encode(receipt),
         "valid/os-optional-skip-decision.json": encode(hosted.decide(receipt)),
+        "valid/core-pull-request-decision.json": encode(pull.decide(pull.collect()[0])),
     }

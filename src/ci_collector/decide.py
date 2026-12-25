@@ -6,6 +6,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
 
 from .acceptance import NOT_PUBLISHED, Acceptance, verdict
+from .patch import Patch, scope
 
 
 def expectation(job: Mapping[str, Any], event: str, lanes: Mapping[str, bool] | None) -> str:
@@ -101,6 +102,24 @@ def _context(
     return {"context": name, "state": state, "check": check["id"]}
 
 
+def _patch_reasons(
+    receipt: dict[str, Any], tested: Patch | None, current: Patch | None, head: str | None, base: str | None
+) -> set[str]:
+    reasons = set()
+    name, link = receipt["repository"]["name"], receipt["pull_request"]
+    if tested is None:
+        reasons.add("tested_patch_unknown")
+    elif not tested.checked().of(name, link["base"], link["head"]):
+        reasons.add("patch_of_another_subject")
+    if current is None:
+        reasons.add("current_patch_unknown")
+    elif not current.checked().of(name, base or current.base, head or current.head):
+        reasons.add("patch_of_another_subject")
+    if tested and current and tested.digest != current.digest:
+        reasons.add("stale_patch")
+    return reasons
+
+
 def decide(
     record: Record,
     *,
@@ -111,6 +130,9 @@ def decide(
     current_head: str | None = None,
     current_base: str | None = None,
     expected_artifacts: Mapping[str, str] | None = None,
+    tested_patch: Patch | None = None,
+    current_patch: Patch | None = None,
+    expected_scope: str | None = None,
     acceptance: Acceptance = NOT_PUBLISHED,
 ) -> Record:
     """PASS, FAIL or NO_DECISION for one attempt.
@@ -120,6 +142,10 @@ def decide(
     head being qualified and ``current_base`` the commit its pull request would
     merge into now; leaving one out means freshness is unknown.
     ``expected_artifacts`` maps names to digests that GitHub must report.
+
+    A pull request run also needs ``tested_patch`` for the receipt's base and
+    head, ``current_patch`` for the pull request now, and ``expected_scope``, the
+    ``scope`` that the caller requires. GitHub's metadata has no patch digest.
     """
     verify(record)
     if record["envelope"]["kind"] != "ci_receipt.receipt":
@@ -189,6 +215,12 @@ def decide(
             reasons.add("base_freshness_unknown")
         elif current_base != receipt["pull_request"]["base"]:
             reasons.add("stale_base")
+        reasons |= _patch_reasons(receipt, tested_patch, current_patch, current_head, current_base)
+        if expected_scope is None:
+            reasons.add("scope_unknown")
+    ran = scope(receipt)
+    if expected_scope not in (None, ran):
+        reasons.add("scope_changed")
     for name, digest in (expected_artifacts or {}).items():
         reported = [item["digest"] for item in receipt["artifacts"] if item["name"] == name]
         if len(reported) != 1:
@@ -223,12 +255,22 @@ def decide(
         reasons.add("earlier_check_failed")
     if outcome == "PASS":
         reasons.add("required_contexts_accepted")
+    link = receipt["pull_request"]
     return seal(
         kind="ci_receipt.decision",
         subject_id=record["envelope"]["subject"]["id"],
         payload={
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "receipt": record["envelope"]["digest"],
+            "subject": {
+                "repository": receipt["repository"]["name"],
+                "base": link and link["base"],
+                "head": receipt["commit"],
+                # Only a digest for exactly this base and head is one of this subject.
+                "patch": tested_patch.digest if link and tested_patch
+                and tested_patch.of(receipt["repository"]["name"], link["base"], link["head"]) else None,
+                "scope": ran,
+            },
             "contract": payload_digest(dict(contract)) if contract is not None else None,
             "collection": collection,
             "contexts": contexts,
@@ -244,5 +286,5 @@ def decide(
         outcome=outcome,
         reasons=reasons,
         invalidated_by=["base_changed", "contract_changed", "input_changed", "newer_attempt",
-                        "policy_changed", "source_commit_changed"],
+                        "patch_changed", "policy_changed", "scope_changed", "source_commit_changed"],
     )
