@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/conflict-1.0.0.json",
+  "title": "Conflicting metrics, version 1.0.0",
+  "description": "Two different reports for one attempt or review. Neither is used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "about",
+    "run"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "about": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:[0-9a-f]{32}$"
+    }
+  }
+}
