@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/claim/graph-1.0.0.json",
+  "title": "Claim graph payload, version 1.0.0",
+  "description": "Evidence and claims with digest-pinned edges. A node is a report, never an acceptance: acceptance exists only in claim.decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject",
+        "revision",
+        "predicate",
+        "property",
+        "quantifier",
+        "parameters"
+      ],
+      "properties": {
+        "subject": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "predicate": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "property": {
+          "enum": [
+            "definition",
+            "arithmetic",
+            "functional",
+            "conformance",
+            "mathematical",
+            "performance",
+            "empirical",
+            "privacy",
+            "security",
+            "adoption"
+          ]
+        },
+        "quantifier": {
+          "enum": [
+            "forall",
+            "exists",
+            "cases"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "values"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "values": {
+                "description": "Null means every value.",
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "maxItems": 4096,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "revision",
+        "digest",
+        "author",
+        "scope",
+        "method",
+        "outcome",
+        "state",
+        "expires_at",
+        "limitations"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "research_source",
+            "proposition",
+            "assumption",
+            "specification",
+            "implementation",
+            "fixture",
+            "observation",
+            "reproduction"
+          ]
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "author": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "statement",
+                "specification",
+                "test",
+                "exhaustive_test",
+                "formal_proof",
+                "measurement",
+                "analysis"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            null
+          ]
+        },
+        "state": {
+          "enum": [
+            "active",
+            "withdrawn"
+          ]
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relation",
+        "from",
+        "from_digest",
+        "to",
+        "to_digest"
+      ],
+      "properties": {
+        "relation": {
+          "enum": [
+            "supports",
+            "contradicts",
+            "supersedes",
+            "depends_on",
+            "reproduces"
+          ]
+        },
+        "from": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "from_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "to": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "to_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    }
+  }
+}
