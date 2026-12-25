@@ -55,7 +55,7 @@ are read again. Failed requests are repeated.
 `journal.receipt(catalogue)` says for each folder how many pages and items arrived and whether the listing ended:
 `listing_ended`, `listing_unfinished`, `provider_incomplete`, `item_repeated` (the folder changed while it was
 listed) or the provider's own error. Only `listing_ended` counts
-as complete, and only if no folder was left out.
+as complete, and only if no folder was left out. It refuses the catalogue of another walk, `catalogue_mismatch`.
 
 ## Private and public
 

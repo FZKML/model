@@ -86,10 +86,15 @@ class Journal:
     def receipt(self, catalogue: dict[str, Any]) -> dict[str, Any]:
         """For each folder: how many pages and items arrived, and whether the listing ended cleanly.
 
-        Needs the catalogue, because only a walk that ended has one. Pages alone do not show which
-        folders were never asked for.
+        Needs the catalogue of this same walk, because only a walk that ended has one. It must name
+        exactly the files that the pages do.
         """
-        folders = []
+        folders: list[dict[str, Any]] = []
+        files: set[tuple[str, str, str]] = set()
+        nested: set[str] = {
+            item.object for (name,) in self.db.execute("SELECT object FROM items").fetchall()
+            if (item := self.item(name)).kind == "folder"
+        }
         failures = dict(self.db.execute("SELECT container, code FROM failures").fetchall())
         listed = {row[0] for row in self.db.execute("SELECT DISTINCT container FROM pages")}
         for container in sorted(listed | failures.keys()):
@@ -98,6 +103,11 @@ class Journal:
             )]
             pages = [self.page(container, token[1:] if token else None) for token in tokens]
             objects = [item.object for page in pages for item in page.items]
+            for item in (item for page in pages for item in page.items):
+                if item.kind == "folder":
+                    nested.add(item.object)
+                elif item.kind != "shortcut":
+                    files.add((container, item.object, item.revision))
             following = [None if page.next_token is None else f"t{page.next_token}" for page in pages]
             if container in failures:
                 reason = failures[container]
@@ -115,7 +125,10 @@ class Journal:
                 "digest": sha256(canonical([_plain(page) for page in pages])),
             })
         rows = catalogue["occurrences"]
-        if not {row["parent"] for row in rows} <= listed or {row["provider"] for row in rows} - {self.name}:
+        direct = {(row["parent"], row["object"], row["revision"]) for row in rows if row["via"] == "direct"}
+        if direct != files or not {row["parent"] for row in rows} <= listed or (
+            {row["provider"] for row in rows} - {self.name}
+        ):
             raise ContractError("catalogue_mismatch")
         # A gap at a file concerns its content. Any other may hide a folder, except a loop.
         places = {row["place"] for row in rows}
@@ -124,7 +137,8 @@ class Journal:
         )
         return {
             "schema_version": "1.0.0", "catalogue": sha256(canonical(catalogue)), "folders": folders,
-            "complete": bool(folders) and not unlisted and all(folder["complete"] for folder in folders),
+            "complete": bool(folders) and not unlisted and nested <= listed
+            and all(folder["complete"] for folder in folders),
         }
 
     def _load(self, query: str, values: tuple[str, ...], scope: list[str]) -> Any:

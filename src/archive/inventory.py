@@ -45,12 +45,13 @@ class Inventory:
             if head and body["observed_at"] <= head["payload"]["observed_at"]:
                 raise ContractError("stale_catalogue")
             places, changes = _next(head["payload"] if head else None, body)
+            scopes = {*body["scopes"], *(head["payload"]["scopes"] if head else ())}
             record = seal(
                 kind=INVENTORY, subject_id=self.subject, purpose="indexing",
                 payload={
                     "schema_version": "1.0.0", "catalogue": digest, "observed_at": body["observed_at"],
-                    "scopes": sorted({*body["scopes"], *(head["payload"]["scopes"] if head else ())}),
-                    "complete": not body["gaps"], "places": places, "changes": changes,
+                    "scopes": sorted(scopes),
+                    "complete": not body["gaps"] and scopes <= set(body["scopes"]), "places": places, "changes": changes,
                 },
                 actor={"id": "acquisition:archive", "role": "inventory"}, policy_epoch=self.ledger.epoch,
                 created_at=now, inputs=[reference("catalogue", catalogue)], previous=head,

@@ -180,7 +180,21 @@ class _Walk:
                 "object": source,
                 "revision": revision,
             }
-        self.occurrences[occurrence_id(row)] = row
+        # One folder can be reached twice in a scope, and its name can differ. The stricter one holds.
+        key = occurrence_id(row)
+        known = self.occurrences.get(key)
+        if known is None or known["disposition"] not in ("restricted", "transport"):
+            self.occurrences[key] = row
+
+    def settle(self) -> None:
+        """Forget content that only an overruled visit saw."""
+        rows = self.occurrences.values()
+        used = {row["asset"] for row in rows}
+        self.assets = {key: asset for key, asset in self.assets.items() if key in used}
+        self.native = {
+            row["object"]: row["revision"] for row in rows
+            if row["asset"] and self.assets[row["asset"]]["kind"] == "native"
+        }
 
     def read(self, scope: str, place: str, item: Item, row: dict[str, Any]) -> None:
         try:
@@ -243,6 +257,7 @@ def walk(
             run.gap("restricted_folder", scope, root)
         else:
             run.folder(scope, root, (root,), route)
+    run.settle()
     run.stale_exports()
     return {
         "schema_version": "1.0.0",

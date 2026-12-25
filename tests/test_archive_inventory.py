@@ -109,6 +109,33 @@ class History(ContractTest):
         self.assertEqual(self.look({"core": "root-core"}), {})
         self.assertEqual(self.look(), {"seen_again": 2})
 
+    def test_complete_needs_every_known_scope(self):
+        def complete(scopes, number):
+            return Inventory(self.ledger, "small").advance(
+                self.catalogue(scopes, number), day(number)
+            )["payload"]["complete"]
+
+        self.provider = Memory({"r": [], "q": []}, {})
+        self.assertTrue(complete({"core": "r", "os": "q"}, 20))
+        self.assertFalse(complete({"core": "r"}, 21))
+        self.assertTrue(complete({"core": "r", "os": "q"}, 22))
+
+    def test_one_folder_reached_under_two_names(self):
+        names = [Item("f", "Papers", "folder"), Item("s", "connection test", "shortcut", target="f")]
+        for order in (names, names[::-1]):
+            for kind in ("file", "native"):
+                with self.subTest(order=order[0].name, kind=kind):
+                    export = Item("e", "e.txt", "file", export_of=("n", "1"))
+                    inside = [Item("n", "n.txt", kind)]
+                    self.provider = Memory({"r": [*order, export], "f": inside}, {"n": b"n", "e": b"e"})
+                    found = self.catalogue({"core": "r"}, 9)
+                    self.assertEqual(check_lineage(found["payload"]), [])
+                    [row] = [row for row in found["payload"]["occurrences"] if row["object"] == "n"]
+                    self.assertEqual(
+                        (row["disposition"], row["access"], row["asset"]), ("transport", "not_requested", None)
+                    )
+                    self.assertEqual([asset["kind"] for asset in found["payload"]["assets"]], ["bytes"])
+
     def test_denied_content_keeps_the_last_known_asset(self):
         before = next(p for p in self.record["payload"]["places"] if p["place"] == "notes")
         self.provider.denied.add("notes")
@@ -290,6 +317,26 @@ class Resuming(ContractTest):
         catalogue = self.walk(journal)
         self.assertEqual(catalogue, self.walk(example()))
         self.assertTrue(journal.receipt(catalogue)["complete"])
+
+    def test_a_receipt_needs_the_catalogue_of_the_same_walk(self):
+        earlier = self.walk(example())
+        folder = Item("new", "New", "folder")
+        self.provider.folders["root-os"].append(folder)
+        self.provider.folders["new"] = []
+        journal = self.journal()
+        for container in ("root-core", "sub", "root-os"):
+            token = journal.page(container, None).next_token
+            while token:
+                token = journal.page(container, token).next_token
+        self.assertFalse(journal.receipt(earlier)["complete"])  # The new folder was never listed.
+        self.assertTrue(journal.receipt(self.walk(journal))["complete"])
+
+        self.path.unlink()
+        self.provider.folders["root-os"][-1] = replace(folder, kind="file")
+        self.provider.contents["new"] = b"new"
+        journal = self.journal()
+        self.walk(journal)
+        self.refused("catalogue_mismatch", journal.receipt, earlier)
 
     def test_a_folder_that_was_never_listed_is_not_complete(self):
         self.provider.folders["sub"].append(Item("held", "Held-out answers", "folder"))
