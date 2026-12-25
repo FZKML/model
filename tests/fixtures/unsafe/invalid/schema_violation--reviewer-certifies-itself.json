@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:f109029518b7d8f921b535fefe3b6fc0e67233fbceda159475e5c4fcf27e6d93",
+    "digest": "sha256:38bee212a990d2d8f3ac928fbdcaa868a2e9dec4496cf055117bb12a99bf1a99",
     "inputs": [],
     "kind": "unsafe.review",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:b91f92da32ee707f2bfca047853093b4e47e56007013ea7c0e29491a5b6742f5",
+      "digest": "sha256:37420cbe91d948c8ef3d9b074d053977c4d276c390c12a916424821312c57d9a",
       "id": "synthetic:review"
     }
   },
@@ -30,12 +30,29 @@
     "author": "human:synthetic-author",
     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "change": "sha256:f2036ff708488c56e5be27e3fe4ac428526ad60c2517a62a7bc6dd31bad36d2e",
+    "context": "sha256:9cade21db97e7d278d2ecddb331365ff83b1cea7ea215eb5816d610ce53c5c8f",
     "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "identity": "self_attested",
     "qualification": "synthetic-qualification",
     "reviewer": "human:synthetic-reviewer",
     "role": "independent",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "scope": {
+      "name": "every question the scanner raises",
+      "obligations": [
+        "abi",
+        "aliasing",
+        "alignment",
+        "caller",
+        "concurrency",
+        "dma",
+        "initialization",
+        "interrupts",
+        "lifetime",
+        "ordering",
+        "panic"
+      ]
+    },
     "sites": [
       "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
       "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",

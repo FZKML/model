@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/unsafe/review-1.1.0.json",
+  "title": "Unsafe review statement, version 1.1.0",
+  "description": "Adds the build that was reviewed and the named scope of the review. The identity and the qualification stay claims until someone else verifies them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reviewer",
+    "role",
+    "author",
+    "base",
+    "head",
+    "target",
+    "change",
+    "sites",
+    "identity",
+    "qualification",
+    "verdict",
+    "context",
+    "scope"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "reviewer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "role": {
+      "enum": [
+        "maintainer",
+        "independent"
+      ]
+    },
+    "author": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "base": {
+      "$ref": "#/$defs/oid"
+    },
+    "head": {
+      "$ref": "#/$defs/oid"
+    },
+    "target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "change": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "sites": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "identity": {
+      "enum": [
+        "ssh_signature",
+        "platform_account",
+        "none"
+      ]
+    },
+    "qualification": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "APPROVE",
+        "REJECT"
+      ]
+    },
+    "context": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "obligations"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "obligations": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "enum": [
+              "aliasing",
+              "initialization",
+              "lifetime",
+              "alignment",
+              "ordering",
+              "concurrency",
+              "interrupts",
+              "dma",
+              "caller",
+              "panic",
+              "abi"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

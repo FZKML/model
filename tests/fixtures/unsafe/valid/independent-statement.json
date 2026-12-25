@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:1cdb28231c954a237bb9e2863a6f39f371c288edaa966c5bc1e802da7d626703",
+    "digest": "sha256:ef70a62b7aa41801bd692e27435345209b18eef7ad1e0645139f74cf55b3f6a8",
     "inputs": [],
     "kind": "unsafe.review",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:092227e4d57db0582a693515e20a14bf51b19e07731600b0db43bab0fbd0cd49",
+      "digest": "sha256:18229c9890ba2f25852c190e5f1b9713e939ba569666118c61fce091e02d1af3",
       "id": "synthetic:review"
     }
   },
@@ -30,12 +30,29 @@
     "author": "human:synthetic-author",
     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "change": "sha256:f2036ff708488c56e5be27e3fe4ac428526ad60c2517a62a7bc6dd31bad36d2e",
+    "context": "sha256:9cade21db97e7d278d2ecddb331365ff83b1cea7ea215eb5816d610ce53c5c8f",
     "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "identity": "ssh_signature",
     "qualification": "synthetic-qualification",
     "reviewer": "human:synthetic-reviewer",
     "role": "independent",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "scope": {
+      "name": "every question the scanner raises",
+      "obligations": [
+        "abi",
+        "aliasing",
+        "alignment",
+        "caller",
+        "concurrency",
+        "dma",
+        "initialization",
+        "interrupts",
+        "lifetime",
+        "ordering",
+        "panic"
+      ]
+    },
     "sites": [
       "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
       "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",
