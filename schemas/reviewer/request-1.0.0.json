@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/request-1.0.0.json",
+  "title": "Review request payload, version 1.0.0",
+  "description": "One exact change to review. A force-push or a new scope is a new revision, which voids earlier decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "base_commit",
+    "head_commit",
+    "diff_digest",
+    "paths",
+    "domains",
+    "authors",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "head_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "diff_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "paths": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "domains": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "authors": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

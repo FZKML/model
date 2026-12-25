@@ -1,0 +1,174 @@
+"""Requests and replies of real backends, as bytes. Nothing here opens a connection.
+
+Fields that would let a request choose another model, adapter, template or file are never sent.
+"""
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from typing import Any, Protocol
+
+from fzkml_common import ContractError
+
+from .provider import Call, Identity, Reply, ToolCall
+from .shapes import json_schema
+
+MAX_REPLY_BYTES = 8 << 20
+
+
+@dataclass(frozen=True)
+class HttpRequest:
+    method: str
+    path: str
+    body: bytes
+
+
+class Transport(Protocol):
+    def send(self, request: HttpRequest, step: Callable[[], None]) -> bytes: ...
+
+
+class DisabledTransport:
+    """The only transport in this repository."""
+
+    def send(self, request: HttpRequest, step: Callable[[], None]) -> bytes:
+        raise ContractError("network_disabled")
+
+
+@dataclass(frozen=True)
+class Adapter:
+    """One dialect of the OpenAI chat API."""
+
+    backend: str
+    limit_field: str = "max_tokens"
+    structured: bool = True
+    count_path: str | None = None
+    count_field: str = ""
+    extra: tuple[tuple[str, Any], ...] = ()
+
+    def _prompt(self, call: Call) -> dict[str, Any]:
+        """Everything that can change the prompt, so that counting and generating agree."""
+        body: dict[str, Any] = {
+            "model": call.served_name,
+            "messages": [{"role": item.role, "content": item.text} for item in call.messages],
+            **dict(self.extra),
+        }
+        if call.tools:
+            body["tools"] = [
+                {"type": "function", "function": {
+                    "name": tool["name"], "parameters": json_schema(tool["arguments"]),
+                }}
+                for tool in call.tools
+            ]
+        if call.response is not None:
+            body["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "answer", "strict": True, "schema": json_schema(call.response),
+            }}
+        return body
+
+    def completion(self, call: Call) -> HttpRequest:
+        if call.response is not None and not self.structured:
+            raise ContractError("structured_output_unsupported")
+        body = {
+            **self._prompt(call), "stream": False, "seed": call.seed,
+            "temperature": call.temperature_milli / 1000, self.limit_field: call.max_output_tokens,
+        }
+        return HttpRequest("POST", "/v1/chat/completions", _encode(body))
+
+    def counting(self, call: Call) -> HttpRequest:
+        if self.count_path is None:
+            raise ContractError("token_count_unavailable")
+        return HttpRequest("POST", self.count_path, _encode(self._prompt(call)))
+
+    def counted(self, data: bytes) -> int:
+        return _count(_decode(data).get(self.count_field))
+
+    def reply(self, data: bytes, identity: Identity) -> Reply:
+        """Read one complete reply. ``identity`` is what the launcher verified, not the server's word."""
+        value = _decode(data)
+        try:
+            (choice,) = value["choices"]
+            message, usage = choice["message"], value["usage"]
+            calls = tuple(
+                ToolCall(_text(item["id"]), _text(item["function"]["name"]), _text(item["function"]["arguments"]))
+                for item in message.get("tool_calls") or ()
+            )
+            return Reply(
+                replace(identity, served_name=_text(value["model"])), _text(choice["finish_reason"]),
+                _text(message.get("content") or ""), calls,
+                _count(usage["prompt_tokens"]), _count(usage["completion_tokens"]),
+            )
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise ContractError("malformed_reply") from None
+
+
+ADAPTERS = {
+    # No request field for structured output, and no endpoint that counts tokens, was found.
+    "mlx_lm": Adapter("mlx_lm", structured=False),
+    "llama_cpp": Adapter(
+        "llama_cpp", count_path="/v1/chat/completions/input_tokens", count_field="input_tokens",
+        extra=(("prompt_hints", False),),
+    ),
+    # Endpoints that only claim compatibility differ, so nothing optional is assumed.
+    "openai_compatible": Adapter("openai_compatible", structured=False),
+    "vllm": Adapter(
+        "vllm", limit_field="max_completion_tokens", count_path="/tokenize", count_field="count",
+    ),
+    "hosted": Adapter("hosted", limit_field="max_completion_tokens"),
+}
+
+
+class HttpProvider:
+    """An adapter with a transport. The gateway refuses it: its boundary is not ``mock``."""
+
+    boundary = "network"
+
+    def __init__(self, identity: Identity, transport: Transport | None = None) -> None:
+        self.identity = identity
+        self.adapter = ADAPTERS[identity.backend]
+        self.transport = transport or DisabledTransport()
+
+    def describe(self) -> Identity:
+        return self.identity
+
+    def count(self, call: Call) -> int:
+        return self.adapter.counted(self.transport.send(self.adapter.counting(call), lambda: None))
+
+    def complete(self, call: Call, step: Callable[[], None]) -> Reply:
+        return self.adapter.reply(
+            self.transport.send(self.adapter.completion(call), step), self.identity
+        )
+
+
+def _encode(body: dict[str, Any]) -> bytes:
+    # A wire format with fractions, so not the canonical form used for records.
+    return json.dumps(body, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
+
+
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    if len({key for key, _ in pairs}) != len(pairs):
+        raise ValueError
+    return dict(pairs)
+
+
+def _decode(data: bytes) -> dict[str, Any]:
+    if len(data) > MAX_REPLY_BYTES:
+        raise ContractError("reply_too_large")
+    try:
+        value = json.loads(data.decode(), object_pairs_hook=_unique)
+    except (ValueError, RecursionError):
+        raise ContractError("malformed_reply") from None
+    if not isinstance(value, dict):
+        raise ContractError("malformed_reply")
+    return value
+
+
+def _text(value: Any) -> str:
+    if type(value) is not str:
+        raise TypeError
+    return value
+
+
+def _count(value: Any) -> int:
+    if type(value) is not int or value < 0:
+        raise ContractError("malformed_reply")
+    return value

@@ -1,0 +1,77 @@
+# Acquisition lifecycle (#10)
+
+Takes one exact, already identified artifact from "we know it exists" to "readers may use it". **Real
+acquisition is disabled**: the code contains no network client, and it refuses every host outside the
+reserved `.invalid` domain.
+
+## States
+
+```mermaid
+stateDiagram-v2
+  [*] --> DISCOVERED
+  DISCOVERED --> SOURCE_REVIEW
+  SOURCE_REVIEW --> RIGHTS_REVIEW
+  RIGHTS_REVIEW --> SECURITY_REVIEW
+  SECURITY_REVIEW --> APPROVED
+  APPROVED --> QUARANTINED
+  QUARANTINED --> VERIFIED
+  VERIFIED --> INDEXED
+  INDEXED --> PUBLISHED
+```
+
+A named review state means that review is still **waiting**. To leave it:
+
+| From | To | Needs |
+|---|---|---|
+| `DISCOVERED` | `SOURCE_REVIEW` | A valid plan |
+| `SOURCE_REVIEW` | `RIGHTS_REVIEW` | Independent `source_review` |
+| `RIGHTS_REVIEW` | `SECURITY_REVIEW` | Live rights decisions for `acquisition` and `storage` |
+| `SECURITY_REVIEW` | `APPROVED` | Independent `security_review` |
+| `APPROVED` | `QUARANTINED` | The same rights again, a single-use `acquire` capability with its review, and bytes that match the plan |
+| `QUARANTINED` | `VERIFIED` | Bytes read back from disk match |
+| `VERIFIED` | `INDEXED` | `indexing` right, and the digest of an index built elsewhere |
+| `INDEXED` | `PUBLISHED` | `retrieval` right, independent `publish` review, and bytes on disk that still match |
+
+Ways back or out:
+
+| Result | From | Who |
+|---|---|---|
+| `REJECTED` | Any state before bytes arrive | Reviewer, rights reviewer or policy owner |
+| `REVOKED` | Any state that has not ended | The same |
+| One step back (rollback) | `QUARANTINED` or later | The same |
+| `EXPIRED` | Any unpublished state once the plan has run out | Anyone |
+
+Ending an acquisition, or rolling it back to `APPROVED`, deletes the bytes. Orders work while the system
+is stopped. After a rollback, a used review does not count again, including the one for `acquire`.
+
+## How a transfer is bounded
+
+The plan fixes digest, size, largest size, exact hosts, number of redirects and total time. Every
+redirect is checked before it is followed. The download is hashed as it arrives and stops at the first
+excess byte. Rights, plan expiry and state are checked again after the last byte, using the time that has
+passed.
+
+## Interruption
+
+**The records in the governance store are the state. A file on disk means nothing by itself.** Records are written after the bytes
+are safely on disk, and before bytes are deleted. After a restart, run `recover()` before any worker: it
+deletes every file that no current record vouches for. It only ever works in a directory this module
+created for this same store. Restoring an old product ledger does not undo a revocation.
+
+| Interrupted | Afterwards |
+|---|---|
+| During download | State stays `APPROVED`. The partial file is deleted. A new capability is needed. |
+| After the file, before the record | The same |
+| After a revocation, before deletion | State is `REVOKED`. The file is deleted. |
+
+Repeating a completed step with the same evidence returns the existing record. Two workers cannot both
+quarantine one acquisition.
+
+## Limits
+
+- Withdrawn rights are noticed when a transfer ends, not at each chunk. Revoking the acquisition or
+  stopping the system ends it at the next chunk.
+- Checking host names does not defend against DNS changes. A real transport must also refuse private
+  addresses. That and process isolation are #12 and #21.
+- `now` comes from the caller.
+- A published copy already read by someone cannot be recalled.

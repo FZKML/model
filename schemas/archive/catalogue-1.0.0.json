@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/archive/catalogue-1.0.0.json",
+  "title": "Archive catalogue payload, version 1.0.0",
+  "description": "PRIVATE: holds provider object ids. Publish only archive.summary. Assets are content; occurrences are places.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observed_at",
+    "scopes",
+    "assets",
+    "occurrences",
+    "gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "observed_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "digest",
+          "size",
+          "media_type",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(bytes|native):[0-9a-f]{64}$"
+          },
+          "kind": {
+            "enum": [
+              "bytes",
+              "native"
+            ]
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            ]
+          },
+          "media_type": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "members": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "digest",
+                    "size",
+                    "status",
+                    "asset"
+                  ],
+                  "properties": {
+                    "path": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+                    },
+                    "digest": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                        }
+                      ]
+                    },
+                    "size": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "read",
+                        "restricted"
+                      ]
+                    },
+                    "asset": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^(bytes|native):[0-9a-f]{64}$"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "occurrences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "scope",
+          "provider",
+          "parent",
+          "place",
+          "object",
+          "revision",
+          "media_type",
+          "modified_at",
+          "visibility",
+          "via",
+          "access",
+          "integrity",
+          "permitted",
+          "disposition",
+          "asset",
+          "export_of"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^occurrence:[0-9a-f]{64}$"
+          },
+          "scope": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "provider": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "parent": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "place": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "object": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "revision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "media_type": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "modified_at": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "visibility": {
+            "enum": [
+              "private",
+              "named",
+              "organization",
+              "link",
+              "public",
+              "unknown"
+            ]
+          },
+          "via": {
+            "enum": [
+              "direct",
+              "shortcut"
+            ]
+          },
+          "access": {
+            "enum": [
+              "readable",
+              "denied",
+              "not_requested"
+            ]
+          },
+          "integrity": {
+            "enum": [
+              "not_checked",
+              "matches_declared",
+              "mismatch"
+            ]
+          },
+          "permitted": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/operation"
+            }
+          },
+          "disposition": {
+            "enum": [
+              "catalogued",
+              "pending",
+              "quarantined",
+              "restricted",
+              "transport"
+            ]
+          },
+          "asset": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^(bytes|native):[0-9a-f]{64}$"
+              }
+            ]
+          },
+          "export_of": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "asset",
+                  "object",
+                  "revision"
+                ],
+                "properties": {
+                  "asset": {
+                    "type": "string",
+                    "pattern": "^(bytes|native):[0-9a-f]{64}$"
+                  },
+                  "object": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  "revision": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "scope",
+          "where"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "scope": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "where": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    }
+  }
+}

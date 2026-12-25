@@ -1,0 +1,65 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:writer",
+      "role": "capability_holder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:7d67ad144eaf11ea89b793da6bc9d1c78f96a2c0c45ae1e18c5e7dccaceb0eb1",
+    "inputs": [],
+    "kind": "inference.request",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:dc8e10c530853be13a55b9c38de03123a86b4bb28b49c17b6515423633e198dd",
+      "id": "synthetic:inference:1"
+    }
+  },
+  "payload": {
+    "data_class": "public",
+    "max_output_tokens": 16,
+    "messages": 1,
+    "messages_digest": "sha256:31cbc16f7e01330146796662b26d7717afa0d34d9f617ef102126c30fc236953",
+    "nonce": "00000000000000000000000000000002",
+    "profile": {
+      "digest": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+      "id": "synthetic:inference.profile"
+    },
+    "prompt": "synthetic",
+    "redaction": null,
+    "response": [
+      {
+        "maximum": null,
+        "name": "ok",
+        "required": true,
+        "type": "boolean"
+      },
+      {
+        "maximum": 20,
+        "name": "why",
+        "required": false,
+        "type": "string"
+      }
+    ],
+    "sampling": {
+      "seed": 7,
+      "temperature_milli": 0
+    },
+    "schema_version": "1.0.0",
+    "sources": [],
+    "tools": [
+      "lookup"
+    ]
+  }
+}

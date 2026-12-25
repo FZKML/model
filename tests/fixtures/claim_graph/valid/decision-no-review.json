@@ -1,0 +1,95 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contradiction_reported",
+        "dependency_changed",
+        "evidence_expired",
+        "evidence_withdrawn",
+        "graph_changed",
+        "policy_epoch_advanced",
+        "review_expired",
+        "review_revoked"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_missing"
+      ]
+    },
+    "digest": "sha256:35d2e66881166773196277c33c94fb09fce1d5d1a3d45af6c28c8a01364d099e",
+    "inputs": [
+      {
+        "digest": "sha256:fe6b5c77d616a005e0f02fb68b088649e2a94eaba25a8bcd1537cda81c767f01",
+        "id": "synthetic:claim-graph",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "claim.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d0e31c0b6bbf1e19e035ee6c21c6433ac82d0f228f933469a69927d6e2083f1a",
+      "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
+    }
+  },
+  "payload": {
+    "basis": "sha256:ca35592258826ece41b1eafcf1f69e37c637661e9c071f178da979cb3548a6c7",
+    "claim": "synthetic:claim",
+    "conditions": [
+      "synthetic:no-overflow"
+    ],
+    "evidence": [
+      "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db",
+      "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+      "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6",
+      "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+      "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19",
+      "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede"
+    ],
+    "expires_at": null,
+    "limitations": [
+      "Two inputs only."
+    ],
+    "observed": true,
+    "people": [
+      "worker:agent"
+    ],
+    "reproduced": true,
+    "reviewed": false,
+    "schema_version": "1.0.0",
+    "scope": {
+      "parameters": [
+        {
+          "name": "x",
+          "values": [
+            1,
+            2
+          ]
+        }
+      ],
+      "predicate": "sum_is_exact",
+      "property": "arithmetic",
+      "quantifier": "cases",
+      "revision": "r1",
+      "subject": "synthetic:adder"
+    },
+    "stated": true,
+    "supported": true,
+    "trace": [
+      {
+        "finding": "counts",
+        "from": "synthetic:run",
+        "relation": "supports",
+        "to": "synthetic:claim"
+      }
+    ]
+  }
+}

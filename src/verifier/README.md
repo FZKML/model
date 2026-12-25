@@ -1,0 +1,79 @@
+# Independent verifier (#24)
+
+Answers one question: **does the evidence for this scope, at this exact commit, meet the policy, and has
+an independent reviewer accepted it?** Schemas: `schemas/verdict/`.
+
+A decision grants nothing. Its `authority` field can only be `NONE`.
+
+## Who does what
+
+| Party | Role | Statement |
+|---|---|---|
+| Policy owner | `policy_owner` | `verdict.policy`: requirements, environment, maximum age, review domains |
+| Producer | `evidence_producer` | `verdict.evidence`: one result. No field for a verdict |
+| Collector | `evidence_collector` | `verdict.inventory`: pages and items it expected and received |
+| Reviewer | `reviewer` | Recorded in the register (#6) |
+| Verifier | `verifier`, and no other role | `verdict.decision` |
+
+The verifier shares no controller with a producer, the collector or a reviewer. The collector is not a
+producer. Governance registers the policy by appending it to the governance store; the verifier has no
+call that writes one.
+
+## Truth table
+
+Rows are checked from the top.
+
+| Situation | Outcome |
+|---|---|
+| Policy missing, forged, expired, superseded or for another repository | Refused, nothing recorded |
+| Inventory incomplete, evidence refused, parties not separate, commit superseded, or stopped | `NO_DECISION`. A failure seen anyway is listed as `violation_observed` |
+| Everything above in order, and a requirement violated | `FAIL`, with or without a review |
+| A requirement unresolved, or no independent acceptance | `NO_DECISION` |
+| Every requirement satisfied and independently accepted | `PASS`, until `valid_until` |
+
+One requirement, by its runs:
+
+| Runs | Status | Reason |
+|---|---|---|
+| All finished, all succeeded | `SATISFIED` | |
+| All finished, all failed | `VIOLATED` | |
+| None | `UNRESOLVED` | `evidence_absent` |
+| Finished runs differ, retries included | `UNRESOLVED` | `attempts_disagree` |
+| An attempt has no record, though a later one does | `UNRESOLVED` | `attempt_missing` |
+| Two different receipts for one run, attempt and job | `UNRESOLVED` | `evidence_conflicting` |
+| One timed out or still running | `UNRESOLVED` | `evidence_inconclusive` |
+| Canceled or skipped, nothing else | `UNRESOLVED` | `evidence_inconclusive` |
+| Canceled or skipped beside a finished run | As the finished run | `run_not_counted` |
+
+An exact duplicate counts once and is noted as `evidence_duplicated`.
+
+## Reason codes that block
+
+| Code | Meaning |
+|---|---|
+| `inventory_page_missing`, `inventory_page_conflict`, `inventory_truncated`, `inventory_count_mismatch` | The collector did not see everything |
+| `inventory_evidence_missing`, `inventory_evidence_unlisted` | What was listed is not what was supplied |
+| `evidence_stale_revision`, `evidence_subject_mismatch`, `evidence_scope_mismatch` | About something else |
+| `evidence_environment_mismatch` | For example a hosted result offered for a physical machine |
+| `artifact_missing`, `artifact_altered` | The bytes are absent or do not match, or a finished run names no artifact |
+| `artifact_withdrawn` | The artifact was revoked, or `standing(digest, now)` says its sources no longer hold |
+| `evidence_<code>`, `inventory_<code>` | The statement was refused with that shared code, such as `digest_mismatch` or `unauthenticated` |
+| `subject_superseded`, `stopped`, `verifier_not_authorized`, `identity_not_separate` | As named |
+
+## Use
+
+Call `require_pass(decision, current_commit=…, now=…)` at the moment of use. It refuses a decision that
+was replaced, has expired, belongs to another commit, policy or epoch, or rests on anything revoked
+since: a person, a signing key, evidence, an artifact, or a review that has moved on.
+
+Earlier decisions are never overwritten: each new one is a further revision. A new decision may replace a
+revoked one.
+
+## Limits
+
+- `current_commit` and the artifact bytes must be fetched by the verifier. The code cannot tell where a
+  caller got them.
+- A record says what a producer claims happened. The verifier checks that the claim is intact, complete
+  and consistent, not that the run took place.
+- HMAC stands in for signatures (#5), so separate signing contexts are modelled, not enforced.
+- Producer and collector may share a controller. That is recorded in `parties`.

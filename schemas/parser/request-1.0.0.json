@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/parser/request-1.0.0.json",
+  "title": "Parse request payload, version 1.0.0",
+  "description": "One source, one pinned parser, exact limits. Grants nothing by itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "format",
+    "parser",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "digest",
+        "size"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "format": {
+      "enum": [
+        "text",
+        "markdown",
+        "json",
+        "zip",
+        "tar"
+      ]
+    },
+    "parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/semver"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compression_ratio",
+        "expanded_bytes",
+        "input_bytes",
+        "members",
+        "seconds",
+        "segment_bytes",
+        "segments"
+      ],
+      "properties": {
+        "compression_ratio": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "expanded_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "input_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "members": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "segment_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        }
+      }
+    }
+  }
+}

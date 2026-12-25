@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/status-1.0.0.json",
+  "title": "Public reviewer status payload, version 1.0.0",
+  "description": "Redacted. Which domains have a current independent reviewer. It has no field for a name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "as_of",
+    "roles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "as_of": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "roles": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "status"
+        ],
+        "properties": {
+          "domain": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "status": {
+            "enum": [
+              "FILLED",
+              "UNFILLED"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

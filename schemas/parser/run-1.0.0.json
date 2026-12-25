@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/parser/run-1.0.0.json",
+  "title": "Parse run payload, version 1.0.0",
+  "description": "Receipt for one parse. QUARANTINED means no output left the parser.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request",
+    "source",
+    "format",
+    "parser",
+    "limits",
+    "isolation",
+    "rights",
+    "capability",
+    "status",
+    "reason",
+    "output",
+    "attempt"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "request": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "digest",
+        "size"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "format": {
+      "enum": [
+        "text",
+        "markdown",
+        "json",
+        "zip",
+        "tar"
+      ]
+    },
+    "parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "implementation"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/semver"
+        },
+        "implementation": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compression_ratio",
+        "expanded_bytes",
+        "input_bytes",
+        "members",
+        "seconds",
+        "segment_bytes",
+        "segments"
+      ],
+      "properties": {
+        "compression_ratio": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "expanded_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "input_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "members": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "segment_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967296
+        }
+      }
+    },
+    "isolation": {
+      "description": "in_process_synthetic is allowed only for synthetic sources.",
+      "enum": [
+        "in_process_synthetic",
+        "worker"
+      ]
+    },
+    "rights": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "capability": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "status": {
+      "enum": [
+        "ACCEPTED",
+        "QUARANTINED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema",
+            "digest"
+          ],
+          "properties": {
+            "schema": {
+              "const": "parser/document-1.0.0.json"
+            },
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/eval_request/access-1.0.0.json",
+  "title": "Evaluation access request payload, version 1.0.0",
+  "description": "One signed request to the evaluator's custody. Content travels beside it and is named only by digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "action",
+    "set",
+    "run",
+    "item",
+    "content"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "action": {
+      "enum": [
+        "register",
+        "open",
+        "deliver",
+        "submit",
+        "read_answer",
+        "grade",
+        "close"
+      ]
+    },
+    "set": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "run": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "item": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "content": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:custody",
+      "role": "eval_custody"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contaminated",
+        "input_changed",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "run_incomplete"
+      ]
+    },
+    "digest": "sha256:e4779d84ba7272afb598baf017b19253e83df7c37f9d9f94fd31deab7836e0f7",
+    "inputs": [],
+    "kind": "eval_request.receipt",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c5d560e6466bc36917e687d9096dc33268d57f4eacc446b75d7fd7e7617552b4",
+      "id": "synthetic:run:1"
+    }
+  },
+  "payload": {
+    "audit": "sha256:9f5346677f3af90f8d38c837a3a1853b25d8a52079545a0cf8db1fce00741b05",
+    "commitment": "sha256:c1ab7a911991e35b0093442bb7347f6ad434bce08e9e796a787c76124a52a4e4",
+    "delivered": 0,
+    "graded": 0,
+    "items": [
+      {
+        "correct": true
+      }
+    ],
+    "protocol": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "run": "synthetic:run:1",
+    "schema_version": "1.0.0",
+    "status": "INCOMPLETE",
+    "submitted": 0,
+    "tasks": 3
+  }
+}

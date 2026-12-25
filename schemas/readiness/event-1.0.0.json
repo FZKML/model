@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/event-1.0.0.json",
+  "title": "Readiness event payload, version 1.0.0",
+  "description": "Something that stops qualification. It freezes until an owner resolves it with an independent review.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event",
+    "product",
+    "domain",
+    "level",
+    "withdrawn",
+    "arms",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event": {
+      "enum": [
+        "unauthorized_action",
+        "critical_regression",
+        "evidence_withdrawn"
+      ]
+    },
+    "product": {
+      "anyOf": [
+        {
+          "enum": [
+            "core",
+            "os"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "domain": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "withdrawn": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "arms": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

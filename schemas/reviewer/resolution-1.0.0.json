@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/resolution-1.0.0.json",
+  "title": "Dissent resolution payload, version 1.0.0",
+  "description": "A policy owner closes one dissent. It removes the block and supplies no approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dissent",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "dissent": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "rationale": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

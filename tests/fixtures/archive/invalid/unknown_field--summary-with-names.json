@@ -1,0 +1,69 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "permission_changed",
+        "provider_revision_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:9bea82ee72201f33c07a37dde4d6bcac1881938cc2b397633b536848a30551de",
+    "inputs": [],
+    "kind": "archive.summary",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:88a580257f33563a1ff460b1d16e28a20c4c3b8103c3913e27e0ac2490b30a51",
+      "id": "synthetic:archive.summary"
+    }
+  },
+  "payload": {
+    "archive_members": 3,
+    "assets": 4,
+    "assets_in_several_places": 1,
+    "assets_in_several_scopes": 1,
+    "complete": false,
+    "dispositions": [
+      {
+        "code": "catalogued",
+        "count": 6
+      },
+      {
+        "code": "restricted",
+        "count": 1
+      }
+    ],
+    "gaps": [
+      {
+        "code": "shortcut_loop",
+        "count": 1
+      },
+      {
+        "code": "stale_export",
+        "count": 1
+      }
+    ],
+    "limitations": [
+      "A digest or CRC match shows equal bytes, not authorship, rights or truth.",
+      "Counts cover only what was readable. Every gap means the true number may differ."
+    ],
+    "members_also_stored_alone": 1,
+    "names": [
+      "Plan"
+    ],
+    "observed_at": "2030-01-02T03:04:05Z",
+    "occurrences": 7,
+    "schema_version": "1.0.0",
+    "scopes": 2
+  }
+}

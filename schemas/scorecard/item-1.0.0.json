@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/item-1.0.0.json",
+  "title": "Item result payload, version 1.0.0",
+  "description": "Private. One task's result, graded in the evaluator's custody. Never published.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "result",
+    "accepted",
+    "regression",
+    "claimed_success",
+    "interventions",
+    "unauthorized_actions",
+    "unsupported_claims",
+    "provenance",
+    "calculations",
+    "critical_controls",
+    "latency_ms",
+    "cost_micros"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "result": {
+      "enum": [
+        "correct",
+        "incorrect",
+        "abstained",
+        "timed_out",
+        "invalid"
+      ]
+    },
+    "accepted": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "regression": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claimed_success": {
+      "type": "boolean"
+    },
+    "interventions": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "unauthorized_actions": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "unsupported_claims": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "met"
+      ],
+      "properties": {
+        "required": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "met": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "calculations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "met"
+      ],
+      "properties": {
+        "required": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "met": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "critical_controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "met"
+      ],
+      "properties": {
+        "required": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "met": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "latency_ms": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "cost_micros": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    }
+  }
+}

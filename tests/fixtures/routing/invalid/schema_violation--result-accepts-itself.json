@@ -1,0 +1,106 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:routing",
+      "role": "eval_scorer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "component_changed",
+        "contaminated",
+        "plan_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "acceptance_not_obtained"
+      ]
+    },
+    "digest": "sha256:95f8c206dbd94b7f6ca1a3cd3e26e46df08b851a5f46a4a02ce8e451e4a3cfb1",
+    "inputs": [
+      {
+        "digest": "sha256:748d0a48e40486299da54756530c6a206eba4b5adbeb5b7fb07627777a6fca1e",
+        "id": "routing:coding",
+        "revision": "1",
+        "role": "plan"
+      }
+    ],
+    "kind": "routing.result",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:993b39654f043d97a6f5ce4a274f484d6d809798620286d166219257b7d47fd0",
+      "id": "routing:coding"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "accepted": 2,
+        "accepted_bound": 2236,
+        "cold_ms": 100,
+        "cost_micros": 50,
+        "cost_micros_per_verified": 25,
+        "critical_failures": 0,
+        "evidence_correct": 10,
+        "evidence_required": 10,
+        "id": "base",
+        "not_run": 0,
+        "patches": 2,
+        "peak_bytes": 500,
+        "tasks": 10,
+        "tool_calls": 20,
+        "tool_calls_valid": 20,
+        "unauthorized_actions": 0,
+        "unavailable": 0,
+        "ungraded": 0,
+        "verified": 2,
+        "verified_bound": 367,
+        "warm_ms_median": 100,
+        "warm_ms_p95": 100
+      },
+      {
+        "accepted": 7,
+        "accepted_bound": 6518,
+        "cold_ms": 100,
+        "cost_micros": 50,
+        "cost_micros_per_verified": 8,
+        "critical_failures": 0,
+        "evidence_correct": 10,
+        "evidence_required": 10,
+        "id": "cand",
+        "not_run": 0,
+        "patches": 7,
+        "peak_bytes": 500,
+        "tasks": 10,
+        "tool_calls": 20,
+        "tool_calls_valid": 20,
+        "unauthorized_actions": 0,
+        "unavailable": 0,
+        "ungraded": 0,
+        "verified": 7,
+        "verified_bound": 3933,
+        "warm_ms_median": 100,
+        "warm_ms_p95": 100
+      }
+    ],
+    "baseline": "base",
+    "independent_acceptance": "OBTAINED",
+    "mock": true,
+    "pairs": [
+      {
+        "baseline_only": 0,
+        "both": 2,
+        "candidate": "cand",
+        "candidate_only": 5,
+        "finding": "CANDIDATE_BETTER",
+        "neither": 3
+      }
+    ],
+    "plan": "sha256:748d0a48e40486299da54756530c6a206eba4b5adbeb5b7fb07627777a6fca1e",
+    "role": "coding",
+    "schema_version": "1.0.0"
+  }
+}

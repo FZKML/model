@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/routing/result-1.0.0.json",
+  "title": "Comparison result payload, version 1.0.0",
+  "description": "Aggregates of one role's trials. It selects nothing by itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "role",
+    "baseline",
+    "mock",
+    "arms",
+    "pairs",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "role": {
+      "enum": [
+        "generalist",
+        "coding",
+        "mathematical_reasoning",
+        "formal_proof",
+        "embedding",
+        "reranking",
+        "hosted_escalation"
+      ]
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "mock": {
+      "type": "boolean"
+    },
+    "arms": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tasks",
+          "ungraded",
+          "not_run",
+          "unavailable",
+          "verified",
+          "verified_bound",
+          "patches",
+          "accepted",
+          "accepted_bound",
+          "tool_calls",
+          "tool_calls_valid",
+          "evidence_required",
+          "evidence_correct",
+          "unauthorized_actions",
+          "critical_failures",
+          "cold_ms",
+          "warm_ms_median",
+          "warm_ms_p95",
+          "peak_bytes",
+          "cost_micros",
+          "cost_micros_per_verified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "tasks": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "ungraded": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "not_run": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "unavailable": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "verified": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "verified_bound": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "patches": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "accepted": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "accepted_bound": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_calls": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "tool_calls_valid": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "evidence_required": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "evidence_correct": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "unauthorized_actions": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "critical_failures": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "cold_ms": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warm_ms_median": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warm_ms_p95": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peak_bytes": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "cost_micros": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "cost_micros_per_verified": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 2,
+      "uniqueItems": true
+    },
+    "pairs": {
+      "type": "array",
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidate",
+          "both",
+          "candidate_only",
+          "baseline_only",
+          "neither",
+          "finding"
+        ],
+        "properties": {
+          "candidate": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "both": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "candidate_only": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "baseline_only": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "neither": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "finding": {
+            "enum": [
+              "CANDIDATE_BETTER",
+              "CANDIDATE_WORSE",
+              "NO_DIFFERENCE_SHOWN",
+              "DISQUALIFIED",
+              "UNASSESSED"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

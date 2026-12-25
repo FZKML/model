@@ -1,0 +1,14 @@
+{
+  "status": "PLANNING_TARGET",
+  "tasks_written": 0,
+  "stages": {
+    "150": {
+      "core": {"repository_comprehension": 15, "research_accuracy": 6, "routine_fix": 16, "multi_file_feature": 12, "mandatory_calculation": 10, "privacy_security": 8, "rust_os_evidence": 4, "regression_detection": 4},
+      "os": {"repository_comprehension": 15, "research_accuracy": 6, "routine_fix": 16, "multi_file_feature": 12, "mandatory_calculation": 4, "privacy_security": 8, "rust_os_evidence": 10, "regression_detection": 4}
+    },
+    "500": {
+      "core": {"repository_comprehension": 60, "research_accuracy": 15, "routine_fix": 60, "multi_file_feature": 40, "mandatory_calculation": 25, "privacy_security": 20, "rust_os_evidence": 10, "regression_detection": 15},
+      "os": {"repository_comprehension": 60, "research_accuracy": 15, "routine_fix": 60, "multi_file_feature": 40, "mandatory_calculation": 15, "privacy_security": 20, "rust_os_evidence": 30, "regression_detection": 15}
+    }
+  }
+}
