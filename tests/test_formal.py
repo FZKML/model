@@ -325,6 +325,7 @@ class Obligations(ContractTest):
         item, _ = toy.exact("lean")
         self.assertIn("unapproved_checker", conclude(item=item, receipt=toy.receipt("lean", item))["problems"])
         self.refused("unknown_schema", conclude, item={**item, "schema_version": "9.0.0"})
+        self.refused("schema_violation", judge, [item], toy.receipt("lean"), toy.graph(), target=None, **toy.CURRENT)
 
     def test_portfolio_names_what_nobody_checked(self) -> None:
         graph = toy.graph()

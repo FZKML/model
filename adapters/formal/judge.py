@@ -31,7 +31,7 @@ def _contains(outer: Payload, low: int, high: int) -> bool:
 
 
 def _validate(value: Payload, name: str) -> None:
-    version = value.get("schema_version")
+    version = value.get("schema_version") if isinstance(value, dict) else "1.0.0"
     if version not in ("1.0.0", "1.1.0"):
         raise ContractError("unknown_schema")
     validate(value, f"formal/{name}-{version}.json")
