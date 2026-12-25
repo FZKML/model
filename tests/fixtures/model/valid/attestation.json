@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "builder:one",
+      "role": "model_builder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:f326dcfe5ab5eb45caf798a861ffc36e0d415507e4004b3f476c2d278467e4bc",
+    "inputs": [],
+    "kind": "model.attestation",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a838e5b43c2883e5012e7cbe71827c0495018b5f74b651c2ef9bf73e11be81c0",
+      "id": "synthetic:attestation"
+    }
+  },
+  "payload": {
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "manifest": {
+      "digest": "sha256:ebc4a07fbcc4b599c7afae50ca879af7d8a4a0f3cefe4cbe6467bbe25781d149",
+      "id": "synthetic:model:tiny"
+    },
+    "schema_version": "1.0.0"
+  }
+}

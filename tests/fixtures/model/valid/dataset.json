@@ -1,0 +1,47 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "builder:one",
+      "role": "model_builder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:dc88a6c6abae04a67a005cb6a866680ee88bc5eb1451e7f48e2b8a13bea5fbe6",
+    "inputs": [],
+    "kind": "model.dataset",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9efc9402e7e78daa349d9e222ae61fc3bb848aa05895fb8db578c2899219b310",
+      "id": "synthetic:dataset:fresh"
+    }
+  },
+  "payload": {
+    "license": {
+      "evidence_digest": null,
+      "expression": "NOASSERTION"
+    },
+    "name": "fresh",
+    "preprocessing_digest": null,
+    "schema_version": "1.0.0",
+    "splits": [
+      {
+        "artifact_digest": "sha256:4dcf4aae0a00e9df5705e6cde3d83a71a3da8ecc004cd70024d6033c74d118c4",
+        "identity": "source:acquired_artifact:cf8ea591b6403eb4473be5770639b5a5cfa77363c166e83ad1a77b6ef4ab82ab",
+        "index_digest": "sha256:4dcf4aae0a00e9df5705e6cde3d83a71a3da8ecc004cd70024d6033c74d118c4",
+        "name": "main",
+        "records": 1
+      }
+    ]
+  }
+}
