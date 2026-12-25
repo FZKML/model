@@ -6,11 +6,14 @@ from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, canonical, reference, seal, sha256
 
+from trust_boundary import GovernanceStore
+
 from .identity import verify_identity
 from .paths import member_path
 
 IDENTITY = "source.identity"
 OCCURRENCE = "source.occurrence"
+RESOLUTION = "source.resolution"
 _ID = re.compile(r"source:[a-z_]{1,32}:[0-9a-f]{64}\Z")
 _CONFLICTS = ("changed_bytes", "conflicting_metadata")
 
@@ -20,8 +23,10 @@ def _hash(value: Any) -> str:
 
 
 class Registry:
-    def __init__(self, ledger: Ledger) -> None:
+    def __init__(self, ledger: Ledger, store: GovernanceStore | None = None) -> None:
+        """Without ``store`` nothing can be known about revocation, so no resolution counts."""
         self.ledger = ledger
+        self.store = store
 
     def observe(
         self,
@@ -114,10 +119,12 @@ class Registry:
         known = self.ledger.head(IDENTITY, subject)
         if known and known["payload"] != payload:
             return "conflicting_metadata", None
+        resolution = self._resolution(payload)
+        settled = resolution is not None and resolution["payload"]["selected"] == subject
         same_name = self.ledger.find(IDENTITY, "coordinate", payload["coordinate"])
-        if any(item["envelope"]["subject"]["id"] != subject for item in same_name):
+        if not settled and any(item["envelope"]["subject"]["id"] != subject for item in same_name):
             return "changed_bytes", None
-        if self._siblings(payload) - {subject}:
+        if not settled and self._siblings(payload) - {subject}:
             return "conflicting_metadata", None
         if alias:
             seen = self.ledger.find(OCCURRENCE, "alias", alias)
@@ -153,11 +160,54 @@ class Registry:
         if record is None:
             raise ContractError("unknown_identity")
         verify_identity(record)
-        for item in self._siblings(record["payload"]):
-            seen = self.ledger.find(OCCURRENCE, "identity", item)
-            if any(entry["payload"]["status"] in _CONFLICTS for entry in seen):
+        if self.conflict(record["payload"])[1]:
+            resolution = self._resolution(record["payload"])
+            if resolution is None or resolution["payload"]["selected"] != identity:
                 raise ContractError("source_conflict")
         return record
+
+    # Conflicts and their resolution
+
+    @staticmethod
+    def conflict_id(payload: dict[str, Any]) -> str:
+        """Subject of the one resolution that can settle a conflict about this object."""
+        key = payload["locator"] if payload["type"] == "repository" else payload["coordinate"]
+        return "source:resolution:" + _hash({"type": payload["type"], "conflict": key})
+
+    def conflict(self, payload: dict[str, Any]) -> tuple[set[str], list[Record]]:
+        """The identities that cannot all be right, and every report that shows it."""
+        group = self._siblings(payload)
+        return group, [
+            entry for item in sorted(group) for entry in self.ledger.find(OCCURRENCE, "identity", item)
+            if entry["payload"]["status"] in _CONFLICTS
+        ]
+
+    def _resolution(self, payload: dict[str, Any]) -> Record | None:
+        """The resolution in force. Any report it does not cover makes it void."""
+        if self.store is None:
+            return None
+        record = self.ledger.head(RESOLUTION, self.conflict_id(payload))
+        if record is None or record["payload"]["status"] != "active":
+            return None
+        if any(map(self.store.is_revoked, (record["envelope"]["digest"], record["envelope"]["actor"]["id"]))):
+            return None
+        reports = {item["envelope"]["digest"] for item in self.conflict(payload)[1]}
+        return record if reports <= set(record["payload"]["conflicts"]) else None
+
+    def resolved_at(self, identity: str) -> str | None:
+        """When a conflict about this object, or anything above it, was last settled.
+
+        A permission from before that moment was given for an object that was still in doubt.
+        """
+        times = []
+        parent: str | None = identity
+        while parent:
+            payload = self._unconflicted(parent)["payload"]
+            resolution = self._resolution(payload)
+            if resolution:
+                times.append(str(resolution["envelope"]["created_at"]))
+            parent = payload["locator"].get("container") or payload["locator"].get("repository")
+        return max(times, default=None)
 
     def _siblings(self, payload: dict[str, Any]) -> set[str]:
         """Known identities that cannot all be right: one published name, or one repository."""

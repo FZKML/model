@@ -48,10 +48,36 @@ For a Git object, `artifact.digest` is the SHA-256 of its content, separate from
   `:`, control or invisible characters, non-NFC text, reserved device names, trailing dots or spaces.
   `check_members` also refuses duplicates, case collisions and a file used as a directory.
 
+## Unblocking a source
+
+A conflict ends only through a `source.resolution`: a signed finding by a `source_reviewer` in the
+governance plane. `Resolutions(store, authority).record(statement, now, content)` checks it.
+
+| Rule | Refused with |
+|---|---|
+| It names the identity that is right, all others, and every conflicting report | `conflict_changed` |
+| The bytes at hand match the selected identity | `artifact_mismatch` |
+| Its evidence is a new sighting of that identity, after every other report and at most 7 days old | `evidence_not_fresh` |
+| No evidence counts twice, also after a withdrawal | `evidence_already_used` |
+| The observer is enrolled and not revoked | `unknown_principal`, `revoked` |
+| The reviewer does not share a controller with the observer or anyone enrolled who reported the conflict | `reviewer_not_independent` |
+
+What follows from it:
+
+- **Only the selected identity works again.** The others stay blocked, with everything below them.
+- **Any further conflicting report blocks it again**, also a repeat of the losing side. A new revision that covers
+  that report, with new evidence, supersedes the old one.
+- **It can be taken back.** A `withdrawn` revision blocks the source at once and needs no evidence. Revoking the
+  reviewer or the resolution does the same.
+- **It brings no permission back.** A permit for this object, or anything inside it, counts only if it was granted
+  after the resolution. Withdrawals and prohibitions stay in force.
+- A repository that changed owner is settled the same way. Objects under the old owner stay blocked, and the new
+  owner's need their own identities and grants.
+- A `Registry` built without the governance store cannot see revocations, so it honours no resolution.
+
 ## Limits
 
-- A repository that really changes owner is blocked too, until that route exists.
-- A blocked identity has no unblock route yet. A governance decision record is needed for that.
+- The time of an observation is what the observer claims. The order of reports is not: it is the order of the ledger.
 - One false conflict report can block an object. That is the safe direction, but observers must be
   authenticated (#5) before their reports are accepted.
 - Extracting archives is #12. This module only judges the listing.
