@@ -110,6 +110,7 @@ class _Scanner:
         self.uses: list[dict] = []
         self.mods: list[dict] = []
         self.file_cfg: list[str] = []
+        self.exported = False
         self.starts = [0] + [m.end() for m in re.finditer("\n", text)]
         self.close = self._match()
 
@@ -178,6 +179,7 @@ class _Scanner:
         cfg = cfg + [self.joined(a + 2, b - 1) for a, b in attrs if self.at(a, "cfg")]
         names = [self.joined(a, b) for a, b in attrs if not self.at(a, "doc")]
         public = self.at(i, "pub")
+        self.exported = public and not self.at(i + 1, "(")  # not `pub(crate)`
         if public:
             i += 1
             if self.at(i, "("):
@@ -394,11 +396,42 @@ class _Scanner:
                 "paths": paths,
                 "methods": methods,
                 "strings": strings,
+                "asserts": self.asserted(a, limit) if kind == "fn" else [],
+                "signature": self.signature(kind, a, limit),
+                "exported": self.exported,
                 "exports": self.pyo3_members(a, limit)
                 if any(n.split("(")[0].strip() == "pymodule" for n in attrs)
                 else [],
             }
         )
+
+    def signature(self, kind: str, a: int, limit: int) -> str:
+        """What a user of the item sees: everything but a function's body."""
+        stop = self.until(a, limit, "{", ";") if kind == "fn" else limit
+        return _text(kind + "\x1f".join(f"{t.kind[0]}{t.text}" for t in self.tokens[a:stop]))
+
+    def asserted(self, a: int, b: int) -> list[str]:
+        """Names in assertion macros, directly or through a `let` binding."""
+        checked, given = [], {}
+        for i in range(a, b):
+            t = self.tokens[i]
+            if t.kind != "ident":
+                continue
+            if t.text.removeprefix("debug_") in ("assert", "assert_eq", "assert_ne", "prop_assert",
+                                                 "prop_assert_eq") and self.at(i + 1, "!"):
+                checked.append((i + 3, self.close.get(i + 2, i + 2)))
+            elif t.text == "let":
+                stop = self.until(i, b, ";")
+                equals = self.until(i, stop, "=")
+                for word in self.tokens[i + 1 : equals]:
+                    if word.kind == "ident" and word.text not in KEYWORDS:
+                        given.setdefault(word.text, []).append((equals + 1, stop))
+        found: set[str] = set()
+        while checked:
+            for path in self.refs(*checked.pop(), None)[0]:
+                found.add(path)
+                checked += given.pop(path, [])
+        return sorted(found)
 
     def in_attr(self, a: int, i: int) -> bool:
         while self.at(a, "#"):

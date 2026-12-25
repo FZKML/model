@@ -141,6 +141,13 @@ class GitSource:
             raise ContractError("missing_object", args[0])
         return done.stdout
 
+    def first_parents(self, limit: int) -> list[str]:
+        """This commit and its first parents, newest first. A shallow clone just ends earlier."""
+        if limit < 1:
+            raise ContractError("invalid_limit")
+        out = self._git("rev-list", "--first-parent", f"--max-count={limit}", self.commit)
+        return out.decode().split()
+
     def blob(self, oid: str) -> bytes:
         if not self._blobs:  # one read of every tracked blob, then served from memory
             self._read_blobs()

@@ -13,6 +13,7 @@ from __future__ import annotations
 import posixpath
 import re
 from collections import defaultdict
+from urllib.parse import unquote
 
 from fzkml_common import canonical, sha256
 
@@ -85,6 +86,8 @@ class Linker:
             "cfg": cfg,
             "active": more.get("active", "active"),
             "test": more.get("test", False),
+            "public": more.get("public", False),
+            "signature": more.get("signature"),
             "external": None,
             "aliases": [],
         }
@@ -379,6 +382,8 @@ class Linker:
                 cfg=predicates,
                 test=test,
                 active=combine(predicates, features, flags),
+                public=item["exported"] and not test,
+                signature=item["signature"],
                 space={"mod": "module", "impl": "impl"}.get(item["kind"], "item"),
             )
             rows.append((item, item_key, inside))
@@ -595,6 +600,8 @@ class Linker:
                 outside |= self.rust_external(crate, home, path.split("::"))
                 if targets:
                     self.many(key, targets, "references")
+                    if self.symbols[key]["test"] and path in item["asserts"]:
+                        self.many(key, targets, "asserts")
                 elif "::" in path and path.split("::")[0] not in _EXTERNAL_ROOTS:
                     self.unresolved += 1
             self.outside(key, outside)
@@ -673,6 +680,8 @@ class Linker:
                     item["digest"],
                     shape=item["shape"],
                     test=test and item["name"].lower().startswith("test"),
+                    public=item["public"] and not test,
+                    signature=item["signature"],
                 )
                 scope["rows"].append((item, item_key))
                 owner = ".".join(item["scope"])
@@ -885,6 +894,8 @@ class Linker:
                         targets = self.py_walk(path, parts)
                         outside |= self.py_external(path, parts, set())
                     self.many(key, targets, "references")
+                    if self.symbols[key]["test"] and name in item.get("asserts", ()):
+                        self.many(key, targets, "asserts")
                     if not targets and len(parts) > 1:
                         for target in self.by_method.get(parts[-1], ()):
                             self.edge(key, target, "references", NAME_ONLY)
@@ -935,6 +946,12 @@ class Linker:
                     )
                 )
                 self.symbol(kind, path, path, blob, [1, data["lines"]], "git:" + blob, space="doc")
+                for item in data["defs"]:
+                    self.symbol(
+                        "schema-definition", f"{path}#/$defs/{item['name']}", path, blob,
+                        [1, data["lines"]], item["digest"], space="def", public=True,
+                        signature=item["digest"],
+                    )
                 if data["id"]:
                     self.symbols[self.key("doc", path)]["aliases"].append(data["id"])
             elif fact["class"] == "workflow":
@@ -954,6 +971,23 @@ class Linker:
             else:
                 continue
             self.edge(self.file(path), self.key("doc", path), "contains")
+
+    def schema_ref(self, source, ref, path, ids):
+        """To the definition a reference names if it exists, else to the whole schema."""
+        name, _, pointer = ref.partition("#")
+        target = path
+        if name:
+            joined = posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
+            target = ids.get(name) or joined
+        parts = pointer.split("/")
+        if parts[:2] == ["", "$defs"] and len(parts) > 2:
+            part = unquote(parts[2]).replace("~1", "/").replace("~0", "~")
+            definition = self.key("def", f"{target}#/$defs/{part}")
+            if definition in self.symbols:
+                self.edge(source, definition, "schema-ref")
+                return
+        if target in self.entries and target != path:
+            self.edge(source, self.key("doc", target), "schema-ref")
 
     def document_edges(self):
         ids = {
@@ -991,11 +1025,14 @@ class Linker:
                 self.mention(key, data["mentions"], base)
             elif fact["class"] == "json":
                 self.mention(key, data["mentions"], base)
+                for item in data["defs"]:
+                    child = self.key("def", f"{path}#/$defs/{item['name']}")
+                    self.edge(key, child, "contains")
+                    for ref in item["refs"]:
+                        self.schema_ref(child, ref, path, ids)
                 for ref in data["refs"]:
-                    target = ref.split("#")[0]
-                    target = ids.get(target) or posixpath.normpath(posixpath.join(base, target))
-                    if ref.split("#")[0] and target in self.entries:
-                        self.edge(key, self.key("doc", target), "schema-ref")
+                    if ref.split("#")[0]:
+                        self.schema_ref(key, ref, path, ids)
             elif fact["class"] == "workflow":
                 for job in data["jobs"]:
                     child = self.key("job", f"{path}#{job['name']}")

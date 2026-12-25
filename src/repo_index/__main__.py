@@ -1,16 +1,53 @@
 """Build or query an index from a local clone. Reads Git objects only.
 
-python -m repo_index build --repo github.com/fzkml/fzkml --git DIR --commit OID --out FILE
-python -m repo_index find  --repo … --git DIR --commit OID NAME [--dependents]
+python -m repo_index build   --repo github.com/fzkml/fzkml --git DIR --commit OID --out FILE
+python -m repo_index find    --repo … --git DIR --commit OID NAME [--dependents]
+python -m repo_index impact  --repo … --git DIR --since OID --commit OID [NAME] [--json]
+python -m repo_index drift   --repo … --git DIR --commit OID [--since OID]
+python -m repo_index history --repo … --git DIR --commit OID NAME [--limit N]
 """
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from fzkml_common import canonical
 
-from . import GitSource, build, dependents
+from . import FactCache, GitSource, build, dangling, dependents, drift, explain, history
+
+
+def _short(key: str) -> str:
+    return key.split("#", 1)[1]
+
+
+def _impact(report: dict[str, Any], name: str | None) -> None:
+    wanted = {
+        row["symbol"] for row in report["changes"]
+        if name is None or _short(row["symbol"]).split(":", 1)[1].endswith(name)
+    }
+    print(f"{report['from']['commit']} -> {report['to']['commit']}")
+    for row in report["changes"]:
+        if row["symbol"] in wanted and (name or row["interface"] or row["change"] == "deleted"):
+            extra = " interface" if row["interface"] else ""
+            if row["renamed_to"]:
+                extra += f" -> {_short(row['renamed_to'])}"
+            print(f"  {row['change']}{extra}: {_short(row['symbol'])}  ({len(row['reached_by'])} affected)")
+    print(f"  changes by kind: {dict(Counter(row['change'] for row in report['changes']))}")
+    for group, rows in report["affected"].items():
+        mine = [row for row in rows if row["cause"] in wanted]
+        by = Counter(row["confidence"] for row in mine)
+        print(f"{group}: {len(mine)} {dict(by)}")
+        if name:
+            for row in sorted(mine, key=lambda r: (r["confidence"], len(r["chain"]), r["symbol"]))[:15]:
+                steps = " -> ".join(
+                    f"[{step['kind']}] {_short(step['target'])}" for step in row["chain"]
+                )
+                print(f"  {row['confidence']:9} {_short(row['symbol'])} {steps}")
+    print(f"changed public symbols that no test names: {len([k for k in report['untested'] if k in wanted])}")
+    for line in report["limitations"]:
+        print(f"note: {line}")
 
 
 def main() -> None:
@@ -18,15 +55,49 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("build", "find"):
+    for name in ("build", "find", "impact", "drift", "history"):
         sub = commands.add_parser(name)
         for flag in ("--repo", "--git", "--commit"):
             sub.add_argument(flag, required=True)
     commands.choices["build"].add_argument("--out", type=Path)
     commands.choices["find"].add_argument("name")
     commands.choices["find"].add_argument("--dependents", action="store_true")
+    commands.choices["impact"].add_argument("name", nargs="?")
+    commands.choices["impact"].add_argument("--since", required=True)
+    commands.choices["impact"].add_argument("--json", action="store_true")
+    commands.choices["drift"].add_argument("--since")
+    commands.choices["history"].add_argument("name")
+    commands.choices["history"].add_argument("--limit", type=int, default=10)
     arguments = parser.parse_args()
-    index = build(GitSource(arguments.repo, arguments.git, arguments.commit))
+    cache = FactCache()
+
+    def at(commit: str) -> Any:
+        return build(GitSource(arguments.repo, arguments.git, commit), cache=cache)
+
+    source = GitSource(arguments.repo, arguments.git, arguments.commit)
+    if arguments.command == "history":
+        commits = source.first_parents(arguments.limit)
+        for row in history([at(commit) for commit in reversed(commits)], arguments.name):
+            where = f"{row['path']}:{row['span'][0]}" if row["path"] else ""
+            print(f"{row['commit'][:12]} {row['event']:17} {_short(row['symbol'])} {where}")
+        print(f"note: first parents only, {len(commits)} commits read")
+        return
+    if arguments.command == "drift":
+        for item in dangling(source):
+            if not item["elsewhere"]:
+                print(f"{item['path']}:{item['line']}: names {item['names']}, which is not tracked")
+        if arguments.since:
+            for item in drift(at(arguments.since), at(arguments.commit)):
+                print(f"{item['path']}:{item['line']}: {item['status']} {_short(item['names'])}")
+        return
+    index = at(arguments.commit)
+    if arguments.command == "impact":
+        report = explain(at(arguments.since), index)
+        if arguments.json:
+            print(json.dumps(report, indent=2))
+        else:
+            _impact(report, arguments.name)
+        return
     if arguments.command == "build":
         if arguments.out:
             arguments.out.write_bytes(canonical(index.document) + b"\n")
@@ -38,6 +109,7 @@ def main() -> None:
     for symbol in index.find(arguments.name):
         row = index.citation(symbol["key"])
         row["tests"] = index.tests_for(symbol["key"])
+        row["asserted_in"] = index.asserted_in(symbol["key"])
         if arguments.dependents:
             row["dependents"] = sorted(dependents(index, {symbol["key"]}))
         rows.append(row)
