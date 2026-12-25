@@ -19,7 +19,7 @@
         "all_requirements_met"
       ]
     },
-    "digest": "sha256:806325c74fdc6c1add62b87e3949584e2e3dd20167f39cb5b0033f9c677e48ce",
+    "digest": "sha256:82162f37b53e97af293822e2d14936cf84a7aaae6fd427bb8d335383db370549",
     "inputs": [
       {
         "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
@@ -64,7 +64,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:f590c3e0f0add07dc8c137867029d846777c339f290fa4c78b0e75b67820236c",
+      "digest": "sha256:e46a2b6a927b1c47a803e7deca2c68bd0e2eeaabbcc838d3d4eef626ea5d01e1",
       "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
   },
@@ -77,6 +77,23 @@
       "review": "synthetic:review:1"
     },
     "authority": "NONE",
+    "collector": "ci:collector",
+    "evidence": [
+      {
+        "digest": "sha256:7d134489830ce11956c0550d0825d8589de962f3b457e8e1c87ebd23be1081c9",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "tests_pass"
+      },
+      {
+        "digest": "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "schemas_closed"
+      }
+    ],
     "inventory": "COMPLETE",
     "parties": [
       "ci:collector",
@@ -106,8 +123,22 @@
         "status": "SATISFIED"
       }
     ],
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "scope": "unit",
+    "shared_control": [
+      [
+        "author",
+        "collector"
+      ],
+      [
+        "author",
+        "producer"
+      ],
+      [
+        "collector",
+        "producer"
+      ]
+    ],
     "subject": {
       "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "repository": "github.com/fzkml/model"

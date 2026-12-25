@@ -16,10 +16,11 @@
       ],
       "outcome": "NO_DECISION",
       "reasons": [
+        "inventory_evidence_dropped",
         "inventory_truncated"
       ]
     },
-    "digest": "sha256:2f66362a3545f0987462dd80b747142f3d57d306963e13831419b5a806f9c53b",
+    "digest": "sha256:7d2b6166697c7a4ae5a0e6d215d907c95ec81ac17c52f07e6f4b07062e596792",
     "inputs": [
       {
         "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
@@ -52,7 +53,7 @@
         "role": "policy"
       },
       {
-        "digest": "sha256:a02fac0aa7f72e850d4012219721831d1127f4f55f4a53a08d0ab3b74c4f2e69",
+        "digest": "sha256:76c2477331e04c22436927e5b82efd41a87c8c59093d528934b4061a6cd39ef9",
         "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "revision": "2",
         "role": "supersedes"
@@ -64,7 +65,7 @@
     "revision": 3,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:8586498c3a0e122d5fdfcc077fe10091ea3f432e198cffb872322889d24fac41",
+      "digest": "sha256:7cb9062e51b220e46ceb6355f8ee0e828c1e3833d093bc897d595ea759742f11",
       "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
   },
@@ -77,6 +78,23 @@
       "review": null
     },
     "authority": "NONE",
+    "collector": "ci:collector",
+    "evidence": [
+      {
+        "digest": "sha256:7d134489830ce11956c0550d0825d8589de962f3b457e8e1c87ebd23be1081c9",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "tests_pass"
+      },
+      {
+        "digest": "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "schemas_closed"
+      }
+    ],
     "inventory": "INCOMPLETE",
     "parties": [
       "ci:collector",
@@ -106,8 +124,14 @@
         "status": "SATISFIED"
       }
     ],
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "scope": "unit",
+    "shared_control": [
+      [
+        "collector",
+        "producer"
+      ]
+    ],
     "subject": {
       "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "repository": "github.com/fzkml/model"

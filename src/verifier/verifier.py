@@ -121,6 +121,10 @@ class Verifier:
                 {"role": "artifact", "id": name, "revision": "1", "digest": digest} for digest, name in names.items()
             ]
             self._separate(collector, producers, blocked)
+            keys = {_digest(item["record"]): item["auth"]["key_id"] for item in evidence if _known(item, kept)}
+            key = verdict_subject(rules["scope"], subject["commit"])
+            if self._left_out(key, rules, listed, now):
+                blocked.add("inventory_evidence_dropped")
 
             requirements = [self._requirement(rule, found) for rule in rules["requirements"]]
             statuses = {item["status"] for item in requirements}
@@ -130,9 +134,16 @@ class Verifier:
             if any(item["payload"]["requirement"] not in known for item in found):
                 notes.add("evidence_not_required")
 
-            acceptance, until, request = self._acceptance(review, rules, subject, found, now)
-            if request is not None:
-                inputs.append(reference("review_request", request))
+            tested = producers | ({collector} if collector else set())
+            acceptance, accepted = self._acceptance(review, rules, subject, found, tested, now)
+            until = None
+            sides = {"policy_owner": {policy["record"]["envelope"]["actor"]["id"]}, "producer": producers,
+                     "collector": tested - producers}
+            if accepted is not None:
+                inputs.append(reference("review_request", accepted.request))
+                until = accepted.payload["valid_until"]
+                sides["author"] = set(accepted.request["payload"]["authors"])
+                sides["reviewer"] = {item["envelope"]["actor"]["id"] for item in accepted.used}
 
             if blocked:
                 outcome = "NO_DECISION"
@@ -157,11 +168,10 @@ class Verifier:
                 _later(item["payload"]["observed_at"], ages[item["payload"]["requirement"]])
                 for item in found if item["payload"]["requirement"] in ages
             ]
-            key = verdict_subject(rules["scope"], subject["commit"])
             record = seal(
                 kind=DECISION, subject_id=key,
                 payload={
-                    "schema_version": "1.0.0",
+                    "schema_version": "1.1.0",
                     "scope": rules["scope"],
                     "subject": dict(subject),
                     "policy": _digest(policy["record"]),
@@ -172,6 +182,16 @@ class Verifier:
                     "requirements": requirements,
                     "acceptance": acceptance,
                     "parties": sorted(parties),
+                    "collector": collector,
+                    "evidence": [
+                        {
+                            "digest": _digest(item), "requirement": item["payload"]["requirement"],
+                            "producer": item["envelope"]["actor"]["id"], "key": f"key:{keys[_digest(item)]}",
+                            "observed_at": item["payload"]["observed_at"],
+                        }
+                        for item in found
+                    ],
+                    "shared_control": self._shared_control(sides),
                     "valid_until": min(limits) if outcome == "PASS" else None,
                     "authority": "NONE",
                 },
@@ -212,9 +232,14 @@ class Verifier:
             raise ContractError("revoked")
         review = payload["acceptance"]["review"]
         accepted = self.register.assess(review, now)
+        # An older verdict does not say who had which role, so then nobody named in it may be the reviewer.
+        tested = (
+            {item["producer"] for item in payload["evidence"]} | {payload["collector"]}
+            if "evidence" in payload else {item for item in payload["parties"] if not item.startswith("key:")}
+        )
         # The review itself may have moved on to another change or other evidence.
         pinned = {item["digest"] for item in decision["envelope"]["inputs"] if item["role"] == "review_request"}
-        if accepted.outcome != "PASS" or pinned != {_digest(accepted.request)} or self._shares(accepted):
+        if accepted.outcome != "PASS" or pinned != {_digest(accepted.request)} or self._shares(accepted, tested):
             raise ContractError("acceptance_withdrawn")
 
     # Steps
@@ -339,10 +364,44 @@ class Verifier:
                 raise ContractError("artifact_altered")
             self._usable(artifact["digest"], now)
 
-    def _shares(self, accepted: Assessment) -> bool:
-        """Whether a reviewer who counted belongs to the verifier's own side."""
-        reviewers = (item["envelope"]["actor"]["id"] for item in accepted.used)
-        return self.principal.controller in self.authority.store.controllers(reviewers)
+    def _shares(self, accepted: Assessment, tested: Iterable[str]) -> bool:
+        """Whether a reviewer who counted belongs to the verifier, or to whoever made or collected the evidence.
+
+        The register only knows the authors of the change. Someone else may have run the checks.
+        """
+        reviewers = self.authority.store.controllers(item["envelope"]["actor"]["id"] for item in accepted.used)
+        return bool(reviewers & {self.principal.controller, *self.authority.store.controllers(tested)})
+
+    def _shared_control(self, sides: Mapping[str, set[str]]) -> list[list[str]]:
+        """Pairs of roles held by one controller. Most are allowed, but a reader has to see them."""
+        held = {role: self.authority.store.controllers(names) for role, names in sides.items()}
+        return [[one, other] for one in sorted(held) for other in sorted(held)
+                if one < other and held[one] & held[other]]
+
+    def _left_out(self, key: str, rules: dict[str, Any], listed: frozenset[str], now: str) -> bool:
+        """Whether evidence seen in an earlier decision on this commit is no longer in the inventory.
+
+        Otherwise a failure disappears by asking again without it. It may be left out once it is too old,
+        was revoked with its producer or key, or answers no requirement of the policy.
+        """
+        ages = {rule["id"]: rule["max_age_seconds"] for rule in rules["requirements"]}
+        for earlier in self.records.history(DECISION, key):
+            if earlier["envelope"]["policy_epoch"] != self.store.epoch:
+                continue
+            payload = earlier["payload"]
+            items = payload.get("evidence") or [
+                {"digest": digest, "requirement": item["id"], "observed_at": earlier["envelope"]["created_at"]}
+                for item in payload["requirements"] for digest in item["evidence"]
+            ]
+            for item in items:
+                age = ages.get(item["requirement"])
+                if (
+                    item["digest"] not in listed and age is not None
+                    and now < _later(item["observed_at"], age)
+                    and not any(self.store.is_revoked(item[name]) for name in ("digest", "producer", "key") if name in item)
+                ):
+                    return True
+        return False
 
     def _usable(self, digest: str, now: str) -> None:
         if self.store.is_revoked(digest):
@@ -398,14 +457,14 @@ class Verifier:
 
     def _acceptance(
         self, review: str | None, rules: dict[str, Any], subject: Mapping[str, str],
-        found: list[Record], now: str,
-    ) -> tuple[dict[str, Any], str | None, Record | None]:
+        found: list[Record], tested: set[str], now: str,
+    ) -> tuple[dict[str, Any], Assessment | None]:
         if review is None:
-            return {"review": None, "outcome": "NO_DECISION", "reasons": ["review_missing"]}, None, None
+            return {"review": None, "outcome": "NO_DECISION", "reasons": ["review_missing"]}, None
         try:
             result = self.register.assess(review, now)
         except ContractError as error:
-            return {"review": review, "outcome": "NO_DECISION", "reasons": [error.code]}, None, None
+            return {"review": review, "outcome": "NO_DECISION", "reasons": [error.code]}, None
         body = result.request["payload"]
         reasons, outcome = set(result.reasons), result.outcome
         wrong = set()
@@ -415,11 +474,10 @@ class Verifier:
             wrong.add("review_scope_mismatch")
         if not {_digest(item) for item in found} <= set(body["evidence"]):
             wrong.add("review_evidence_mismatch")
-        if self._shares(result):
+        if self._shares(result, tested):
             wrong.add("review_not_separate")
         if wrong:
             outcome = "NO_DECISION"
         return (
-            {"review": review, "outcome": outcome, "reasons": sorted(reasons | wrong)},
-            result.payload["valid_until"], result.request,
+            {"review": review, "outcome": outcome, "reasons": sorted(reasons | wrong)}, result,
         )
