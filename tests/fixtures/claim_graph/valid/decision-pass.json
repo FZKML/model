@@ -21,7 +21,7 @@
         "supported_and_reviewed"
       ]
     },
-    "digest": "sha256:08e180e16744ebf0a46a97b756463bbe8108384429001db73706c5c0d174d437",
+    "digest": "sha256:1cb7d7f44c4a6a40636968943a57169ceb6db192a29d446ff340dccf9e817500",
     "inputs": [
       {
         "digest": "sha256:fe6b5c77d616a005e0f02fb68b088649e2a94eaba25a8bcd1537cda81c767f01",
@@ -42,7 +42,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:9ac4cf0bb7f7f594e6c9470578aff408c2eb02ad7ce2e41d9b7fb8e1f2ef2390",
+      "digest": "sha256:0efce17f18ec1b0bf1b68b7cf9189e0675146f25022b3cebdede21e5de4d25dd",
       "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
     }
   },
@@ -62,6 +62,7 @@
     ],
     "expires_at": "2030-12-31T00:00:00Z",
     "limitations": [
+      "Reviews were authenticated by a shared-secret stand-in. Whoever can check them can forge them.",
       "Two inputs only."
     ],
     "observed": true,

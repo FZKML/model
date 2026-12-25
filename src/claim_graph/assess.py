@@ -8,6 +8,7 @@ from fzkml_common import ContractError, Record, canonical, parse_time, reference
 from trust_boundary import Authority
 from trust_boundary.review import verify_review
 
+from .attestation import STAND_IN_LIMIT
 from .graph import Edge, Graph, Node
 from .scope import gap
 
@@ -381,11 +382,14 @@ def accept(
     record: Record,
     actor: dict[str, str],
     previous: Record | None = None,
+    require_qualified: bool = False,
 ) -> Record:
     """Seal the decision on one claim. Only support plus an independent review passes.
 
     ``record`` is the sealed ``claim.graph`` holding exactly this graph.
     ``previous`` is the last decision on this claim, which the new one replaces.
+    ``require_qualified`` refuses reviews that only the shared-secret stand-in authenticates. Set it
+    wherever a decision leaves synthetic use.
     """
     if record["envelope"]["kind"] != "claim.graph" or record["payload"] != graph.payload:
         raise ContractError("graph_mismatch")
@@ -400,8 +404,11 @@ def accept(
     reasons, inputs, expiry = list(found.reasons), [reference("graph", record)], found.expires_at
     reviewed, reviewers = False, set[str]()
     statements = list(reviews)
+    qualified = getattr(authority, "qualified", False) is True
     if found.supported:
         try:
+            if require_qualified and not qualified:
+                raise ContractError("signature_not_qualified")
             if not statements:
                 raise ContractError("review_missing")
             apart = tuple(authority.principal(author) for author in found.authors)
@@ -438,7 +445,9 @@ def accept(
             "supported": found.supported,
             "reviewed": reviewed,
             "conditions": found.conditions,
-            "limitations": found.limitations,
+            "limitations": sorted(
+                {*found.limitations, *([STAND_IN_LIMIT] if reviewed and not qualified else [])}
+            ),
             "trace": found.trace,
             "expires_at": expiry,
         },

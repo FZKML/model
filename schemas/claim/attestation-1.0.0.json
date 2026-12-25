@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/claim/attestation-1.0.0.json",
+  "title": "Publicly verifiable statement, version 1.0.0",
+  "description": "A record plus a public-key signature that names its suite and key. Not a record kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record",
+    "auth"
+  ],
+  "properties": {
+    "record": {
+      "$ref": "../common/record-1.0.0.json"
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite",
+        "key_id",
+        "signature"
+      ],
+      "properties": {
+        "suite": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "key_id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "signature": {
+          "type": "string",
+          "maxLength": 16384,
+          "pattern": "^([0-9a-f]{2})+$"
+        }
+      }
+    }
+  }
+}

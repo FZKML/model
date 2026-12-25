@@ -69,6 +69,51 @@ reviewer.
 there are prose, so each claim is read as holding for every input. Digests come from the files at that
 commit, and Core's recorded digests become the pins.
 
+## From claim to code
+
+```bash
+PYTHONPATH=src python3 -m claim_graph --git ../fzkml --now 2026-12-25T00:00:00Z \
+  --commit 43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37 [CLAIM]
+```
+
+`traceability` lists for each claim its evidence and why each piece does or does not count, the code,
+specification and fixtures behind it, whether those changed since they were cited, and the gaps. At
+that commit Core publishes 23 claims. 18 have no recorded run and no recorded implementation, and no
+cited file changed. A complete row is a map. `assess` says whether the claim is supported.
+
+## Signatures
+
+Reviews are authenticated by the HMAC stand-in of #5: whoever can check a review can forge one. Every
+decision accepted that way says so in its `limitations`, and `accept(require_qualified=True)` refuses
+it with `signature_not_qualified`. Set that wherever a decision leaves synthetic use.
+
+`attestation.py` is where an approved public-key signature goes. It contains no cryptography.
+
+| Part | Does |
+|---|---|
+| `Suite` | Adapter to somebody else's reviewed library. It can verify and cannot sign |
+| `message` | The exact bytes to sign. They name the suite, the key and the record digest |
+| `probe` | Runs published vectors and mutations of them against a suite |
+| `qualification` | Seals the state of all requirements below. Always `NO_DECISION` |
+| `AttestedAuthority` | Replaces the stand-in, with every other rule of #5 unchanged |
+
+`AttestedAuthority` opens only when all requirements are `met` with evidence, and the digest of that
+exact record is in the deployment's own configuration. Revoking the record stops every key at once.
+
+| Requirement | Who can meet it |
+|---|---|
+| `standard_named`, `implementation_pinned` | Owner picks. Core already uses strict Ed25519 (`ed25519-dalek`) |
+| `dependency_admitted` | Acquisition (#10) and the dependency rules in CONTRIBUTING.md |
+| `asymmetric`, `vectors_accepted`, `mutations_refused` | `probe` and a reader of the adapter |
+| `encodings_canonical` | Vectors for unreduced scalars and small-order keys, as Core has |
+| `signer_separated`, `key_ceremony_recorded`, `rotation_and_revocation_rehearsed` | Operators |
+| `side_channels_assessed`, `independent_review` | A qualified reviewer who wrote none of it |
+
+None is met today. A trial outside this repository shows why the list is needed: an adapter around the
+Python package `cryptography` 50.0.1 passed the RFC 8032 vectors, all mutations and the unreduced
+scalars, and still accepted a forged signature under the identity key. Core's strict check refuses it.
+That package would need an extra check, or another library.
+
 ## Limits
 
 - Matching is exact. It does not know that two predicates mean the same thing.
