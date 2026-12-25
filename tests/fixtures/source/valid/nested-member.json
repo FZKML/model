@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:c11a34d47552dff97134ed4e9b68f4c86147a57be7db39d17d88ece6f8f23cc1",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:78a2b45697518021afca9d2e75e78013b04b4d49342e6f66a486d11d66125629",
+      "id": "source:archive_member:cbe54cae653456c38fdc38a2a0500069a3549c47306a17147974efd69af2b09f"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:9f91161f43433e49a6de6db680d79f60159f2e4ac9172621a12846428158440b",
+      "size": 4
+    },
+    "coordinate": "7d856378cd033bef0c47075c59142cf69e979935ea645f7b99f64bc6769f84b9",
+    "ecosystem": "synthetic",
+    "locator": {
+      "container": "source:archive_member:be7e3e6dda6e36fad1541aafc11c7acf9b2fc6f76a840b24db245ba535304f94",
+      "path": "deep/file.txt"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "sha256:9c684824d558329713d0a94a8268b3f8719ea3a536031c2586f17fe6ddbde694",
+    "schema_version": "1.0.0",
+    "type": "archive_member"
+  }
+}

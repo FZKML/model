@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:ac94b50fdaf11b5939a4bedfec125d4cc1777ce552fa3e2ac1de991f3babdb00",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6f248211f201efb1bcdab67daa06c103edfb7528856ee044cf863a0a6d4e08d4",
+      "id": "source:package_version:f727a58d25d20e2ebd731b78bf7f9fa2743dfb2d86fb429adc0e0a47fa88dd24"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:bbb68ecbd15edb4a4129b6e6cb02c242ce9426e111ea102b0dde3f7b5cdaba43",
+      "size": 15
+    },
+    "coordinate": "056e78e58343f765205710095e40bf376441606643f0563c668f8aeb5e44c100",
+    "ecosystem": "pypi",
+    "locator": {
+      "filename": "synthetic_pkg-1.0-py3-none-any.whl",
+      "name": "synthetic-pkg"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "1.0",
+    "schema_version": "1.0.0",
+    "type": "package_version"
+  }
+}
