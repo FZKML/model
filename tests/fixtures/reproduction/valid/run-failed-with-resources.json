@@ -1,0 +1,50 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:709d37c7f6567cb81f532d3b4d912b3fffd365594d232c7cd0a001d159e486d1",
+    "inputs": [],
+    "kind": "environment.run",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d8b396820a4d1e66cb58f0d1320bf0f1481130b78eb6513c6a1d3b30b683282c",
+      "id": "synthetic:environment:clean-1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "clean_start": true,
+    "failure": "synthetic_failure",
+    "finished_at": "2030-01-01T13:00:00Z",
+    "manifest": "sha256:a3fda6dc685022f2626ad00b83ac931c062faf63c27ed5397f7961aea9f571e6",
+    "operator": "synthetic:first",
+    "outputs": [],
+    "protocol": "sha256:8f691461e8f91d335f44ce6e82fa84d5e659cfa17f1bda65e4f11ec831db90f1",
+    "received": [],
+    "resources": {
+      "cpu_ms": 40,
+      "peak_memory_bytes": 1048576,
+      "wall_ms": 50
+    },
+    "schema_version": "1.1.0",
+    "slot": "clean-1",
+    "started_at": "2030-01-01T12:00:00Z",
+    "status": "failed",
+    "synthetic": true
+  }
+}

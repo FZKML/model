@@ -18,7 +18,8 @@ A sealed delta is `FAIL` on any disagreement, otherwise `NO_DECISION`.
   `null` means nobody recorded it. An empty list states that there is none.
 - **Protocol**: outputs, comparison rule, approval, run plan, what the second operator must not
   receive, preservation and expiry. Fixed before the first run.
-- **Run**: one attempt, failed ones included.
+- **Run**: one attempt, failed ones included. Version 1.1.0 adds time and memory used, or `null` when nobody
+  measured. They never decide a comparison.
 - **Delta**: each pair, the environment fields that differ, and every problem.
 
 ## Independent rerun, step by step
@@ -42,11 +43,37 @@ A sealed delta is `FAIL` on any disagreement, otherwise `NO_DECISION`.
   that a planned retry made good stays listed.
 - One person as both operators, or an operator who approved the rule.
 
+## Rehearsal on one machine
+
+```bash
+PYTHONPATH=src python3 -m reproduction.rehearse
+```
+
+It records a manifest of the machine it runs on, fixes a protocol, runs `reference.py` twice in clean
+processes without environment variables, and compares. `reference.py` adds the same 4,096 synthetic
+numbers in four formats and reports the exact error of each sum in units of 2^-40:
+
+| Format | Error of the sum | Change when added backwards |
+|---|---|---|
+| binary32 | 71394721792 (about 0.065) | -42949672960 (about -0.039) |
+| binary64 | 0 | 0 |
+| fixed point, 1/16 | -237842923520 (about -0.216) | 0 |
+| fixed point, 1/65536 | -42663936 (about -0.00004) | 0 |
+
+These values are expected on every machine, since IEEE 754 fixes each step to the last bit.
+
+**What the rehearsal cannot give.** The delta reports `no_evidence` even when both runs agree, because
+nobody approved the rule, no second operator took part, and a container image cannot be proved from
+inside. `--image NAME@sha256:...` records what the person who started the container says.
+
+**For the second operator:** check out the same commit, run the command above, and compare only after
+your own output is preserved. Do not look at the table first.
+
 ## What Core's pinned commit fixes
 
 ```bash
 PYTHONPATH=src python3 -m reproduction --git ../fzkml \
-  --commit 43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf
+  --commit 43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37
 ```
 
 It pins source, both locks and 167 external packages. It names Rust 1.85.1 and Python 3.11.14 by
@@ -59,5 +86,7 @@ cannot supply them. That is a list of what a manifest still needs, not a defect 
 - Operator names, times and the list of what an operator received are statements by the producer.
   A backdated time is not detectable here. Trusted collection belongs to #21, verification to #24.
 - Values are compared as given. Nothing here derives them from the output bytes.
-- No build, run or rerun took place. All runs in the tests are invented.
+- No product build, model or dataset was run. The rehearsal runs one small synthetic calculation. All
+  other runs in the tests are invented.
+- Peak memory is that of the largest child process so far, so a later smaller run shows the same figure.
 - The private research reference R5-04 was not available. Nothing here is based on it.
