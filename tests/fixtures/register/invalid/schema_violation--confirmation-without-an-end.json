@@ -1,0 +1,36 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "batch_changed",
+        "register_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:4b1c51f321ab8b1a4717e7900b41d8e84732a91af79ff8d4f37db6e6f14295a4",
+    "inputs": [],
+    "kind": "register.confirmation",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b7a5b9b5bbf026a6b5c35342c13fad6f3ea35aa3b768e71421882d95eabfabf1",
+      "id": "synthetic:register.confirmation"
+    }
+  },
+  "payload": {
+    "layout": "sha256:78ded074a85c041341773e99f15b6898931e5cb22ee30581517e9aaf13404308",
+    "register_id": "synthetic:register",
+    "schema_version": "1.0.0",
+    "version": 5
+  }
+}

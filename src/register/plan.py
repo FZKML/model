@@ -1,26 +1,16 @@
 """Decide, for every staged row, what an authorized import would do with it."""
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
 from typing import Any
 
 from fzkml_common import ContractError, validate
 from recovery import Row, batch_digest, screen
 from recovery.batches import row_digest
 
+from .confirmation import Confirmed, layout_digest
+from .snapshot import Register, Values, compare_layout
+
 OUTCOMES = ("new", "updated", "duplicate", "rejected", "conflicting", "pending")
-Values = dict[str, str]
-
-
-@dataclass
-class Register:
-    """A snapshot of one candidate register. `rows` maps tab -> key -> values."""
-
-    id: str
-    version: int
-    rows: dict[str, dict[str, Values]]
-    owners: dict[tuple[str, str], str] = field(default_factory=dict)  # (tab, key) -> namespace
-
 
 def check_profile(profile: dict[str, Any]) -> dict[str, Any]:
     """Validate the owner-supplied layout: 28 tabs, 19 resource and 10 evidence columns."""
@@ -44,6 +34,8 @@ def check_profile(profile: dict[str, Any]) -> dict[str, Any]:
             table["source_key"] is not None and table["source_key"] not in table["columns"]
         ):
             raise ContractError("unknown_key_column", "source_key")
+    if {alias["table"] for alias in profile["aliases"]} - set(names):
+        raise ContractError("unknown_table")
     legacy = [alias["legacy"] for alias in profile["aliases"]]
     if len(set(legacy)) != len(legacy) or set(legacy) & {
         alias["canonical"] for alias in profile["aliases"]
@@ -58,15 +50,20 @@ def plan(
     candidates: list[Register],
     imported: dict[tuple[str, str], str] | None = None,
     expected: dict[str, int] | None = None,
+    owner: Confirmed | None = None,
 ) -> dict[str, Any]:
     """Classify every row. `imported` maps (table, key) to the digest last written there.
+
+    `owner` comes from `confirm`. The flag in the profile alone confirms nothing.
 
     A blocked plan still lists every row, so a reviewer sees the whole difference.
     """
     check_profile(profile)
     imported = imported or {}
     blockers: set[str] = set()
-    if not profile["owner_confirmation"]["confirmed"]:
+    if owner is None or (owner.register_id, owner.layout) != (
+        profile["register_id"], layout_digest(profile)
+    ):
         blockers.add("register_not_confirmed")
     named = [c for c in candidates if c.id == profile["register_id"]]
     if len(candidates) > 1:
@@ -74,8 +71,17 @@ def plan(
     if len(named) != 1:
         blockers.add("register_not_found")
     register = named[0] if len(named) == 1 else Register(profile["register_id"], 0, {})
-    if set(profile["tabs"]) - set(register.rows):
+    if owner is not None and register.version < owner.version:
+        blockers.add("register_version_behind")  # an older copy than the one that was confirmed
+    if not register.complete:
+        blockers.add("incomplete_snapshot")
+    layout_now = compare_layout(profile, register)
+    if layout_now["missing_tabs"]:
         blockers.add("missing_tab")
+    if layout_now["unexpected_tabs"]:
+        blockers.add("unexpected_tab")
+    if not all(table["same"] for table in layout_now["tables"]):
+        blockers.add("column_mismatch")
 
     layout = {table["name"]: table for table in profile["tables"]}
     aliases = {(a["table"], a["legacy"]): a["canonical"] for a in profile["aliases"]}
@@ -95,9 +101,9 @@ def plan(
             _repeats(found)
             for row in found:
                 if row["outcome"] is None:
-                    _against_register(row, layout[name], register, imported, profile["namespace"])
+                    _against_register(row, layout[name], register, imported, profile["namespace"], aliases)
         rows += found
-    _sources(rows, layout, staged, register)
+    _sources(rows, layout, staged, register, aliases)
     if any(row["outcome"] == "conflicting" for row in rows):
         blockers.add("conflicts_present")
     return {
@@ -160,12 +166,19 @@ def _against_register(
     register: Register,
     imported: dict[tuple[str, str], str],
     namespace: str,
+    aliases: dict[tuple[str, str], str],
 ) -> None:
     tab, key = register.rows.get(table["tab"]), row["key"]
+    # Every old name of this row, also when the batch already uses the new one.
+    legacy = {old for (name, old), new in aliases.items() if (name, new) == (table["name"], key)}
     if tab is None:
         row |= {"outcome": "pending", "reason": "missing_tab"}
         return
     last = imported.get((table["name"], key))
+    if legacy & set(tab):
+        # The register still has a row under the old key. Writing the new one would make two.
+        row |= {"outcome": "conflicting", "reason": "legacy_key_in_register"}
+        return
     if key not in tab:
         if last is None:
             row |= {"outcome": "new", "reason": "not_in_register"}
@@ -188,6 +201,7 @@ def _sources(
     layout: dict[str, Any],
     staged: dict[str, list[Values]],
     register: Register,
+    aliases: dict[tuple[str, str], str],
 ) -> None:
     """Join evidence to resources. Evidence without a usable source waits."""
     resource = next(t for t in layout.values() if t["role"] == "resource")
@@ -199,7 +213,7 @@ def _sources(
     for row in rows:
         if row["table"] == evidence["name"] and row["outcome"] in ("new", "updated"):
             source = staged[row["table"]][row["position"]][evidence["source_key"]]
-            if source not in known:
+            if source not in known and aliases.get((resource["name"], source)) not in known:
                 row |= {"outcome": "pending", "reason": "missing_source"}
 
 
