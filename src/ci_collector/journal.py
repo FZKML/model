@@ -44,10 +44,21 @@ class Journal:
                 head = self.ledger.head(envelope["kind"], envelope["subject"]["id"])
                 if head is not None and _changed(head, receipt):
                     raise ContractError("immutable_attempt")
+                self._history(receipt)
                 # Collected again after a retry: the stored receipt of this attempt stays the record.
                 if head is None:
                     new += self.ledger.append(receipt)
         return new
+
+    def _history(self, receipt: Record) -> None:
+        """Every earlier attempt is stored, and ended as this receipt says."""
+        subject = receipt["envelope"]["subject"]["id"].rsplit(":", 1)[0]
+        for item in receipt["payload"]["earlier_attempts"]:
+            stored = self.ledger.head("ci_receipt.receipt", f"{subject}:{item['attempt']}")
+            if stored is None:
+                raise ContractError("earlier_attempt_missing")
+            if stored["payload"]["run"]["conclusion"] != item["conclusion"]:
+                raise ContractError("immutable_attempt")
 
     def attempts(self, run_id: int) -> list[Record]:
         """Every stored attempt of a run, failed ones included, in attempt order."""

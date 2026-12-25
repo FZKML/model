@@ -180,6 +180,10 @@ def decide(
     ]
     if any(check["conclusion"] != "success" and check["id"] > used for check, used in others):
         reasons.add("newer_check_not_successful")
+    apps = {check["id"]: check["app_id"] for check in receipt["checks"]}
+    if any(check["conclusion"] != "success" and check["app_id"] != apps[used] for check, used in others):
+        # Not a retry: two apps answer for one required name, and they disagree.
+        reasons.add("required_check_contradictory")
     if current_head is None:
         reasons.add("head_freshness_unknown")
     elif current_head != receipt["commit"]:
