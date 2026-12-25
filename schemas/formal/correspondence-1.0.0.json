@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/formal/correspondence-1.0.0.json",
+  "title": "Formal correspondence payload, version 1.0.0",
+  "description": "A person's argument that a formal statement describes given code. No checker produces this.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "statement",
+    "target_digest",
+    "specification",
+    "method",
+    "author",
+    "mapping",
+    "semantic_differences",
+    "review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "statement": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "target_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "specification": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node",
+          "digest"
+        ],
+        "properties": {
+          "node": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "method": {
+      "enum": [
+        "manual_mapping",
+        "shared_source",
+        "extraction"
+      ]
+    },
+    "author": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "mapping": {
+      "type": "array",
+      "maxItems": 256,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formal",
+          "code"
+        ],
+        "properties": {
+          "formal": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "semantic_differences": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "review": {
+      "anyOf": [
+        {
+          "description": "covers is the digest of this payload with review set to null.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "record",
+            "reviewer",
+            "decision",
+            "covers"
+          ],
+          "properties": {
+            "record": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "reviewer": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "decision": {
+              "enum": [
+                "accepted",
+                "rejected"
+              ]
+            },
+            "covers": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

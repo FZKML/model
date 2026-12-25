@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e5b0bc6c013857f49105e07e9d5efa5a8eafe296e3fbbfbda3c7602b46501b28",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:636d9a085c982fb580e021cfd7af61bf3cf5f61a3b08d49fe132ebe052d5a6f7",
+      "id": "source:acquired_artifact:6790e45d848e4ca1e5faf5a79d0d52cb534e46cb2622a73b7b3159b5d3696aa8"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:382635c9325bf3273d195ff1b8a44e5b11afd7d97addeb8863ea35feb98c1a07",
+      "size": 5
+    },
+    "coordinate": "daaab0b7859cb683ab42f8dae12536ceff803b18525a7a5fa257869b56cd1cb1",
+    "ecosystem": "synthetic",
+    "locator": {
+      "artifact_class": "paper",
+      "name": "paper-1"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "v2",
+    "schema_version": "1.0.0",
+    "type": "acquired_artifact"
+  }
+}

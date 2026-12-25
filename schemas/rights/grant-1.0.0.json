@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/rights/grant-1.0.0.json",
+  "title": "Rights grant payload, version 1.0.0",
+  "description": "What a rights reviewer found for one exact object. Changes and withdrawals are new revisions of the same subject.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "identity",
+    "revision",
+    "artifact_digest",
+    "rights_holder",
+    "effect",
+    "status",
+    "operations",
+    "principals",
+    "purposes",
+    "audience",
+    "conditions",
+    "verification",
+    "proof_digest",
+    "not_before",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "identity": {
+      "type": "string",
+      "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "artifact_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rights_holder": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "effect": {
+      "enum": [
+        "permit",
+        "prohibit"
+      ]
+    },
+    "status": {
+      "enum": [
+        "active",
+        "withdrawn",
+        "disputed"
+      ]
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/operation"
+      }
+    },
+    "principals": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+      }
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "audience": {
+      "description": "Who may receive the result, narrowest first.",
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "conditions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "description": "Closed list. An unlisted condition cannot be expressed, so it cannot be ignored.",
+        "enum": [
+          "attribution",
+          "delete_after_use",
+          "human_review",
+          "local_processing_only",
+          "no_derivatives",
+          "share_alike"
+        ]
+      }
+    },
+    "verification": {
+      "enum": [
+        "VERIFIED",
+        "NOT_VERIFIED"
+      ]
+    },
+    "proof_digest": {
+      "description": "Digest of the privately held licence or permission.",
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "not_before": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

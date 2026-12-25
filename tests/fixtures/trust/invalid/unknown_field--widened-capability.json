@@ -1,0 +1,43 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:issuer",
+      "role": "capability_issuer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:b48543c31e27e3b304e11d1250baf7fb76a470a8e549d5fa95ce20d9365a800b",
+    "inputs": [],
+    "kind": "trust.capability",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:68b940227e08ba389f09b93c2a104094d53c0a2ded9db6796c1773adba52ee91",
+      "id": "synthetic:trust.capability"
+    }
+  },
+  "payload": {
+    "action": "parse",
+    "also_allow": "external_inference",
+    "data_class": "internal",
+    "edge": "e02",
+    "expires_at": "2030-01-01T00:05:00Z",
+    "holder": "worker:parser",
+    "not_before": "2030-01-01T00:00:00Z",
+    "resource": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "synthetic:artifact:1"
+    },
+    "schema_version": "1.0.0"
+  }
+}

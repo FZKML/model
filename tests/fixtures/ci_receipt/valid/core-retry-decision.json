@@ -1,0 +1,92 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "contract_changed",
+        "input_changed",
+        "newer_attempt",
+        "policy_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "earlier_attempt_failed",
+        "earlier_check_failed",
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:57a1954cf1e7527712b2cd821e71aa354f4444b39e2aa806833ee074b74fdcb8",
+    "inputs": [
+      {
+        "digest": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+        "id": "github:1:workflow:11:run:101:attempt:2",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "ci_receipt.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:57343f3ba12ef95c64caa34be55622acf9b4b7d00a822b3074472a0c9d5a23b1",
+      "id": "github:1:workflow:11:run:101:attempt:2"
+    }
+  },
+  "payload": {
+    "collection": "COMPLETE",
+    "contexts": [
+      {
+        "check": 2004,
+        "context": "required-cpu",
+        "state": "SATISFIED"
+      }
+    ],
+    "contract": "sha256:f58b938c7ed641cb42134c8040829f3320f28c2e825b5e96a3d3419866845bf7",
+    "earlier_failures": [
+      1
+    ],
+    "independent_acceptance": "NOT_OBTAINED",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "conformance",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "proof",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "registry",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "required-cpu",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "validate",
+        "state": "AS_EXPECTED"
+      }
+    ],
+    "receipt": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+    "schema_version": "1.0.0"
+  }
+}

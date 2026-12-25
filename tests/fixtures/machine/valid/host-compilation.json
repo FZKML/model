@@ -1,0 +1,61 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:45089126e429bcc011dbcdb735a1c186dfb9ebd01ce555c093b6844d574a90e2",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d790dad684664056c17bd6668c28e7f90c9b36b1b6a306ce066ee4d7f680d52b",
+      "id": "synthetic:host-compilation"
+    }
+  },
+  "payload": {
+    "board": null,
+    "emulator": null,
+    "environment": "host",
+    "firmware": null,
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": null,
+    "kernel": {
+      "built": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "image": null,
+      "loader": null
+    },
+    "loader": null,
+    "milestones": [],
+    "payload_class": "kernel",
+    "schema_version": "1.0.0",
+    "serial": null,
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "compiled",
+    "target": "x86_64-unknown-none",
+    "termination": null,
+    "tests": {
+      "failed": 0,
+      "passed": 0
+    }
+  }
+}

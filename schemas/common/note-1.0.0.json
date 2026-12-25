@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/note-1.0.0.json",
+  "title": "Synthetic note payload, version 1.0.0",
+  "description": "Minimal payload for envelope conformance fixtures. Not for product data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "synthetic", "text"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "synthetic": { "const": true },
+    "text": { "type": "string", "maxLength": 4096 }
+  }
+}

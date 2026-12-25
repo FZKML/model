@@ -1,0 +1,504 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed",
+        "registration_superseded",
+        "run_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "confirmatory",
+        "finding_worse",
+        "review_not_obtained",
+        "status_analysed",
+        "subgroup_loss_shown"
+      ]
+    },
+    "digest": "sha256:4829617ce5d1fb8a396728a80c81dcfb54ece93be085293e436ff47bde13922f",
+    "inputs": [
+      {
+        "digest": "sha256:48afbe1ec816995a6ae92431218d5611a709df208faa2746e3ebc2916d0ec33b",
+        "id": "synthetic:experiment:federation-helps",
+        "revision": "1",
+        "role": "registration"
+      },
+      {
+        "digest": "sha256:d1e64559dd1b957ee26fa9ee673d2cec4bf9ada76b6500633322266e3cb683e7",
+        "id": "synthetic:experiment:federated:0:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:8515687503cd6f3ce21d2a97aaa58a819e7f2bdce0603352e3171855f60eb8a8",
+        "id": "synthetic:experiment:federated:1:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:beae85f02ff192e81bd456c12d7a48c0998a0e243db38ee71cd3cbfa7201799b",
+        "id": "synthetic:experiment:federated:2:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:af116a836754ca3c846ae4b0823fcd1fd6e394b733459096181f4928b9befb9a",
+        "id": "synthetic:experiment:federated:3:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:aa3133734a13360c165850e2b93d07313c7ee3c2b0c658466c5fc604fa35d3ae",
+        "id": "synthetic:experiment:federated:4:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:858284e6d7e1e8197e1466046acba63cb2ab62fe47afe5d5b85cbe4ddeb625ac",
+        "id": "synthetic:experiment:federated:5:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:bdb8553fe2a73fb8658dc7af46d241c29cf1a468947a53386c1c2a261bb94824",
+        "id": "synthetic:experiment:federated:6:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:de28e7cff7abaa23c6e0d79cfa51d9a4f8e734eb8252005662215af5bd4ed833",
+        "id": "synthetic:experiment:federated:7:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:da9b67d7cc4d9d476c9530881e9f94db23eb84b45a652e91703ab0c71a7a643a",
+        "id": "synthetic:experiment:local:0:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:d2b29cfbe8488c0d7f8d808ea02ad99484ee18f86e01c0bdc47305876ac17367",
+        "id": "synthetic:experiment:local:1:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:79a1b0eae91213582354d44cde2cba5575b12249bbb834b88f466482ff0f6f1a",
+        "id": "synthetic:experiment:local:2:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:6a23862c0f77a8de1265d06fea0560f9df6a28bd7f2c267cfcaaf32405f96b37",
+        "id": "synthetic:experiment:local:3:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:5607269ab14d34c44329fd4207cbaa52943de7121ebe8ca6f02dd052add3af3d",
+        "id": "synthetic:experiment:local:4:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:448a3e43ff19cb8366eb232940aed348e1155f976073bb14bc5290027b171a5f",
+        "id": "synthetic:experiment:local:5:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:1ee6b7f773bafc93c3c7c53dfa5123548374ebe7cda3bf68481b761b049214b5",
+        "id": "synthetic:experiment:local:6:1",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:965b9de1ab72140200aaf56b982349a321f6160c6fd5b9b8ec88f7067a6743e5",
+        "id": "synthetic:experiment:local:7:1",
+        "revision": "1",
+        "role": "run"
+      }
+    ],
+    "kind": "experiment.card",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:edc7e4a29ca1102754f9acd3bda35faf2f29795f93e1b4e7c385c841cf6474b9",
+      "id": "synthetic:experiment:federation-helps#card"
+    }
+  },
+  "payload": {
+    "clients": [
+      {
+        "accepted": 24,
+        "arm": "local",
+        "completed": 24,
+        "eligible": 24,
+        "invited": 24,
+        "released": 24,
+        "verified": 24
+      },
+      {
+        "accepted": 24,
+        "arm": "federated",
+        "completed": 24,
+        "eligible": 24,
+        "invited": 24,
+        "released": 24,
+        "verified": 24
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "bytes": 0,
+        "runs": 8,
+        "seconds": 480
+      },
+      {
+        "arm": "federated",
+        "bytes": 40000,
+        "runs": 8,
+        "seconds": 480
+      }
+    ],
+    "estimates": [
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "worse",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 60,
+        "scope": {
+          "id": null,
+          "kind": "all"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 20,
+        "scope": {
+          "id": "site-a",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 20,
+        "scope": {
+          "id": "site-b",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 20,
+        "scope": {
+          "id": "site-c",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "worse",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 30,
+        "scope": {
+          "id": "group-1",
+          "kind": "subgroup"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -167
+        },
+        "endpoint": "error",
+        "finding": "worse",
+        "high": {
+          "den": 8,
+          "num": -163
+        },
+        "low": {
+          "den": 8,
+          "num": -171
+        },
+        "planned_pairs": 8,
+        "primary": true,
+        "records": 30,
+        "scope": {
+          "id": "group-2",
+          "kind": "subgroup"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 60,
+        "scope": {
+          "id": null,
+          "kind": "all"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 20,
+        "scope": {
+          "id": "site-a",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 20,
+        "scope": {
+          "id": "site-b",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 20,
+        "scope": {
+          "id": "site-c",
+          "kind": "site"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 30,
+        "scope": {
+          "id": "group-1",
+          "kind": "subgroup"
+        }
+      },
+      {
+        "complete_pairs": 8,
+        "difference": {
+          "den": 8,
+          "num": -153
+        },
+        "endpoint": "accuracy",
+        "finding": "described",
+        "high": {
+          "den": 8,
+          "num": -149
+        },
+        "low": {
+          "den": 8,
+          "num": -157
+        },
+        "planned_pairs": 8,
+        "primary": false,
+        "records": 30,
+        "scope": {
+          "id": "group-2",
+          "kind": "subgroup"
+        }
+      }
+    ],
+    "finding": "worse",
+    "learning_validity_review": "NOT_OBTAINED",
+    "ledger": [],
+    "limitations": [
+      "All values are invented. They describe no method."
+    ],
+    "pairs": {
+      "complete": 8,
+      "excluded": 0,
+      "missing": 0,
+      "planned": 8
+    },
+    "privacy": "no_claim",
+    "problems": [
+      "subgroup_loss_shown"
+    ],
+    "registration": "sha256:2d0a34c58e7a81f0bfa4296e4bd126d2304385bb48ebc7fec26d240b074a5770",
+    "reproduction": "not_planned",
+    "runs": [
+      "sha256:0e3a9912deca7f0d6cb81f07ea2db9e9d7f95e487e252df1bf055a5fce4b5beb",
+      "sha256:190803e4592bc57b07957837a32f73ce7d35cff8c609e58b8aa76f0e8dc0c899",
+      "sha256:3745cc653ff876061356515ae58679cf9d429326acb291775d2086be1a39e5ff",
+      "sha256:4343d564c18a67746ced0883bf0afd095ba4daa2ec41fbf41057e4b888a28c14",
+      "sha256:44bb6e98feed2ad0caaf328a29afeb9041622b90c38515107894523126fd90e4",
+      "sha256:52c56b73f131e817c004c520c1380056c81ba65ef89a517e14658d4679bb4494",
+      "sha256:6f12161c0e4f026890a42188b9f36d6398578980cdf168c3467d935e021507f5",
+      "sha256:7148517a974a9cb7b9ad93b7709435537ccbd391be159e5c39af32ce4f7e16d3",
+      "sha256:ad41bad0852f109bd42f8f17167720a454d9ffc0e455f8e7446cf352df1545c4",
+      "sha256:b1bddad17fa3b2df478c3dc1dfafc74b0a5d19eebbab2b924621a91f61c4bcc8",
+      "sha256:c6430e3467859ae9e2976cca24b46642c3b00fcf533a2d5cd80c3e10a9064659",
+      "sha256:d0c0dc707baad2f1c3c3e60de52e6d11fac6276c585a72509cb06af7cc47b8a0",
+      "sha256:e03d03d09f1200a440f7ea69028a2077266f8d475f0a80feeb17fb636e52daf2",
+      "sha256:ead9e1c53f12528ed30c0ec36dfe8b642c92f55f9fe4e182fadb5c11fca0c6e9",
+      "sha256:efc49790bf7995135fe4d762afda18e11c63ca505e6f8d0191042af7e247c53f",
+      "sha256:fb3838d3978d5df7a432e58413e80734815921ce08f03fc5f5aae54633483849"
+    ],
+    "schema_version": "1.0.0",
+    "standing": "confirmatory",
+    "status": "analysed",
+    "synthetic": true
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "fixture_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:b4f4b67a8eef0ceebc48fd08429fd4877c902a4941196bbdf873636814f0c5e7",
+    "inputs": [],
+    "kind": "native.run",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a60305aee8b2b0db8c112e3c0521bf09809c4af8c6338c4b14b750a75efa4b9f",
+      "id": "synthetic:run"
+    }
+  },
+  "payload": {
+    "artifact": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "backend": {
+      "id": "scalar",
+      "kind": "scalar",
+      "target": "x86_64-unknown-none"
+    },
+    "code": null,
+    "environment": "emulator",
+    "fixture": {
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "id": "synthetic-fixture"
+    },
+    "graph": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "inputs": [
+      {
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "dtype": "i8",
+        "name": "x",
+        "shape": [
+          2,
+          2
+        ]
+      }
+    ],
+    "limits": {
+      "memory_bytes": 4096,
+      "steps": 100
+    },
+    "machine_evidence": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+    "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "operators": [
+      "matmul",
+      "requantize"
+    ],
+    "outcome": "COMPUTED",
+    "outputs": [
+      {
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "name": "layer1"
+      },
+      {
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "name": "layer2"
+      }
+    ],
+    "parser": "synthetic-parser",
+    "quantization": [
+      {
+        "scale": {
+          "denominator": 128,
+          "numerator": 1,
+          "rounding": "half_even",
+          "zero_point": 0
+        },
+        "tensor": "x"
+      }
+    ],
+    "role": "native",
+    "schema_version": "1.0.0",
+    "upstream": {
+      "release": null,
+      "repository": "github.com/fzkml/fzkml",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "status": "MERGED"
+    },
+    "used": {
+      "memory_bytes": 1024,
+      "steps": 10
+    },
+    "workload": "inference"
+  }
+}

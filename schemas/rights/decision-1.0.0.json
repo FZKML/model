@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/rights/decision-1.0.0.json",
+  "title": "Rights decision payload, version 1.0.0",
+  "description": "One decision for one operation. A denial gives a stable reason and does not say which source caused it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "principal",
+    "key_id",
+    "operation",
+    "declared_purpose",
+    "audience",
+    "accepted_conditions",
+    "sources",
+    "allowed",
+    "reason",
+    "conditions",
+    "grants",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "key_id": {
+      "description": "Key that authenticated the request. Revoking it ends the decision.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "operation": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/operation"
+    },
+    "declared_purpose": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "audience": {
+      "description": "Who may receive the result, narrowest first.",
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "accepted_conditions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "description": "Closed list. An unlisted condition cannot be expressed, so it cannot be ignored.",
+        "enum": [
+          "attribution",
+          "delete_after_use",
+          "human_review",
+          "local_processing_only",
+          "no_derivatives",
+          "share_alike"
+        ]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "identity",
+          "revision",
+          "artifact_digest"
+        ],
+        "properties": {
+          "identity": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "artifact_digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "allowed": {
+      "type": "boolean"
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "conditions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "description": "Closed list. An unlisted condition cannot be expressed, so it cannot be ignored.",
+        "enum": [
+          "attribution",
+          "delete_after_use",
+          "human_review",
+          "local_processing_only",
+          "no_derivatives",
+          "share_alike"
+        ]
+      }
+    },
+    "grants": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

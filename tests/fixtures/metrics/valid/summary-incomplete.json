@@ -1,0 +1,107 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:bc1d370804c635a411863995228a32b3a410798dc3f7ab6a8e49deb8d0e83ab7",
+    "inputs": [],
+    "kind": "metrics.summary",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:aa24951a834be8bfadce84ad69f2fff1d30a8a7115b87412f0ca734846a9f760",
+      "id": "metrics:summary:incomplete"
+    }
+  },
+  "payload": {
+    "alerts": [
+      "attempts_timed_out",
+      "cost_missing"
+    ],
+    "cost": {
+      "attempts_microunits": 200,
+      "basis": "missing",
+      "per_accepted_microunits": null,
+      "reviews_microunits": 40
+    },
+    "counts": {
+      "accepted": 1,
+      "attempts": 3,
+      "conflicts": 0,
+      "lost_reports": 0,
+      "missing_attempts": 0,
+      "missing_reviews": 0,
+      "retries": 1,
+      "reviews": 1,
+      "runs": 2,
+      "unplanned_reports": 0
+    },
+    "missing": {
+      "context": 0,
+      "cost_microunits": 1,
+      "cpu_milliseconds": 0,
+      "energy_millijoules": 0,
+      "inference": 0,
+      "inference_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "peak_memory_bytes": 0,
+      "queue": 0,
+      "review_cost_microunits": 0,
+      "review_seconds": 0,
+      "verify": 0,
+      "worker": 0
+    },
+    "review_seconds": 60,
+    "schema_version": "1.0.0",
+    "stages": {
+      "context": {
+        "count": 3,
+        "median": 5,
+        "p95": 5
+      },
+      "inference": {
+        "count": 3,
+        "median": 5,
+        "p95": 5
+      },
+      "queue": {
+        "count": 3,
+        "median": 5,
+        "p95": 5
+      },
+      "verify": {
+        "count": 3,
+        "median": 5,
+        "p95": 5
+      },
+      "worker": {
+        "count": 3,
+        "median": 5,
+        "p95": 5
+      }
+    },
+    "states": {
+      "CANCELLED": 0,
+      "COMPLETED": 1,
+      "FAILED": 1,
+      "LIMIT_EXCEEDED": 0,
+      "TIMED_OUT": 1
+    },
+    "status": "COST_INCOMPLETE",
+    "task_class": null
+  }
+}

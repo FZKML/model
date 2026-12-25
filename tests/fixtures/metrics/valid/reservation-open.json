@@ -1,0 +1,38 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:30bc534d8b8f174de4d7e9f37a5638f50ed03a4aaed36f375366c5bf9e572b8b",
+    "inputs": [],
+    "kind": "metrics.reservation",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f4fbfd21a58344dd8122acd217350ea557661eed6d159ebeac0cc00b9c310172",
+      "id": "budget:weekly:run:2faaab3188b3575f0ef794353ccaccb0/1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "budget": "weekly",
+    "ceiling": 500,
+    "charged": 500,
+    "run": "run:2faaab3188b3575f0ef794353ccaccb0",
+    "schema_version": "1.0.0",
+    "state": "OPEN"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/withdrawal-1.0.0.json",
+  "title": "Experiment withdrawal payload, version 1.0.0",
+  "description": "Takes a run or a registration out of use. Nothing is deleted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "subject",
+    "kind",
+    "reason",
+    "at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "subject": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "kind": {
+      "enum": [
+        "run",
+        "registration"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trust/capability-1.0.0.json",
+  "title": "Capability payload, version 1.0.0",
+  "description": "One action by one holder on one exact resource, usable once. Valid only as a statement authenticated by a governance capability issuer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "edge",
+    "action",
+    "holder",
+    "resource",
+    "data_class",
+    "not_before",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "edge": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "action": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "holder": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "data_class": {
+      "description": "Least to most sensitive. Unclassified data is treated as restricted.",
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "not_before": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

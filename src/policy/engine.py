@@ -1,0 +1,335 @@
+"""Default-deny rights engine. No operation implies another and no path falls back to allow."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from fzkml_common import ContractError, Ledger, Record, parse_time, reference, seal, verify
+from source_identity import Registry
+from trust_boundary import Authority, GovernanceStore
+
+GRANT = "rights.grant"
+REQUEST = "rights.request"
+DECISION = "rights.decision"
+MAX_TTL_SECONDS = 900
+
+# Strongest first. When several apply, the first is reported.
+REASONS = (
+    "rights_withdrawn",
+    "rights_conflicting",
+    "rights_prohibited",
+    "rights_unknown",
+    "rights_not_verified",
+    "rights_expired",
+    "rights_not_yet_valid",
+    "principal_not_covered",
+    "purpose_not_covered",
+    "audience_not_covered",
+    "condition_not_accepted",
+)
+_AUDIENCES = ("named_principals", "organization", "public")
+
+
+@dataclass(frozen=True)
+class _Permission:
+    grants: tuple[Record, ...]
+    conditions: frozenset[str]
+    expires_at: str
+
+
+def _strongest(reasons: set[str]) -> str:
+    return min(reasons, key=REASONS.index)
+
+
+class RightsEngine:
+    def __init__(self, store: GovernanceStore, ledger: Ledger, authority: Authority) -> None:
+        """Grants and sources live in the governance store, so restoring ``ledger`` keeps them."""
+        self.store = store
+        self.ledger = ledger
+        self.authority = authority
+        self.registry = Registry(store.records)
+
+    # Grants
+
+    def record_grant(self, statement: Any, now: str) -> Record:
+        """Admit a grant, change or withdrawal authenticated by a governance rights reviewer."""
+        reviewer = self.authority.verify(statement, kind=GRANT, role="rights_reviewer", now=now)
+        if reviewer.plane != "governance":
+            raise ContractError("reviewer_outside_governance")
+        record: Record = statement["record"]
+        grant = record["payload"]
+        if grant["effect"] == "permit" and grant["status"] == "active":
+            # An unenrolled grantee has no known controller, so independence cannot be shown.
+            grantees = [self.authority.principal(item) for item in grant["principals"]]
+            if reviewer.controller in {item.controller for item in grantees}:
+                raise ContractError("reviewer_not_independent")
+        if grant["verification"] == "VERIFIED" and grant["proof_digest"] is None:
+            raise ContractError("proof_missing")
+        if parse_time(grant["not_before"]) >= parse_time(grant["expires_at"]):
+            raise ContractError("invalid_period")
+        # A caller's rollback must not be able to undo a withdrawal.
+        self.store.refuse_nested()
+        records = self.store.records
+        with self.store.transaction():
+            identity = records.head("source.identity", grant["identity"])
+            if identity is None:
+                raise ContractError("unknown_identity")
+            artifact = identity["payload"]["artifact"]
+            if grant["revision"] != identity["payload"]["revision"] or grant["artifact_digest"] != (
+                artifact["digest"] if artifact else None
+            ):
+                raise ContractError("artifact_mismatch")
+            if artifact is None and grant["effect"] == "permit":
+                raise ContractError("permit_needs_exact_bytes")
+            previous = records.head(GRANT, record["envelope"]["subject"]["id"])
+            if previous and any(
+                previous["payload"][field] != grant[field] for field in ("identity", "effect")
+            ):
+                raise ContractError("grant_rebound")
+            records.append(record)
+        return record
+
+    # Decisions
+
+    def decide(self, statement: Any, now: str, ttl_seconds: int = MAX_TTL_SECONDS) -> Record:
+        """Decide one authenticated request and record the outcome, allowed or denied."""
+        principal = self.authority.verify(
+            statement, kind=REQUEST, role="rights_requester", now=now
+        )
+        if not 0 < ttl_seconds <= MAX_TTL_SECONDS:
+            raise ContractError("lifetime_exceeded")
+        record = statement["record"]
+        request = record["payload"]
+        with self._locked():
+            self._require_open(record["envelope"]["policy_epoch"])
+            permission: _Permission | None = None
+            try:
+                permission = self._evaluate(principal.id, request, now)
+                reason = "rights_verified"
+            except ContractError as error:
+                if error.code not in REASONS:
+                    raise
+                reason = error.code
+            limit = parse_time(now) + timedelta(seconds=ttl_seconds)
+            expires = limit.strftime("%Y-%m-%dT%H:%M:%SZ")
+            grants = permission.grants if permission else ()
+            decision = seal(
+                kind=DECISION,
+                subject_id=f"rights:decision:{self.ledger.count(DECISION) + 1}",
+                payload={
+                    **request,
+                    "principal": principal.id,
+                    "key_id": statement["auth"]["key_id"],
+                    "allowed": permission is not None,
+                    "reason": reason,
+                    "conditions": sorted(permission.conditions) if permission else [],
+                    "grants": sorted(grant["envelope"]["digest"] for grant in grants),
+                    "expires_at": min(expires, permission.expires_at) if permission else now,
+                },
+                purpose=request["operation"],
+                actor={"id": "governance:rights_engine", "role": "rights_engine"},
+                policy_epoch=self.ledger.epoch,
+                created_at=now,
+                inputs=[reference("request", record), *(reference("grant", item) for item in grants)],
+                outcome="ALLOW" if permission else "DENY",
+                reasons=[reason],
+                invalidated_by=[
+                    "expired", "grant_changed", "policy_epoch_advanced", "source_conflict_reported",
+                ],
+            )
+            self.ledger.append(decision)
+        return decision
+
+    @contextmanager
+    def using(
+        self, decision: Record, *, principal: str, operation: str, identity: str, now: str
+    ) -> Iterator[Record]:
+        """Hold rights steady while the body runs, or refuse.
+
+        A cached decision is only a hint: everything is evaluated again. A withdrawal waits
+        for the body to finish, or is seen before it starts. Keep the body short.
+        """
+        parse_time(now)
+        try:
+            verify(decision)
+        except ContractError:
+            raise ContractError("unknown_decision") from None
+        with self._locked():
+            stored = self.ledger.get(decision["envelope"]["digest"])
+            if stored is None or stored != decision or stored["envelope"]["kind"] != DECISION:
+                raise ContractError("unknown_decision")
+            payload = stored["payload"]
+            if not payload["allowed"]:
+                raise ContractError("decision_denied")
+            if payload["principal"] != principal:
+                raise ContractError("principal_mismatch")
+            if payload["operation"] != operation:
+                raise ContractError("operation_mismatch")
+            if identity not in {source["identity"] for source in payload["sources"]}:
+                raise ContractError("source_mismatch")
+            if not stored["envelope"]["created_at"] <= now < payload["expires_at"]:
+                raise ContractError("decision_expired")
+            self._require_open(stored["envelope"]["policy_epoch"])
+            self.authority.require_live(
+                payload["key_id"], principal=principal, role="rights_requester", now=now
+            )
+            pinned = [stored["envelope"]["digest"]] + [
+                item["digest"] for item in stored["envelope"]["inputs"] if item["role"] == "request"
+            ]
+            if any(self.store.is_revoked(digest) for digest in pinned):
+                raise ContractError("revoked")
+            current = self._evaluate(principal, payload, now)
+            if sorted(item["envelope"]["digest"] for item in current.grants) != payload["grants"]:
+                raise ContractError("stale_authorization")
+            yield stored
+
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        # Always governance store first, then ledger, so two callers cannot deadlock.
+        with self.store.transaction(), self.ledger.transaction():
+            yield
+
+    def _require_open(self, epoch: int) -> None:
+        if self.store.stopped:
+            raise ContractError("stopped")
+        if self.ledger.epoch != self.store.epoch:
+            raise ContractError("stale_restore")
+        if epoch != self.store.epoch:
+            raise ContractError("stale_policy_epoch")
+
+    # Evaluation
+
+    def _evaluate(self, principal: str, request: dict[str, Any], now: str) -> _Permission:
+        """Intersect every source and every container above it."""
+        reasons: set[str] = set()
+        found: list[_Permission] = []
+        for source in request["sources"]:
+            try:
+                found.extend(self._source(source, principal, request, now))
+            except ContractError as error:
+                reasons.add(error.code)
+        if reasons:
+            raise ContractError(_strongest(reasons))
+        conditions = frozenset().union(*(item.conditions for item in found))
+        if "local_processing_only" in conditions and (
+            request["operation"] in ("external_inference", "redistribution")
+            or request["audience"] == "public"
+        ):
+            raise ContractError("rights_prohibited")
+        if not conditions <= set(request["accepted_conditions"]):
+            raise ContractError("condition_not_accepted")
+        grants = {grant["envelope"]["digest"]: grant for item in found for grant in item.grants}
+        return _Permission(
+            tuple(grants[key] for key in sorted(grants)),
+            conditions,
+            min(item.expires_at for item in found),
+        )
+
+    def _source(
+        self, source: dict[str, Any], principal: str, request: dict[str, Any], now: str
+    ) -> list[_Permission]:
+        payload = self._known(source["identity"])
+        if payload["artifact"] is None or (source["revision"], source["artifact_digest"]) != (
+            payload["revision"], payload["artifact"]["digest"]
+        ):
+            raise ContractError("rights_unknown")
+        permissions = [self._object(source["identity"], principal, request, now)]
+        # Restrictions flow down from parents. Permission never does.
+        parent = payload["locator"].get("container")
+        while parent:
+            permissions.append(self._object(parent, principal, request, now))
+            payload = self._known(parent)
+            parent = payload["locator"].get("container")
+        repository = payload["locator"].get("repository")
+        if repository:
+            self._restrictions(self._grants(repository, request["operation"])[1])
+        return permissions
+
+    def _known(self, identity: str) -> dict[str, Any]:
+        """Payload of an unconflicted source. Unknown looks the same as having no rights."""
+        try:
+            payload: dict[str, Any] = self.registry.require(identity)["payload"]
+        except ContractError as error:
+            conflict = error.code == "source_conflict"
+            raise ContractError("rights_conflicting" if conflict else "rights_unknown") from None
+        return payload
+
+    def _grants(self, identity: str, operation: str) -> tuple[list[Record], list[Record]]:
+        """Latest revision of every grant naming this object and operation, then all that restrict.
+
+        A grant that once covered the operation still counts, so narrowing a grant or
+        withdrawing it cannot make it disappear from view.
+        """
+        latest: dict[str, Record] = {}
+        restricting: dict[str, list[Record]] = {}
+        covering: set[str] = set()
+        for record in self.store.records.find(GRANT, "identity", identity):
+            subject, payload = record["envelope"]["subject"]["id"], record["payload"]
+            if operation in payload["operations"]:
+                covering.add(subject)
+            latest[subject] = record
+            # Only a reviewer who is still trusted can lift a restriction. A revision by a
+            # revoked one adds its own restrictions but leaves the earlier ones standing.
+            earlier = restricting.get(subject, []) if self._disowned(record) else []
+            restricting[subject] = [*earlier, record]
+        subjects = sorted(covering)
+        return (
+            [latest[subject] for subject in subjects],
+            [record for subject in subjects for record in restricting[subject]],
+        )
+
+    def _disowned(self, grant: Record) -> bool:
+        envelope = grant["envelope"]
+        return self.store.is_revoked(envelope["actor"]["id"]) or self.store.is_revoked(envelope["digest"])
+
+    @staticmethod
+    def _restrictions(grants: list[Record]) -> None:
+        payloads = [grant["payload"] for grant in grants]
+        if any(p["effect"] == "permit" and p["status"] == "withdrawn" for p in payloads):
+            raise ContractError("rights_withdrawn")
+        active = {p["effect"] for p in payloads if p["status"] == "active"}
+        if any(p["status"] == "disputed" for p in payloads) or active == {"permit", "prohibit"}:
+            raise ContractError("rights_conflicting")
+        # A prohibition holds until withdrawn, whatever its dates, principals or purposes.
+        if "prohibit" in active:
+            raise ContractError("rights_prohibited")
+
+    def _object(
+        self, identity: str, principal: str, request: dict[str, Any], now: str
+    ) -> _Permission:
+        grants, restricting = self._grants(identity, request["operation"])
+        self._restrictions(restricting)
+        usable: list[Record] = []
+        reasons: set[str] = set()
+        for grant in grants:
+            if grant["payload"]["effect"] == "permit":
+                reason = self._unusable(grant, principal, request, now)
+                if reason:
+                    reasons.add(reason)
+                else:
+                    usable.append(grant)
+        if not usable:
+            raise ContractError(_strongest(reasons or {"rights_unknown"}))
+        return _Permission(
+            tuple(usable),
+            frozenset(code for grant in usable for code in grant["payload"]["conditions"]),
+            min(grant["payload"]["expires_at"] for grant in usable),
+        )
+
+    def _unusable(
+        self, grant: Record, principal: str, request: dict[str, Any], now: str
+    ) -> str | None:
+        payload = grant["payload"]
+        checks = (
+            ("rights_unknown", request["operation"] in payload["operations"]),
+            ("rights_not_verified", payload["verification"] == "VERIFIED" and not self._disowned(grant)),
+            ("rights_expired", now < payload["expires_at"]),
+            ("rights_not_yet_valid", now >= payload["not_before"]),
+            ("principal_not_covered", principal in payload["principals"]),
+            ("purpose_not_covered", request["declared_purpose"] in payload["purposes"]),
+            ("audience_not_covered", _AUDIENCES.index(request["audience"])
+                <= _AUDIENCES.index(payload["audience"])),
+        )
+        return next((reason for reason, passed in checks if not passed), None)

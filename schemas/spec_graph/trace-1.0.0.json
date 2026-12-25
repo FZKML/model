@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/spec_graph/trace-1.0.0.json",
+  "title": "Specification trace payload, version 1.0.0",
+  "description": "What one normative fact is connected to, slot by slot. linked means that the same fact was found in every required place. It does not mean that the code is correct, so the envelope outcome is always NO_DECISION.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "graph",
+    "node",
+    "status",
+    "slots",
+    "obligations",
+    "conflicts",
+    "reasons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "graph": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "node": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "status": {
+      "enum": [
+        "linked",
+        "unknown",
+        "stale",
+        "contradicted"
+      ]
+    },
+    "slots": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "status",
+          "nodes"
+        ],
+        "properties": {
+          "slot": {
+            "enum": [
+              "reference",
+              "implementation",
+              "constraint",
+              "test"
+            ]
+          },
+          "status": {
+            "enum": [
+              "linked",
+              "unknown",
+              "stale",
+              "contradicted"
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        }
+      }
+    },
+    "obligations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "argument_present",
+              "sampled_test_present",
+              "exhaustive_test_present",
+              "stale"
+            ]
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  }
+}

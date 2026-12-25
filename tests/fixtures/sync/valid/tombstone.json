@@ -1,0 +1,42 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e912020028b9ca699fd0d568533a751f70f6345759a354a10af1f792c1d77a1c",
+    "inputs": [
+      {
+        "digest": "sha256:a1ccd74e1bb7f22fbedc4d847f39418cc5b2d3811271a3030ec782146e95a94d",
+        "id": "sync:tombstone:sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "sync.tombstone",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:084b1f37d89e9979ad5603c6a00e96fb59825f86f90a4a1d3d22b38c8d5d79e6",
+      "id": "sync:tombstone:sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
+    }
+  },
+  "payload": {
+    "reason": "revoked",
+    "record": "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13",
+    "remote": "DELETED",
+    "schema_version": "1.0.0"
+  }
+}

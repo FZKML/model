@@ -1,0 +1,62 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:98598fa5ddab417cc517063962bcb6161a478ade18459f11d2e536571785d79b",
+    "inputs": [
+      {
+        "digest": "sha256:45089126e429bcc011dbcdb735a1c186dfb9ebd01ce555c093b6844d574a90e2",
+        "id": "synthetic:host-compilation",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.classification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d2a437cc2f9385408ffd08af7c0e8033ebff0d31c4c8c20bf6151ff5ff291ea5",
+      "id": "synthetic:host-compilation"
+    }
+  },
+  "payload": {
+    "claimed": null,
+    "environment": "host",
+    "evidence": "sha256:45089126e429bcc011dbcdb735a1c186dfb9ebd01ce555c093b6844d574a90e2",
+    "exclusions": [
+      "execution_on_target",
+      "isolation",
+      "other_firmware",
+      "other_images",
+      "other_machines",
+      "physical_hardware",
+      "security"
+    ],
+    "firmware": null,
+    "image": null,
+    "independent_acceptance": "NOT_OBTAINED",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "level": "HOST_COMPILATION",
+    "machine": null,
+    "next_missing": null,
+    "reached": [],
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/envelope-1.0.0.json",
+  "title": "Common envelope, version 1.0.0",
+  "description": "The eleven shared fields. Kind-specific data lives in a detached payload bound by subject.digest. See docs/contracts/envelope.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "subject", "revision", "digest", "purpose", "actor", "policy_epoch", "created_at", "inputs", "decision"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "kind": { "$ref": "defs-1.0.0.json#/$defs/kind" },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "digest"],
+      "properties": {
+        "id": { "$ref": "defs-1.0.0.json#/$defs/identifier" },
+        "digest": { "description": "Digest of the canonical payload.", "$ref": "defs-1.0.0.json#/$defs/digest" }
+      }
+    },
+    "revision": { "description": "Counter per (kind, subject.id), starting at 1.", "type": "integer", "minimum": 1 },
+    "digest": { "description": "Digest of the canonical envelope without this field.", "$ref": "defs-1.0.0.json#/$defs/digest" },
+    "purpose": { "$ref": "defs-1.0.0.json#/$defs/purpose" },
+    "actor": {
+      "description": "Who the producer says it is. An assertion, never proof of identity or authority.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role"],
+      "properties": {
+        "id": { "$ref": "defs-1.0.0.json#/$defs/principal" },
+        "role": { "$ref": "defs-1.0.0.json#/$defs/code" }
+      }
+    },
+    "policy_epoch": { "$ref": "defs-1.0.0.json#/$defs/count" },
+    "created_at": { "$ref": "defs-1.0.0.json#/$defs/timestamp" },
+    "inputs": {
+      "description": "Sorted by (role, id, revision, digest), without duplicates. A changed input invalidates the record.",
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "id", "revision", "digest"],
+        "properties": {
+          "role": { "$ref": "defs-1.0.0.json#/$defs/code" },
+          "id": { "$ref": "defs-1.0.0.json#/$defs/identifier" },
+          "revision": { "$ref": "defs-1.0.0.json#/$defs/identifier" },
+          "digest": { "$ref": "defs-1.0.0.json#/$defs/digest" }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "reasons", "invalidated_by"],
+      "properties": {
+        "outcome": { "enum": ["ALLOW", "DENY", "PASS", "FAIL", "NO_DECISION", "NOT_APPLICABLE"] },
+        "reasons": { "description": "Sorted, unique, stable codes.", "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "defs-1.0.0.json#/$defs/code" } },
+        "invalidated_by": { "description": "Sorted, unique codes naming what voids this record.", "type": "array", "maxItems": 64, "items": { "$ref": "defs-1.0.0.json#/$defs/code" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,449 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/symbol/document-1.0.0.json",
+  "title": "Symbol index document, version 1.0.0",
+  "description": "Complete logical index of one commit under one declared build selection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "extractor",
+    "scope",
+    "repository",
+    "selection",
+    "coverage",
+    "skipped",
+    "unresolved_paths",
+    "limitations",
+    "symbols",
+    "edges",
+    "dependencies"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "extractor": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "repository": {
+      "$ref": "#/$defs/repository"
+    },
+    "selection": {
+      "$ref": "#/$defs/selection"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "skipped": {
+      "$ref": "#/$defs/skipped"
+    },
+    "unresolved_paths": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/symbol"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "commit",
+        "tree"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+        },
+        "commit": {
+          "$ref": "#/$defs/oid"
+        },
+        "tree": {
+          "$ref": "#/$defs/oid"
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "features",
+        "cfg"
+      ],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "features"
+            ],
+            "properties": {
+              "package": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 1024
+                }
+              }
+            }
+          }
+        },
+        "cfg": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "flag",
+              "value"
+            ],
+            "properties": {
+              "flag": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "value": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "class",
+          "indexed",
+          "skipped"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "indexed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "skipped": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "oid",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "oid": {
+            "$ref": "#/$defs/oid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "main, or the pull request overlay an index belongs to.",
+      "type": "string",
+      "pattern": "^(main|pull/[1-9][0-9]*)$"
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "repo",
+        "kind",
+        "name",
+        "path",
+        "blob",
+        "span",
+        "digest",
+        "shape",
+        "cfg",
+        "active",
+        "test",
+        "external",
+        "aliases"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "repo": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "blob": {
+          "$ref": "#/$defs/oid"
+        },
+        "span": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(sha256:[0-9a-f]{64}|git:[0-9a-f]{40})$"
+        },
+        "shape": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "cfg": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "active": {
+          "enum": [
+            "active",
+            "inactive",
+            "unknown"
+          ]
+        },
+        "test": {
+          "type": "boolean"
+        },
+        "external": {
+          "description": "Digest of the names it takes from outside the repository.",
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "confidence"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "kind": {
+          "enum": [
+            "contains",
+            "references",
+            "imports",
+            "implements",
+            "implements-for",
+            "binds",
+            "configured-by",
+            "gated-by",
+            "depends-on",
+            "mentions",
+            "names",
+            "schema-ref",
+            "needs"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "resolved",
+            "ambiguous",
+            "name-only"
+          ]
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "path",
+        "owner",
+        "name",
+        "version",
+        "section",
+        "source",
+        "checksum",
+        "rev",
+        "features",
+        "target",
+        "optional"
+      ],
+      "properties": {
+        "system": {
+          "enum": [
+            "cargo",
+            "cargo-lock",
+            "pypi",
+            "pypi-lock",
+            "action"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "checksum": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "rev": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "optional": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

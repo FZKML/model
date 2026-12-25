@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/unsafe/inventory-1.0.0.json",
+  "title": "Unsafe site inventory, version 1.0.0",
+  "description": "Every unsafe or assembly site found lexically at one commit for one target. An inventory says where review is needed, never that it happened.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "commit",
+    "tree",
+    "target",
+    "files",
+    "sites",
+    "unreadable"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "tree": {
+      "$ref": "#/$defs/oid"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triple",
+        "cfg"
+      ],
+      "properties": {
+        "triple": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "cfg": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "blob"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+          },
+          "blob": {
+            "$ref": "#/$defs/oid"
+          }
+        }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "line",
+          "item",
+          "kind",
+          "digest",
+          "cfg",
+          "active",
+          "documented",
+          "obligations"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "item": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "kind": {
+            "enum": [
+              "unsafe_block",
+              "unsafe_fn",
+              "unsafe_impl",
+              "unsafe_trait",
+              "extern_block",
+              "static_mut",
+              "asm",
+              "global_asm",
+              "naked_asm",
+              "unsafe_attr",
+              "macro_def",
+              "build_script",
+              "include",
+              "unsafe_other"
+            ]
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "cfg": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            }
+          },
+          "active": {
+            "enum": [
+              "YES",
+              "NO",
+              "UNKNOWN"
+            ]
+          },
+          "documented": {
+            "type": "boolean"
+          },
+          "obligations": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "enum": [
+                "aliasing",
+                "initialization",
+                "lifetime",
+                "alignment",
+                "ordering",
+                "concurrency",
+                "interrupts",
+                "dma",
+                "caller",
+                "panic",
+                "abi"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "unreadable": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

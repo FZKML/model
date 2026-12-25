@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/receipt-1.0.0.json",
+  "title": "Producer evidence receipt payload, version 1.0.0",
+  "description": "What a producer ran and observed at one commit. A receipt is never an acceptance: independent_acceptance is always NOT_OBTAINED here. Verdicts belong to schemas/verdict/ (#24).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_commit", "source_tree", "source_clean", "environment", "checks", "not_run", "limitations", "independent_acceptance"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "source_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "source_tree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "source_clean": { "type": "boolean" },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python", "sqlite", "jsonschema", "platform"],
+      "properties": {
+        "python": { "$ref": "defs-1.0.0.json#/$defs/text" },
+        "sqlite": { "$ref": "defs-1.0.0.json#/$defs/text" },
+        "jsonschema": { "$ref": "defs-1.0.0.json#/$defs/text" },
+        "platform": { "enum": ["linux", "darwin", "win32", "other"] }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "expected_exit", "observed_exit", "tests_run", "tests_skipped", "output_digest"],
+        "properties": {
+          "command": { "$ref": "defs-1.0.0.json#/$defs/text" },
+          "expected_exit": { "type": "integer" },
+          "observed_exit": { "type": "integer" },
+          "tests_run": { "$ref": "defs-1.0.0.json#/$defs/count" },
+          "tests_skipped": { "$ref": "defs-1.0.0.json#/$defs/count" },
+          "output_digest": { "description": "SHA-256 of the captured output bytes. The output itself is not published.", "$ref": "defs-1.0.0.json#/$defs/digest" }
+        }
+      }
+    },
+    "not_run": { "type": "array", "items": { "$ref": "defs-1.0.0.json#/$defs/text" } },
+    "limitations": { "type": "array", "minItems": 1, "items": { "$ref": "defs-1.0.0.json#/$defs/text" } },
+    "independent_acceptance": { "const": "NOT_OBTAINED" }
+  }
+}

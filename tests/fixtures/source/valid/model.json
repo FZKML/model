@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:observer",
+      "role": "observer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:101ee936b7744772ea673bbfb657721d8f52d072eb6959ca8b1ff8ec196d7cf5",
+    "inputs": [],
+    "kind": "source.identity",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:19d7bf33db6415b534cebd8f12f2a0a9645baeb7185bf45ab601e10c43c8db8e",
+      "id": "source:acquired_artifact:af22942948244b544c6f43338408393e41a15b74302a933dee0de55124fa342b"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:9a129038d9a00aed0cf6a7ea059ca50a813449061ab87848cf1a13eafdf33b2c",
+      "size": 7
+    },
+    "coordinate": "5680540496b7067a1f338cbeb66a3f27828cce2f8a41d7f824e927f1c2d85f35",
+    "ecosystem": "synthetic",
+    "locator": {
+      "artifact_class": "model",
+      "name": "tiny"
+    },
+    "native_digest": null,
+    "owner": "org:alpha",
+    "revision": "r1",
+    "schema_version": "1.0.0",
+    "type": "acquired_artifact"
+  }
+}

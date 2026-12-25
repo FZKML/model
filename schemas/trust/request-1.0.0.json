@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trust/request-1.0.0.json",
+  "title": "Capability use request payload, version 1.0.0",
+  "description": "A holder asks to use one capability. Authenticated by the holder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "capability",
+    "action",
+    "resource"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "capability": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "action": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    }
+  }
+}

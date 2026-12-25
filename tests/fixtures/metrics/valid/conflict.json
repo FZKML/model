@@ -1,0 +1,34 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:b365deaba1d6368078faf50a249d2d6c2308ea8dea65958194bae4f3b1a0a0d4",
+    "inputs": [],
+    "kind": "metrics.conflict",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6e25395c2bb9de0506ec2694c3dc4a0b99b45a87af3e5dbc9a80497728cae5e8",
+      "id": "run:ba7497c1879ed7f1c2355571c0ed9eeb/1"
+    }
+  },
+  "payload": {
+    "about": "run:ba7497c1879ed7f1c2355571c0ed9eeb/1",
+    "run": "run:ba7497c1879ed7f1c2355571c0ed9eeb",
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,81 @@
+# Rights engine (#9)
+
+Answers: **may this principal do this one operation, for this declared purpose, on exactly these
+objects, now?** The default is no. The engine applies what a rights reviewer recorded. It does not
+interpret licences, and it is not legal advice.
+
+## Operations
+
+Each needs its own grant. None implies another: a grant for `storage` does not allow `rag`, and one for
+`rag` does not allow `training`.
+
+`acquisition` · `storage` · `indexing` · `embedding` · `retrieval` · `rag` · `commercial_use` ·
+`training` · `fine_tuning` · `redistribution` · `external_inference`
+
+An action that is two of these needs two decisions. Sending retrieved text to an outside model, for
+example, needs both `rag` and `external_inference`.
+
+## Records
+
+| Record | Written by | Binds |
+|---|---|---|
+| `rights.grant` | Authenticated rights reviewer in the governance plane | Exact object, digest, operations, principals, purposes, audience, conditions, proof, dates |
+| `rights.request` | Authenticated requester | One operation, declared purpose, audience, accepted conditions, exact sources |
+| `rights.decision` | This engine | The request, the grants relied on, conditions, policy epoch, expiry of 15 minutes at most |
+
+A change or withdrawal is a new revision of the same grant. A permit needs a reviewer whose controller
+is not behind any grantee, and every grantee must be enrolled.
+
+Grants and source identities live in the governance store. Restoring an old product ledger does not bring
+back a withdrawn right.
+
+## Decision order
+
+All sources and all containers above them must permit. If several denials apply, the first below is
+reported. The caller is not told which source caused it.
+
+| # | Reason | When |
+|---|---|---|
+| 1 | `rights_withdrawn` | A permit for this object and operation was withdrawn, even if another remains |
+| 2 | `rights_conflicting` | A permit and a prohibition coexist, a grant is disputed, or the source itself is in conflict |
+| 3 | `rights_prohibited` | A prohibition is active, or data limited to local processing would leave: external inference, redistribution or a public audience |
+| 4 | `rights_unknown` | No grant, unknown object, or a different revision or digest |
+| 5 | `rights_not_verified` | Not verified, or its reviewer has been revoked |
+| 6 | `rights_expired` | Past its end |
+| 7 | `rights_not_yet_valid` | Before its start |
+| 8 | `principal_not_covered` | The principal is not listed |
+| 9 | `purpose_not_covered` | The declared purpose is not listed |
+| 10 | `audience_not_covered` | Results would reach a wider audience |
+| 11 | `condition_not_accepted` | The requester did not accept every condition |
+
+When all permit, conditions add up and the earliest expiry applies.
+
+**Restrictions inherit, permission does not.** A file in an archive needs its own grant and one for
+each archive around it. A prohibition on a repository covers its files.
+
+**Prohibitions are broad.** They hold for everyone, for every purpose and past their dates, until
+withdrawn. 
+
+**A revoked reviewer cannot loosen anything.** If they lifted a prohibition, or reinstated a withdrawn or
+disputed grant, the earlier restriction applies again. Restrictions they added stay.
+
+## Using a decision
+
+```python
+with engine.using(decision, principal=…, operation="retrieval", identity=…, now=…):
+    ...  # the short action that needs the right
+```
+
+`using` checks the requester's key again and evaluates everything again, so a cached decision never outlives a change. A withdrawal either
+lands first and stops the use, or waits until the body ends.
+
+## Limits
+
+- A use that has finished is not undone. Removing derived copies after a withdrawal is #18.
+- `using` holds the only write lock, so a long body blocks other writers.
+- Grants survive a new policy epoch, because they record facts. Decisions do not. If reviewing itself
+  was compromised, revoke the reviewer, which voids their grants.
+- To restore a withdrawn right, a reviewer records a further active revision of that grant.
+- Accepting a condition is a promise by the requester. Checking that attribution happened, for example,
+  is the calling module's job.
+- The time is supplied by the caller.

@@ -1,0 +1,265 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "audience_changed",
+        "input_changed",
+        "mechanism_changed",
+        "new_observer",
+        "new_release"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "case_refused",
+        "unaccounted_retry"
+      ]
+    },
+    "digest": "sha256:84576f5e41518e1d849c58ad80f2ac3330ff205068908ddf437983a282fa609d",
+    "inputs": [
+      {
+        "digest": "sha256:f2bb2e2c6980e86bd726141f0abfdf189dcae87405d19f97c8a725b82500bf56",
+        "id": "synthetic:privacy:1",
+        "revision": "1",
+        "role": "case"
+      }
+    ],
+    "kind": "observer.assessment",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:db890a5b29248fa9bc6d0e5d85dfb2a17004f6761168f1bde6952c9b655b5bd3",
+      "id": "synthetic:privacy:1#assessment"
+    }
+  },
+  "payload": {
+    "case": "sha256:ad26636ca9e43fadc5b4c6315b1755560e6e7dc37e43fb6cf2875b0c6a13d51c",
+    "claim": "differential_privacy",
+    "conditions": [
+      "aggregation_threshold_holds",
+      "declared_views_are_complete",
+      "hiding_assumptions_hold",
+      "independent_privacy_review",
+      "range_proof_is_sound",
+      "sampler_has_the_stated_law",
+      "sensitivity_derivation_is_correct",
+      "timing_does_not_reveal_noise"
+    ],
+    "findings": [
+      {
+        "code": "unaccounted_retry",
+        "subject": "r2"
+      }
+    ],
+    "inputs": [
+      {
+        "input": "abort",
+        "state": "stated"
+      },
+      {
+        "input": "adjacency",
+        "state": "stated"
+      },
+      {
+        "input": "clipping",
+        "state": "stated"
+      },
+      {
+        "input": "composition",
+        "state": "stated"
+      },
+      {
+        "input": "entropy",
+        "state": "stated"
+      },
+      {
+        "input": "epsilon_delta",
+        "state": "stated"
+      },
+      {
+        "input": "finite_arithmetic",
+        "state": "stated"
+      },
+      {
+        "input": "noise",
+        "state": "stated"
+      },
+      {
+        "input": "retry",
+        "state": "contradicted"
+      },
+      {
+        "input": "sampling",
+        "state": "stated"
+      },
+      {
+        "input": "sensitivity",
+        "state": "stated"
+      },
+      {
+        "input": "unit",
+        "state": "stated"
+      }
+    ],
+    "matrix": [
+      {
+        "claimed": false,
+        "exposed": [],
+        "observer": "ci-logs",
+        "role": "logging",
+        "unprotected_with": []
+      },
+      {
+        "claimed": true,
+        "exposed": [],
+        "observer": "client-1",
+        "role": "client",
+        "unprotected_with": []
+      },
+      {
+        "claimed": true,
+        "exposed": [],
+        "observer": "client-2",
+        "role": "client",
+        "unprotected_with": []
+      },
+      {
+        "claimed": true,
+        "exposed": [],
+        "observer": "coordinator",
+        "role": "coordinator",
+        "unprotected_with": []
+      },
+      {
+        "claimed": false,
+        "exposed": [],
+        "observer": "coordinator-and-network",
+        "role": "coalition",
+        "unprotected_with": []
+      },
+      {
+        "claimed": true,
+        "exposed": [],
+        "observer": "network",
+        "role": "network",
+        "unprotected_with": []
+      },
+      {
+        "claimed": false,
+        "exposed": [
+          "clean-sum"
+        ],
+        "observer": "operator",
+        "role": "operator",
+        "unprotected_with": []
+      },
+      {
+        "claimed": true,
+        "exposed": [],
+        "observer": "public",
+        "role": "public",
+        "unprotected_with": []
+      },
+      {
+        "claimed": false,
+        "exposed": [],
+        "observer": "recipient-1",
+        "role": "recipient",
+        "unprotected_with": [
+          "two-recipients"
+        ]
+      },
+      {
+        "claimed": false,
+        "exposed": [],
+        "observer": "recipient-2",
+        "role": "recipient",
+        "unprotected_with": [
+          "two-recipients"
+        ]
+      },
+      {
+        "claimed": false,
+        "exposed": [],
+        "observer": "reviewer",
+        "role": "reviewer",
+        "unprotected_with": []
+      },
+      {
+        "claimed": false,
+        "exposed": [
+          "clean-sum",
+          "share"
+        ],
+        "observer": "two-recipients",
+        "role": "coalition",
+        "unprotected_with": []
+      }
+    ],
+    "schema_version": "1.0.0",
+    "spent": [
+      {
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon": {
+          "den": 100,
+          "num": 107
+        },
+        "observer": "client-1"
+      },
+      {
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon": {
+          "den": 100,
+          "num": 107
+        },
+        "observer": "client-2"
+      },
+      {
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon": {
+          "den": 100,
+          "num": 107
+        },
+        "observer": "coordinator"
+      },
+      {
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon": {
+          "den": 100,
+          "num": 107
+        },
+        "observer": "network"
+      },
+      {
+        "delta": {
+          "den": 1,
+          "num": 0
+        },
+        "epsilon": {
+          "den": 100,
+          "num": 107
+        },
+        "observer": "public"
+      }
+    ],
+    "status": "refused"
+  }
+}

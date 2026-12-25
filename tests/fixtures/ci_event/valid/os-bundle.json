@@ -1,0 +1,206 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "newer_attempt",
+        "source_commit_changed",
+        "workflow_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "projection_only"
+      ]
+    },
+    "digest": "sha256:75f1e139654baa14c2eae9fc6d177f06db9e3cc2a32b5516ed26a918161d6df1",
+    "inputs": [],
+    "kind": "ci_event.projection",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:af7c4547ff8a87b7a647dd47122ee7fa1cd10dcc54bdeca3d8500e5ab82c7d9e",
+      "id": "github:FZKML/fzkml-os:run:101:attempt:1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contract": "sha256:8274d7d3f43c1fcbf21c5af2d244858ddf3a90decf2e611e0d5558a7366a034b",
+    "event": "push",
+    "findings": [
+      "conditional_job_skipped"
+    ],
+    "jobs": [
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "test",
+        "lane": "build",
+        "name": "build / os-build",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "aggregate",
+        "lane": null,
+        "name": "ci-summary",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "governance",
+        "lane": null,
+        "name": "classify",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "dependency",
+        "lane": "deps",
+        "name": "deps / deps",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "numeric",
+        "lane": "fixtures",
+        "name": "fixtures / fixtures",
+        "status": "completed"
+      },
+      {
+        "conclusion": "skipped",
+        "expected": "SKIPS",
+        "family": "reproduction",
+        "lane": "fixtures",
+        "name": "fixtures / hosted-baseline",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "fuzz",
+        "lane": "fuzz",
+        "name": "fuzz / fuzz",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "reproduction",
+        "lane": "image",
+        "name": "image / image",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "boot",
+        "lane": "kernel",
+        "name": "kernel / os-kernel",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "boot",
+        "lane": "qemu",
+        "name": "qemu / os-qemu",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "reproduction",
+        "lane": "repro",
+        "name": "repro / build-a",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "reproduction",
+        "lane": "repro",
+        "name": "repro / build-b",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "reproduction",
+        "lane": "repro",
+        "name": "repro / reproducible",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "test",
+        "lane": "test_matrix",
+        "name": "test-matrix / test-matrix",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "family": "unsafe",
+        "lane": "unsafe",
+        "name": "unsafe / audit",
+        "status": "completed"
+      }
+    ],
+    "platform": {
+      "firmware": {
+        "family": "ovmf",
+        "sha256": "sha256:ad23261d43116abc3747d59a7837fbf578c9586a8993f4eeba064cd07eccb083"
+      },
+      "milestones": [
+        "firmware_handoff",
+        "kernel_banner"
+      ],
+      "payload_class": "kernel",
+      "toolchain": "1.100.1"
+    },
+    "producer_gaps": [
+      "firmware_not_published",
+      "lane_plan_not_published",
+      "milestones_not_published",
+      "payload_class_not_published"
+    ],
+    "repository": "FZKML/fzkml-os",
+    "results": [
+      {
+        "id": "ktest:synthetic:1",
+        "job": "kernel / os-kernel",
+        "kind": "test",
+        "outcome": "PASS"
+      }
+    ],
+    "run_id": 101,
+    "schema_version": "1.0.0",
+    "scientific_acceptance": "NOT_OBTAINED",
+    "telemetry": {
+      "reason": "matches_contract",
+      "status": "ACCEPTED"
+    },
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "workflow": {
+      "blob": "0d07556a6a48e188d51bc969690f2901d565f15c",
+      "path": ".github/workflows/ci.yml"
+    },
+    "workflow_status": {
+      "conclusion": "success",
+      "status": "completed"
+    }
+  }
+}

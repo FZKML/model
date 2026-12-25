@@ -1,0 +1,219 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:traceability",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "feature_changed",
+        "release_changed",
+        "revision_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "graph_only",
+        "no_release_known"
+      ]
+    },
+    "digest": "sha256:665677f9f11a617f725709fbc0418809fdbef268db752d023273bad5541c7ffc",
+    "inputs": [],
+    "kind": "release_link.graph",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:38f1754bc974fab9d44e8f328a1535ad76eb480711b201cd41ebb5f57b94dec8",
+      "id": "synthetic:graph"
+    }
+  },
+  "payload": {
+    "edges": [
+      {
+        "features": null,
+        "source": "core:crate",
+        "target": "core:spec"
+      },
+      {
+        "features": null,
+        "source": "core:crate",
+        "target": "core:toolchain"
+      },
+      {
+        "features": null,
+        "source": "core:fixture",
+        "target": "core:spec"
+      },
+      {
+        "features": null,
+        "source": "os:attestation",
+        "target": "os:image"
+      },
+      {
+        "features": null,
+        "source": "os:docs-claim",
+        "target": "os:toolchain"
+      },
+      {
+        "features": [
+          "verify"
+        ],
+        "source": "os:image",
+        "target": "core:crate"
+      },
+      {
+        "features": null,
+        "source": "os:image",
+        "target": "core:fixture"
+      },
+      {
+        "features": null,
+        "source": "os:image",
+        "target": "os:toolchain"
+      },
+      {
+        "features": null,
+        "source": "os:parity-claim",
+        "target": "os:review"
+      },
+      {
+        "features": null,
+        "source": "os:review",
+        "target": "os:image"
+      },
+      {
+        "features": null,
+        "source": "os:sbom",
+        "target": "os:image"
+      }
+    ],
+    "nodes": [
+      {
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "features": [
+          "verify"
+        ],
+        "id": "core:crate",
+        "kind": "crate",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "features": null,
+        "id": "core:fixture",
+        "kind": "fixture",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "features": null,
+        "id": "core:spec",
+        "kind": "spec",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "features": null,
+        "id": "core:toolchain",
+        "kind": "toolchain",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "features": null,
+        "id": "os:attestation",
+        "kind": "attestation",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "features": null,
+        "id": "os:docs-claim",
+        "kind": "claim",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "features": null,
+        "id": "os:image",
+        "kind": "image",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "features": null,
+        "id": "os:parity-claim",
+        "kind": "claim",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "features": null,
+        "id": "os:review",
+        "kind": "review",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "features": null,
+        "id": "os:sbom",
+        "kind": "sbom",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "features": null,
+        "id": "os:toolchain",
+        "kind": "toolchain",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}
