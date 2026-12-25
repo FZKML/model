@@ -101,7 +101,7 @@ def plan(
             _repeats(found)
             for row in found:
                 if row["outcome"] is None:
-                    _against_register(row, layout[name], register, imported, profile["namespace"])
+                    _against_register(row, layout[name], register, imported, profile["namespace"], aliases)
         rows += found
     _sources(rows, layout, staged, register, aliases)
     if any(row["outcome"] == "conflicting" for row in rows):
@@ -166,13 +166,16 @@ def _against_register(
     register: Register,
     imported: dict[tuple[str, str], str],
     namespace: str,
+    aliases: dict[tuple[str, str], str],
 ) -> None:
     tab, key = register.rows.get(table["tab"]), row["key"]
+    # Every old name of this row, also when the batch already uses the new one.
+    legacy = {old for (name, old), new in aliases.items() if (name, new) == (table["name"], key)}
     if tab is None:
         row |= {"outcome": "pending", "reason": "missing_tab"}
         return
     last = imported.get((table["name"], key))
-    if key != row["original_key"] and row["original_key"] in tab:
+    if legacy & set(tab):
         # The register still has a row under the old key. Writing the new one would make two.
         row |= {"outcome": "conflicting", "reason": "legacy_key_in_register"}
         return

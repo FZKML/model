@@ -57,6 +57,9 @@ def read_register(
     for tab, found in sorted(tabs.items()):
         if len({(page.header, page.total) for page in found}) != 1:
             raise ContractError("snapshot_changed")
+        cells = [cell for page in found for line in (page.header, *page.rows) for cell in line]
+        if not all(isinstance(cell, str) for cell in cells):
+            raise ContractError("wrong_type_in_register")
         rows: list[tuple[str, ...]] = []
         ordered = sorted(found, key=lambda page: (page.start, len(page.rows)))
         for page in ordered:

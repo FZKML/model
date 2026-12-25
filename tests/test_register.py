@@ -193,6 +193,12 @@ class Plan(ContractTest):
         found = outcomes(plan(layout, staging(), [store]), "table_1")
         self.assertEqual(found["table_1", 0], ("conflicting", "legacy_key_in_register"))
         self.assertEqual(reconcile_keys(layout, staging(), store)["legacy_still_in_register"], ["table_1-0-0"])
+        # The same when the batch already uses the new key.
+        tables = staging()
+        tables["table_1"][0][layout["tables"][0]["key"]] = "NEW-1"
+        result = plan(layout, tables, [store])
+        self.assertEqual(outcomes(result, "table_1")["table_1", 0], ("conflicting", "legacy_key_in_register"))
+        self.assertEqual(result["status"], "blocked")
         self.refused("unknown_table", check_profile, profile(aliases=[{**alias, "table": "table_99"}]))
 
     def test_two_legacy_keys_for_one_resource_conflict(self):
@@ -344,6 +350,7 @@ class Snapshot(ContractTest):
         for key in ("", " x"):
             self.refused("bad_key_in_register", self.read, pages(table_3=[(key, "b", "c", "d")]))
         self.refused("ambiguous_columns", self.read, pages(table_3=[("a", "b")]))
+        self.refused("wrong_type_in_register", self.read, pages(table_3=[(5, "b", "c", "d")]))
         blank = self.read(pages(table_3=[("", "", "", ""), *self.ROWS]))
         self.assertEqual(len(blank.rows["Synthetic tab 03"]), 20)
 
