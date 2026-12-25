@@ -47,12 +47,23 @@ package. That is missing evidence, not proof that no earlier research exists.
 - An alias that points into another project is a conflict, not a merge.
 - Evaluator-only tables and connection tests are excluded by name before any row is read.
 - An unreadable source is `missing_evidence`. It is never counted as zero.
+- "Agent 02", "Agent 03", "Gemini" and "Perplexity" stay four submitters. Similar spelling, equal content or
+  someone's claim that two are one becomes a question for a person. Nothing merges them.
+- A wave is quoted from the original. If no original states it, it is `not_stated`.
 - No new wave or canonical identifier is assigned. The schema has no way to say so.
 
 ## To finish this
 
 1. Give one session read access to the original package, or run the same steps where it is readable.
-2. Compute the archive checksum and the 18 file hashes, then build a batch with
-   `recovery.read_batch(namespace, tables, expected=<reported table sizes>)`.
-3. Match the four labels with `recovery.resolve_label`, using immutable revisions.
-4. Publish only a `recovery.reconciliation` record, and have someone other than its author accept it.
+2. Compute the archive checksum. Compare the listed files:
+   `compare_files(read_sidecar(text), names, read, expected=18)`.
+3. Build a batch from the original tables and one from the staged tables with
+   `read_batch(namespace, tables, expected=<reported table sizes>)`, and pair them:
+   `compare_tables(original, staged, expected=9)`. Only `verified` counts.
+4. Match the four labels with `resolve_label`, using immutable revisions.
+5. List every submission with `reconcile_agents` and answer its questions by hand.
+6. Keep the progress as a private `recovery.history` record. After an interruption, `History.load` goes on from it,
+   and absorbing the same package again adds nothing.
+7. Publish only a `recovery.reconciliation` record, and have someone other than its author accept it.
+
+The results of steps 2, 3 and 5 name files and rows. They are private.

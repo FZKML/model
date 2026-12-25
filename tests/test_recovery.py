@@ -1,9 +1,22 @@
 """Historical reconciliation rules (#3)."""
 
-from gen.recovery import SPACE, tables
-from support import ContractTest, digest
+from gen.recovery import SPACE, saved_history, tables
+from support import ContractTest, copy, digest, reseal
 
-from recovery import History, assess, read_batch, resolve_label, screen
+from fzkml_common import ContractError, sha256
+from recovery import (
+    DISTINCT,
+    History,
+    Submission,
+    assess,
+    compare_files,
+    compare_tables,
+    read_batch,
+    read_sidecar,
+    reconcile_agents,
+    resolve_label,
+    screen,
+)
 
 
 class Batches(ContractTest):
@@ -132,3 +145,181 @@ class Baseline(ContractTest):
         self.assertEqual(resolve_label("C9", SPACE, [seen(SPACE, "r1")])["status"], "resolved")
         both = [seen(SPACE, "r1"), seen(SPACE, "r2", "b")]
         self.assertEqual(resolve_label("C9", SPACE, both)["status"], "conflicting")
+
+
+class Resuming(ContractTest):
+    def test_a_saved_history_goes_on_where_it_stopped(self):
+        history = History.load(saved_history())
+        before = history.save()
+        self.assertEqual(before, saved_history()["payload"])
+        counts = history.absorb(read_batch(SPACE, tables()))
+        self.assertEqual(counts, {"new": 0, "duplicate": 3, "conflicting": 0})
+        self.assertEqual(history.save(), before)
+
+    def test_interruption_between_any_two_batches(self):
+        names = ("one", "two", "three")
+        batches = [read_batch(name, tables()) for name in names]
+        whole = History()
+        for batch in batches:
+            whole.absorb(batch)
+        for stop in range(len(batches)):
+            history = History()
+            for batch in batches[:stop]:
+                history.absorb(batch)
+            record = copy(saved_history())
+            record["payload"] = history.save()
+            resumed = History.load(reseal(record))
+            for batch in batches:  # Nobody has to know where it stopped.
+                resumed.absorb(batch)
+            self.assertEqual(resumed.save(), whole.save())
+
+    def test_a_damaged_history_is_refused(self):
+        record = copy(saved_history())
+        record["payload"]["rows"].pop()
+        self.refused("digest_mismatch", History.load, record)
+        record = copy(saved_history())
+        record["payload"]["rows"].append({**record["payload"]["rows"][0], "digest": digest("b")})
+        self.refused("row_repeated", History.load, reseal(record))
+
+
+class Package(ContractTest):
+    FILES = {f"file-{n:02}.csv": f"content {n}".encode() for n in range(18)}
+
+    def listed(self, files=None):
+        return read_sidecar("".join(
+            f"{sha256(data)[7:]}  {name}\n" for name, data in (files or self.FILES).items()
+        ))
+
+    def check(self, files, listed=None, expected=18):
+        found = compare_files(listed or self.listed(), files, files.__getitem__, expected)
+        odd = {file["name"]: file["status"] for file in found["files"] if file["status"] != "matched"}
+        return found["status"], odd
+
+    def test_all_eighteen_match(self):
+        self.assertEqual(self.check(self.FILES), ("verified", {}))
+
+    def test_every_difference_is_named(self):
+        name = "file-03.csv"
+        self.assertEqual(self.check({**self.FILES, name: b"x"}), ("contradicted", {name: "changed"}))
+        fewer = {key: data for key, data in self.FILES.items() if key != name}
+        self.assertEqual(self.check(fewer), ("incomplete", {name: "missing"}))
+        self.assertEqual(self.check({**self.FILES, "new": b""}), ("incomplete", {"new": "unlisted"}))
+        # The list itself is one short, and all that is left matches.
+        self.assertEqual(self.check(fewer, self.listed(fewer)), ("incomplete", {}))
+        self.assertEqual(compare_files({}, [], self.FILES.__getitem__)["status"], "incomplete")
+
+    def test_unreadable_and_restricted_files_are_not_confirmed(self):
+        def read(name):
+            if name == "Answer Key.csv":
+                raise AssertionError("a restricted file was read")
+            raise ContractError("access_denied")
+
+        files = {"Answer Key.csv": b"1", "notes.txt": b"2"}
+        found = compare_files(self.listed(files), files, read)
+        self.assertEqual(
+            (found["status"], [file["status"] for file in found["files"]]),
+            ("incomplete", ["restricted", "unreadable"]),
+        )
+
+    def test_a_bad_list_is_refused(self):
+        good = "0" * 64
+        for text in ("x  a", f"{good} a", f"{good[1:]}  a", f"{good}  ", "a comment"):
+            self.refused("invalid_checksum_line", read_sidecar, text)
+        for text in (f"{good}  a\n{good}  a", f"{good}  a "):
+            self.refused("ambiguous_name", read_sidecar, text)
+        self.assertEqual(read_sidecar(f"\ufeff{good.replace('0', 'A')} *a b\r\n\n"), {"a b": digest("a")})
+
+    def staged(self, change=None):
+        sizes = (40, 40, 40, 40, 40, 40, 6, 6, 6)
+        body = {
+            f"table_{n}": ("id", [{"id": f"{n}-{row}", "text": "t"} for row in range(size)])
+            for n, size in enumerate(sizes, 1)
+        }
+        if change:
+            change(body)
+        return read_batch(SPACE, body)
+
+    def test_nine_pairs_with_258_rows(self):
+        found = compare_tables(self.staged(), self.staged(), expected=9)
+        self.assertEqual((found["status"], found["matched_rows"], len(found["tables"])), ("verified", 258, 9))
+
+    def test_differences_are_named_by_key(self):
+        cases = {
+            "changed": lambda body: body["table_1"][1][0].update(text="T"),
+            "only_original": lambda body: body["table_1"][1].pop(0),
+            "only_staged": lambda body: body["table_1"][1].append({"id": "new", "text": "t"}),
+            "repeated": lambda body: body["table_1"][1].append({"id": "1-0", "text": "t"}),
+        }
+        for field, change in cases.items():
+            with self.subTest(field):
+                found = compare_tables(self.staged(), self.staged(change), expected=9)
+                self.assertEqual((found["status"], found["matched_rows"]), ("contradicted", 218))
+                self.assertEqual(found["tables"][0][field], ["new" if field == "only_staged" else "1-0"])
+
+    def test_a_missing_or_excluded_table_is_not_verified(self):
+        found = compare_tables(self.staged(), self.staged(lambda body: body.pop("table_9")), expected=9)
+        self.assertEqual((found["status"], found["tables"][-1]["status"]), ("contradicted", "unpaired"))
+        fewer = self.staged(lambda body: body.pop("table_9"))
+        self.assertEqual(compare_tables(fewer, fewer, expected=9)["status"], "incomplete")
+        more = self.staged(lambda body: body.update(answers=("id", [])))
+        self.assertEqual(compare_tables(self.staged(), more, expected=9)["status"], "incomplete")
+        self.refused("namespace_mismatch", compare_tables, self.staged(), read_batch("OTHER", tables()))
+
+
+def submission(name, character, **changes):
+    options = {"namespace": SPACE, "agent": name, "revision": "1", "digest": digest(character)}
+    return Submission(**{**options, **changes})
+
+
+class Agents(ContractTest):
+    FOUR = [submission(name, character) for name, character in zip(DISTINCT, "abcd", strict=True)]
+
+    def codes(self, *items, **options):
+        return [question["code"] for question in reconcile_agents(items, **options)["questions"]]
+
+    def test_the_four_submitters_stay_apart(self):
+        found = reconcile_agents([*self.FOUR, *self.FOUR])
+        self.assertEqual([agent["agent"] for agent in found["agents"]], list(DISTINCT))
+        self.assertTrue(all(len(agent["submissions"]) == 1 for agent in found["agents"]))
+        self.assertEqual((found["questions"], found["not_found"]), ([], []))
+        self.assertEqual(reconcile_agents(self.FOUR[:2])["not_found"], ["Gemini", "Perplexity"])
+
+    def test_nobody_can_merge_them(self):
+        for claim in (("Agent 02", "Agent 03"), ("Gemini", "Perplexity"), ("Agent 02", "Gemini")):
+            found = reconcile_agents(self.FOUR, [(SPACE, *claim)])
+            self.assertEqual([q["code"] for q in found["questions"]], ["distinct_agents_claimed_same"])
+            self.assertEqual(len(found["agents"]), 4)
+        self.refused("unknown_agent", reconcile_agents, self.FOUR, [(SPACE, "Agent 02", "Agent 04")])
+
+    def test_equal_content_is_a_question(self):
+        copied = submission("Agent 03", "a")
+        self.assertEqual(self.codes(self.FOUR[0], copied), ["shared_content"])
+        asset = frozenset({"bytes:1"})
+        self.assertEqual(
+            self.codes(submission("Gemini", "c", assets=asset), submission("Perplexity", "d", assets=asset)),
+            ["shared_content"],
+        )
+
+    def test_spelling_and_namespace_are_questions(self):
+        self.assertEqual(self.codes(self.FOUR[0], submission("agent-2", "e")), ["similar_label"])
+        self.assertEqual(self.codes(self.FOUR[0], submission("Agent 20", "e")), [])
+        self.assertEqual(
+            self.codes(self.FOUR[0], submission("Agent 02", "e", namespace="OTHER")), ["label_in_another_namespace"]
+        )
+        found = reconcile_agents([submission("Gemini 01", "a"), submission("Perplexity 01", "b")])
+        self.assertEqual(found["not_found"], ["Agent 02", "Agent 03"])
+
+    def test_a_wave_is_only_quoted(self):
+        def wave(*waves):
+            items = [submission("Gemini", "c", revision=str(n), wave=w) for n, w in enumerate(waves)]
+            agent = reconcile_agents([*items, submission("Agent 02", "a", wave="1")])["agents"][1]
+            return agent["wave"], agent["wave_status"]
+
+        self.assertEqual(wave(None), (None, "not_stated"))
+        self.assertEqual(wave("2", None), ("2", "stated"))
+        self.assertEqual(wave("2", "3"), (None, "conflicting"))
+
+    def test_one_revision_with_two_contents(self):
+        self.assertEqual(self.codes(self.FOUR[0], submission("Agent 02", "f")), ["revision_conflict"])
+        for missing in ({"namespace": ""}, {"agent": " "}, {"revision": ""}, {"digest": ""}):
+            self.refused("incomplete_submission", reconcile_agents, [submission("Gemini", "a", **missing)])
