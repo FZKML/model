@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/claim-1.0.0.json",
+  "title": "Qualification claim payload, version 1.0.0",
+  "description": "An owner asks for one level, in one product and domain, at exact commits. It counts only while every check still passes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product",
+    "domain",
+    "level",
+    "commits",
+    "evidence",
+    "review",
+    "baseline",
+    "change_set",
+    "residual_risks",
+    "regression_trigger",
+    "acknowledges",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "product": {
+      "enum": [
+        "core",
+        "os"
+      ]
+    },
+    "domain": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "commits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "product"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement",
+          "verdict"
+        ],
+        "properties": {
+          "requirement": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "verdict": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "change_set": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "residual_risks": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "regression_trigger": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "acknowledges": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "uniqueItems": true
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

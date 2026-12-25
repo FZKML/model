@@ -1,0 +1,47 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "reviewer:one",
+      "role": "reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:1c0ddba90d4aa9a490f90ec70c02e9701201b8b2f98af9c10996af676eba97a8",
+    "inputs": [],
+    "kind": "reviewer.decision",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d6712ea4a34b0c3097a348188e992f43bf8342f46cd671cb8d4b7794b34d60c1",
+      "id": "synthetic:review:1:by:reviewer:one"
+    }
+  },
+  "payload": {
+    "basis": "model_approval",
+    "conflicts": [],
+    "diff_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "domains": [
+      "governance"
+    ],
+    "evidence": [
+      "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "expires_at": "2030-06-01T00:00:00Z",
+    "head_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "review": {
+      "digest": "sha256:ee69020c4433881b70790f995825dd4b4ca198ee4f423cd0cf70bbf296559ab5",
+      "id": "synthetic:review:1"
+    },
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:3eb67ff94684938337c93e6f7001251737b215c5551855617232f09940e14df6",
+    "inputs": [],
+    "kind": "reviewer.appointment",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a773fc8e510f6a9e44d4b616e4686b8ecce72e73fcca52cb12dd10e29566da41",
+      "id": "reviewer:appointment:reviewer:rights"
+    }
+  },
+  "payload": {
+    "capacity": "independent",
+    "competence": [
+      {
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "domain": "governance",
+        "kind": "prior_review"
+      }
+    ],
+    "domains": [
+      "governance"
+    ],
+    "nature": "human",
+    "not_before": "2030-01-01T00:00:00Z",
+    "reviewer": "reviewer:rights",
+    "schema_version": "1.0.0",
+    "status": "active"
+  }
+}

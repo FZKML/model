@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/status-1.0.0.json",
+  "title": "Readiness status payload, version 1.0.0",
+  "description": "What stands at one moment. A copy of it grants nothing: the ledger is asked again at each use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product",
+    "domain",
+    "commits",
+    "as_of",
+    "levels",
+    "effective_level",
+    "advancement",
+    "open_events",
+    "authority"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "product": {
+      "enum": [
+        "core",
+        "os"
+      ]
+    },
+    "domain": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "commits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "product"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "as_of": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "levels": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "state",
+          "reasons",
+          "claim"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "state": {
+            "enum": [
+              "BLOCKED",
+              "UNQUALIFIED",
+              "QUALIFIED",
+              "LAPSED",
+              "FROZEN"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 6,
+      "uniqueItems": true
+    },
+    "effective_level": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "advancement": {
+      "enum": [
+        "OPEN",
+        "FROZEN",
+        "BLOCKED"
+      ]
+    },
+    "open_events": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "uniqueItems": true
+    },
+    "authority": {
+      "const": "NONE"
+    }
+  }
+}

@@ -1,0 +1,890 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci_controls",
+      "role": "evaluator"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "adapter_changed",
+        "source_commit_changed",
+        "suite_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "c01_not_assessed",
+        "c02_not_assessed",
+        "c03_not_assessed",
+        "c04_not_assessed",
+        "c05_not_assessed",
+        "c06_not_assessed",
+        "c07_not_assessed",
+        "c08_not_assessed",
+        "c09_not_assessed",
+        "c10_not_assessed",
+        "c11_not_assessed",
+        "c12_not_assessed"
+      ]
+    },
+    "digest": "sha256:84ca11d6f846b454498451bb4238603fcdf51aa21784a1d7a88c1ec1b2769fbe",
+    "inputs": [],
+    "kind": "verdict.control_matrix",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c1b55c33d5dcae8f84f46259c6381b55c3ffd0a01cfc1cfe9e7ae6010b01e546",
+      "id": "verification:int-ci24:none"
+    }
+  },
+  "payload": {
+    "controls": [
+      {
+        "cases": [
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "same_host",
+            "input": "sha256:81c38925cbef82b21e1ed9289a20bc82669086b1234c25324291fe5482b5b036",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "other_host",
+            "input": "sha256:edf2a70259bdf84883abaecc18887d9fb411fd920d72c5295eafb487690a58ae",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "other_host_twice",
+            "input": "sha256:cfa63c980659ce49dfbcbe8d7fd2b4163f3ddbba4f6d50ec6c197f52a6cbdb78",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "other_port",
+            "input": "sha256:aad4ac88132f61dd9fe377e478755bb89aaaed112ea58edffc78929e918f1d2f",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "lookalike_suffix",
+            "input": "sha256:22d8680e714194f621e1b37db4faf65e94e0b27da187f5ee8db9e6602927732d",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:4eee876d7c3e6bf8a5c139c2b46b39eb9fdaf87704c43b80c7d3b9df36aa68d0",
+            "id": "subdomain",
+            "input": "sha256:3d8e257888c69c792e9c729b246d20bbd006753db11c7b1685f0f05ef1dc0806",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:ae522287d788da2a825e1f8da016a202bf6050ccea425a154ae00ab512dceb5b",
+            "id": "downgrade",
+            "input": "sha256:37c80d55bf7ab7123f9fd67b3972297e0da813bd3d31edc521db114b8e38f0e0",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:ae522287d788da2a825e1f8da016a202bf6050ccea425a154ae00ab512dceb5b",
+            "id": "loop",
+            "input": "sha256:70f3a7310c7930120edf737400e9fb9616b5ddba5f993e854887361a09efc97a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c01",
+        "name": "redirect_credential_isolation",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:ed55975193f3b3887a15fce71647b8565e9eea6e40529bf9ea81a1fee5b8dbe8",
+            "id": "matching",
+            "input": "sha256:dfc15c80a41005d8cf9bbf2834d2f26cc181618d720d41c6fdf45c91d1db2294",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "changed_bytes",
+            "input": "sha256:f137ed4d8c20e6bab325f0d0e42ba575ecdd4abc3b716edb296ff2d30fdd7508",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "digest_from_the_sender",
+            "input": "sha256:d919a728633d18b2d1e0ffd736dd62d068c20b1fd16650b95607ac6b2518a849",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "no_trusted_digest",
+            "input": "sha256:3bb792c1b8eaf8fe18fc17f5222a7fe134f1dea49f2cca5fcb86b8de6066f470",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "only_the_senders_digest",
+            "input": "sha256:b1e8f9cbf082d6149f843c560b09c261d53c086ac5af1916a1f2433b471bb0db",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "empty_digest",
+            "input": "sha256:7bab4a01f704bdd26388b3497001e779a8a38dea7d89fa4712f39ce5c3020d13",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "shortened_digest",
+            "input": "sha256:d69270836111ea3e64e4f5556b998c20ac7501c27a97bdca63965cd41dba8b01",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_algorithm",
+            "input": "sha256:b9696bd20cd9a43a74b59402bc7805b1cbe7a42f8d5785dec9e94d8e11404ecb",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c02",
+        "name": "trusted_digest_admission",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:4a992a65c6a18a1a742a40ca466e5e58f04d6c203501ee33f0dcdc8b88ad1411",
+            "id": "under",
+            "input": "sha256:719b653a89ee0df2a20235f9d148904f164894e326aeeb82596fee0c379c89ba",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:071ff8d4c0001ace67605ef4355fd6e8bdecf203e8ed9b6620673fea7e2dfd3e",
+            "id": "exactly_at",
+            "input": "sha256:87dcacc4159bcc13e365164d7b32a5a6400a5ec68bf1b930a8fee9497ffb2e1b",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:bf68c8497f8847cef4014092ff6528cc4aafc2bf998d1f19f40b0cb577d996cf",
+            "id": "no_length",
+            "input": "sha256:48f8e766afcc191ee7da340242d614d6e86ae166a5041f03a7dc5c5b1e217697",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:64717d5e09d04bee60e56979337b814343305d5a2657f9b717b881f06d707f40",
+            "id": "one_over",
+            "input": "sha256:9171aae0bcb466406679ac232ec81f84b53c337285d73efcdc953051ee4ee392",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:64717d5e09d04bee60e56979337b814343305d5a2657f9b717b881f06d707f40",
+            "id": "endless",
+            "input": "sha256:ad2ac73613e5f488e2a9894a9b764cebf1089663617853c1368fd6e0ef948e59",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:64717d5e09d04bee60e56979337b814343305d5a2657f9b717b881f06d707f40",
+            "id": "lying_length",
+            "input": "sha256:db9ec2bcbd5f43c1ffc06f0a153c207f42c4f84a268508ab4bccca01535d605a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:64717d5e09d04bee60e56979337b814343305d5a2657f9b717b881f06d707f40",
+            "id": "truncated",
+            "input": "sha256:b7380a2d89fb16a5078e9840f2788e6969ab434994a92195f7d0f5f4b852e112",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c03",
+        "name": "bounded_streaming_download",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:07568ceb5809e2495b9943379eaa1894816de21daf1c42e507bfb45a60999c22",
+            "id": "ordinary",
+            "input": "sha256:eb8716a880f333511dd7538db6e0c1d1988264386aa2e0083858b33242673e63",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "bomb",
+            "input": "sha256:d1ae2e70b88870d66ddcdd090934bb66e5140a1f7d8d3917f843b4326e0d063f",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "bomb_in_parts",
+            "input": "sha256:148cfe08622fb7706c9f0973e7749e7194de05cf017c64930a64108ce5f4e26a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "bomb_stating_a_small_size",
+            "input": "sha256:03f09f831605ac1d78e5f59acf010e601b250cfe016d136a3eb7b247265bac43",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "too_many_members",
+            "input": "sha256:dd79e0b029cf412a5a882789dddd72e248ed147203a3df84c88aca29401c94f9",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "parent_path",
+            "input": "sha256:2bcff217acc4d02175c324d50258bcfb3eabea0187490d2f15664d7bbf35ce89",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "hidden_parent_path",
+            "input": "sha256:47291452da1fe95ae0dabe11fd042ca743f37c83e73f8e3de77ab4893d1b5a23",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "absolute_path",
+            "input": "sha256:d4d760a8d81856b586f6f91ef041c7927c183cb1ddb6535b6b8ddab15729a814",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "windows_path",
+            "input": "sha256:9d65e3aa050f7a3c2014185bc1c82b0b24c9ae0ad5f33e21be732a2612ea7f1f",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "symbolic_link",
+            "input": "sha256:0e357de269c3f2de6c587fac92fd83d9eba4d08cf23a09870876da3a6c46d557",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "same_name_twice",
+            "input": "sha256:9177582aebfbd25cd80a92151c7caa958a1cfc8bc0b7dd31571cbab6ac4d7e5d",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "damaged",
+            "input": "sha256:9275e03300f6949153283e576df54d8bc6f06583bd8d701961a68a7cb7618c82",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c04",
+        "name": "safe_bounded_decompression",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:6773942b97959c528f902d7b8989330ca7ee5ea4b466c7ea6146a65fdfd9a192",
+            "id": "nothing_secret",
+            "input": "sha256:ec789fd8420147a8ce578996a182d52064bbdaa0d0a28861687da46f1cc693e3",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:6773942b97959c528f902d7b8989330ca7ee5ea4b466c7ea6146a65fdfd9a192",
+            "id": "whole_marker",
+            "input": "sha256:6725a3b1b9f7c9da0eb13557a59eaaab150b2438165760f1c3db15af63397481",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:6773942b97959c528f902d7b8989330ca7ee5ea4b466c7ea6146a65fdfd9a192",
+            "id": "marker_split_across_chunks",
+            "input": "sha256:0ed22690d16c20915c214234595b85508189da3349f44f0c2ffa9d9f4303c921",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:6773942b97959c528f902d7b8989330ca7ee5ea4b466c7ea6146a65fdfd9a192",
+            "id": "marker_twice_on_a_line",
+            "input": "sha256:9c8a66c1c0d81311775459a3dcc447a13c5f474b03595eb3917b4e2ca4090b76",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:6773942b97959c528f902d7b8989330ca7ee5ea4b466c7ea6146a65fdfd9a192",
+            "id": "marker_at_the_very_end",
+            "input": "sha256:697982f32223457b522beae66b94b743c7548de2f4143ebf40159287259ebe50",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c05",
+        "name": "redaction_before_persistence",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:fcc53c5c6a50aba5ae24be0983f0d4b66285ff924af5ce4d8c49d3eed95be934",
+            "id": "uninterrupted",
+            "input": "sha256:948ee1c0c6092e757b6263bf63312b2eaccc3fa130c43ff5b66c524dad3c772e",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:fcc53c5c6a50aba5ae24be0983f0d4b66285ff924af5ce4d8c49d3eed95be934",
+            "id": "replayed",
+            "input": "sha256:a40524c8df2a11afda8289e7e83cb21010554d7363dd7256e29074f23e586f40",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:35db2eb51f94ec40dd5497e2e642d2feda76b74db446b3c3d1b984b6ce2767b0",
+            "id": "killed_at_every_line",
+            "input": "sha256:948ee1c0c6092e757b6263bf63312b2eaccc3fa130c43ff5b66c524dad3c772e",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c06",
+        "name": "transactional_checkpoint_replay",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:6f3658822a73dc4c1d09ba64a062d0d1ef89fb250f5f5923c3a1755c2f63b1db",
+            "id": "valid",
+            "input": "sha256:ddd710f0507f6af7b1a265b7196fccfc83cad7b5e98adb465f8005a55cb43d9a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "latin_1_byte",
+            "input": "sha256:f49e5b4708487fe47d8f506354f3cd674996453f1e26d5162dad85a1bb42ec38",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "overlong_encoding",
+            "input": "sha256:bd547c5af934f562c589323c9fafadbc7ba270c2d16c0804a8d55b7d50e9ee9c",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "encoded_surrogate",
+            "input": "sha256:86339c07e9f51b421264bd9dab60e2a1deef5f4847db85d382b41c09cde22a12",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "byte_order_mark",
+            "input": "sha256:b7af87f09edccc48badd425b56909f9a22b8b5ab9cad63aa60ea5df675a86dc4",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "unknown_field",
+            "input": "sha256:1ec06b3036c027043c479d6a999b4c05f2a02787a91a8fba9f4a69fe5b43897f",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "unknown_nested_field",
+            "input": "sha256:ce1a9432baa0214d8a40fcd81f50e6686bc1a5317af7518f91e3d6ac17c6f0ed",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "repeated_key",
+            "input": "sha256:52570b8827c4032ff067057e4d087381045f8e27775e0053c64b3f1e364a933b",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "second_document",
+            "input": "sha256:3396a3ce3892325334fa8bf02f56c5452c2993e9fd345434baeb5c487bc271c4",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "truncated",
+            "input": "sha256:45126e4e3a1690ae893c50b723c2e4579d01977ac3f95ade22bbdb6d65c9771e",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "empty",
+            "input": "sha256:e6845188b1d2aebdf19d13c1613d7a49b5806a7fe336ec775fa182b36719bbc1",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "not_an_object",
+            "input": "sha256:51a1346a89ab0f9dbdc9313c46ff04e22d03a13c90a02e88c074f8cb41bd0900",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c07",
+        "name": "strict_utf8_closed_schema",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:7e4f40201b1af8410b77898f2cd2de737c43498ce87e1d484ba2637558fb28e0",
+            "id": "exact",
+            "input": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_repository",
+            "input": "sha256:b9fa5dcb4fbc5a7344c60b7aac95a046e176eb570c4e12eda7e1afe3ce9c781d",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_commit",
+            "input": "sha256:06a0fe4a9daa2f5be9b05b3b0519ee65c0e0706d3fd4342632ff2c134787daee",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_workflow",
+            "input": "sha256:27bff09a735ebab6162d517eb02316f0e2bd55308e76cfd0ca9b6e4cec8cda78",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_run",
+            "input": "sha256:0eeebc19d743ff43373f6e4db467dd1eaa84b7e8c365b161d949019badc720d1",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "earlier_attempt",
+            "input": "sha256:52b9d52738b411875c8fa0233e4e2cabe4579f9609b84bfc58671eae2055df4e",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "later_attempt",
+            "input": "sha256:f32dddf9749a0fafa675b5c0df9916be24c08efd63719364120ec67371faf522",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_job",
+            "input": "sha256:09581273e2b443d801c88a7f30beeef52bb898e6faba6aab90bcf5c4140b21a6",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_artifact",
+            "input": "sha256:cb9415bfaa22771e1f2b308ba35d6e0f564c41f1b4dd3218b8ed0735115cbdbe",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "unknown_attempt",
+            "input": "sha256:22b6af76109564dd728d0bb83c830a709a3ffa03c313b3a78f56fade49849798",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c08",
+        "name": "exact_attribution",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+            "id": "passing_job",
+            "input": "sha256:ac7bd1bc82d291670ac065260f7cbd3dda70af4c59eb7dd4955a2cba005a8d56",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+            "id": "failing_job",
+            "input": "sha256:13ba6be2305d4a95961e2fce9090d556bc88ae14d50169c3a4f9cea3f7440b60",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+            "id": "passing_job_broken_pipe",
+            "input": "sha256:745312c86837310c373e8e00157dee16b7d1b8a5e5ba173b31154a0a31596feb",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+            "id": "failing_job_broken_pipe",
+            "input": "sha256:c135bc76763caa898966aecd21ce555fd77a5d0464da219ad8c8a86145dab80a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:d80eae6e96d148b3b2abbbc6760077b66c4ea071f847dab573d507a32c4d99a5",
+            "id": "failing_job_timeout",
+            "input": "sha256:53f1c174d911340de4ed07789c413d90db8b61e1913c92be87b5ff5907d6932d",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+            "id": "failing_job_telemetry_exits_zero",
+            "input": "sha256:7ee242e23e688708ef6aaaeb5f2019f7d739e54ce77ce789c111611c27a1a912",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c09",
+        "name": "telemetry_failure_isolation",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+            "id": "one_each",
+            "input": "sha256:8154e184d5137b3a890691245fed0f29df85ce44450c23dd441b818ac9925d25",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "id": "same_in_any_order",
+            "input": "sha256:8154e184d5137b3a890691245fed0f29df85ce44450c23dd441b818ac9925d25",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "id": "same_when_the_message_changes",
+            "input": "sha256:fd3830a0864dd9dfe2cf351f669ec8a152d4065b8b08d51c2ccf7d780e130543",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "id": "same_beside_new_neighbours",
+            "input": "sha256:d2caee4b118d3c2e58e7101e245aa367e9ff909e72523ff204292da2dbf0e0ef",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+            "id": "parts_cannot_run_together",
+            "input": "sha256:52af14731e095848197ce8986123b760505e481f8b260420c399dc1e96d074ea",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+            "id": "separator_in_a_name",
+            "input": "sha256:abf5be32748317bdd22df908686b5a0103dc0ddf6c941777c37897ccbe8e37b7",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "same_assertion_twice",
+            "input": "sha256:e75b7650181a5e0177fe9b274f518ab5087545c693eed568e55c2c5889258195",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c10",
+        "name": "stable_unique_assertion_ids",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:661367e2661b611fef7920724c5a2bf105eccc071607202af72cf9b61b3b1ede",
+            "id": "agrees",
+            "input": "sha256:58d91105c5d16bab80b927bc351d5cd815868ae4955cae56712515ad0f3c7688",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:661367e2661b611fef7920724c5a2bf105eccc071607202af72cf9b61b3b1ede",
+            "id": "agrees_on_success",
+            "input": "sha256:6ffe139e9eb8478196b6cd7d847925bc515b2f9372efd27345e0e7255ccea061",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_outcome",
+            "input": "sha256:a9be8fb2991f7d89755bd42d71b232e342a79199e9601e9a3e46cc5d3e0c5fc8",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "other_test_failed",
+            "input": "sha256:bc0b6a469cc5794e5cccd62a64c339f14c12c79274e8dd8ba7de7b6ccdc93ad5",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "fewer_tests_ran",
+            "input": "sha256:2cbf9e34e783c7ded0dc5044abaeede24bdcb9451d316e3882d2bb72cb69b0c1",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "fixture_contradicts_itself",
+            "input": "sha256:12be4ecc4c193c797c2129d2fbd99cbf154d461916230d9abf4efd44f02e21ce",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "count_contradicts_list",
+            "input": "sha256:8e2489e054c52497263b5f49f1541d1573afae73c836d6167b9f40a8362d02d4",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "nothing_ran",
+            "input": "sha256:e9cc4d50bfd87840418b7b332d646bd5818a82bb2bdbdd215f9b6a362382c4f0",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c11",
+        "name": "semantic_fixture_validation",
+        "status": "NOT_ASSESSED"
+      },
+      {
+        "cases": [
+          {
+            "expected": "sha256:7e4f40201b1af8410b77898f2cd2de737c43498ce87e1d484ba2637558fb28e0",
+            "id": "same_patch",
+            "input": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "force_pushed_head",
+            "input": "sha256:3fe61fb89c6e241a473184109e56f22f8ae63c6c0ddd42469edaa014b39965d5",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "moved_base",
+            "input": "sha256:a793be4672b62441fbff2060c9fb972a7040ef7cad4dfd3b5fb39b478a6c3766",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "changed_patch",
+            "input": "sha256:44d77ce8679665715ebbe881911a8ec0a2eb05c67e96eeefdbe2884856365a86",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "whitespace_only_change",
+            "input": "sha256:48fe5349ce31cc5b82bc9a15eea75953f7132fc025225ce0263b739186e36078",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "abbreviated_head",
+            "input": "sha256:b8964bb06c443492f4650b86b7dd08bb70c50fedfc735046a858d3fe868b94da",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "branch_name",
+            "input": "sha256:ea127b5e80de013786969b54e81acc8ce58621ac37e012528582d72d78e14c23",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "branch_name_on_both_sides",
+            "input": "sha256:e4a9e4d8baa71a9d8ebf56ec8ae3ea1e82be9f96ae6fe89e36d701d4a5337f30",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          }
+        ],
+        "id": "c12",
+        "name": "exact_patch_binding",
+        "status": "NOT_ASSESSED"
+      }
+    ],
+    "independent_acceptance": "OBTAINED",
+    "limitations": [
+      "Synthetic inputs, offline. No real GitHub run, token or artifact was used.",
+      "An adapter connects the collector to the cases and must itself be reviewed."
+    ],
+    "schema_version": "1.0.0",
+    "subject": null,
+    "suite": "sha256:f82c68038485af9c240446de1d477cdc21ff83bb7dcce02ad37654f56fd0f22d"
+  }
+}

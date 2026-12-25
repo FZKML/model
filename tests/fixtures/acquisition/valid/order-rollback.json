@@ -1,0 +1,35 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "reviewer:one",
+      "role": "reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:07f63760ab453f63e46ce7c57c49f65298d90414b38a31aeaeb6b05ef7c586b7",
+    "inputs": [],
+    "kind": "acquisition.order",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:55c6bd3c4ca821297800a98fe2bbd6d8e826907aaf4b34c7d728a4814a5a6529",
+      "id": "synthetic:order:13"
+    }
+  },
+  "payload": {
+    "acquisition": "acquisition:1af36ce2fb955979914cebbc5073ea912fc6ac66ef568d93dbc23e7bd4a3a81c",
+    "order": "rollback",
+    "reason": "synthetic_reason",
+    "schema_version": "1.0.0"
+  }
+}

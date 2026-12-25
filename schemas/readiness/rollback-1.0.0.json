@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/rollback-1.0.0.json",
+  "title": "Rollback payload, version 1.0.0",
+  "description": "Ends every level above to_level. Null ends all levels.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product",
+    "domain",
+    "to_level",
+    "rehearsal",
+    "reason",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "product": {
+      "enum": [
+        "core",
+        "os"
+      ]
+    },
+    "domain": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "to_level": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rehearsal": {
+      "type": "boolean"
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:verifier",
+      "role": "verifier"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "authority_revoked",
+        "expired",
+        "input_changed",
+        "policy_epoch_advanced",
+        "review_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "all_requirements_met"
+      ]
+    },
+    "digest": "sha256:eac9d51efd32a08bcd533ccc5e1a25f2da484c4e3f89cc3817f102e9a38d1f29",
+    "inputs": [
+      {
+        "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
+        "id": "log",
+        "revision": "1",
+        "role": "artifact"
+      },
+      {
+        "digest": "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb",
+        "id": "synthetic:evidence:schemas_closed",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:7d134489830ce11956c0550d0825d8589de962f3b457e8e1c87ebd23be1081c9",
+        "id": "synthetic:evidence:tests_pass",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:5d37d93db255dbd0ebef6fe44a0dac1bc3067dc86e7ea7238b4723d0bf1709d2",
+        "id": "synthetic:inventory:unit",
+        "revision": "1",
+        "role": "inventory"
+      },
+      {
+        "digest": "sha256:36c8685ddaf08d1c29298fae309cf73c56ddc26ddfe041d7d8d3fec3881628c9",
+        "id": "synthetic:policy:unit",
+        "revision": "1",
+        "role": "policy"
+      },
+      {
+        "digest": "sha256:a890cfa9c0e4f016f0c1c80973a9de3f13a5f39c9c761e7eaf0362c9f30c6364",
+        "id": "synthetic:review:1",
+        "revision": "1",
+        "role": "review_request"
+      }
+    ],
+    "kind": "verdict.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b1f598b964e27cf9577cc33fd94347a7224fceee1189ab71a71e373fc5c631af",
+      "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "payload": {
+    "acceptance": {
+      "outcome": "PASS",
+      "reasons": [
+        "independently_reviewed"
+      ],
+      "review": "synthetic:review:1"
+    },
+    "authority": "MERGE",
+    "inventory": "COMPLETE",
+    "parties": [
+      "ci:collector",
+      "ci:producer",
+      "governance:owner",
+      "governance:verifier",
+      "key:collector",
+      "key:owner",
+      "key:producer"
+    ],
+    "policy": "sha256:36c8685ddaf08d1c29298fae309cf73c56ddc26ddfe041d7d8d3fec3881628c9",
+    "requirements": [
+      {
+        "evidence": [
+          "sha256:7d134489830ce11956c0550d0825d8589de962f3b457e8e1c87ebd23be1081c9"
+        ],
+        "id": "tests_pass",
+        "reasons": [],
+        "status": "SATISFIED"
+      },
+      {
+        "evidence": [
+          "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb"
+        ],
+        "id": "schemas_closed",
+        "reasons": [],
+        "status": "SATISFIED"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "scope": "unit",
+    "subject": {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "repository": "github.com/fzkml/model"
+    },
+    "valid_until": "2030-06-01T00:00:00Z"
+  }
+}

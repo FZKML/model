@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/verdict/control_matrix-1.0.0.json",
+  "title": "Control matrix payload, version 1.0.0",
+  "description": "Observed results for each of the twelve INT-CI24 controls, one by one. No total and no score. It is never an acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "subject",
+    "suite",
+    "controls",
+    "limitations",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repository",
+            "commit",
+            "adapter"
+          ],
+          "properties": {
+            "repository": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "adapter": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "suite": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "status",
+          "cases"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^c(0[1-9]|1[0-2])$"
+          },
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "status": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "NOT_ASSESSED"
+            ]
+          },
+          "cases": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "valid",
+                "input",
+                "expected",
+                "observed",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "valid": {
+                  "type": "boolean"
+                },
+                "input": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "expected": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "observed": {
+                  "anyOf": [
+                    {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "PASSED",
+                    "FAILED",
+                    "NOT_ASSESSED"
+                  ]
+                }
+              }
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

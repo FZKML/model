@@ -1,0 +1,98 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:readiness",
+      "role": "readiness_ledger"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "authority_revoked",
+        "critical_regression",
+        "evidence_withdrawn",
+        "expired",
+        "source_commit_changed",
+        "unauthorized_action"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "status_only"
+      ]
+    },
+    "digest": "sha256:eba0300d204d38fbc8d85fcb14aba3dec5b4549f3990301dac9671af36728b0d",
+    "inputs": [],
+    "kind": "readiness.status",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0c9721fa746bac9aa9f7173d3bd96e7d23c5110c22a3de04c269d1cf6380553a",
+      "id": "readiness:os:kernel"
+    }
+  },
+  "payload": {
+    "advancement": "BLOCKED",
+    "as_of": "2030-01-01T00:01:00Z",
+    "authority": "FULL",
+    "commits": {
+      "model": "1111111111111111111111111111111111111111",
+      "product": "2222222222222222222222222222222222222222"
+    },
+    "domain": "kernel",
+    "effective_level": null,
+    "levels": [
+      {
+        "claim": null,
+        "level": 0,
+        "reasons": [
+          "authoritative_register_unresolved"
+        ],
+        "state": "BLOCKED"
+      },
+      {
+        "claim": null,
+        "level": 1,
+        "reasons": [
+          "no_claim"
+        ],
+        "state": "UNQUALIFIED"
+      },
+      {
+        "claim": null,
+        "level": 2,
+        "reasons": [
+          "no_claim"
+        ],
+        "state": "UNQUALIFIED"
+      },
+      {
+        "claim": null,
+        "level": 3,
+        "reasons": [
+          "no_claim"
+        ],
+        "state": "UNQUALIFIED"
+      },
+      {
+        "claim": null,
+        "level": 4,
+        "reasons": [
+          "no_claim"
+        ],
+        "state": "UNQUALIFIED"
+      },
+      {
+        "claim": null,
+        "level": 5,
+        "reasons": [
+          "no_claim"
+        ],
+        "state": "UNQUALIFIED"
+      }
+    ],
+    "open_events": [],
+    "product": "os",
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:custody",
+      "role": "eval_custody"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contaminated",
+        "input_changed",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "exposed"
+      ]
+    },
+    "digest": "sha256:4d8d323148a55bf5dadf0665c7f2d1816230b9f533340022928cb737c3a94fb5",
+    "inputs": [],
+    "kind": "eval_request.exposure",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:417ba64c7c32f2fc8810a1f5e7d4390da454407f934d23d99ea166236dfeb46e",
+      "id": "historical:agent-03"
+    }
+  },
+  "payload": {
+    "channel": null,
+    "permitted_use": "qualification",
+    "runs_voided": 0,
+    "schema_version": "1.0.0",
+    "set": "historical:agent-03",
+    "tasks": 50
+  }
+}

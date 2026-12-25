@@ -1,0 +1,55 @@
+{
+  "as_of": "2030-01-01T00:00:00Z",
+  "core": {
+    "verdict_before_main_moves": "stands",
+    "citation_after_main_moves": "stale_context",
+    "verdict_after_main_moves": "artifact_withdrawn",
+    "cited": [
+      "specs/overflow.md",
+      "specs/overflow.md",
+      "src/lib.rs"
+    ],
+    "claim_supported": true,
+    "verdict": "PASS",
+    "verdict_before": "stands",
+    "citation_after_withdrawal": "context_not_permitted",
+    "verdict_after_withdrawal": "artifact_withdrawn",
+    "new_answer_after_withdrawal": []
+  },
+  "os": {
+    "cited": [
+      "Cargo.toml",
+      "docs/boot.md",
+      "docs/boot.md"
+    ],
+    "level": "FUNCTIONAL_MILESTONES",
+    "verdict": "PASS",
+    "verdict_before": "stands",
+    "emulated_run_for_a_physical_requirement": [
+      "NO_DECISION",
+      [
+        "evidence_absent",
+        "evidence_environment_mismatch"
+      ]
+    ],
+    "hosted_run_for_a_physical_requirement": [
+      "NO_DECISION",
+      [
+        "evidence_absent",
+        "evidence_environment_mismatch"
+      ]
+    ],
+    "emulator_named_as_board": "emulator_as_physical",
+    "unmeasured_board": [
+      "PHYSICAL_OBSERVATION",
+      "NO_DECISION",
+      [
+        "board_not_measured",
+        "independent_acceptance_missing"
+      ]
+    ],
+    "applies_to_another_kernel": false,
+    "applies_to_this_kernel": true,
+    "verdict_after_the_boot_record_is_revoked": "artifact_withdrawn"
+  }
+}
