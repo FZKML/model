@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:4f95255739c5a2e0abb8404590292667e7324e9653122d61ae9b356012802026",
+    "digest": "sha256:45ffbba20b4c182ce045b77109fb7bdeb7e7016a6eb255fa23f048762d69f8e0",
     "inputs": [],
     "kind": "sync.checkpoint",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:c36e0bb42b767e28bd111118aba5cb7886d6f99d911e667dc0998076a1d62ccd",
+      "digest": "sha256:383e3edeacb9f9f356b08f2ca1fb4512e60cde86df3c7a10c4ca49dd25e69ac3",
       "id": "sync:checkpoint"
     }
   },
@@ -30,7 +30,7 @@
     "bucket": "synthetic",
     "instance": "00000000000000000000000000000000",
     "parts": [
-      "sha256:0744d92e25ccb24eb77a50319134e35dd0400df100411373ce65054a513474f1"
+      "sha256:3d74f75a602e3605a450431ef80064b4e8bca30ff3c533e822be5eb240704745"
     ],
     "schema_version": "1.0.0"
   }

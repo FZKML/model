@@ -2,12 +2,15 @@
 
 import sqlite3
 import unittest
+from typing import Any
 from unittest import mock
 
 import remote_evidence.sync
+from fzkml_common import reference
 from remote_evidence import Checkpoint, Cloud, KeyRing, Sync
 from remote_support import MASTER, WRITER, RemoteWorld
-from support import NOW, ContractTest, copy, digest, reseal
+from support import NOW, ContractTest, copy, digest, note, reseal
+from trust_boundary import GovernanceStore
 
 LATER = "2030-03-01T00:00:00Z"
 
@@ -236,6 +239,231 @@ class RestoreTest(RemoteTest):
         self.refused("stale_policy_epoch", self.world.ledger.require_current, record)
 
 
+class DrillTest(RemoteTest):
+    """What goes wrong during a real recovery."""
+
+    def refusal(self, sync: Sync, saved: Checkpoint, anchor: str | None = None) -> str:
+        found = sync.restore(saved, NOW, anchor=anchor)
+        self.assertEqual((found.report["payload"]["status"], found.records), ("REFUSED", {}))
+        return str(found.report["payload"]["reason"])
+
+    def test_every_kind_of_damage_is_named_and_nothing_else_is_lost(self) -> None:
+        one, two = self.world.copied("one", "two")
+        saved = self.world.sync.checkpoint(NOW)
+        good = dict(self.world.cloud.bucket.objects)
+        name = self.world.name(one)
+        for damaged in (b"", good[name][:-1], good[name] + b"!", bytes(len(good[name])), good[self.world.name(two)]):
+            with self.subTest(size=len(damaged)):
+                self.world.cloud.bucket.objects = {**good, name: damaged}
+                sync, _, _ = self.world.new_machine()
+                found = sync.restore(saved, NOW, anchor=saved.anchor)
+                self.assertEqual((dict(found.refused), list(found.records)), ({one: "object_corrupt"}, [two]))
+                self.assertEqual(found.report["payload"]["status"], "PARTIAL")
+
+    def test_restoring_twice_changes_nothing(self) -> None:
+        one, two = self.world.copied("one", "two")
+        self.world.sync.forget(one, "withdrawn", NOW)
+        saved = self.world.sync.checkpoint(NOW)
+        sync, store, ledger = self.world.new_machine()
+        first = sync.restore(saved, NOW, anchor=saved.anchor)
+        state = (store.epoch, ledger.epoch, store.records.count("sync.tombstone"))
+        again = sync.restore(saved, LATER, anchor=saved.anchor)
+        self.assertEqual((again.records, again.refused), (first.records, first.refused))
+        self.assertEqual(list(first.records), [two])
+        self.assertEqual((store.epoch, ledger.epoch, store.records.count("sync.tombstone")), state)
+        self.assertEqual(state, (1, 1, 1))
+
+    def test_a_new_machine_does_not_go_back_to_an_older_checkpoint(self) -> None:
+        self.world.copied("one")
+        old = self.world.sync.checkpoint(NOW)
+        new = self.world.sync.checkpoint(LATER)
+        sync, _, _ = self.world.new_machine()
+        self.assertEqual(sync.restore(new, NOW, anchor=new.anchor).report["payload"]["status"], "COMPLETE")
+        # Someone finds an older copy, together with its own anchor.
+        self.assertEqual(self.refusal(sync, old, old.anchor), "stale_checkpoint")
+        self.assertEqual(sync.restore(new, NOW, anchor=new.anchor).report["payload"]["status"], "COMPLETE")
+
+    def test_a_later_checkpoint_follows_an_earlier_one(self) -> None:
+        self.world.copied("one")
+        old = self.world.sync.checkpoint(NOW)
+        new = self.world.sync.checkpoint(LATER)
+        sync, _, _ = self.world.new_machine()
+        for saved in (old, new):
+            self.assertEqual(sync.restore(saved, NOW, anchor=saved.anchor).report["payload"]["status"], "COMPLETE")
+
+    def test_an_old_copy_of_the_governance_store_is_noticed(self) -> None:
+        (one,) = self.world.copied("one")
+        old = self.world.sync.checkpoint(NOW)
+        behind = GovernanceStore()
+        self.addCleanup(behind.close)
+        self.world.store.db.backup(behind.db)
+        self.world.sync.forget(one, "withdrawn", NOW)
+        new = self.world.sync.checkpoint(LATER)
+        sync = Sync(behind, self.world.ledger, KeyRing(MASTER), self.world.cloud)
+        # With the anchor, neither the old nor the new checkpoint is accepted by the old store.
+        self.assertEqual(self.refusal(sync, old, new.anchor), "stale_checkpoint")
+        self.assertEqual(self.refusal(sync, new, new.anchor), "stale_checkpoint")
+        # The way out is an empty store, which takes over what was forgotten.
+        fresh, _, _ = self.world.new_machine()
+        self.assertEqual(fresh.restore(new, NOW, anchor=new.anchor).records, {})
+        self.assertTrue(fresh.forgotten(one))
+
+    def test_one_missing_key_loses_one_record(self) -> None:
+        one, two = self.world.copied("one", "two")
+        saved = self.world.sync.checkpoint(NOW)
+        keys = KeyRing(MASTER)
+        keys.destroy(keys.name(one))
+        sync, _, _ = self.world.new_machine(keys)
+        found = sync.restore(saved, NOW, anchor=saved.anchor)
+        self.assertEqual((dict(found.refused), list(found.records)), ({one: "key_missing"}, [two]))
+        self.assertEqual(found.report["payload"]["status"], "PARTIAL")
+
+    def test_a_restart_does_not_bring_destroyed_keys_back(self) -> None:
+        one, two = self.world.copied("one", "two")
+        sealed = dict(self.world.cloud.bucket.objects)
+        self.world.sync.forget(one, "revoked", NOW)
+        keys = KeyRing(MASTER)
+        Sync(self.world.store, self.world.ledger, keys, self.world.cloud)
+        self.refused("key_missing", keys.open, self.world.name(one), sealed[self.world.name(one)])
+        self.assertTrue(keys.open(self.world.name(two), sealed[self.world.name(two)]))
+
+
+class PropagationTest(RemoteTest):
+    """What was made from something withdrawn goes with it."""
+
+    def test_revoking_a_source_reaches_everything_made_from_it(self) -> None:
+        chain = self.world.chain("one", "two", "three", source="source:synthetic")
+        (other,) = self.world.copied("other")
+        saved = self.world.sync.checkpoint(NOW)
+        self.assertEqual(len(self.world.sync.restore(saved, NOW).records), 4)
+        self.world.store.revoke("source:synthetic")
+        found = self.world.sync.restore(saved, NOW)
+        self.assertEqual((dict(found.refused), list(found.records)), (dict.fromkeys(chain, "forgotten"), [other]))
+        self.assertEqual(self.world.sync.due(NOW, 30), dict.fromkeys(chain, "withdrawn"))
+        for digest in chain:
+            self.refused("forgotten", self.world.sync.push, digest, "internal")
+            self.assertEqual(self.world.sync.forget(digest, "withdrawn", NOW)["payload"]["remote"], "DELETED")
+        self.assertEqual(self.world.sync.due(NOW, 30), {})
+        self.assertEqual(list(self.world.cloud.bucket.objects), [self.world.name(other)])
+
+    def test_only_what_comes_after_goes(self) -> None:
+        for how in ("revoke", "forget"):
+            with self.subTest(how):
+                self.setUp()
+                one, two, three = self.world.chain("one", "two", "three")
+                if how == "revoke":
+                    self.world.store.revoke(two)
+                else:
+                    self.world.sync.forget(two, "withdrawn", NOW)
+                saved = self.world.sync.checkpoint(NOW)
+                self.assertEqual(saved.parts[0]["payload"]["forgotten"], sorted([two, three]))
+                self.assertEqual(list(self.world.sync.restore(saved, NOW).records), [one])
+
+    def test_a_new_machine_does_not_know_the_source_and_still_refuses(self) -> None:
+        chain = self.world.chain("one", "two", source="source:synthetic")
+        before = dict(self.world.cloud.bucket.objects)
+        self.world.store.revoke("source:synthetic")
+        saved = self.world.sync.checkpoint(NOW)
+        self.world.cloud.bucket.objects.update(before)
+        sync, _, _ = self.world.new_machine()
+        found = sync.restore(saved, NOW, anchor=saved.anchor)
+        self.assertEqual(found.records, {})
+        self.assertEqual(sync.due(NOW, 30), dict.fromkeys(chain, "withdrawn"))
+
+    def test_a_new_machine_follows_the_inputs_of_what_it_fetched(self) -> None:
+        self.world.chain("one", "two", source="source:synthetic")
+        saved = self.world.sync.checkpoint(NOW)
+        sync, store, _ = self.world.new_machine()
+        # Revoked after the last checkpoint, and entered again by hand on the new machine.
+        store.revoke("source:synthetic")
+        found = sync.restore(saved, NOW, anchor=saved.anchor)
+        self.assertEqual((found.records, found.report["payload"]["refused"]["forgotten"]), ({}, 2))
+
+    def test_a_revocation_while_waiting_sends_nothing(self) -> None:
+        one = self.world.add("one")
+        record = self.world.ledger.get(one)
+        assert record is not None
+        two = self.world.add("two", inputs=[reference("note", record)])
+        self.world.sync.push(two, "internal")
+        self.world.store.revoke(one)
+        self.assertEqual((self.world.sync.deliver(), self.world.cloud.bucket.objects), (0, {}))
+
+    def test_the_end_of_retention_takes_nothing_else_along(self) -> None:
+        one, two = self.world.chain("one", "two")
+        self.world.sync.forget(one, "expired", NOW)
+        saved = self.world.sync.checkpoint(NOW)
+        self.assertEqual(list(self.world.sync.restore(saved, NOW).records), [two])
+        sync, _, _ = self.world.new_machine()
+        self.assertEqual(list(sync.restore(saved, NOW, anchor=saved.anchor).records), [two])
+
+    def test_a_withdrawal_after_the_end_of_retention_still_counts(self) -> None:
+        one, two = self.world.chain("one", "two")
+        self.world.sync.forget(one, "expired", NOW)
+        self.assertEqual(self.world.sync.forget(one, "withdrawn", NOW)["payload"]["reason"], "withdrawn")
+        self.assertEqual(self.world.sync.forget(one, "expired", NOW)["payload"]["reason"], "withdrawn")
+        self.assertEqual(self.world.sync.due(NOW, 30), {two: "withdrawn"})
+        saved = self.world.sync.checkpoint(NOW)
+        self.assertEqual(self.world.sync.restore(saved, NOW).records, {})
+
+    def test_a_withdrawal_survives_a_new_machine(self) -> None:
+        (one,) = self.world.chain("one")
+        two = self.world.add("two", inputs=[reference("note", self.world.ledger.get(one))])
+        self.world.sync.forget(one, "withdrawn", NOW)
+        saved = self.world.sync.checkpoint(NOW)
+        for _ in range(2):  # Also through a second restore.
+            sync, _, ledger = self.world.new_machine()
+            sync.restore(saved, NOW, anchor=saved.anchor)
+            record = note(
+                "later", subject_id="synthetic:note:later", policy_epoch=ledger.epoch,
+                inputs=[reference("note", self.world.ledger.get(one))],
+            )
+            ledger.append(record)
+            self.refused("forgotten", sync.push, record["envelope"]["digest"], "internal")
+            saved = sync.checkpoint(NOW)
+        self.assertTrue(self.world.sync.withdrawn(two))
+
+    def test_a_withdrawal_reaches_past_a_missing_record(self) -> None:
+        for gap in ("lost", "expired", "never_sent"):
+            with self.subTest(gap):
+                self.setUp()
+                one, two, three = self.world.chain("one", "two", "three", source="source:synthetic")
+                if gap == "expired":
+                    self.world.sync.forget(two, "expired", NOW)
+                saved = self.world.sync.checkpoint(NOW)
+                if gap == "lost":
+                    del self.world.cloud.bucket.objects[self.world.name(two)]
+                if gap == "never_sent":
+                    saved = self._without(two)
+                sync, _, _ = self.world.new_machine()
+                self.assertIn(three, sync.restore(saved, NOW, anchor=saved.anchor).records)
+                saved = sync.checkpoint(NOW)  # The lineage passes through a machine without the records.
+                for revoked in ("source:synthetic", one):
+                    sync, store, _ = self.world.new_machine()
+                    store.revoke(revoked)
+                    found = sync.restore(saved, NOW, anchor=saved.anchor)
+                    self.assertEqual((dict(found.records), found.refused[three]), ({}, "forgotten"))
+
+    def _without(self, digest: str) -> Any:
+        self.world.store.db.execute("DELETE FROM sync_objects WHERE record = ?", (digest,))
+        return self.world.sync.checkpoint(NOW)
+
+    def test_an_older_part_counts_everything_forgotten_as_withdrawn(self) -> None:
+        one, _ = self.world.chain("one", "two")
+        self.world.sync.forget(one, "expired", NOW)
+        saved = self.world.sync.checkpoint(NOW)
+        part = copy(saved.parts[0])
+        for key in ("withdrawn", "lineage"):
+            del part["payload"][key]
+        part["payload"]["schema_version"] = "1.0.0"
+        part = reseal(part)
+        record = copy(saved.record)
+        record["payload"]["parts"] = [part["envelope"]["digest"]]
+        record = reseal(record)
+        sync, _, _ = self.world.new_machine()
+        found = sync.restore(Checkpoint(record, (part,)), NOW, anchor=record["envelope"]["digest"])
+        self.assertEqual((found.report["payload"]["status"], dict(found.records)), ("COMPLETE", {}))
+
+
 class ForgetTest(RemoteTest):
     def test_forgotten_is_forgotten_everywhere(self) -> None:
         one, two = self.world.copied("one", "two")
@@ -284,8 +512,8 @@ class ForgetTest(RemoteTest):
         checkpoint = self.world.sync.checkpoint(NOW)
         sync, _, _ = self.world.new_machine()
         sync.restore(checkpoint, NOW, anchor=checkpoint.anchor)
-        self.assertEqual(sync.due(NOW, 30), {one: "recovered", two: "recovered"})
-        self.assertEqual(sync.due(LATER, 30), {one: "recovered", two: "recovered", three: "expired"})
+        self.assertEqual(sync.due(NOW, 30), {one: "withdrawn", two: "withdrawn"})
+        self.assertEqual(sync.due(LATER, 30), {one: "withdrawn", two: "withdrawn", three: "expired"})
         self.world.cloud.bucket.locked.clear()
         for digest, reason in sync.due(LATER, 30).items():
             self.assertEqual(sync.forget(digest, reason, LATER)["payload"]["remote"], "DELETED")
