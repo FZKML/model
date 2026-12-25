@@ -1,0 +1,51 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:parse",
+      "role": "capability_holder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:72730fa4af2ad88168a3ad4437b6d395ee285731e51904dba1c57290a102965f",
+    "inputs": [],
+    "kind": "parser.request",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c22fd3c59e235864b08a3465a383d00d2108bceb807b14b0e0ed9d6657dd8c2f",
+      "id": "synthetic:parse"
+    }
+  },
+  "payload": {
+    "format": "markdown",
+    "limits": {
+      "compression_ratio": 100,
+      "expanded_bytes": 67108864,
+      "input_bytes": 8388608,
+      "members": 2000,
+      "seconds": 10,
+      "segment_bytes": 65536,
+      "segments": 5000
+    },
+    "parser": {
+      "name": "markdown",
+      "version": "1.0.0"
+    },
+    "schema_version": "1.0.0",
+    "source": {
+      "digest": "sha256:77ef6f0eee92867ed8723f0fce6e5a602d22eacbfb566e66f5fbfbf3349ef3d9",
+      "identity": "source:acquired_artifact:e5b642b78a1fca58427baa4b78768f4cabf7ebc8a373ae1e6b77e2d71a6b8681",
+      "size": 65
+    }
+  }
+}
