@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/eval_request/receipt-1.0.0.json",
+  "title": "Evaluation receipt payload, version 1.0.0",
+  "description": "Public. Counts only: no task, answer, handle or per-item result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "commitment",
+    "protocol",
+    "tasks",
+    "delivered",
+    "submitted",
+    "graded",
+    "status",
+    "audit"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "commitment": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tasks": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "delivered": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "submitted": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "graded": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "INCOMPLETE",
+        "VOID"
+      ]
+    },
+    "audit": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}
