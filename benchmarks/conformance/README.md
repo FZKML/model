@@ -72,6 +72,18 @@ the most that one changed record can move the sum (200) and the model (34).
 
 This compares two readings of one contract. It says nothing about the Rust code, which was not run.
 
+## For the arithmetic reviewer
+
+Input: Core at `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37`, `reading.py`, `aggregation.py` and the hand cases.
+
+1. Read the contract first and write down the answers for the ties, limits and wrapped sums. Then compare
+   them with the hand cases. Both calculations here come from one author.
+2. Is the assumed BabyJubJub subgroup size the one that Core's code uses? The contract does not say.
+3. Can a wrapped sum decode to a valid value within the registered number of clients?
+4. Which operation without cases here matters most? Commitments, signatures and proofs have none.
+5. A run of Core's own binary is still missing. It needs an approved worker, and `answer(...)` defines
+   the format it would supply.
+
 ## Limits
 
 - `reading.py` and the hand cases have the same author. The published vectors come from Core's own
