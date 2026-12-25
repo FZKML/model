@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/formal/conclusion-1.1.0.json",
+  "title": "Formal conclusion payload, version 1.1.0",
+  "description": "What may be said, about what, and the first step at which the argument stops.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "statement",
+    "receipt",
+    "correspondence",
+    "asked",
+    "level",
+    "basis",
+    "correspondence_state",
+    "transfer",
+    "assumptions",
+    "trusted_base",
+    "path",
+    "first_gap",
+    "problems",
+    "gaps",
+    "unresolved",
+    "certifies_implementation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "statement": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "receipt": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "correspondence": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "asked": {
+      "enum": [
+        "definition",
+        "range",
+        "serialization",
+        "rounding",
+        "functional",
+        "constraint_soundness",
+        "privacy",
+        "security",
+        "side_channel"
+      ]
+    },
+    "level": {
+      "enum": [
+        "none",
+        "unchecked_suggestion",
+        "bounded_search",
+        "checked_theorem"
+      ]
+    },
+    "basis": {
+      "description": "kernel: a small proof checker. solver: an SMT solver's word.",
+      "enum": [
+        "none",
+        "kernel",
+        "solver"
+      ]
+    },
+    "correspondence_state": {
+      "enum": [
+        "none",
+        "claimed",
+        "review_cited",
+        "rejected",
+        "stale"
+      ]
+    },
+    "transfer": {
+      "description": "This module never confirms a review, so it never grants transfer.",
+      "enum": [
+        "blocked",
+        "awaiting_review_confirmation"
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "enum": [
+              "axiom",
+              "admitted",
+              "native_evaluation",
+              "trusted_body",
+              "hypothesis"
+            ]
+          }
+        }
+      }
+    },
+    "trusted_base": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "path": {
+      "type": "array",
+      "maxItems": 1024,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step",
+          "subject",
+          "state"
+        ],
+        "properties": {
+          "step": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "state": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    },
+    "first_gap": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "maxItems": 128,
+      "minItems": 1,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "unresolved": {
+      "description": "What still separates the statement from a running program. Never empty.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "subject",
+          "closed_by"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "closed_by": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "certifies_implementation": {
+      "const": false
+    }
+  }
+}

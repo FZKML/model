@@ -1,0 +1,91 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "conclusion_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "theorems_do_not_certify_code"
+      ]
+    },
+    "digest": "sha256:41ffdf9bd97695f22c051c4450f309b143be8a53ff7c3cb3dc88b7ed85b0bbda",
+    "inputs": [
+      {
+        "digest": "sha256:4534a00dd00d5205f463a72067db813d602b756fd966467d1702f3b16018d0da",
+        "id": "synthetic:formal:exact#conclusion",
+        "revision": "1",
+        "role": "conclusion_1"
+      },
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "formal.portfolio",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a2bcd7fd376b82cd2b57d7078130508c35973bd2fc8de6232482c8744135e70b",
+      "id": "synthetic:formal:graph#formal"
+    }
+  },
+  "payload": {
+    "certifies": "host.rs",
+    "conclusions": [
+      "sha256:eaa041468fb31c256e437f63681b21e5e10a95fa91a32d8f7b168e37a2f8de15"
+    ],
+    "files": [
+      {
+        "awaiting_review": [],
+        "checked": [
+          "range"
+        ],
+        "nothing_known": [
+          "constraint_soundness",
+          "definition",
+          "functional",
+          "privacy",
+          "rounding",
+          "security",
+          "serialization",
+          "side_channel"
+        ],
+        "open": [
+          "artifact_matches_source",
+          "caller_establishes_hypothesis",
+          "caller_respects_domain",
+          "not_modeled",
+          "numbers_mean_the_same",
+          "specification_obligation",
+          "statement_describes_code"
+        ],
+        "path": "host.rs",
+        "searched": []
+      }
+    ],
+    "graph": "sha256:f17896535f4d7e2db1affee58a2f92b47d027013570bc7300c7d7abc93a02989",
+    "rules": [
+      {
+        "level": "checked_theorem",
+        "node": "toy:spec/range"
+      },
+      {
+        "level": "checked_theorem",
+        "node": "toy:spec/rounding"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

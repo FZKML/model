@@ -7,13 +7,14 @@ Reads Git objects only. No checker runs, so the result is an unchecked suggestio
 
 import argparse
 import json
+from collections import Counter
 
 from fzkml_common import payload_digest, sha256
 from repo_index import GitSource
 from spec_graph import Graph
 from spec_graph.core import load
 
-from . import judge
+from . import judge, portfolio
 
 NODES = ("fzknum:ledger/prediction.range", "fzknum:json/prediction", "fzknum:json/rounding", "fzknum:json/input")
 CIRCUIT = "crates/fzkml-core/src/proof.rs"
@@ -71,6 +72,11 @@ def main() -> None:
     for step in result["path"]:
         print(f"  {step['step']:18} {step['state']:24} {step['subject']}")
     print(json.dumps({key: result[key] for key in ("level", "transfer", "first_gap", "problems", "gaps")}, indent=2))
+    print("still to be shown:")
+    for row in result["unresolved"]:
+        print(f"  {row['code']:30} {row['subject']}")
+    levels = Counter(row["level"] for row in portfolio([result], graph)["rules"])
+    print("rules of the specification by best result:", dict(sorted(levels.items())))
 
 
 if __name__ == "__main__":

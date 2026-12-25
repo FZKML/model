@@ -5,7 +5,7 @@ import toy_formal as toy
 from support import ACTOR, NOW, ContractTest, copy, digest
 from toy_spec import FILES
 
-from formal import judge, read, seal_conclusion
+from formal import judge, portfolio, read, seal_conclusion, seal_portfolio
 from fzkml_common import payload_digest, seal, verify
 
 KERNELS = ("lean", "rocq", "isabelle")
@@ -273,6 +273,105 @@ class Sealing(ContractTest):
         altered["payload"]["assumptions"] = [{"name": "sorryAx", "kind": "admitted"}]
         self.refused("digest_mismatch", seal_conclusion, parts[0], altered, parts[2], **options)
         self.refused("wrong_kind", seal_conclusion, parts[1], parts[0], parts[2], **options)
+
+
+class Obligations(ContractTest):
+    def exact(self, tool="lean", **changes):  # type: ignore[no-untyped-def]
+        item, receipt = toy.exact(tool)
+        for key, value in changes.items():
+            receipt[key] = value
+        return conclude(tool, item=item, receipt=receipt)
+
+    def test_the_best_result_still_leaves_a_list(self) -> None:
+        item, receipt = toy.exact("lean")
+        mapping = toy.correspondence(item, reviewer="synthetic:reviewer")
+        found = conclude(item=item, receipt=receipt, correspondence=mapping)
+        self.assertEqual((found["level"], found["transfer"], found["problems"]),
+                         ("checked_theorem", "awaiting_review_confirmation", []))
+        self.assertIs(found["certifies_implementation"], False)
+        codes = {(row["code"], row["subject"]) for row in found["unresolved"]}
+        self.assertLessEqual({
+            ("review_counts", "host.rs"), ("numbers_mean_the_same", "mathematical_integers/rust"),
+            ("caller_respects_domain", "n"), ("caller_establishes_hypothesis", "hypothesis-1"),
+            ("artifact_matches_source", "host.rs"), ("not_modeled", "privacy"),
+        }, codes)
+        self.assertNotIn("inputs_not_recorded", found["gaps"])
+        self.assertIn("inputs_not_recorded", conclude()["gaps"])
+
+    def test_missing_pieces_become_obligations(self) -> None:
+        item = toy.statement("lean")
+        item["hypotheses"][0]["witness"] = None
+        found = conclude(item=item, receipt=toy.receipt("lean", item))
+        codes = {row["code"] for row in found["unresolved"]}
+        self.assertLessEqual({"statement_describes_code", "hypothesis_can_hold"}, codes)
+        self.assertNotIn("review_counts", codes)
+
+    def test_checker_bytes_and_every_input_count(self) -> None:
+        for tool in toy.TOOLS:
+            self.assertEqual(self.exact(tool)["problems"], ["no_correspondence"], tool)
+        _, receipt = toy.exact("verus")
+        other = {**receipt["toolchain"], "executable": digest("1")}
+        self.assertIn("unapproved_checker", self.exact("verus", toolchain=other)["problems"])
+        for number, row in enumerate(receipt["inputs"]):
+            if row["role"] == "configuration":
+                continue
+            rest = [one for one in receipt["inputs"] if one is not row]
+            for inputs, code in ((rest, "input_not_recorded"), ([*rest, {**row, "digest": digest("2")}], "input_mismatch"),
+                                 ([*receipt["inputs"], {**row, "digest": digest("2")}], "input_mismatch")):
+                found = self.exact("verus", inputs=inputs)
+                self.assertIn(code, found["problems"], (number, row["role"]))
+                self.assertEqual(found["level"], "none")
+        # A receipt from before the checker's bytes were recorded cannot satisfy a statement that names them.
+        item, _ = toy.exact("lean")
+        self.assertIn("unapproved_checker", conclude(item=item, receipt=toy.receipt("lean", item))["problems"])
+        self.refused("unknown_schema", conclude, item={**item, "schema_version": "9.0.0"})
+        self.refused("schema_violation", judge, [item], toy.receipt("lean"), toy.graph(), target=None, **toy.CURRENT)
+
+    def test_portfolio_names_what_nobody_checked(self) -> None:
+        graph = toy.graph()
+        found = portfolio([self.exact("lean"), self.exact("smt")], graph)
+        self.assertEqual(found["certifies"], "nothing")
+        levels = {row["node"]: row["level"] for row in found["rules"]}
+        self.assertEqual({key for key, level in levels.items() if level == "checked_theorem"},
+                         {"toy:spec/range", "toy:spec/rounding"})
+        item, receipt = toy.exact("lean")
+        item["specification"]["nodes"].pop()  # The rounding rule. Now no statement is about it.
+        receipt["statement"] = payload_digest(item)
+        less = portfolio([conclude(item=item, receipt=receipt)], graph)
+        self.assertEqual({row["node"]: row["level"] for row in less["rules"]},
+                         {"toy:spec/range": "checked_theorem", "toy:spec/rounding": "none"})
+        file = found["files"][0]
+        self.assertEqual((file["path"], file["checked"], file["searched"], file["awaiting_review"]),
+                         ("host.rs", ["range"], [], []))
+        self.assertIn("privacy", file["nothing_known"])
+        self.assertIn("artifact_matches_source", file["open"])
+        self.assertEqual({row["level"] for row in portfolio([], graph)["rules"]}, {"none"})
+        self.refused("duplicate_id", portfolio, [self.exact(), self.exact()], graph)
+        self.refused("conclusion_too_old", portfolio, [{**self.exact(), "schema_version": "1.0.0"}], graph)
+
+    def test_a_result_about_an_older_rule_is_stale_in_the_portfolio(self) -> None:
+        item, receipt = toy.exact("lean")
+        item["specification"]["nodes"][0]["digest"] = digest("3")
+        receipt["statement"] = payload_digest(item)
+        found = portfolio([conclude(item=item, receipt=receipt)], toy.graph())
+        self.assertEqual({row["node"]: row["level"] for row in found["rules"]}["toy:spec/range"], "stale")
+
+    def test_sealed_portfolio(self) -> None:
+        def record(kind, payload):  # type: ignore[no-untyped-def]
+            return seal(kind=kind, subject_id="synthetic:formal", payload=payload, purpose="synthetic_test",
+                        actor=ACTOR, policy_epoch=0, created_at=NOW)
+
+        graph = toy.graph()
+        item, receipt = toy.exact("lean")
+        base = record("spec_graph.graph", copy(graph.payload))
+        done = seal_conclusion(record("formal.statement", item), record("formal.receipt", receipt), base,
+                               **toy.CURRENT, target=toy.target(graph), actor=ACTOR, created_at=NOW)
+        sealed = seal_portfolio([done], base, actor=ACTOR, created_at=NOW)
+        self.assertEqual(sealed["envelope"]["decision"]["outcome"], "NO_DECISION")
+        self.refused("wrong_kind", seal_portfolio, [base], base, actor=ACTOR, created_at=NOW)
+        later = seal(kind="spec_graph.graph", subject_id="synthetic:formal", payload=copy(graph.payload), purpose="synthetic_test",
+                     actor=ACTOR, policy_epoch=1, created_at=NOW)
+        self.refused("conclusion_for_another_graph", seal_portfolio, [done], later, actor=ACTOR, created_at=NOW)
 
 
 if __name__ == "__main__":
