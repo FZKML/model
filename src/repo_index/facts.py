@@ -6,7 +6,7 @@ import re
 
 from . import documents, manifests, python, rust
 
-EXTRACTOR = "repo-index-extract/2"
+EXTRACTOR = "repo-index-extract/3"
 MAX_BYTES = 2_000_000
 _VENDORED = re.compile(r"(^|/)(licenses?|vendor|third[_-]party|node_modules)/", re.I)
 _TEXT = (".toml", ".txt", ".sh", ".cfg", ".ini", ".ld", ".s", ".S", ".csv", ".cff")

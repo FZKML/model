@@ -16,7 +16,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:df27e74bf1d34daca7937928dcb99cc1e76535a4e0de502366833b3ec45883c2",
+    "digest": "sha256:b39fc7c76030d15e92fd92536bdbf14b8cff2c8b2bf819065049bfcd24426748",
     "inputs": [],
     "kind": "symbol.index",
     "policy_epoch": 0,
@@ -24,7 +24,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:045aba1e2a0d365b3383053d244c6043b83ff460ec8d2ba95bc8ac761d1b31b5",
+      "digest": "sha256:01ae60f3d4216a6dde170040c0b419fae49f116f2058d92d5e4974f4f7880d52",
       "id": "synthetic:index:4be0cef8800f3c660f1653d4a32d7132c93d8fa4"
     }
   },
@@ -47,9 +47,9 @@
       }
     ],
     "dependencies": 0,
-    "document": "sha256:1453237d553339f3a2a727ad152e2224c5b94db8b898b0f5c510ed9819c80ed9",
+    "document": "sha256:a65d3058677f6d84330f1374c15ff242f68dd2597383e8b93adcd9153d76dbd6",
     "edges": 2,
-    "extractor": "repo-index-extract/2",
+    "extractor": "repo-index-extract/3",
     "limitations": [
       "Static lexical index: macros are not expanded and types are not inferred.",
       "Method calls are matched by name only and marked name-only.",

@@ -1,5 +1,7 @@
 """Revision-bound static index of the FZKML product repositories (#13)."""
 
+from .drift import dangling, drift
+from .impact import explain, history
 from .index import (
     FactCache,
     Index,
@@ -26,7 +28,11 @@ __all__ = [
     "Refresh",
     "build",
     "compare",
+    "dangling",
     "dependents",
+    "drift",
+    "explain",
+    "history",
     "refresh",
     "selection",
     "stale_keys",

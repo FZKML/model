@@ -12,7 +12,8 @@ from . import facts as facts_module
 from .link import NAME_ONLY, Linker, digest
 from .source import Source
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+MANIFEST_VERSION = "1.0.0"
 # Containment is structural: a changed function does not change its siblings.
 _STRUCTURAL = {"contains"}
 
@@ -69,7 +70,6 @@ class Index:
     def manifest(self) -> dict:
         """Payload for a `symbol.index` record. The document itself can exceed 1 MiB."""
         kept = (
-            "schema_version",
             "extractor",
             "scope",
             "repository",
@@ -80,6 +80,7 @@ class Index:
             "limitations",
         )
         return {k: self.document[k] for k in kept} | {
+            "schema_version": MANIFEST_VERSION,
             "document": self.digest,
             "symbols": len(self.symbols),
             "edges": len(self.document["edges"]),
@@ -108,6 +109,10 @@ class Index:
         """Tests that reach a symbol through resolved or ambiguous references."""
         reached = dependents(self, {key}, possible=False)
         return sorted(k for k in reached if self.symbols[k]["test"])
+
+    def asserted_in(self, key: str) -> list[str]:
+        """Tests with an assertion about this very symbol. The rest of `tests_for` only reaches it."""
+        return sorted({e["source"] for e in self.incoming(key) if e["kind"] == "asserts"})
 
     def citation(self, key: str) -> dict:
         symbol, repo = self.symbols[key], self.document["repository"]
@@ -241,6 +246,13 @@ def compare(old: Index, new: Index) -> dict:
         if a[k] != b[k] or before[k]["external"] != after[k]["external"]
     }
     rebound -= changed | switched
+    interface = {
+        key
+        for key in changed
+        if (before[key]["public"] or after[key]["public"])
+        and (before[key]["signature"], before[key]["public"])
+        != (after[key]["signature"], after[key]["public"])
+    } | {key for key in deleted if before[key]["public"]}
     renamed = []
     shapes = defaultdict(list)
     for key in sorted(added):
@@ -265,6 +277,7 @@ def compare(old: Index, new: Index) -> dict:
         "activation_changed": sorted(switched),
         "rebound": sorted(rebound),
         "relocated": sorted(moved),
+        "interface_changed": sorted(interface),
         "rename_candidates": renamed,
         "invalidated": sorted(sure),
         "possibly_invalidated": sorted(maybe - sure),

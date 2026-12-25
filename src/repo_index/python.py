@@ -70,6 +70,37 @@ def _refs(nodes: list[ast.AST]) -> tuple[list[str], list[str], list[str]]:
     return sorted(paths), sorted(methods), sorted(strings)
 
 
+def _is_check(call: ast.AST) -> bool:
+    name = _dotted(call.func) if isinstance(call, ast.Call) else None
+    last = (name or "").split(".")[-1]
+    return last.startswith("assert") or name in ("raises", "pytest.raises")
+
+
+def _asserted(body: list[ast.stmt]) -> list[str]:
+    """Names that an assertion states something about, directly or through a local variable."""
+    checked: list[ast.AST] = []
+    given: dict[str, list[ast.AST]] = {}
+    for top in body:
+        for node in ast.walk(top):
+            if isinstance(node, ast.Assert):
+                checked.append(node.test)
+            elif isinstance(node, (ast.With, ast.AsyncWith)):
+                if any(_is_check(item.context_expr) for item in node.items):
+                    checked += [*(item.context_expr for item in node.items), *node.body]
+            elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value:
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for name in (n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name)):
+                    given.setdefault(name, []).append(node.value)
+            elif _is_check(node):
+                checked += [*node.args, *(item.value for item in node.keywords)]
+    found: set[str] = set()
+    while checked:
+        for path in _refs([checked.pop()])[0]:
+            found.add(path)
+            checked += given.pop(path.split(".")[0], [])
+    return sorted(found)
+
+
 def _imports(tree: ast.AST) -> list[dict]:
     out = []
     for node in ast.walk(tree):
@@ -110,7 +141,10 @@ def extract(text: str) -> dict:
     lines = split_lines(text)
     items: list[dict] = []
 
-    def add(kind: str, name: str, node: ast.AST, scope: tuple[str, ...], own: list[ast.AST]):
+    def add(
+        kind: str, name: str, node: ast.AST, scope: tuple[str, ...], own: list[ast.AST],
+        signature: list[ast.AST] | None = None,
+    ):
         first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
         body = "\n".join(lines[first - 1 : node.end_lineno])
         paths, methods, strings = _refs(own)
@@ -126,6 +160,10 @@ def extract(text: str) -> dict:
                 "paths": paths,
                 "methods": methods,
                 "strings": strings,
+                "asserts": _asserted(getattr(node, "body", [])) if signature is not None else [],
+                "signature": _text(kind + repr(_stable(own if signature is None else signature))),
+                "public": not any(part.startswith("_") for part in (*scope, name))
+                or bool(re.fullmatch(r"__\w+__", name)),
             }
         )
 
@@ -142,6 +180,11 @@ def extract(text: str) -> dict:
                         node.args,
                         *node.decorator_list,
                         *node.body,
+                        *([node.returns] if node.returns else []),
+                    ],
+                    [
+                        node.args,
+                        *node.decorator_list,
                         *([node.returns] if node.returns else []),
                     ],
                 )
