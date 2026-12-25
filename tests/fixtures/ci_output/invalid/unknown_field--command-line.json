@@ -1,0 +1,97 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "format_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "producer_output_only"
+      ]
+    },
+    "digest": "sha256:729e6029ae7cd10585027f4d6ce9b702291458a26ed0d7758550ee37dc454de0",
+    "inputs": [],
+    "kind": "ci_event.output",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0605ca0a336254d7e971db552267ab3dd314db768790892bcec6bd6e87d1a04e",
+      "id": "output:fzkml-os/evidence-1:sha256:db06229aac702f549e3100633ed46a55650d55d6394d8c6afaa598fa6c98b61a"
+    }
+  },
+  "payload": {
+    "assertions": [
+      {
+        "id": "boot:kernel:synthetic-suite",
+        "outcome": "PASS"
+      },
+      {
+        "id": "test:kernel:synthetic-suite:ktest.synthetic.one",
+        "outcome": "PASS"
+      },
+      {
+        "id": "test:kernel:synthetic-suite:ktest.synthetic.two",
+        "outcome": "PASS"
+      }
+    ],
+    "attempt": null,
+    "binding": "PARTIAL",
+    "clean_tree": true,
+    "command": [
+      "synthetic"
+    ],
+    "content": "sha256:db06229aac702f549e3100633ed46a55650d55d6394d8c6afaa598fa6c98b61a",
+    "files": [
+      {
+        "bytes": null,
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "role": "firmware:ovmf:code"
+      },
+      {
+        "bytes": 3,
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "role": "kernel"
+      },
+      {
+        "bytes": 9,
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "role": "serial-log"
+      }
+    ],
+    "format": "fzkml-os/evidence-1",
+    "head_commit": null,
+    "job": null,
+    "missing": [
+      "attempt",
+      "head_commit",
+      "job",
+      "repository",
+      "run_id",
+      "runner_image",
+      "toolchain",
+      "workflow_blob"
+    ],
+    "repository": null,
+    "reproduction": "sha256:043a33f95429c98be6c4b2769f219d752028eec8952a0c47d281a2831da6bd75",
+    "run_id": null,
+    "runner_image": null,
+    "schema_version": "1.0.0",
+    "scope": "emulator:kernel:synthetic-suite",
+    "states": [
+      "firmware_pinned",
+      "outcome_pass",
+      "payload_kernel"
+    ],
+    "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "toolchain": null,
+    "workflow_blob": null
+  }
+}

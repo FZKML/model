@@ -1,0 +1,60 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "format_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "producer_output_only"
+      ]
+    },
+    "digest": "sha256:5295f1c82213f62ee95f4af9df01ee0964ba4f99dba9abde60843fbc3b9cb6f7",
+    "inputs": [],
+    "kind": "ci_event.output",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:148eee45d1216e791a6546176aeedf752fbf6314a8716e60f27406fe1b4a71e9",
+      "id": "output:fzkml-os/ci-diagnostics:sha256:0719c20e326f6dc824d0c8a6cf8f9eeca4135551a76098db489e381826bd0a86"
+    }
+  },
+  "payload": {
+    "assertions": [],
+    "attempt": 1,
+    "binding": "EXACT",
+    "clean_tree": null,
+    "content": "sha256:0719c20e326f6dc824d0c8a6cf8f9eeca4135551a76098db489e381826bd0a86",
+    "files": [],
+    "format": "fzkml-os/ci-diagnostics",
+    "head_commit": null,
+    "job": "os-kernel",
+    "missing": [
+      "assertions",
+      "clean_tree",
+      "files",
+      "head_commit",
+      "reproduction",
+      "toolchain",
+      "workflow_blob"
+    ],
+    "repository": "FZKML/fzkml-os",
+    "reproduction": null,
+    "run_id": 101,
+    "runner_image": "ubuntu24-20300101.1",
+    "schema_version": "1.0.0",
+    "scope": "lane:os-kernel",
+    "states": [],
+    "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "toolchain": null,
+    "workflow_blob": null
+  }
+}
