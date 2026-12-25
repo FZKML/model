@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/worker/job-1.0.0.json",
+  "title": "Worker job payload, version 1.0.0",
+  "description": "One command over exact inputs. There is no field for network, devices, sockets, credentials or writable input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile",
+    "command",
+    "image",
+    "inputs",
+    "outputs",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "command": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "image": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Digest of the image manifest."
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest",
+          "size"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9]{1,16})?$"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "max_bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(\\.[a-z0-9]{1,16})?$"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/kind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          }
+        }
+      },
+      "description": "Every file that may come back. With a kind, the file must be a valid record of it."
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_millis",
+        "cpu_seconds",
+        "memory_bytes",
+        "open_files",
+        "output_bytes",
+        "output_files",
+        "pids",
+        "scratch_bytes",
+        "wall_seconds"
+      ],
+      "properties": {
+        "cpu_millis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "open_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "output_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "pids": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "scratch_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        }
+      }
+    }
+  }
+}

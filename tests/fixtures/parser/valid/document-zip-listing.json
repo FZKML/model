@@ -1,0 +1,81 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:parser",
+      "role": "parser"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "parser_changed",
+        "rights_withdrawn",
+        "source_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "parsed"
+      ]
+    },
+    "digest": "sha256:db4d2236b0df12e15ee74b4522cd992b17ab88e58a1f7f6b369f9529f4099e9e",
+    "inputs": [
+      {
+        "digest": "sha256:5ed7c56dd1bc655e9109267618800101a3bef0bd97467f9956fa4c0222b82453",
+        "id": "synthetic:parse",
+        "revision": "1",
+        "role": "request"
+      }
+    ],
+    "kind": "parser.document",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:01909b06cdecbae1cda2d7af3a8294f4d6a71a8f29d1921a86a543545ec6d46c",
+      "id": "parser:document:58b84c63152ba6dfad8e809c8c920799bd7d0fe9f80e26e8c491be57f25d71b6"
+    }
+  },
+  "payload": {
+    "format": "zip",
+    "hidden_characters": 0,
+    "members": [
+      {
+        "digest": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "format": "json",
+        "path": "data.json",
+        "size": 3
+      },
+      {
+        "digest": "sha256:aa1237b773c38dbddef583c4868aaea7a44c5237ea7923aecca5513764b42d80",
+        "format": "markdown",
+        "path": "docs/a.md",
+        "size": 4
+      },
+      {
+        "digest": "sha256:c0cde77fa8fef97d476c10aad3d2d54fcc2f336140d073651c2dcccf1e379fd6",
+        "format": "text",
+        "path": "docs/b.txt",
+        "size": 2
+      },
+      {
+        "digest": "sha256:b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+        "format": "other",
+        "path": "raw",
+        "size": 2
+      }
+    ],
+    "parser": {
+      "implementation": "sha256:7e269e2d403ab8b6eec811287e1e2022b581e68a05b0981c6f2ecf029ed0777c",
+      "name": "zip_listing",
+      "version": "1.0.0"
+    },
+    "schema_version": "1.0.0",
+    "segments": [],
+    "source": {
+      "digest": "sha256:f6358d02422f0acebea33e6033e6f9a745c3fb329e53b97fccd93be0a7934ecf",
+      "identity": "source:acquired_artifact:e9cb79e82e5d1e6300e4147d28eb646d1f7281090b2c7d19370cb4153445aac1",
+      "size": 407
+    },
+    "trusted": false
+  }
+}

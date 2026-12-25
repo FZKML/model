@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/worker/settings-1.0.0.json",
+  "title": "Worker settings, version 1.0.0",
+  "description": "Complete launch settings. The plan is derived by trusted code. The same shape reports what a started worker really has.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "image",
+    "command",
+    "boundary",
+    "mounts",
+    "network",
+    "devices",
+    "host_sockets",
+    "environment",
+    "root_filesystem",
+    "privileged",
+    "scratch_entries",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "image": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "command": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "boundary": {
+      "enum": [
+        "mock",
+        "container",
+        "microvm",
+        "physical"
+      ]
+    },
+    "mounts": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "digest",
+          "access"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^/[a-z0-9/._-]{1,255}$"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "access": {
+            "enum": [
+              "read_only",
+              "read_write"
+            ]
+          }
+        }
+      }
+    },
+    "network": {
+      "enum": [
+        "none",
+        "present"
+      ]
+    },
+    "devices": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "host_sockets": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "environment": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+      }
+    },
+    "root_filesystem": {
+      "enum": [
+        "read_only",
+        "read_write"
+      ]
+    },
+    "privileged": {
+      "type": "boolean"
+    },
+    "scratch_entries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_millis",
+        "cpu_seconds",
+        "memory_bytes",
+        "open_files",
+        "output_bytes",
+        "output_files",
+        "pids",
+        "scratch_bytes",
+        "wall_seconds"
+      ],
+      "properties": {
+        "cpu_millis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "cpu_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "open_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "output_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "pids": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "scratch_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        }
+      }
+    }
+  }
+}

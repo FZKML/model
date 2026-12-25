@@ -1,0 +1,79 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "assumptions_revised",
+        "catalogue_changed",
+        "code_changed",
+        "replication_reported",
+        "source_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_missing"
+      ]
+    },
+    "digest": "sha256:35a1456bd370a61fc62a031a4d820233c17b866558680b36e57fc9f5d4a1ca80",
+    "inputs": [
+      {
+        "digest": "sha256:47a079918926f4e305efa0cd8cc598e65dc3dd7c200776490697e09cdaad9831",
+        "id": "synthetic:literature",
+        "revision": "1",
+        "role": "catalogue"
+      }
+    ],
+    "kind": "literature.transfer",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:07bda376430e49b5ec886bf6963b3b4533e6eb00fb230d68c1cc23a2995b6b93",
+      "id": "literature:transfer:4acb2a9f8aaa81ebb8c5f22f328c1609"
+    }
+  },
+  "payload": {
+    "implementation": {
+      "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "path": "src/noise.rs",
+      "repository": "example.invalid/synthetic/core",
+      "span": [
+        1,
+        3
+      ],
+      "symbol": null
+    },
+    "link": "link:noise",
+    "replication": {
+      "replication": "none",
+      "reproduction": "none"
+    },
+    "result": "bound",
+    "rights": "NOT_VERIFIED",
+    "rows": [
+      {
+        "assumption": "one_query",
+        "status": "matched",
+        "text": "Each input is used once.",
+        "why": "Read the code."
+      },
+      {
+        "assumption": "real_noise",
+        "status": "matched",
+        "text": "Noise is a real-valued Gaussian.",
+        "why": "Read the code."
+      }
+    ],
+    "schema_version": "1.0.0",
+    "source_class": "preprint",
+    "transferable": true,
+    "version": "version:preprint",
+    "version_digest": "sha256:88b5f9ef6dc474b6e9fd492c529ba713047547d3d8d12497e6d6fa505ba2f3a6"
+  }
+}

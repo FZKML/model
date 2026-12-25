@@ -1,0 +1,266 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:fe6b5c77d616a005e0f02fb68b088649e2a94eaba25a8bcd1537cda81c767f01",
+    "inputs": [],
+    "kind": "claim.graph",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ee4adf5ea35689d27c61753a470647e959a6fd0038c8d997d20f45d9cb39907f",
+      "id": "synthetic:claim-graph"
+    }
+  },
+  "payload": {
+    "edges": [
+      {
+        "from": "synthetic:claim",
+        "from_digest": "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede",
+        "relation": "depends_on",
+        "to": "synthetic:no-overflow",
+        "to_digest": "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6"
+      },
+      {
+        "from": "synthetic:code",
+        "from_digest": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+        "relation": "depends_on",
+        "to": "synthetic:spec",
+        "to_digest": "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19"
+      },
+      {
+        "from": "synthetic:run",
+        "from_digest": "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+        "relation": "depends_on",
+        "to": "synthetic:cases",
+        "to_digest": "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db"
+      },
+      {
+        "from": "synthetic:run",
+        "from_digest": "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+        "relation": "depends_on",
+        "to": "synthetic:code",
+        "to_digest": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b"
+      },
+      {
+        "from": "synthetic:rerun",
+        "from_digest": "sha256:1fae2d16b59d6f7805146bff66f1e5dd6d2746b633323a073e75381bd87bb198",
+        "relation": "reproduces",
+        "to": "synthetic:run",
+        "to_digest": "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be"
+      },
+      {
+        "from": "synthetic:paper",
+        "from_digest": "sha256:382635c9325bf3273d195ff1b8a44e5b11afd7d97addeb8863ea35feb98c1a07",
+        "relation": "supports",
+        "to": "synthetic:claim",
+        "to_digest": "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede"
+      },
+      {
+        "from": "synthetic:run",
+        "from_digest": "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+        "relation": "supports",
+        "to": "synthetic:claim",
+        "to_digest": "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede"
+      }
+    ],
+    "nodes": [
+      {
+        "author": "worker:agent",
+        "digest": "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db",
+        "expires_at": null,
+        "id": "synthetic:cases",
+        "kind": "fixture",
+        "limitations": [],
+        "method": null,
+        "outcome": null,
+        "revision": "r1",
+        "scope": null,
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede",
+        "expires_at": null,
+        "id": "synthetic:claim",
+        "kind": "proposition",
+        "limitations": [
+          "Two inputs only."
+        ],
+        "method": null,
+        "outcome": null,
+        "revision": "r1",
+        "scope": {
+          "parameters": [
+            {
+              "name": "x",
+              "values": [
+                1,
+                2
+              ]
+            }
+          ],
+          "predicate": "sum_is_exact",
+          "property": "arithmetic",
+          "quantifier": "cases",
+          "revision": "r1",
+          "subject": "synthetic:adder"
+        },
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+        "expires_at": null,
+        "id": "synthetic:code",
+        "kind": "implementation",
+        "limitations": [],
+        "method": null,
+        "outcome": null,
+        "revision": "r1",
+        "scope": null,
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6",
+        "expires_at": null,
+        "id": "synthetic:no-overflow",
+        "kind": "assumption",
+        "limitations": [],
+        "method": null,
+        "outcome": null,
+        "revision": "r1",
+        "scope": null,
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:382635c9325bf3273d195ff1b8a44e5b11afd7d97addeb8863ea35feb98c1a07",
+        "expires_at": null,
+        "id": "synthetic:paper",
+        "kind": "research_source",
+        "limitations": [],
+        "method": "statement",
+        "outcome": null,
+        "revision": "r1",
+        "scope": {
+          "parameters": [
+            {
+              "name": "x",
+              "values": [
+                1,
+                2
+              ]
+            }
+          ],
+          "predicate": "sum_is_exact",
+          "property": "arithmetic",
+          "quantifier": "cases",
+          "revision": "r1",
+          "subject": "synthetic:adder"
+        },
+        "state": "active"
+      },
+      {
+        "author": "governance:owner",
+        "digest": "sha256:1fae2d16b59d6f7805146bff66f1e5dd6d2746b633323a073e75381bd87bb198",
+        "expires_at": null,
+        "id": "synthetic:rerun",
+        "kind": "reproduction",
+        "limitations": [],
+        "method": "test",
+        "outcome": "PASS",
+        "revision": "r1",
+        "scope": {
+          "parameters": [
+            {
+              "name": "x",
+              "values": [
+                1,
+                2
+              ]
+            }
+          ],
+          "predicate": "sum_is_exact",
+          "property": "arithmetic",
+          "quantifier": "cases",
+          "revision": "r1",
+          "subject": "synthetic:adder"
+        },
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+        "expires_at": null,
+        "id": "synthetic:run",
+        "kind": "observation",
+        "limitations": [],
+        "method": "test",
+        "outcome": "PASS",
+        "revision": "r1",
+        "scope": {
+          "parameters": [
+            {
+              "name": "x",
+              "values": [
+                1,
+                2
+              ]
+            }
+          ],
+          "predicate": "sum_is_exact",
+          "property": "arithmetic",
+          "quantifier": "cases",
+          "revision": "r1",
+          "subject": "synthetic:adder"
+        },
+        "state": "active"
+      },
+      {
+        "author": "worker:agent",
+        "digest": "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19",
+        "expires_at": null,
+        "id": "synthetic:spec",
+        "kind": "specification",
+        "limitations": [],
+        "method": "specification",
+        "outcome": null,
+        "revision": "r1",
+        "scope": {
+          "parameters": [
+            {
+              "name": "x",
+              "values": [
+                1,
+                2
+              ]
+            }
+          ],
+          "predicate": "sum_is_exact",
+          "property": "definition",
+          "quantifier": "cases",
+          "revision": "r1",
+          "subject": "synthetic:adder"
+        },
+        "state": "active"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

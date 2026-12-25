@@ -302,6 +302,13 @@ class Ending(Leases):
                 self.assertEqual(self.world.acquire("second", **{**narrow, **changes}).reason, "exceeds_parent")
         self.assertTrue(self.world.acquire("second", **narrow).allowed)
 
+    def test_a_child_keeps_the_profile_of_its_parent(self) -> None:
+        run = {"operations": ["run_worker"], "budget": {**LIMITS, "actions": 1}}
+        parent = self.world.lease(**run, worker_profile="testing")
+        other = self.world.acquire("second", parent=parent, **run, worker_profile="compilation")
+        self.assertEqual(other.reason, "exceeds_parent")
+        self.assertTrue(self.world.acquire("second", parent=parent, **run, worker_profile="testing").allowed)
+
     def test_children_share_one_budget(self) -> None:
         parent = self.world.lease()
         small = {**LIMITS, "tokens": 0, "cpu_seconds": 0, "output_bytes": 0, "cost_microunits": 0}
