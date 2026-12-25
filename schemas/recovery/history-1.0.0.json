@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/recovery/history-1.0.0.json",
+  "title": "Recovered history payload, version 1.0.0",
+  "description": "PRIVATE: holds row keys. Every logical row absorbed so far, with its first digest, and every conflict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rows",
+    "batches",
+    "conflicts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "table",
+          "key",
+          "digest"
+        ],
+        "properties": {
+          "namespace": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "table": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "key": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "batches": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "namespace",
+          "table",
+          "key"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "content_changed",
+              "cross_project_alias"
+            ]
+          },
+          "namespace": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "table": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "key": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    }
+  }
+}

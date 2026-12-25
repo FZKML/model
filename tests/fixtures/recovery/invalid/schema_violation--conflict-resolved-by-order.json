@@ -1,0 +1,64 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5d0eb7dbef3285a939d9c5f82470323e408fbc516b257e2b7c989bfb577775e0",
+    "inputs": [],
+    "kind": "recovery.history",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e05f2ee6e4a6aa5dcbd3171b271d3a55d6113e0b6c62f38e84dc8e7aa4cc9bf9",
+      "id": "synthetic:recovery:history"
+    }
+  },
+  "payload": {
+    "batches": [
+      "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+      "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+    ],
+    "conflicts": [
+      {
+        "code": "resolved_by_order",
+        "key": "S-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      }
+    ],
+    "rows": [
+      {
+        "digest": "sha256:0d596aa722d472eed4f371baa3c81cf4412b189c2663d3913d9885f6e94419eb",
+        "key": "E-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "evidence"
+      },
+      {
+        "digest": "sha256:6237aaf90288111b477b357e101d822399f4164880874141ecfc01ad1c54ac46",
+        "key": "S-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      },
+      {
+        "digest": "sha256:d96f9f0aac655917ce7490005c11d1efc63078004b38703fc78ca41c1a91f015",
+        "key": "S-2",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}
