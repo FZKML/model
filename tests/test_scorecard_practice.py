@@ -170,7 +170,8 @@ class PracticeTest(ContractTest):
         found = rehearse(answering(), seed=1, per_category=20)
         self.assertEqual((found["tasks"], found["reported"]["verified"], found["reported"]["cost_micros"]), (160, 160, 320))
         self.assertEqual({item["correct"] for item in found["categories"]}, {20})
-        self.assertEqual(found["levels"]["independent"], "UNDECIDED")
+        # Four thresholds are still missing, so no practice result can reach a level either.
+        self.assertEqual(found["levels"], {"supervised": "UNASSESSED", "independent": "UNASSESSED"})
         nothing = rehearse(lambda _: Reply(None), seed=1, per_category=2)
         self.assertEqual((nothing["reported"]["verified"], nothing["levels"]), (0, {"supervised": "NOT_MET", "independent": "NOT_MET"}))
         self.refused("no_tasks", rehearse, answering(), seed=1, per_category=0)
