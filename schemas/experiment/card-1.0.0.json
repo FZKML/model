@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/card-1.0.0.json",
+  "title": "Experiment run card payload, version 1.0.0",
+  "description": "What a paired experiment showed, with its denominators, failures and open review. A null result is a result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "registration",
+    "runs",
+    "status",
+    "standing",
+    "finding",
+    "estimates",
+    "pairs",
+    "clients",
+    "cost",
+    "ledger",
+    "privacy",
+    "reproduction",
+    "learning_validity_review",
+    "problems",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "registration": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "runs": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "status": {
+      "enum": [
+        "analysed",
+        "withdrawn",
+        "superseded",
+        "invalid"
+      ]
+    },
+    "standing": {
+      "enum": [
+        "confirmatory",
+        "exploratory"
+      ]
+    },
+    "finding": {
+      "enum": [
+        "supported",
+        "not_shown",
+        "worse",
+        "incomplete",
+        "not_estimable",
+        "none"
+      ]
+    },
+    "estimates": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "endpoint",
+          "primary",
+          "scope",
+          "planned_pairs",
+          "complete_pairs",
+          "records",
+          "difference",
+          "low",
+          "high",
+          "finding"
+        ],
+        "properties": {
+          "endpoint": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "all",
+                  "site",
+                  "subgroup"
+                ]
+              },
+              "id": {
+                "description": "Null for all.",
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "planned_pairs": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "complete_pairs": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "records": {
+            "description": "Test records behind every value.",
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difference": {
+            "description": "Mean paired difference, treatment minus baseline, signed so that above zero favours the treatment.",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "num",
+                  "den"
+                ],
+                "properties": {
+                  "num": {
+                    "type": "integer"
+                  },
+                  "den": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "num",
+                  "den"
+                ],
+                "properties": {
+                  "num": {
+                    "type": "integer"
+                  },
+                  "den": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "num",
+                  "den"
+                ],
+                "properties": {
+                  "num": {
+                    "type": "integer"
+                  },
+                  "den": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finding": {
+            "enum": [
+              "supported",
+              "not_shown",
+              "worse",
+              "incomplete",
+              "not_estimable",
+              "described"
+            ]
+          }
+        }
+      }
+    },
+    "pairs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planned",
+        "complete",
+        "missing",
+        "excluded"
+      ],
+      "properties": {
+        "planned": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "complete": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "missing": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "excluded": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "clients": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arm",
+          "eligible",
+          "invited",
+          "completed",
+          "verified",
+          "accepted",
+          "released"
+        ],
+        "properties": {
+          "arm": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "eligible": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "invited": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "completed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "verified": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "accepted": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "released": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "cost": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arm",
+          "runs",
+          "seconds",
+          "bytes"
+        ],
+        "properties": {
+          "arm": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "runs": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "seconds": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "bytes": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "ledger": {
+      "description": "Every run that did not count, and every planned one that is absent.",
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run",
+          "arm",
+          "seed",
+          "event",
+          "reason"
+        ],
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arm": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "enum": [
+        "no_claim",
+        "unsupported",
+        "consistent_on_paper"
+      ]
+    },
+    "reproduction": {
+      "enum": [
+        "not_planned",
+        "not_done",
+        "second_operator_agrees",
+        "second_operator_disagrees",
+        "incomplete"
+      ]
+    },
+    "learning_validity_review": {
+      "const": "NOT_OBTAINED"
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/environment/protocol-1.0.0.json",
+  "title": "Independent rerun protocol payload, version 1.0.0",
+  "description": "What will be rerun, by whom, and what will count as the same. Fixed before the first run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "question",
+    "manifest",
+    "registered_at",
+    "expires_at",
+    "outputs",
+    "approval",
+    "allowed_differences",
+    "approved_dependencies",
+    "plan",
+    "withheld",
+    "preservation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "question": {
+      "description": "Scientific replication needs new data and is not a rerun.",
+      "enum": [
+        "byte_reproduction",
+        "semantic_equivalence"
+      ]
+    },
+    "manifest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "registered_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "outputs": {
+      "type": "array",
+      "maxItems": 256,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "expected",
+          "rule",
+          "tolerance"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "enum": [
+              "exact_bytes",
+              "exact_values",
+              "absolute_tolerance"
+            ]
+          },
+          "tolerance": {
+            "description": "Largest allowed difference, in the units of the values.",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator"
+                ],
+                "properties": {
+                  "numerator": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approver",
+            "at",
+            "record"
+          ],
+          "properties": {
+            "approver": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "at": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+            },
+            "record": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowed_differences": {
+      "description": "Empty for byte reproduction.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "command",
+          "dependencies",
+          "flags",
+          "hardware",
+          "image",
+          "inputs",
+          "randomness",
+          "runtime",
+          "source",
+          "target",
+          "toolchain"
+        ]
+      }
+    },
+    "approved_dependencies": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version",
+          "digest"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "version": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "operator",
+          "maximum_attempts"
+        ],
+        "properties": {
+          "slot": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "operator": {
+            "enum": [
+              "first",
+              "second"
+            ]
+          },
+          "maximum_attempts": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "withheld": {
+      "description": "What the second operator must not receive.",
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "build_artifacts",
+          "expected_outputs",
+          "first_run_results"
+        ]
+      }
+    },
+    "preservation": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "digest",
+          "keep_until",
+          "custodian"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "source",
+              "locks",
+              "toolchain",
+              "image",
+              "inputs",
+              "outputs",
+              "protocol"
+            ]
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "keep_until": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "custodian": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    }
+  }
+}

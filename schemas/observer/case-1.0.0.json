@@ -1,0 +1,786 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/observer/case-1.0.0.json",
+  "title": "Privacy case payload, version 1.0.0",
+  "description": "A privacy claim together with everything needed to contradict it: who sees what, what was released to whom, and what was charged for. A case is an assertion. It is never evidence that the claim holds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "observers",
+    "items",
+    "views",
+    "claim",
+    "rounds",
+    "reservations",
+    "releases",
+    "observations",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "observers": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/observer"
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "views": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/view"
+      }
+    },
+    "claim": {
+      "$ref": "#/$defs/claim"
+    },
+    "rounds": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/round"
+      }
+    },
+    "reservations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/reservation"
+      }
+    },
+    "releases": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/release"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "ratio": {
+      "description": "An exact non-negative rational. No float is ever stored.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "num",
+        "den"
+      ],
+      "properties": {
+        "num": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "role": {
+      "enum": [
+        "client",
+        "coordinator",
+        "coalition",
+        "recipient",
+        "operator",
+        "network",
+        "logging",
+        "reviewer",
+        "authority",
+        "auditor",
+        "public"
+      ]
+    },
+    "treatment": {
+      "enum": [
+        "not_visible",
+        "post_processing",
+        "computationally_hidden",
+        "accounted_release",
+        "explicitly_unprotected",
+        "unknown"
+      ]
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "rate",
+        "secret"
+      ],
+      "properties": {
+        "scheme": {
+          "enum": [
+            "none",
+            "poisson",
+            "fixed_size"
+          ]
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ratio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "secret": {
+          "type": "boolean"
+        }
+      }
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "members": {
+          "description": "For a coalition, who pools their views. Empty for everyone else.",
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "class",
+        "reconstructed_from"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "class": {
+          "description": "private: a participant's data or share of it. clean: computed from private data without protection. release: meant to leave.",
+          "enum": [
+            "private",
+            "clean",
+            "release",
+            "operational",
+            "public"
+          ]
+        },
+        "reconstructed_from": {
+          "anyOf": [
+            {
+              "description": "Anyone holding this many distinct shares can compute this item.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item",
+                "threshold"
+              ],
+              "properties": {
+                "item": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "threshold": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "view": {
+      "description": "One observer and one item. Every pair must be stated, including not_visible.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observer",
+        "item",
+        "treatment",
+        "shares"
+      ],
+      "properties": {
+        "observer": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "item": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "treatment": {
+          "$ref": "#/$defs/treatment"
+        },
+        "shares": {
+          "description": "Labels of the distinct shares seen. Empty if the item is not shared out.",
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "observers",
+        "audience",
+        "basis",
+        "epsilon",
+        "delta",
+        "mechanism",
+        "accountant"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "differential_privacy",
+            "confidentiality"
+          ]
+        },
+        "observers": {
+          "description": "Exactly the observers the claim is about.",
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        },
+        "audience": {
+          "description": "Everyone a release may reach.",
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        },
+        "basis": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "secure_aggregation",
+              "canary_scan",
+              "dp_mechanism",
+              "hiding_assumption"
+            ]
+          }
+        },
+        "epsilon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ratio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ratio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mechanism": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/mechanism"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accountant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/accountant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "mechanism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "max_contributions",
+        "adjacency",
+        "participation",
+        "sampling",
+        "clipping",
+        "sensitivity",
+        "noise",
+        "entropy",
+        "abort"
+      ],
+      "properties": {
+        "unit": {
+          "enum": [
+            "record",
+            "client",
+            "person"
+          ]
+        },
+        "max_contributions": {
+          "description": "Per unit and application. Null means that nobody bounded it.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adjacency": {
+          "enum": [
+            "replace_one",
+            "add_remove"
+          ]
+        },
+        "participation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cohort",
+            "clients"
+          ],
+          "properties": {
+            "cohort": {
+              "enum": [
+                "fixed",
+                "varying"
+              ]
+            },
+            "clients": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "sampling": {
+          "$ref": "#/$defs/sampling"
+        },
+        "clipping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bound",
+            "enforced_by"
+          ],
+          "properties": {
+            "bound": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "enforced_by": {
+              "enum": [
+                "proved_range",
+                "runtime_check",
+                "assumed",
+                "none"
+              ]
+            }
+          }
+        },
+        "sensitivity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "adjacency",
+            "derivation"
+          ],
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "adjacency": {
+              "enum": [
+                "replace_one",
+                "add_remove"
+              ]
+            },
+            "derivation": {
+              "description": "Digest of the derivation. Null means not derived.",
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "noise": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "a",
+            "b",
+            "calibrated_to",
+            "truncated",
+            "arithmetic",
+            "added_by"
+          ],
+          "properties": {
+            "family": {
+              "enum": [
+                "discrete_laplace",
+                "discrete_gaussian",
+                "other"
+              ]
+            },
+            "a": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "b": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "calibrated_to": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "arithmetic": {
+              "enum": [
+                "exact",
+                "overflow_checked",
+                "wrapping",
+                "floating_point"
+              ]
+            },
+            "added_by": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        },
+        "entropy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "honest_shares",
+            "redraw"
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "os_csprng",
+                "committed_seed",
+                "public_seed",
+                "unspecified"
+              ]
+            },
+            "honest_shares": {
+              "description": "Unknown, honest, surviving noise shares assumed against the claimed observers.",
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "redraw": {
+              "description": "Whether noise may be drawn again after a value was seen.",
+              "type": "boolean"
+            }
+          }
+        },
+        "abort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "depends_on_private_data",
+            "visible_to"
+          ],
+          "properties": {
+            "depends_on_private_data": {
+              "type": "boolean"
+            },
+            "visible_to": {
+              "type": "array",
+              "maxItems": 256,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              }
+            }
+          }
+        }
+      }
+    },
+    "accountant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "composition",
+        "adjacency",
+        "sampling",
+        "epsilon_per_application",
+        "delta_per_application",
+        "epsilon_budget",
+        "delta_budget",
+        "timing"
+      ],
+      "properties": {
+        "composition": {
+          "enum": [
+            "basic",
+            "other"
+          ]
+        },
+        "adjacency": {
+          "enum": [
+            "replace_one",
+            "add_remove"
+          ]
+        },
+        "sampling": {
+          "$ref": "#/$defs/sampling"
+        },
+        "epsilon_per_application": {
+          "$ref": "#/$defs/ratio"
+        },
+        "delta_per_application": {
+          "$ref": "#/$defs/ratio"
+        },
+        "epsilon_budget": {
+          "$ref": "#/$defs/ratio"
+        },
+        "delta_budget": {
+          "$ref": "#/$defs/ratio"
+        },
+        "timing": {
+          "enum": [
+            "reservation",
+            "release"
+          ]
+        }
+      }
+    },
+    "round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "attempts"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "attempts": {
+          "description": "How often it was tried, counted from the transcript and not from the ledger.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "reservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "round",
+        "attempt",
+        "sequence",
+        "state",
+        "epsilon",
+        "delta",
+        "entropy"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "round": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sequence": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "state": {
+          "enum": [
+            "reserved",
+            "released",
+            "aborted"
+          ]
+        },
+        "epsilon": {
+          "$ref": "#/$defs/ratio"
+        },
+        "delta": {
+          "$ref": "#/$defs/ratio"
+        },
+        "entropy": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "item",
+        "reservation",
+        "sequence",
+        "payload",
+        "audience"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "item": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "reservation": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "payload": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "audience": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "observation": {
+      "description": "Something a synthetic transcript shows an observer receiving.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observer",
+        "item",
+        "payload"
+      ],
+      "properties": {
+        "observer": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "item": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "payload": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    }
+  }
+}
