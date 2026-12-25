@@ -1,0 +1,130 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:unsafe-index",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "scanner_changed",
+        "source_commit_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "inventory_only"
+      ]
+    },
+    "digest": "sha256:ec209b94e42ac135f9849c2d489724fc1b8ec1d7860e1e1f8da61ccd0d3ec369",
+    "inputs": [],
+    "kind": "unsafe.inventory",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:1fd9ad1027a8a0d97e6452898ca2bad79391db9d1e0284c48ea0086d5832dfcb",
+      "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none"
+    }
+  },
+  "payload": {
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "files": [
+      {
+        "blob": "0000000000000000000000000000000000000001",
+        "path": "src/lib.rs"
+      }
+    ],
+    "repository": "github.com/fzkml/synthetic",
+    "schema_version": "1.0.0",
+    "sites": [
+      {
+        "active": "YES",
+        "cfg": [],
+        "digest": "sha256:7a0926efbe4588edc5efbcd86a118b688c4c695b59442019c499d2e611f09abe",
+        "documented": true,
+        "id": "src/lib.rs#3316348dbadf#unsafe_block#7a0926efbe4588ed#1",
+        "item": "read",
+        "kind": "unsafe_block",
+        "line": 4,
+        "obligations": [
+          "aliasing",
+          "alignment",
+          "initialization"
+        ],
+        "path": "src/lib.rs"
+      },
+      {
+        "active": "YES",
+        "cfg": [],
+        "digest": "sha256:a509bcad78a5102cffe6a61c782c6f59f433a752397d4859040c6f5bfe0e8755",
+        "documented": true,
+        "id": "src/lib.rs#a41691dbc80a#unsafe_fn#a509bcad78a5102c#1",
+        "item": "(file)",
+        "kind": "unsafe_fn",
+        "line": 11,
+        "obligations": [
+          "caller",
+          "interrupts"
+        ],
+        "path": "src/lib.rs"
+      },
+      {
+        "active": "YES",
+        "cfg": [],
+        "digest": "sha256:d800fd54f58ef46750ac30df03c9c730343a4478a2ca68390f098a0b8ff57952",
+        "documented": false,
+        "id": "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",
+        "item": "mask",
+        "kind": "unsafe_block",
+        "line": 12,
+        "obligations": [
+          "interrupts"
+        ],
+        "path": "src/lib.rs"
+      },
+      {
+        "active": "YES",
+        "cfg": [],
+        "digest": "sha256:2263c94b42075e68abaeb98055a68c8d2fe454dd68b03c5f26ca5fc1120a2145",
+        "documented": false,
+        "id": "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
+        "item": "mask",
+        "kind": "asm",
+        "line": 12,
+        "obligations": [
+          "abi",
+          "interrupts",
+          "ordering"
+        ],
+        "path": "src/lib.rs"
+      },
+      {
+        "active": "NO",
+        "cfg": [
+          "target_arch = \"aarch64\""
+        ],
+        "digest": "sha256:d11173a3d0df1d3a46a26fc38aa11b21d789635b61bdf039f7116a77e959d1ba",
+        "documented": false,
+        "id": "src/lib.rs#a41691dbc80a#unsafe_fn#d11173a3d0df1d3a#1",
+        "item": "(file)",
+        "kind": "unsafe_fn",
+        "line": 16,
+        "obligations": [
+          "caller"
+        ],
+        "path": "src/lib.rs"
+      }
+    ],
+    "target": {
+      "cfg": [
+        "target_arch=\"x86_64\"",
+        "target_os=\"none\""
+      ],
+      "triple": "x86_64-unknown-none"
+    },
+    "tree": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "unreadable": []
+  }
+}

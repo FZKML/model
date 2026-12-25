@@ -1,0 +1,47 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "human:synthetic-reviewer",
+      "role": "reviewer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:f109029518b7d8f921b535fefe3b6fc0e67233fbceda159475e5c4fcf27e6d93",
+    "inputs": [],
+    "kind": "unsafe.review",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b91f92da32ee707f2bfca047853093b4e47e56007013ea7c0e29491a5b6742f5",
+      "id": "synthetic:review"
+    }
+  },
+  "payload": {
+    "author": "human:synthetic-author",
+    "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "change": "sha256:f2036ff708488c56e5be27e3fe4ac428526ad60c2517a62a7bc6dd31bad36d2e",
+    "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "identity": "self_attested",
+    "qualification": "synthetic-qualification",
+    "reviewer": "human:synthetic-reviewer",
+    "role": "independent",
+    "schema_version": "1.0.0",
+    "sites": [
+      "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
+      "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",
+      "src/lib.rs#a41691dbc80a#unsafe_fn#a509bcad78a5102c#1"
+    ],
+    "target": "x86_64-unknown-none",
+    "verdict": "APPROVE"
+  }
+}

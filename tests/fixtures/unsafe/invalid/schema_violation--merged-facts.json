@@ -1,0 +1,100 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:unsafe-index",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "head_changed",
+        "review_withdrawn",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing",
+        "independent_review_missing"
+      ]
+    },
+    "digest": "sha256:ae7fd8155440b27fb5927c147dbcecafbd99598dd0c3426927923aa4a78be451",
+    "inputs": [
+      {
+        "digest": "sha256:0d68a2631817507b7d844c198ca29900578b9432fc6de76f7c1bfe4807596ea1",
+        "id": "git:github.com/fzkml/synthetic:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:unsafe:x86_64-unknown-none",
+        "revision": "1",
+        "role": "base_inventory"
+      },
+      {
+        "digest": "sha256:ec209b94e42ac135f9849c2d489724fc1b8ec1d7860e1e1f8da61ccd0d3ec369",
+        "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none",
+        "revision": "1",
+        "role": "head_inventory"
+      },
+      {
+        "digest": "sha256:1cdb28231c954a237bb9e2863a6f39f371c288edaa966c5bc1e802da7d626703",
+        "id": "synthetic:review",
+        "revision": "1",
+        "role": "review"
+      },
+      {
+        "digest": "sha256:20760ba751ff620a473afe739642ece040406917f5fd5d6bd74e0a0964b89c5a",
+        "id": "synthetic:review",
+        "revision": "1",
+        "role": "review"
+      }
+    ],
+    "kind": "unsafe.assessment",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2aa1d5a50aadc4ee4314232e7051c8c8d8e553df84f64af05f904babb76820db",
+      "id": "git:github.com/fzkml/synthetic:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none"
+    }
+  },
+  "payload": {
+    "added": [
+      "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
+      "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",
+      "src/lib.rs#a41691dbc80a#unsafe_fn#a509bcad78a5102c#1"
+    ],
+    "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "change": "sha256:f2036ff708488c56e5be27e3fe4ac428526ad60c2517a62a7bc6dd31bad36d2e",
+    "facts": {
+      "reviewed": true
+    },
+    "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "independent_acceptance": "NOT_OBTAINED",
+    "removed": [],
+    "repository": "github.com/fzkml/synthetic",
+    "reviews": [
+      {
+        "counted": false,
+        "reasons": [
+          "identity_unverified"
+        ],
+        "reviewer": "human:synthetic-maintainer",
+        "role": "maintainer"
+      },
+      {
+        "counted": false,
+        "reasons": [
+          "identity_unverified",
+          "independence_unverified"
+        ],
+        "reviewer": "human:synthetic-reviewer",
+        "role": "independent"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "target": "x86_64-unknown-none",
+    "uncovered": [
+      "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1",
+      "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1",
+      "src/lib.rs#a41691dbc80a#unsafe_fn#a509bcad78a5102c#1"
+    ]
+  }
+}

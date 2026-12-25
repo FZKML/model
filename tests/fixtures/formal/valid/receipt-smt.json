@@ -1,0 +1,69 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:10ac319c29f1e8c4a5c442520cc41dd3bf8c081d4e91a2c2a734bf18f0292c0f",
+    "inputs": [],
+    "kind": "formal.receipt",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6867dfc43dbf3efa1560b1fb41b340e181d614c38636a63ddd961378c2efb18b",
+      "id": "synthetic:formal:smt"
+    }
+  },
+  "payload": {
+    "assumptions": [],
+    "assumptions_reported": true,
+    "dependencies": [
+      {
+        "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "id": "mock-library/rounding",
+        "state": "checked"
+      }
+    ],
+    "formal_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "mock": true,
+    "names_statement": false,
+    "negated_query": true,
+    "output_digest": "sha256:af3a14c11c198ad9e92ed4a8f341a59e2602c0e1088144f05f0a6607d3cac3c1",
+    "proof": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "recheck": null,
+    "result": "no_counterexample",
+    "schema_version": "1.0.0",
+    "scope": [
+      {
+        "high": 8,
+        "low": -8,
+        "variable": "n"
+      }
+    ],
+    "statement": "sha256:80b14ca04c04db6ef0827a260f78d675f09c655579d5de6e592e90d8d4bc2449",
+    "target_digest": null,
+    "toolchain": {
+      "backend": "z3-4.0.0-mock",
+      "checker": "z3",
+      "library_lock": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "tool": "smt",
+      "version": "4.0.0-mock"
+    },
+    "trusted_base": [
+      "query_encoding",
+      "smt_solver"
+    ]
+  }
+}

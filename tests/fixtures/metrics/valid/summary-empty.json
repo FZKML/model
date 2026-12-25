@@ -1,0 +1,84 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5297ff037b660202271ea0b985ffc555988b8342a74523c842ed6c13191be253",
+    "inputs": [],
+    "kind": "metrics.summary",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:acf716888e396f763c69fd9d8ad46d711b1c95e0a663e6f78dcbd1b235e068a8",
+      "id": "metrics:summary:empty"
+    }
+  },
+  "payload": {
+    "alerts": [],
+    "cost": {
+      "attempts_microunits": 0,
+      "basis": "missing",
+      "per_accepted_microunits": null,
+      "reviews_microunits": 0
+    },
+    "counts": {
+      "accepted": 0,
+      "attempts": 0,
+      "conflicts": 0,
+      "lost_reports": 0,
+      "missing_attempts": 0,
+      "missing_reviews": 0,
+      "retries": 0,
+      "reviews": 0,
+      "runs": 0,
+      "unplanned_reports": 0
+    },
+    "missing": {
+      "context": 0,
+      "cost_microunits": 0,
+      "cpu_milliseconds": 0,
+      "energy_millijoules": 0,
+      "inference": 0,
+      "inference_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "peak_memory_bytes": 0,
+      "queue": 0,
+      "review_cost_microunits": 0,
+      "review_seconds": 0,
+      "verify": 0,
+      "worker": 0
+    },
+    "review_seconds": 0,
+    "schema_version": "1.0.0",
+    "stages": {
+      "context": null,
+      "inference": null,
+      "queue": null,
+      "verify": null,
+      "worker": null
+    },
+    "states": {
+      "CANCELLED": 0,
+      "COMPLETED": 0,
+      "FAILED": 0,
+      "LIMIT_EXCEEDED": 0,
+      "TIMED_OUT": 0
+    },
+    "status": "EMPTY_COHORT",
+    "task_class": null
+  }
+}

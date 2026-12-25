@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/observer/assessment-1.0.0.json",
+  "title": "Privacy assessment payload, version 1.0.0",
+  "description": "What a case leaves open, observer by observer. consistent means that no listed check found a contradiction. It does not mean that the claim holds, so no assessment is ever PASS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case",
+    "claim",
+    "status",
+    "findings",
+    "matrix",
+    "inputs",
+    "spent",
+    "conditions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "case": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "claim": {
+      "enum": [
+        "none",
+        "differential_privacy",
+        "confidentiality"
+      ]
+    },
+    "status": {
+      "enum": [
+        "refused",
+        "incomplete",
+        "consistent"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "subject"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "matrix": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observer",
+          "role",
+          "claimed",
+          "exposed",
+          "unprotected_with"
+        ],
+        "properties": {
+          "observer": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "role": {
+            "$ref": "case-1.0.0.json#/$defs/role"
+          },
+          "claimed": {
+            "type": "boolean"
+          },
+          "exposed": {
+            "description": "Items this observer sees without protection.",
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          },
+          "unprotected_with": {
+            "description": "Coalitions this observer belongs to that see something unprotected.",
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        }
+      }
+    },
+    "inputs": {
+      "description": "Accountant input coverage.",
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "input",
+          "state"
+        ],
+        "properties": {
+          "input": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "state": {
+            "enum": [
+              "stated",
+              "missing",
+              "contradicted"
+            ]
+          }
+        }
+      }
+    },
+    "spent": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observer",
+          "epsilon",
+          "delta"
+        ],
+        "properties": {
+          "observer": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "epsilon": {
+            "$ref": "case-1.0.0.json#/$defs/ratio"
+          },
+          "delta": {
+            "$ref": "case-1.0.0.json#/$defs/ratio"
+          }
+        }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  }
+}

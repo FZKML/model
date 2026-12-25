@@ -1,0 +1,65 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:5bee57e4297a813de7bc26f3e4ff752da9e65f19e65facd72b356004009ca5dd",
+    "inputs": [
+      {
+        "digest": "sha256:50399692f19c00f46d7d85e9e15ec89b8f9aeb1942d01a99af5cb35f84979087",
+        "id": "synthetic:stub",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.classification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4aaf011bacdbd081cba3a33cb448c2c59d44763baff2ddc97e821ae4bc7eb0cd",
+      "id": "synthetic:stub"
+    }
+  },
+  "payload": {
+    "claimed": null,
+    "environment": "emulator",
+    "evidence": "sha256:50399692f19c00f46d7d85e9e15ec89b8f9aeb1942d01a99af5cb35f84979087",
+    "exclusions": [
+      "isolation",
+      "kernel_behaviour",
+      "other_firmware",
+      "other_images",
+      "other_machines",
+      "physical_hardware",
+      "security"
+    ],
+    "firmware": "synthetic-ovmf",
+    "image": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "independent_acceptance": "NOT_OBTAINED",
+    "kernel": null,
+    "level": "STUB_EXECUTION",
+    "machine": "qemu:q35:tcg",
+    "next_missing": "kernel_digest",
+    "reached": [
+      "firmware_handoff",
+      "loader_banner"
+    ],
+    "schema_version": "1.0.0"
+  }
+}

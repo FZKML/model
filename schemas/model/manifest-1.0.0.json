@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/manifest-1.0.0.json",
+  "title": "Model manifest payload, version 1.0.0",
+  "description": "Everything one model build consists of. Metadata only: verifying it never loads a model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "components",
+    "compatibility",
+    "quantization",
+    "adapters",
+    "base_model",
+    "datasets",
+    "training_data_disclosure",
+    "loads_repository_code",
+    "builder"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "identity",
+          "artifact_digest",
+          "size",
+          "format",
+          "shard",
+          "license"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$"
+          },
+          "role": {
+            "enum": [
+              "weights",
+              "weights_index",
+              "config",
+              "generation_config",
+              "chat_template",
+              "tokenizer",
+              "vocabulary",
+              "merges",
+              "quantizer",
+              "adapter_weights",
+              "adapter_config",
+              "runtime",
+              "training_code",
+              "evaluation_output",
+              "model_card",
+              "license",
+              "sbom",
+              "provenance"
+            ]
+          },
+          "identity": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "artifact_digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "format": {
+            "description": "Closed list of formats that do not execute on load. Pickle-based formats are absent on purpose.",
+            "enum": [
+              "safetensors",
+              "gguf",
+              "json",
+              "text",
+              "markdown",
+              "sentencepiece",
+              "spdx_json",
+              "cyclonedx_json",
+              "in_toto_json",
+              "source_archive",
+              "runtime_image"
+            ]
+          },
+          "shard": {
+            "description": "Position among the shards, for weights only.",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "index",
+                  "count"
+                ],
+                "properties": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "license": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "expression",
+              "evidence_digest"
+            ],
+            "properties": {
+              "expression": {
+                "description": "SPDX expression, or NOASSERTION when unknown.",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9.+() -]{1,256}$"
+              },
+              "evidence_digest": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "compatibility": {
+      "description": "What the weights were built to work with.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config_digest",
+        "tokenizer_digest",
+        "config_vocabulary_size",
+        "tokenizer_vocabulary_size"
+      ],
+      "properties": {
+        "config_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "tokenizer_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "config_vocabulary_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tokenizer_vocabulary_size": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "quantization": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheme",
+            "bits",
+            "parameters_digest",
+            "quantizer",
+            "source_weights_digest"
+          ],
+          "properties": {
+            "scheme": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "bits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "parameters_digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "quantizer": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$"
+            },
+            "source_weights_digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "adapters": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "method",
+          "weights",
+          "config",
+          "base"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "method": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "weights": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$"
+          },
+          "config": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$"
+          },
+          "base": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "weights_digest",
+              "config_digest",
+              "tokenizer_digest"
+            ],
+            "properties": {
+              "weights_digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "config_digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tokenizer_digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "base_model": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "digest"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "datasets": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dataset",
+          "use",
+          "splits"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "use": {
+            "enum": [
+              "pretraining",
+              "fine_tuning",
+              "validation",
+              "calibration",
+              "evaluation"
+            ]
+          },
+          "splits": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          }
+        }
+      }
+    },
+    "training_data_disclosure": {
+      "enum": [
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "loads_repository_code": {
+      "const": false
+    },
+    "builder": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/reservation-1.0.0.json",
+  "title": "Budget reservation, version 1.0.0",
+  "description": "The highest cost of one attempt, held before it starts and corrected when its cost is known.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "budget",
+    "run",
+    "attempt",
+    "state",
+    "ceiling",
+    "charged"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "budget": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:[0-9a-f]{32}$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "state": {
+      "enum": [
+        "OPEN",
+        "SETTLED"
+      ]
+    },
+    "ceiling": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1125899906842624
+    },
+    "charged": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1125899906842624
+    }
+  }
+}

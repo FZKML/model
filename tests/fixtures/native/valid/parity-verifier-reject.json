@@ -1,0 +1,77 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "fixture_changed",
+        "kernel_changed",
+        "numeric_contract_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing",
+        "no_board_evidence",
+        "upstream_merged"
+      ]
+    },
+    "digest": "sha256:e45f2768bb4c0022df4b85c925d72f7d764cd3b33a4d78959ea655ca351debc2",
+    "inputs": [
+      {
+        "digest": "sha256:27cf4d91b1f0107389661c97a830021c98276985fb447d09b58d2c8488923573",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "hosted"
+      },
+      {
+        "digest": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+        "id": "synthetic:native-machine",
+        "revision": "1",
+        "role": "machine"
+      },
+      {
+        "digest": "sha256:00c9c160da163821ba4d000511cadb50fc96ee29a650af364772ae8b18d06026",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "native"
+      }
+    ],
+    "kind": "native.parity",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:219e4346f8a8b65a52e9486e077043d806eade329e0f96e1118dae2a6ad275d4",
+      "id": "synthetic:run"
+    }
+  },
+  "payload": {
+    "agreement": "EQUAL",
+    "backend": {
+      "hosted": "scalar",
+      "native": "scalar",
+      "native_kind": "scalar"
+    },
+    "environment": "emulator",
+    "first_mismatch": null,
+    "gaps": [
+      "no_board_evidence",
+      "upstream_merged"
+    ],
+    "hosted": "sha256:27cf4d91b1f0107389661c97a830021c98276985fb447d09b58d2c8488923573",
+    "independent_acceptance": "NOT_OBTAINED",
+    "native": "sha256:00c9c160da163821ba4d000511cadb50fc96ee29a650af364772ae8b18d06026",
+    "schema_version": "1.0.0",
+    "upstream": {
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "status": "MERGED"
+    },
+    "workload": "verifier"
+  }
+}

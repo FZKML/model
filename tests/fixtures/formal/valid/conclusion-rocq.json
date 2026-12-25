@@ -1,0 +1,170 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "input_changed",
+        "library_changed",
+        "proof_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "level_checked_theorem",
+        "no_correspondence",
+        "transfer_blocked"
+      ]
+    },
+    "digest": "sha256:a4fad1ec6dbb346dc6ae8cc3474632b7c1fbc125a6b0f71d4767cd3ea1448ec2",
+    "inputs": [
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      },
+      {
+        "digest": "sha256:eaa3265adec1595af5896889e00201fd61674410c2ad17a27ecccbfd7fc5f778",
+        "id": "synthetic:formal:rocq",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:9e096423d85cd951270f84de1c66457074165d4957aecb79a54e0e1758f64c6b",
+        "id": "synthetic:formal:rocq",
+        "revision": "1",
+        "role": "statement"
+      }
+    ],
+    "kind": "formal.conclusion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:df317a831d70d1edc13a21991ef3d5d9245d6fe093ecd5d64a29253b1fed671c",
+      "id": "synthetic:formal:rocq#conclusion"
+    }
+  },
+  "payload": {
+    "asked": "range",
+    "assumptions": [],
+    "basis": "kernel",
+    "correspondence": null,
+    "correspondence_state": "none",
+    "first_gap": "obligation",
+    "gaps": [
+      "compiled_artifact_not_modeled",
+      "obligation_open",
+      "output_does_not_name_statement",
+      "semantics_differ",
+      "unmodeled_memory_safety",
+      "unmodeled_privacy",
+      "unmodeled_timing"
+    ],
+    "level": "checked_theorem",
+    "path": [
+      {
+        "state": "stated",
+        "step": "statement",
+        "subject": "synthetic:halve_range"
+      },
+      {
+        "state": "checked_theorem",
+        "step": "checker",
+        "subject": "rocq"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "open",
+        "step": "obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "none",
+        "step": "correspondence",
+        "subject": "host.rs"
+      },
+      {
+        "state": "not_modeled",
+        "step": "compiled_artifact",
+        "subject": "host.rs"
+      }
+    ],
+    "problems": [
+      "no_correspondence"
+    ],
+    "receipt": "sha256:7746b83b192f6af8527e647274658d3e5012c80ec188a9df867817b4e49e783f",
+    "schema_version": "1.0.0",
+    "statement": "sha256:6812f0b8bac3635941b5e545ad0d628f62227b120efd7bd87ecddce40dcab3dd",
+    "transfer": "blocked",
+    "trusted_base": [
+      "rocq_kernel"
+    ]
+  }
+}

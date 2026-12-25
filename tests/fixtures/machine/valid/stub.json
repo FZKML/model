@@ -1,0 +1,72 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:50399692f19c00f46d7d85e9e15ec89b8f9aeb1942d01a99af5cb35f84979087",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:13a275d81189d56a16d525a816f71161ff292f8d173165d6574b26f90e7167da",
+      "id": "synthetic:stub"
+    }
+  },
+  "payload": {
+    "board": null,
+    "emulator": {
+      "accelerator": "tcg",
+      "machine_type": "q35",
+      "name": "qemu",
+      "version": "9.0"
+    },
+    "environment": "emulator",
+    "firmware": {
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "family": "ovmf",
+      "revision": "synthetic-ovmf"
+    },
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "observed": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "kernel": null,
+    "loader": "synthetic-loader",
+    "milestones": [
+      "firmware_handoff",
+      "loader_banner"
+    ],
+    "payload_class": "test_stub",
+    "schema_version": "1.0.0",
+    "serial": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "executed",
+    "target": "x86_64-unknown-none",
+    "termination": "completed",
+    "tests": {
+      "failed": 0,
+      "passed": 0
+    }
+  }
+}

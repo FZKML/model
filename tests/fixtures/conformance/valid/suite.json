@@ -1,0 +1,814 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:3ea534a193ad771e8a6f0a7ec9c0482142ab4a4fd3fd7c958e38b5756be0f056",
+    "inputs": [],
+    "kind": "conformance.suite",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081",
+      "id": "synthetic:conformance:suite"
+    }
+  },
+  "payload": {
+    "cases": [
+      {
+        "class": "tie",
+        "derivation": "0.5 lies between 0 and 1. 0 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:8/16",
+        "input": [
+          "8",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "1.5 lies between 1 and 2. 2 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:24/16",
+        "input": [
+          "24",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "-0.5 lies between -1 and 0. 0 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-8/16",
+        "input": [
+          "-8",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "-1.5 lies between -2 and -1. -2 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-24/16",
+        "input": [
+          "-24",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "-2.5 lies between -3 and -2. -2 is even.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-40/16",
+        "input": [
+          "-40",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Just below the tie.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:7/16",
+        "input": [
+          "7",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Just above the tie.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "1"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:9/16",
+        "input": [
+          "9",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Just above the negative tie.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-7/16",
+        "input": [
+          "-7",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Just below the negative tie.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-1"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-9/16",
+        "input": [
+          "-9",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "-1.5. Stated in the contract text.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-6/4",
+        "input": [
+          "-6",
+          "4"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "-0.5. Stated in the contract text.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "0"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-2/4",
+        "input": [
+          "-2",
+          "4"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "tie",
+        "derivation": "1.5. Stated in the contract text.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "2"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:6/4",
+        "input": [
+          "6",
+          "4"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Largest numerator in the ledger. Exact.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "192"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:3072/16",
+        "input": [
+          "3072",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Smallest numerator in the ledger. Exact.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "-192"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:-3072/16",
+        "input": [
+          "-3072",
+          "16"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "malformed",
+        "derivation": "No value exists.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "round:zero-divisor",
+        "input": [
+          "1",
+          "0"
+        ],
+        "mandatory": true,
+        "operation": "round"
+      },
+      {
+        "class": "golden",
+        "derivation": "Each step is one contract formula.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "8",
+                "-4",
+                "12",
+                "-8",
+                "-6",
+                "6",
+                "10",
+                "10",
+                "6",
+                "36",
+                "4",
+                "9"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "evaluate:golden",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "evaluate"
+      },
+      {
+        "class": "golden",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "encode:golden",
+        "input": [
+          "8",
+          "16",
+          "16",
+          "1",
+          "-8",
+          "-16",
+          "2",
+          "24",
+          "8",
+          "1"
+        ],
+        "mandatory": true,
+        "operation": "encode"
+      },
+      {
+        "class": "golden",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "8",
+                "16",
+                "16",
+                "1",
+                "-8",
+                "-16",
+                "2",
+                "24",
+                "8",
+                "1"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:golden",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "boundary",
+        "derivation": "Each step is one contract formula.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "64",
+                "64",
+                "64",
+                "192",
+                "192",
+                "192",
+                "-16",
+                "-16",
+                "-16",
+                "-192",
+                "12",
+                "-16"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "evaluate:largest",
+        "input": [
+          "465a4b4e554d3031010003001000000020000000000000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff04000000"
+        ],
+        "mandatory": true,
+        "operation": "evaluate"
+      },
+      {
+        "class": "boundary",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "465a4b4e554d3031010003001000000020000000000000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff04000000"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "encode:largest",
+        "input": [
+          "32",
+          "32",
+          "-32",
+          "4",
+          "32",
+          "-32",
+          "4",
+          "32",
+          "-32",
+          "4"
+        ],
+        "mandatory": true,
+        "operation": "encode"
+      },
+      {
+        "class": "boundary",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "32",
+                "32",
+                "-32",
+                "4",
+                "32",
+                "-32",
+                "4",
+                "32",
+                "-32",
+                "4"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:largest",
+        "input": [
+          "465a4b4e554d3031010003001000000020000000000000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff04000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:trailing-byte",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff02000000180000000000000008000000000000000100000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:truncated",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff0200000018000000000000000800000000000000010000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:unknown-tag",
+        "input": [
+          "005a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:weight-33",
+        "input": [
+          "465a4b4e554d3031010003001000000021000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:weight-minus-33",
+        "input": [
+          "465a4b4e554d30310100030010000000dfffffffffffffff1000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:count-0",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000000000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:count-5",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000005000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:big-endian-weight",
+        "input": [
+          "465a4b4e554d3031010003001000000000000000000000081000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "malformed",
+        "derivation": null,
+        "expected": [
+          {
+            "outcome": {
+              "state": "rejected",
+              "value": []
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "decode:other-scale",
+        "input": [
+          "465a4b4e554d3031010003002000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "decode"
+      },
+      {
+        "class": "wrong_order",
+        "derivation": "The order in the contract text. A negative z is written p-|z|.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "251611864760089079717178489891983208783996105892306981418468240688866753966",
+                "8",
+                "16",
+                "16",
+                "1",
+                "999995",
+                "999987",
+                "2",
+                "24",
+                "8",
+                "1",
+                "9"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "public:golden",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "public_inputs"
+      },
+      {
+        "class": "wrong_order",
+        "derivation": "A verifier must have been given exactly these inputs.",
+        "expected": [
+          {
+            "outcome": {
+              "state": "value",
+              "value": [
+                "251611864760089079717178489891983208783996105892306981418468240688866753966",
+                "8",
+                "16",
+                "16",
+                "1",
+                "999995",
+                "999987",
+                "2",
+                "24",
+                "8",
+                "1",
+                "9"
+              ]
+            },
+            "supplier": "reader:hand"
+          }
+        ],
+        "id": "verify:golden",
+        "input": [
+          "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+        ],
+        "mandatory": true,
+        "operation": "verify"
+      }
+    ],
+    "contract": {
+      "digest": "sha256:ae7db1773175b4beff0bd4b522ca3430b5ef3a8b2319914b936477c342688e06",
+      "encoding": {
+        "byte_order": "little",
+        "length": 84,
+        "tag": "FZKNUM01"
+      },
+      "field_modulus": "1000003",
+      "id": "fzknum",
+      "overflow": "reject",
+      "public_inputs": [
+        "domain",
+        "w",
+        "x_i",
+        "y_i",
+        "count_i",
+        "output"
+      ],
+      "rounding": "nearest_ties_even",
+      "scale": 16,
+      "version": "synthetic-1.0.0"
+    },
+    "limitations": [
+      "Named cases only. Agreement says nothing about any other input."
+    ],
+    "schema_version": "1.0.0",
+    "suppliers": [
+      {
+        "digest": null,
+        "id": "reader:hand",
+        "kind": "hand_calculation",
+        "revision": "1"
+      }
+    ]
+  }
+}

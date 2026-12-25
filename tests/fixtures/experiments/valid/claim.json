@@ -1,0 +1,47 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:eadc3bc45581f83a248390fd4e5e07b93a5b64eedcf804d835cbf222b64f07d4",
+    "inputs": [],
+    "kind": "experiment.claim",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:478f58feb5010f22f6090deb723f15677ec500db48fe02f3f248afaf3e0083a5",
+      "id": "synthetic:experiment:helps"
+    }
+  },
+  "payload": {
+    "about": "this_synthetic_population",
+    "card": "sha256:7b4b89f9ae856c648262247aafc8a7e861c0ef8d68e76306649616748b903fbf",
+    "direction": "better",
+    "endpoint": "error",
+    "schema_version": "1.0.0",
+    "sites": [
+      "site-a",
+      "site-b",
+      "site-c"
+    ],
+    "subgroups": [],
+    "text": "In this synthetic population the federated arm had the lower error.",
+    "time": {
+      "from": "2029-07-01T00:00:00Z",
+      "until": "2030-01-01T00:00:00Z"
+    }
+  }
+}
