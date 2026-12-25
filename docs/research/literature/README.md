@@ -12,13 +12,23 @@ full text. Everything in this repository's fixtures is invented.
 |---|---|
 | Work | The idea that versions share |
 | Version | Title, authors, venue, date, DOI, URL, digest, method, assumptions, limitations, results and where each is stated |
-| Notice | Correction, retraction, withdrawal or expression of concern, for a whole version or named results |
+| Notice | Correction, retraction, withdrawal, expression of concern or replacement (`superseded`), for a whole version or named results |
 | Study | A reproduction (same material) or replication (new data) of one result |
 | Link | One result, one exact place in code (repository, commit, path, blob, lines), and a comparison for each assumption |
 
 Each version has one source class: `preprint`, `peer_reviewed`, `vendor_claim`, `internal_experiment`
 or `independent_replication`. `peer_reviewed` needs the place where the venue says so. A preprint and
 its journal version share a work but keep separate results, links and notices.
+
+An assumption can also carry a `condition`: a quantity, a relation (`one_of`, `at_least`, `at_most`)
+and exact values. Then the comparison must give the `observed` value from the code, and arithmetic
+decides. A value can turn a stated match into `violated`. It never turns a doubt into a match.
+
+When one version `disputes` a result of another, the result is blocked, unless the stated conditions
+of the two cannot both hold (`separate`). Silence about a condition does not count as separate.
+
+`check_citations` looks at each citation: relied on after a retraction, a newer version existed, no
+location given, dated before what it cites, or an assumption of the cited result that was dropped.
 
 ## Checklist
 
@@ -61,6 +71,8 @@ real-valued noise and the code draws integers. Fixture:
 |---|---|
 | `source_withdrawn`, `source_corrected`, `source_contested` | A notice covers this result |
 | `source_revised` | A later version drops or rewords the result, or an assumption under it |
+| `source_superseded` | A notice names a replacement from another work |
+| `result_disputed` | A standing version disputes this result and its conditions are not shown to be separate |
 | `related_version_withdrawn` | Another version of the same work was pulled |
 | `relies_on_…` | One of the above, for a result this one relies on |
 | `replication_failed`, `reproduction_failed` | An independent one failed, or the outcomes were mixed |
@@ -76,5 +88,7 @@ what relies on it, other versions of the same work, and results whose replicatio
 
 - People are matched by name, person id and affiliation. Funding and friendship are not visible.
 - Rewording an assumption counts as a change, even if the meaning is the same.
+- Conditions are what a person typed in. Quantity names must match exactly to be compared.
+- `check_citations` compares records. It does not check that a paper says what is recorded.
 - Nothing is fetched. DOIs and URLs are recorded, not resolved.
 - No private research register was read for this work.

@@ -1,0 +1,210 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:9a126c3786484839b1aa47b7be0e49fb497dc3244cd05a6b72aa62e4302ccaf9",
+    "inputs": [],
+    "kind": "literature.catalogue",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3a596990cde42111dcae7b8f546efc14adff9b7c46163645fa12c52138b86d39",
+      "id": "synthetic:literature"
+    }
+  },
+  "payload": {
+    "links": [
+      {
+        "comparisons": [
+          {
+            "assumption": "clients",
+            "evidence": {
+              "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+              "commit": "cccccccccccccccccccccccccccccccccccccccc",
+              "path": "src/noise.rs",
+              "repository": "example.invalid/synthetic/core",
+              "span": [
+                1,
+                3
+              ],
+              "symbol": null
+            },
+            "note": "Read the code.",
+            "observed": "3",
+            "status": "matched"
+          }
+        ],
+        "found_by": "code_reading",
+        "id": "link:noise",
+        "implementation": {
+          "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+          "commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "path": "src/noise.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            3
+          ],
+          "symbol": null
+        },
+        "result": "bound",
+        "version": "version:preprint"
+      }
+    ],
+    "notices": [],
+    "schema_version": "1.1.0",
+    "studies": [],
+    "versions": [
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "condition": {
+              "quantity": "clients",
+              "relation": "at_least",
+              "values": [
+                "3"
+              ]
+            },
+            "id": "clients",
+            "text": "At least 3 clients take part."
+          }
+        ],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:preprint",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [
+              "clients"
+            ],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "id": "bound",
+            "text": "The output leaks at most e."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:noise"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "condition": {
+              "quantity": "clients",
+              "relation": "at_least",
+              "values": [
+                "5"
+              ]
+            },
+            "id": "clients",
+            "text": "At least 5 clients take part."
+          }
+        ],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab South",
+            "name": "Bo Sample",
+            "person": null
+          }
+        ],
+        "cites": [
+          {
+            "result": "bound",
+            "use": "disputes",
+            "version": "version:preprint"
+          }
+        ],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:against",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [
+              "clients"
+            ],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "id": "bound",
+            "text": "The output leaks at most e."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:against"
+      }
+    ],
+    "works": [
+      {
+        "id": "work:against",
+        "note": null
+      },
+      {
+        "id": "work:noise",
+        "note": null
+      }
+    ]
+  }
+}

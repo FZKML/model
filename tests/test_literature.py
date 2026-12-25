@@ -3,14 +3,14 @@
 from typing import Any
 
 import literature_support as lit
-from literature_support import check, follow_up, journal, link, notice, payload, place, rerun, study, version
+from literature_support import at, check, follow_up, journal, link, notice, payload, place, rerun, study, version
 from rights_support import READER, RightsWorld
 from source_support import subject
 from support import ACTOR, ContractTest, copy
 from trust_support import T1
 
 from fzkml_common import sha256
-from literature import Catalogue, checklist, compare, decide, reading, replication, standing
+from literature import Catalogue, check_citations, checklist, compare, decide, reading, replication, standing
 
 PRE = "version:preprint"
 
@@ -229,6 +229,136 @@ class TransferTest(ContractTest):
                         actor=ACTOR, policy_epoch=0)
         line = next(row for row in checklist(record).splitlines() if "ok" in row)
         self.assertIn("ok \\| \\<b\\>x\\</b\\> \\[y\\](z) \\# done |", line)
+
+
+def measured(quantity: str, relation: str, *values: str) -> dict[str, Any]:
+    return {"quantity": quantity, "relation": relation, "values": list(values)}
+
+
+def assumes(*conditions: dict[str, Any], **more: Any) -> dict[str, Any]:
+    """Fields of a version whose only result needs every condition."""
+    names = [f"c{n}" for n in range(len(conditions))]
+    return {
+        "assumptions": [{"id": name, "text": f"Condition {name}.", "at": at(), "condition": item}
+                        for name, item in zip(names, conditions, strict=True)],
+        "results": [{"id": "bound", "text": "The output leaks at most e.", "at": at("3"), "assumptions": names}],
+        **more,
+    }
+
+
+def new(items: list[Any], **more: Any) -> dict[str, Any]:
+    return payload(items, schema_version="1.1.0", **more)
+
+
+class ScopeTest(ContractTest):
+    def status(self, condition: dict[str, Any], stated: str = "matched", **observed: str) -> str:
+        body = new([version(PRE, **assumes(condition))],
+                   links=[link(comparisons=[check("c0", stated, **observed)])])
+        return str(compare(Catalogue(body), "link:noise", lit.read).rows[0]["status"])
+
+    def test_observed_value_decides(self) -> None:
+        kinds = measured("noise_kind", "one_of", "discrete", "integer")
+        self.assertEqual(self.status(kinds, observed="integer"), "matched")
+        self.assertEqual(self.status(kinds, observed="real"), "violated")
+        least, most = measured("clients", "at_least", "3"), measured("epsilon", "at_most", "1/10")
+        for value, status in (("3", "matched"), ("2", "violated"), ("many", "violated"), ("1e9", "violated")):
+            self.assertEqual(self.status(least, observed=value), status, value)
+        for value, status in (("0.1", "matched"), ("0.10000000000000000001", "violated"), ("1/0", "violated")):
+            self.assertEqual(self.status(most, observed=value), status, value)
+
+    def test_a_value_never_upgrades_a_doubt(self) -> None:
+        least = measured("clients", "at_least", "3")
+        self.assertEqual(self.status(least), "unknown")
+        for stated in ("unknown", "violated"):
+            self.assertEqual(self.status(least, stated, observed="5"), stated)
+        self.assertEqual(self.status(least, "unknown", observed="1"), "violated")
+
+    def test_bad_conditions(self) -> None:
+        for bad in (measured("n", "at_least", "many"), measured("n", "at_most", "1", "2")):
+            self.refused("invalid_condition", Catalogue, new([version(PRE, **assumes(bad))]))
+
+    def test_old_payloads_cannot_use_new_fields(self) -> None:
+        body = payload([version(PRE, **assumes(measured("n", "at_least", "3")))])
+        self.refused("unknown_field", Catalogue, body)
+        self.refused("schema_violation", Catalogue, {**payload(), "schema_version": "1.2.0"})
+
+
+class DisputeTest(ContractTest):
+    CITE = [{"version": PRE, "result": "bound", "use": "disputes"}]
+
+    def book(self, ours: Any = (), theirs: Any = (), **more: Any) -> Catalogue:
+        other = version("version:against", "work:against", **{
+            **assumes(*theirs), "authors": lit.OUTSIDE, "cites": self.CITE})
+        return Catalogue(new([version(PRE, **assumes(*ours)), other, follow_up()], **more))
+
+    def test_a_dispute_counts_unless_shown_separate(self) -> None:
+        few, many = measured("clients", "at_most", "10"), measured("clients", "at_least", "11")
+        for ours, theirs, scope, reasons in (
+            ((), (), "unknown", ["result_disputed"]),
+            ((few,), (), "unknown", ["result_disputed"]),
+            ((few,), (few,), "shared", ["result_disputed"]),
+            ((few,), (measured("clients", "one_of", "10", "20"),), "shared", ["result_disputed"]),
+            ((few,), (many,), "separate", []),
+            ((few,), (measured("clients", "one_of", "20"),), "separate", []),
+        ):
+            book = self.book(ours, theirs)
+            self.assertEqual(book.disputes(PRE, "bound"),
+                             [{"by": "version:against", "standing": True, "scope": scope}])
+            self.assertEqual(standing(book, PRE, "bound"), reasons)
+        self.assertEqual(standing(self.book(), "version:follow-up", "twice"), ["relies_on_disputed"])
+
+    def test_withdrawn_dispute_no_longer_counts(self) -> None:
+        book = self.book(notices=[notice(target="version:against")])
+        self.assertEqual(standing(book, PRE, "bound"), [])
+        self.assertFalse(book.disputes(PRE, "bound")[0]["standing"])  # Still on record.
+        self.assertIn(PRE, self.book().downstream("version:against")["versions"])
+
+    def test_superseded(self) -> None:
+        moved = {**notice("superseded"), "superseded_by": "version:against"}
+        book = self.book(notices=[moved])
+        self.assertIn("source_superseded", standing(book, PRE, "bound"))
+        self.assertIn("relies_on_superseded", standing(book, "version:follow-up", "twice"))
+        for bad in (notice("superseded"), {**notice(), "superseded_by": "version:against"},
+                    {**moved, "superseded_by": PRE}):
+            self.refused("replacement_mismatch", self.book, notices=[bad])
+        self.refused("unknown_version", self.book, notices=[{**moved, "superseded_by": "version:none"}])
+
+
+class CitationTest(ContractTest):
+    def problems(self, *items: Any, **more: Any) -> list[str]:
+        rows = check_citations(Catalogue(new(list(items), **more)))
+        return [problem for row in rows for problem in row["problems"]]
+
+    def test_sound_citation(self) -> None:
+        cited = version(PRE)
+        self.assertEqual(self.problems(cited, follow_up(assumptions=cited["assumptions"], date="2030")), [])
+
+    def test_dropped_assumption(self) -> None:
+        self.assertEqual(self.problems(version(PRE), follow_up()), ["assumption_not_carried"])
+        same = assumes(measured("clients", "at_least", "3"))
+        reworded = copy(same["assumptions"])
+        reworded[0]["text"] = "Three clients or more."
+        self.assertEqual(self.problems(version(PRE, **same), follow_up(assumptions=reworded)), [])
+        reworded[0]["condition"]["values"] = ["2"]
+        self.assertEqual(self.problems(version(PRE, **same), follow_up(assumptions=reworded)), ["assumption_not_carried"])
+
+    def test_dates(self) -> None:
+        cited = version(PRE)
+        def citing(date: str) -> Any:
+            return follow_up(assumptions=cited["assumptions"], date=date)
+        self.assertEqual(self.problems(cited, citing("2028")), ["cites_a_later_version"])
+        self.assertEqual(self.problems(cited, citing("2029")), [])  # The month is unknown.
+        pulled = [notice()]
+        self.assertEqual(self.problems(cited, citing("2030"), notices=pulled), ["relied_on_after_retraction"])
+        self.assertEqual(self.problems(cited, citing("2029-11"), notices=pulled), [])
+        self.assertEqual(self.problems(cited, journal(), citing("2030")), ["newer_version_existed"])
+
+    def test_no_location_and_self(self) -> None:
+        cited = version(PRE)
+        cited["results"][0]["at"] = {"section": None, "page": None, "label": None}
+        self.assertEqual(self.problems(cited, follow_up(assumptions=cited["assumptions"])), ["location_not_given"])
+        loop = version(PRE, cites=[{"version": PRE, "result": "bound", "use": "relies_on"}])
+        self.assertEqual(self.problems(loop), ["relies_on_itself"])
 
 
 class RightsTest(ContractTest):
