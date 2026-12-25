@@ -114,7 +114,8 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 2. Locate and confirm the research register (#4), and give someone access to the private originals (#3, #7, #5).
 3. Decide the DCO, the licence and ADRs 0001 and 0002 (#2). No commit by an agent is signed off,
    and those commits are now in `main`.
-4. Say who answers for the CI controls the collector does not perform (#27).
+4. Decided on 2026-12-25 (#27): c02, c04, c05, c09, c10 and c11 stay open until a component downloads artifacts
+   or logs, and that component must pass them. There is no "not applicable". Still open: c01, c03 and c12.
 5. Set thresholds for research accuracy, privacy and security, Rust and OS evidence, and regression detection
    (#38). **Until then a model that fails all four can still meet both levels on paper.**
 6. Name someone outside engineering to write the fresh tasks and hold the answers (#37, #38).
