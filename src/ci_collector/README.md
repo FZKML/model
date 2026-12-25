@@ -69,9 +69,20 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 
 These tests are the producer's own. They are not the independent controls #27 asks for.
 
-`Acceptance.accepts(record)` stands for #24, which is an open pull request. An implementation holds a
-`verdict.decision`. It answers yes only if `require_pass` succeeds and the evidence behind the decision
-names this record. No reviewer is appointed, so nothing can pass today.
+## Independent acceptance
+
+`decide(..., acceptance=Verdict(verifier, decision, evidence, scope=…, requirement=…, current_commit=…, now=…))`
+connects a verdict of #24. It accepts a receipt only if all of this holds, and denies otherwise:
+
+- `Verifier.require_pass` succeeds now, so the verdict is current, not expired and not revoked.
+- The verdict has the scope that the caller named, and the repository and commit of the receipt.
+- The receipt's canonical bytes are an artifact of evidence that satisfied the requirement the caller named.
+
+The producer of that evidence supplies `canonical(receipt)` as an artifact, so the reviewer and the verifier
+judge the same bytes. Without `acceptance`, nothing is accepted.
+
+**Nothing can pass today.** No reviewer is appointed (#6), and `src/reviewer/domains.json` maps only the paths
+of FZKML/model, so the register refuses a review of a Core or OS commit with `unmapped_repository`.
 
 ## Replay
 

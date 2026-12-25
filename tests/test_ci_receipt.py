@@ -4,13 +4,15 @@ import unittest
 from typing import Any
 from unittest import mock
 
-from ci_collector import GhTransport, Journal, expectation, observe_policy, policy_at, require_metadata
+from ci_collector import GhTransport, Journal, Verdict, expectation, observe_policy, policy_at, require_metadata
 from ci_collector.transport import Response
-from fzkml_common import Ledger, Record
+from fzkml_common import Ledger, Record, canonical, sha256
 from gen.ci_event import CI, COMMIT, CPU, GOVERNANCE, core, os_adapter
 from gen.ci_receipt import AFTER, BEFORE, END, START, World, policy
 from gen.machine import tampered
-from support import ContractTest
+from support import ContractTest, copy
+from trust_support import LATER, T1
+from verdict_support import VerdictWorld
 
 JOBS = "repos/FZKML/fzkml/actions/runs/101/attempts/1/jobs"
 
@@ -393,6 +395,98 @@ class ReadOnly(ContractTest):
         world.collect()
         for path in world.requests:
             require_metadata(path)
+
+
+class WithTheVerifier(Collected):
+    """The real verifier and reviewer register of #24 and #6, with invented people."""
+
+    def setUp(self) -> None:
+        self.receipt = World(CPU).collect()[0]
+        self.subject = {"repository": "github.com/fzkml/fzkml", "commit": COMMIT}
+        self.world = VerdictWorld()
+        self.addCleanup(self.world.close)
+        # Invented: the real map has no entry for a product repository, so it refuses to review one.
+        self.world.register.maps = {self.subject["repository"]: {"README.md": ["governance"]}}
+        self.policy = self.world.set_policy(repository=self.subject["repository"])
+
+    def judge(self, *named: Record, by: str = "tests_pass") -> tuple[Record, list[Record]]:
+        """A verdict whose evidence for one requirement has these records as artifacts."""
+        files = {sha256(data): data for data in (*map(canonical, named), b"synthetic log")}
+        log = sha256(b"synthetic log")
+        evidence = [
+            self.world.evidence(name, subject=self.subject, artifacts=[
+                {"name": f"file-{index}", "digest": item, "bytes": len(files[item])}
+                for index, item in enumerate(files) if item == log or name == by
+            ]) for name in ("tests_pass", "schemas_closed")
+        ]
+        review = self.world.review_of(evidence, repository=self.subject["repository"], head_commit=COMMIT,
+                                      paths=["README.md"])
+        decision = self.world.judge(evidence, policy=self.policy, subject=self.subject, current_commit=COMMIT,
+                                    artifacts=files, review=review,
+                                    inventory=self.world.inventory(evidence, subject=self.subject))
+        return decision, [item["record"] for item in evidence]
+
+    def accepts(self, decision: Record, evidence: list[Record], receipt: Record | None = None,
+                **changes: Any) -> bool:
+        options = {"scope": "unit", "requirement": "tests_pass", "current_commit": COMMIT, "now": T1, **changes}
+        acceptance = Verdict(self.world.verifier, decision, evidence, **options)
+        outcome, reasons = self.outcome(World(CPU), receipt or self.receipt, acceptance=acceptance)
+        self.assertEqual(outcome == "PASS", "independent_acceptance_missing" not in reasons)
+        return outcome == "PASS"
+
+    def test_accepted_only_for_exactly_this_receipt_and_question(self) -> None:
+        decision, evidence = self.judge(self.receipt)
+        self.assertEqual(decision["envelope"]["decision"]["outcome"], "PASS")
+        self.assertTrue(self.accepts(decision, evidence))
+        other = World(CPU)
+        other.attempt()
+        for changes in (
+            {"requirement": "schemas_closed"}, {"requirement": "unknown"}, {"scope": "other"},
+            {"current_commit": "f" * 40}, {"now": LATER}, {"receipt": other.collect()[-1]},
+        ):
+            self.assertFalse(self.accepts(decision, evidence, **changes), changes)
+        self.assertFalse(self.accepts(decision, []))
+        self.assertFalse(self.accepts(tampered(decision, scope="unit2"), evidence))
+
+    def test_a_verdict_about_something_else(self) -> None:
+        self.assertFalse(self.accepts(*self.judge()))
+        other = World(CPU).decide(self.receipt)  # An intact record, but not a receipt.
+        decision, evidence = self.judge(other)
+        acceptance = Verdict(self.world.verifier, decision, evidence, scope="unit", requirement="tests_pass",
+                             current_commit=COMMIT, now=T1)
+        self.assertFalse(acceptance.accepts(other))
+        self.assertFalse(self.accepts(*self.judge(self.receipt, by="schemas_closed")))
+        # Evidence that names the receipt, but that this verdict did not use.
+        decision, _ = self.judge()
+        _, named = self.judge(self.receipt)
+        self.assertFalse(self.accepts(decision, named))
+
+    def test_a_receipt_of_another_repository_or_commit(self) -> None:
+        other = {**self.receipt["payload"]["repository"], "name": "FZKML/fzkml-os"}
+        for field, value in (("repository", other), ("commit", "f" * 40)):
+            receipt = tampered(self.receipt, **{field: value})
+            decision, evidence = self.judge(receipt)
+            acceptance = Verdict(self.world.verifier, decision, evidence, scope="unit",
+                                 requirement="tests_pass", current_commit=COMMIT, now=T1)
+            self.assertEqual(decision["envelope"]["decision"]["outcome"], "PASS")
+            self.assertFalse(acceptance.accepts(receipt), field)
+
+    def test_records_altered_under_their_old_digest(self) -> None:
+        decision, evidence = self.judge(self.receipt, by="schemas_closed")
+        swapped = copy(decision)
+        for item in swapped["payload"]["requirements"]:
+            item["id"] = {"tests_pass": "schemas_closed", "schemas_closed": "tests_pass"}[item["id"]]
+        self.assertFalse(self.accepts(swapped, evidence))
+        forged = copy(evidence)
+        for item in forged:
+            item["payload"]["artifacts"] = evidence[1]["payload"]["artifacts"]
+        self.assertFalse(self.accepts(decision, forged))
+
+    def test_revocation_ends_acceptance(self) -> None:
+        decision, evidence = self.judge(self.receipt)
+        self.assertTrue(self.accepts(decision, evidence))
+        self.world.store.revoke(sha256(canonical(self.receipt)))
+        self.assertFalse(self.accepts(decision, evidence))
 
 
 if __name__ == "__main__":
