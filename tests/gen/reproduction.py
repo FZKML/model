@@ -28,7 +28,13 @@ def build() -> dict[str, bytes]:
     vague, looser = copy(manifests[0]), copy(_record("protocol", "rerun", same))
     del vague["payload"]["randomness"]
     looser["payload"]["question"] = "scientific_replication"
+    measured = {**toy.failed(same, "clean-1"), "schema_version": "1.1.0",
+                "resources": {"wall_ms": 50, "cpu_ms": 40, "peak_memory_bytes": 1 << 20}}
+    unspent = copy(_record("run", "clean-1", measured))
+    del unspent["payload"]["resources"]
     return {
+        "valid/run-failed-with-resources.json": encode(_record("run", "clean-1", measured)),
+        "invalid/schema_violation--run-silent-on-resources.json": encode(reseal(unspent)),
         "valid/manifest.json": encode(manifests[0]),
         "valid/protocol-byte-reproduction.json": encode(_record("protocol", "bytes", same)),
         "valid/protocol-semantic-equivalence.json": encode(_record("protocol", "values", crossing)),
