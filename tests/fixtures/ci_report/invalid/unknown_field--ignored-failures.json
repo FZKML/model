@@ -1,0 +1,91 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "collector_changed",
+        "newer_attempt"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "metadata_only"
+      ]
+    },
+    "digest": "sha256:39c9b5a3c6e9795da9d5247e75336969b73eb35417a937881a18f75972b2bc45",
+    "inputs": [
+      {
+        "digest": "sha256:0aa25cd776647a64cc8d85aa7426a30ddc3c7c1deb4ff83818adb45892efb031",
+        "id": "github:1:workflow:11:run:101:attempt:1",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:9c827422b964d85beb13061e5e30b34088b7e95936e4fd0855c038c91c356dce",
+        "id": "github:1:workflow:11:run:101:attempt:2",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "ci_receipt.report",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0417bfa70db78b0186720331c310342a5c9a8f82a4f671a87a53ce52d8db5db6",
+      "id": "report:FZKML/fzkml"
+    }
+  },
+  "payload": {
+    "observed_at": "2030-01-02T04:00:00Z",
+    "repository": "FZKML/fzkml",
+    "runs": [
+      {
+        "attempts": [
+          {
+            "attempt": 1,
+            "collection": "COMPLETE",
+            "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "conclusion": "failure",
+            "event": "push",
+            "outcome": "FAIL",
+            "problems": [],
+            "reasons": [
+              "head_freshness_unknown",
+              "independent_acceptance_missing",
+              "job_failed",
+              "newer_attempt_exists",
+              "policy_at_run_unknown",
+              "run_not_successful"
+            ],
+            "receipt": "sha256:0aa25cd776647a64cc8d85aa7426a30ddc3c7c1deb4ff83818adb45892efb031"
+          },
+          {
+            "attempt": 2,
+            "collection": "COMPLETE",
+            "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "conclusion": "success",
+            "event": "push",
+            "outcome": "NO_DECISION",
+            "problems": [],
+            "reasons": [
+              "earlier_attempt_failed",
+              "head_freshness_unknown",
+              "independent_acceptance_missing",
+              "policy_at_run_unknown"
+            ],
+            "receipt": "sha256:9c827422b964d85beb13061e5e30b34088b7e95936e4fd0855c038c91c356dce"
+          }
+        ],
+        "earlier_failures_ignored": true,
+        "refused": null,
+        "run": 101
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

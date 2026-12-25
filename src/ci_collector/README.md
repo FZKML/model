@@ -57,7 +57,7 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 
 | Control | Entry point | Here |
 |---|---|---|
-| Download | `GhTransport.get`, `require_metadata` | Metadata JSON only, through `gh`, with a timeout. Redirects are left to `gh`. **No response size limit** |
+| Download | `fetch`, used by `HttpsTransport.get` | See below. The live transport reads metadata JSON only, at most 8 MiB an answer |
 | Decompression | None | Artifact bodies are never fetched |
 | Digest admission | `fzkml_common.verify`, `Journal.record` | Of receipts. Artifact digests are copied from GitHub, not checked against bytes |
 | Redaction | `adapters.core.refuse_secrets`, passed as `refuse` | Refuses the whole receipt. Nothing is masked |
@@ -68,6 +68,34 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 | Exit status | `run.conclusion`, `jobs[].conclusion`, `decide` | GitHub's conclusions. Process exit codes are in logs, which are not read |
 
 These tests are the producer's own. They are not the independent controls #27 asks for.
+
+## Download
+
+`fetch(exchange, url, limit=…, destinations=…, token=…)` is the only way out. It returns a whole answer or
+raises `ContractError`. `exchange` sends one GET and follows nothing: `HttpsExchange` for real, a function in
+tests.
+
+| Rule | Code |
+|---|---|
+| HTTPS only, and only to the origins the caller names, compared by host and port. Checked before each request | `destination_refused` |
+| At most five redirects. `HttpsTransport` follows none, so a renamed repository is refused | `redirect_refused` |
+| The token and the caller's headers go to the first origin. After one redirect elsewhere they are gone for good | |
+| No redirect to an address that contains the token | `credential_in_url` |
+| Reading stops at the limit. A larger stated size is refused before reading | `too_large` |
+| No compressed answer, no conflicting or false length | `encoded_response`, `ambiguous_response` |
+| A cut connection or short body starts again from the first byte, three times at most | `download_interrupted` |
+| One time limit covers all redirects and attempts | `download_timeout` |
+
+Time is checked before each request and after each chunk, so it can be exceeded by one wait for the network
+(20 seconds). An answer without a length, on a connection that simply closes, cannot be told from a cut one:
+metadata must then still parse as JSON, and an artifact would need its digest. A repeated attempt can read the
+limit again.
+
+`GH_TOKEN` is optional for public metadata. With the `gh` command line: `GH_TOKEN=$(gh auth token)`.
+
+```bash
+python3 tools/run_tests.py test_ci_download
+```
 
 ## Independent acceptance
 
@@ -83,6 +111,9 @@ judge the same bytes. Without `acceptance`, nothing is accepted.
 
 **Nothing can pass today.** No reviewer is appointed (#6), and `src/reviewer/domains.json` maps only the paths
 of FZKML/model, so the register refuses a review of a Core or OS commit with `unmapped_repository`.
+
+[REPORT.md](REPORT.md) makes one report over many runs. [CONTROLS.md](CONTROLS.md) says how far each of the twelve
+controls of #27 has come.
 
 ## Replay
 
