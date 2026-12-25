@@ -4,7 +4,7 @@ import unittest
 from typing import Any
 from unittest import mock
 
-from ci_collector import GhTransport, Journal, Verdict, expectation, observe_policy, policy_at, require_metadata
+from ci_collector import HttpsTransport, Journal, Verdict, expectation, observe_policy, policy_at, require_metadata
 from ci_collector.transport import Response
 from fzkml_common import Ledger, Record, canonical, sha256
 from gen.ci_event import CI, COMMIT, CPU, GOVERNANCE, core, os_adapter
@@ -380,15 +380,32 @@ class ReadOnly(ContractTest):
                      "contents/.github/workflows/../../x.yml", "actions/runs/1\n", "secrets"):
             self.refused("endpoint_not_allowed", require_metadata, f"{base}/{path}")
 
-    def test_live_transport_only_sends_get(self) -> None:
-        done = mock.Mock(stdout=b"HTTP/2.0 200 OK\r\nX: y\r\n\r\n{\"id\": 1}")
-        with mock.patch("ci_collector.transport.subprocess.run", return_value=done) as called:
-            self.assertEqual(GhTransport().get("repos/FZKML/fzkml", {"page": "1"}), Response(200, {"id": 1}))
-        command = called.call_args.args[0]
-        self.assertEqual(command[command.index("--method") + 1], "GET")
-        done.stdout = b""
-        with mock.patch("ci_collector.transport.subprocess.run", return_value=done):
-            self.assertEqual(GhTransport().get("repos/FZKML/fzkml", {}).status, 0)
+    def test_live_transport_asks_one_host_and_follows_nothing(self) -> None:
+        sent: list[tuple[str, Any]] = []
+        answer = mock.Mock(status=200, headers={})
+        body = [b'{"id": 1}']
+
+        def exchange(url: str, headers: Any) -> Any:
+            sent.append((url, headers))
+            return answer, iter(body)
+
+        transport = HttpsTransport("synthetic-token", exchange=exchange, limit=64)
+        self.assertEqual(transport.get("repos/FZKML/fzkml", {"page": "1"}), Response(200, {"id": 1}))
+        self.assertEqual(sent[0][0], "https://api.github.com/repos/FZKML/fzkml?page=1")
+        self.assertEqual(sent[0][1]["Authorization"], "Bearer synthetic-token")
+        for body in ([b"not json"], [], [b"[" * 60]):
+            self.assertEqual(transport.get("repos/FZKML/fzkml", {}).status, 0)
+        transport.limit = 1 << 20
+        body = [b"[" * (1 << 20)]
+        self.assertEqual(transport.get("repos/FZKML/fzkml", {}).status, 0)
+        transport.limit = 64
+        body = [b" " * 65]
+        self.refused("too_large", transport.get, "repos/FZKML/fzkml", {})
+        answer.status, answer.headers = 301, {"Location": "https://api.github.com/repositories/1"}
+        count = len(sent) + 1
+        self.refused("redirect_refused", transport.get, "repos/FZKML/fzkml", {})
+        self.refused("endpoint_not_allowed", transport.get, "repos/FZKML/fzkml/actions/runs/1/logs", {})
+        self.assertEqual(len(sent), count)
 
     def test_a_whole_collection_stays_in_the_allowlist(self) -> None:
         world = World(CI)

@@ -1,15 +1,18 @@
 """Collect and judge a run from live metadata. GET requests only; nothing is stored unless asked.
 
   PYTHONPATH=src:. python3 -m ci_collector OWNER/REPO RUN_ID [CURRENT_HEAD]
+
+A token in GH_TOKEN is sent to api.github.com only. Public metadata needs none.
 """
 
+import os
 import sys
 from datetime import datetime, timezone
 
 from adapters import core
 from adapters import os as os_adapter
 
-from . import GhTransport, collect, decide, observe_policy
+from . import HttpsTransport, collect, decide, observe_policy
 
 
 def main(arguments: list[str]) -> int:
@@ -22,7 +25,7 @@ def main(arguments: list[str]) -> int:
         path: item for adapter in (core, os_adapter) for path, item in adapter.CONTRACTS.items()
         if item["repository"].lower() == repository.lower()
     }
-    transport = GhTransport()
+    transport = HttpsTransport(os.environ.get("GH_TOKEN"))
     policy = observe_policy(transport, repository, "main", now)
     for receipt in collect(transport, repository, run_id, observed_at=now, snapshots=policy,
                            refuse=core.refuse_secrets):
