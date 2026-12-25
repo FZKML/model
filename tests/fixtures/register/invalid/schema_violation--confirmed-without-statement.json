@@ -1,0 +1,211 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "batch_changed",
+        "register_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:3d31a89c14c9f62b3b357305d25394a3ab0fe3955f28d16c33f65bb7d2357e5c",
+    "inputs": [],
+    "kind": "register.profile",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:569fcf6b77683a8c155ae966c7617dd07736c1efa0e063d91d2a2da090edcec6",
+      "id": "synthetic:register.profile"
+    }
+  },
+  "payload": {
+    "aliases": [],
+    "namespace": "SYNTHETIC-LOCAL",
+    "owner_confirmation": {
+      "confirmed": true,
+      "statement": null
+    },
+    "register_id": "synthetic:register",
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "tables": [
+      {
+        "columns": [
+          "resource_field_01",
+          "resource_field_02",
+          "resource_field_03",
+          "resource_field_04",
+          "resource_field_05",
+          "resource_field_06",
+          "resource_field_07",
+          "resource_field_08",
+          "resource_field_09",
+          "resource_field_10",
+          "resource_field_11",
+          "resource_field_12",
+          "resource_field_13",
+          "resource_field_14",
+          "resource_field_15",
+          "resource_field_16",
+          "resource_field_17",
+          "resource_field_18",
+          "resource_field_19"
+        ],
+        "key": "resource_field_01",
+        "name": "table_1",
+        "role": "resource",
+        "source_key": null,
+        "tab": "Synthetic tab 01"
+      },
+      {
+        "columns": [
+          "evidence_field_01",
+          "evidence_field_02",
+          "evidence_field_03",
+          "evidence_field_04",
+          "evidence_field_05",
+          "evidence_field_06",
+          "evidence_field_07",
+          "evidence_field_08",
+          "evidence_field_09",
+          "evidence_field_10"
+        ],
+        "key": "evidence_field_01",
+        "name": "table_2",
+        "role": "evidence",
+        "source_key": "evidence_field_02",
+        "tab": "Synthetic tab 02"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_3",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 03"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_4",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 04"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_5",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 05"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_6",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 06"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_7",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 07"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_8",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 08"
+      },
+      {
+        "columns": [
+          "other_field_01",
+          "other_field_02",
+          "other_field_03",
+          "other_field_04"
+        ],
+        "key": "other_field_01",
+        "name": "table_9",
+        "role": "other",
+        "source_key": null,
+        "tab": "Synthetic tab 09"
+      }
+    ],
+    "tabs": [
+      "Synthetic tab 01",
+      "Synthetic tab 02",
+      "Synthetic tab 03",
+      "Synthetic tab 04",
+      "Synthetic tab 05",
+      "Synthetic tab 06",
+      "Synthetic tab 07",
+      "Synthetic tab 08",
+      "Synthetic tab 09",
+      "Synthetic tab 10",
+      "Synthetic tab 11",
+      "Synthetic tab 12",
+      "Synthetic tab 13",
+      "Synthetic tab 14",
+      "Synthetic tab 15",
+      "Synthetic tab 16",
+      "Synthetic tab 17",
+      "Synthetic tab 18",
+      "Synthetic tab 19",
+      "Synthetic tab 20",
+      "Synthetic tab 21",
+      "Synthetic tab 22",
+      "Synthetic tab 23",
+      "Synthetic tab 24",
+      "Synthetic tab 25",
+      "Synthetic tab 26",
+      "Synthetic tab 27",
+      "Synthetic tab 28"
+    ]
+  }
+}

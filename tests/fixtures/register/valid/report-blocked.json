@@ -1,0 +1,54 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "batch_changed",
+        "register_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "register_not_confirmed"
+      ]
+    },
+    "digest": "sha256:5deae9c951d46f4cf51665921972f466545d9bbf8293237e295b015a1885094e",
+    "inputs": [],
+    "kind": "register.report",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:1126a0244bf2e60113034aab47f53d02aa358eee7225399fc0ee6d49eeca87c2",
+      "id": "synthetic:register.report"
+    }
+  },
+  "payload": {
+    "blockers": [
+      "register_not_confirmed"
+    ],
+    "excluded_tables": 0,
+    "outcomes": {
+      "conflicting": 0,
+      "duplicate": 0,
+      "new": 258,
+      "pending": 0,
+      "rejected": 0,
+      "updated": 0
+    },
+    "reasons": [
+      {
+        "code": "not_in_register",
+        "count": 258
+      }
+    ],
+    "rows": 258,
+    "schema_version": "1.0.0",
+    "status": "blocked",
+    "tables": 9
+  }
+}
