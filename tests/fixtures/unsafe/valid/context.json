@@ -1,0 +1,78 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:unsafe-index",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "configuration_changed",
+        "source_commit_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "context_only"
+      ]
+    },
+    "digest": "sha256:9cade21db97e7d278d2ecddb331365ff83b1cea7ea215eb5816d610ce53c5c8f",
+    "inputs": [
+      {
+        "digest": "sha256:fcf934577b6fc12b45eb1c407bd61c5a5e5a25a066b9bdb8853b961b1e0f85e4",
+        "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none",
+        "revision": "1",
+        "role": "inventory"
+      }
+    ],
+    "kind": "unsafe.context",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c5eb73417791d5b1c3f6553ccf20eaba2e36f00b5d094245e85dfa46bc745de3",
+      "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none:context"
+    }
+  },
+  "payload": {
+    "build": {
+      "features": [
+        {
+          "enabled": [],
+          "package": "synthetic"
+        }
+      ],
+      "profile": "release",
+      "rustflags": [],
+      "triple": "x86_64-unknown-none"
+    },
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "inputs": [
+      {
+        "blob": "e9dae98561bb1c0e0c882fe9693f1ad518310892",
+        "package": "synthetic",
+        "path": "Cargo.toml",
+        "role": "manifest"
+      },
+      {
+        "blob": "61d39a3c23acec9b5a5c14a89f07a02a70b5bec2",
+        "package": "synthetic",
+        "path": "src/lib.rs",
+        "role": "rust"
+      }
+    ],
+    "inventory": "sha256:fcf934577b6fc12b45eb1c407bd61c5a5e5a25a066b9bdb8853b961b1e0f85e4",
+    "packages": [
+      {
+        "depends_on": [],
+        "name": "synthetic",
+        "root": ""
+      }
+    ],
+    "repository": "github.com/fzkml/synthetic",
+    "schema_version": "1.0.0",
+    "tree": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "unresolved": []
+  }
+}

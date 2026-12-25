@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/unsafe/standing-1.0.0.json",
+  "title": "Standing of an earlier unsafe review, version 1.0.0",
+  "description": "Whether the sites of one earlier review are still built from what was reviewed. It never says that the review was qualified or right.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "review",
+    "repository",
+    "reviewed",
+    "current",
+    "still_applies",
+    "lapsed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "review": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "reviewed": {
+      "$ref": "#/$defs/oid"
+    },
+    "current": {
+      "$ref": "#/$defs/oid"
+    },
+    "still_applies": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "lapsed": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "site",
+          "causes"
+        ],
+        "properties": {
+          "site": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "causes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "enum": [
+                "assembly_changed",
+                "build_script_changed",
+                "cargo_config_changed",
+                "cfg_changed",
+                "context_incomplete",
+                "dependency_changed",
+                "features_changed",
+                "included_file_changed",
+                "linker_script_changed",
+                "lockfile_changed",
+                "manifest_changed",
+                "package_source_changed",
+                "profile_changed",
+                "rustflags_changed",
+                "site_changed",
+                "source_file_changed",
+                "target_changed",
+                "toolchain_changed",
+                "unowned_source_changed",
+                "workspace_manifest_changed"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

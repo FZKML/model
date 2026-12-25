@@ -1,0 +1,78 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:unsafe-index",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "configuration_changed",
+        "review_withdrawn",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_lapsed"
+      ]
+    },
+    "digest": "sha256:d90b9fd93199a8a92d68e813b23578ade3f939a4c04a84fe17aeb9d084d7ce8e",
+    "inputs": [
+      {
+        "digest": "sha256:1bc2e6a8ee34dba0370baa240cb2820d37b1894e7d339f11cbb822973d250620",
+        "id": "git:github.com/fzkml/synthetic:cccccccccccccccccccccccccccccccccccccccc:unsafe:x86_64-unknown-none:context",
+        "revision": "1",
+        "role": "current_context"
+      },
+      {
+        "digest": "sha256:ef70a62b7aa41801bd692e27435345209b18eef7ad1e0645139f74cf55b3f6a8",
+        "id": "synthetic:review",
+        "revision": "1",
+        "role": "review"
+      },
+      {
+        "digest": "sha256:9cade21db97e7d278d2ecddb331365ff83b1cea7ea215eb5816d610ce53c5c8f",
+        "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none:context",
+        "revision": "1",
+        "role": "reviewed_context"
+      }
+    ],
+    "kind": "unsafe.standing",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2462786b1a35af007dec7e094f1125bc6510530c058ffca454414023cf7d5909",
+      "id": "synthetic:review:standing"
+    }
+  },
+  "payload": {
+    "current": "cccccccccccccccccccccccccccccccccccccccc",
+    "lapsed": [
+      {
+        "causes": [
+          "package_source_changed"
+        ],
+        "site": "src/lib.rs#48bf9b4f142a#asm#2263c94b42075e68#1"
+      },
+      {
+        "causes": [
+          "package_source_changed"
+        ],
+        "site": "src/lib.rs#48bf9b4f142a#unsafe_block#d800fd54f58ef467#1"
+      },
+      {
+        "causes": [
+          "package_source_changed"
+        ],
+        "site": "src/lib.rs#a41691dbc80a#unsafe_fn#a509bcad78a5102c#1"
+      }
+    ],
+    "repository": "github.com/fzkml/synthetic",
+    "review": "sha256:ef70a62b7aa41801bd692e27435345209b18eef7ad1e0645139f74cf55b3f6a8",
+    "reviewed": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "schema_version": "1.0.0",
+    "still_applies": []
+  }
+}
