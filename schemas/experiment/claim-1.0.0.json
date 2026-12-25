@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/claim-1.0.0.json",
+  "title": "Experiment claim payload, version 1.0.0",
+  "description": "A sentence somebody wants to rest on a run card.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "card",
+    "text",
+    "endpoint",
+    "direction",
+    "sites",
+    "subgroups",
+    "time",
+    "about"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "card": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "text": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "endpoint": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "direction": {
+      "enum": [
+        "better",
+        "not_worse",
+        "no_difference_shown",
+        "worse"
+      ]
+    },
+    "sites": {
+      "type": "array",
+      "maxItems": 256,
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "subgroups": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "time": {
+      "description": "Until is exclusive.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "until"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        "until": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        }
+      }
+    },
+    "about": {
+      "enum": [
+        "this_synthetic_population",
+        "real_population",
+        "clinical_benefit",
+        "institutional_adoption",
+        "privacy",
+        "security"
+      ]
+    }
+  }
+}

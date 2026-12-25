@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/run-1.0.0.json",
+  "title": "Experiment run payload, version 1.0.0",
+  "description": "One arm, one seed, one attempt. Failures keep their cost and their place.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "registration",
+    "arm",
+    "seed",
+    "attempt",
+    "started_at",
+    "finished_at",
+    "status",
+    "failure",
+    "exclusion",
+    "trained_cells",
+    "evaluated_cells",
+    "clients",
+    "cost",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "registration": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "arm": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "started_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "finished_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed",
+        "timed_out",
+        "aborted"
+      ]
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "exclusion": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trained_cells": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "evaluated_cells": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "clients": {
+      "description": "Client-round counts at each stage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eligible",
+        "invited",
+        "completed",
+        "verified",
+        "accepted",
+        "released"
+      ],
+      "properties": {
+        "eligible": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "invited": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "completed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "verified": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "accepted": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "released": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seconds",
+        "bytes"
+      ],
+      "properties": {
+        "seconds": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "endpoint",
+          "scope",
+          "value",
+          "records"
+        ],
+        "properties": {
+          "endpoint": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "all",
+                  "site",
+                  "subgroup"
+                ]
+              },
+              "id": {
+                "description": "Null for all.",
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "value": {
+            "type": "integer"
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}
