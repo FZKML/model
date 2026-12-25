@@ -15,22 +15,28 @@ PathMap = Mapping[str, Mapping[str, list[str]]]
 REPOSITORIES: PathMap = _DATA["repositories"]
 
 
-def required_domains(
-    repository: str, paths: Iterable[str], maps: PathMap = REPOSITORIES
-) -> frozenset[str]:
-    """Domains that must be covered. An unmapped repository or path is refused, not guessed."""
+def domains_of(repository: str, path: str, maps: PathMap = REPOSITORIES) -> frozenset[str]:
+    """Domains of one path. An unmapped repository or path is refused, not guessed."""
     prefixes = maps.get(repository)
     if prefixes is None:
         raise ContractError("unmapped_repository")
-    found: set[str] = set()
-    for path in paths:
-        if {"", ".", ".."} & set(path.removesuffix("/").split("/")):
-            raise ContractError("unclassified_path")
-        matching = [
-            prefix for prefix in prefixes
-            if path == prefix or (prefix.endswith("/") and path.startswith(prefix))
-        ]
-        if not matching:
-            raise ContractError("unclassified_path")
-        found.update(prefixes[max(matching, key=len)])
-    return frozenset(found)
+    if {"", ".", ".."} & set(path.removesuffix("/").split("/")):
+        raise ContractError("unclassified_path")
+    matching = [prefix for prefix in prefixes if within(path, prefix)]
+    if not matching:
+        raise ContractError("unclassified_path")
+    return frozenset(prefixes[max(matching, key=len)])
+
+
+def within(path: str, prefix: str) -> bool:
+    """A prefix that ends with a slash is a directory. Any other names one file."""
+    return path == prefix or (prefix.endswith("/") and path.startswith(prefix))
+
+
+def required_domains(
+    repository: str, paths: Iterable[str], maps: PathMap = REPOSITORIES
+) -> frozenset[str]:
+    """Domains that must be covered for these paths."""
+    if repository not in maps:
+        raise ContractError("unmapped_repository")
+    return frozenset().union(*(domains_of(repository, path, maps) for path in paths))

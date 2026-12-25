@@ -9,6 +9,7 @@
       "invalidated_by": [
         "appointment_revoked",
         "conflict_reported",
+        "evidence_superseded",
         "expired",
         "input_changed",
         "policy_epoch_advanced",
@@ -19,7 +20,7 @@
         "independently_reviewed"
       ]
     },
-    "digest": "sha256:a6eb139a7c7e1a1d464ec50a03a16766431f032d6c54e9cc192bf959df4f51d7",
+    "digest": "sha256:9d2a2caba0103c8883023c5a155565367aee6169821a8cc33b231b87359b5569",
     "inputs": [
       {
         "digest": "sha256:ee69020c4433881b70790f995825dd4b4ca198ee4f423cd0cf70bbf296559ab5",
@@ -34,7 +35,7 @@
         "role": "review"
       },
       {
-        "digest": "sha256:92dd8656e4f44f602498182d516c0f2b5b8a031344078349621032f1234917b1",
+        "digest": "sha256:dafd89f6252f620f9aaabefa37228a7926fdb823ba427be70660884b13fe90a7",
         "id": "synthetic:review:1:qualification",
         "revision": "1",
         "role": "supersedes"
@@ -46,7 +47,7 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:1876a11e50640bea98c3a5b60b556b60f0d602dca165c2ad1f66368fa9113134",
+      "digest": "sha256:fdef29f3030242a137a71099040c0fa3a83a6defe14b9b596efb7184376d55ae",
       "id": "synthetic:review:1:qualification"
     }
   },
@@ -59,7 +60,8 @@
           "sha256:ccf0e202e11c0edd77fc095b36640f92cd844582752f319a04045158983a0dff"
         ],
         "domain": "governance",
-        "status": "APPROVED"
+        "status": "APPROVED",
+        "uncovered": []
       }
     ],
     "head_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -70,7 +72,12 @@
       "id": "synthetic:review:1"
     },
     "route": "none",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "separation": {
+      "appointer_is_author": false,
+      "coordinator_is_author": false
+    },
+    "superseded": [],
     "valid_until": "2030-06-01T00:00:00Z"
   }
 }

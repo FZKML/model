@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/evidence-1.0.0.json",
+  "title": "Reviewer evidence notice, version 1.0.0",
+  "description": "Evidence that reviews may have read no longer stands. It cannot be taken back: new evidence needs a new request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence",
+    "status",
+    "replaced_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "status": {
+      "enum": [
+        "superseded",
+        "withdrawn"
+      ]
+    },
+    "replaced_by": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
