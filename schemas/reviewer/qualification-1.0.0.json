@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/qualification-1.0.0.json",
+  "title": "Review qualification payload, version 1.0.0",
+  "description": "What the recorded reviews show about one request. Only independent approvals decide the outcome.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "review",
+    "repository",
+    "head_commit",
+    "diff_digest",
+    "domains",
+    "maintainer",
+    "ai_assistance",
+    "route",
+    "valid_until"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "head_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "diff_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "domains": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "status",
+          "decisions"
+        ],
+        "properties": {
+          "domain": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "status": {
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "CONTESTED",
+              "UNCOVERED"
+            ]
+          },
+          "decisions": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "maintainer": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NO_DECISION"
+      ]
+    },
+    "ai_assistance": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "route": {
+      "enum": [
+        "none",
+        "owner"
+      ]
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/eval_request/exposure-1.0.0.json",
+  "title": "Exposure payload, version 1.0.0",
+  "description": "Public. A task set, or part of one, that can no longer be used blind. Names no task.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "set",
+    "tasks",
+    "channel",
+    "runs_voided",
+    "permitted_use"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "set": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "channel": {
+      "anyOf": [
+        {
+          "enum": [
+            "public_git",
+            "retrieval_index",
+            "agent_prompt",
+            "log",
+            "telemetry",
+            "memory",
+            "training_corpus"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runs_voided": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "permitted_use": {
+      "enum": [
+        "regression_only",
+        "none"
+      ]
+    }
+  }
+}

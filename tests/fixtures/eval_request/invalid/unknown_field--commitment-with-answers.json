@@ -1,0 +1,42 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:custody",
+      "role": "eval_custody"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contaminated",
+        "input_changed",
+        "policy_epoch_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:1a2732bf2b119a440f641123472436cf8adf48f0e40e1eda092d99ec5d5087e2",
+    "inputs": [],
+    "kind": "eval_request.commitment",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3200f695484dc5f0ac18fbc05f05422303a532c343f64843530edb930352d878",
+      "id": "synthetic:set:1"
+    }
+  },
+  "payload": {
+    "answers": [
+      "vermilion"
+    ],
+    "replaces": null,
+    "root": "sha256:ecd6a4522b861c70fbcebbd1c3aaa916a630cd6feaab38114fa4a46382a3c9d8",
+    "rotation": 1,
+    "schema_version": "1.0.0",
+    "set": "synthetic:set:1",
+    "tasks": 3
+  }
+}

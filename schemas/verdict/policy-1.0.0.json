@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/verdict/policy-1.0.0.json",
+  "title": "Verification policy payload, version 1.0.0",
+  "description": "What one scope must show. Valid only when authenticated by a policy owner; the verifier reads it and cannot write it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "repository",
+    "requirements",
+    "review_domains",
+    "not_before",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "requirements": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "environment",
+          "max_age_seconds"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "environment": {
+            "enum": [
+              "hosted",
+              "emulated",
+              "physical"
+            ]
+          },
+          "max_age_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31536000
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_domains": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "not_before": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
