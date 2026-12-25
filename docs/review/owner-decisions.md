@@ -42,10 +42,20 @@ and nothing here has been decided. State: 2026-12-25.
   stack overflow and write protection tests each need a boot of their own. CI runs them and keeps no record in
   Git, so two implemented isolation controls still read `UNKNOWN`.
 
-## 5. List a signing key for unsafe reviews
+## 5. Make the trusted unsafe review start, then list a signing key
 
-- **Blocks:** any signed unsafe review in fzkml-os. `governance/allowed_signers` lists no key.
-- **Question:** whose key, and does the review become a required check?
+- **Blocks:** any enforced review of unsafe code in fzkml-os.
+- **State, read from GitHub on 2026-12-25:** the trusted `unsafe-review` check has never run. Every one of its 181
+  `pull_request_target` runs since it reached `main` on 2026-12-23 ended as `startup_failure`, without a job.
+- **Effect:** #168 of fzkml-os added 14 entries to the unsafe inventory and was merged without a label, review or
+  signature. The advisory check said "not met", but it only reports, so it was green. The only required check is
+  `ci-summary`.
+- **First step:** open [one failed run](https://github.com/FZKML/fzkml-os/actions/runs/51849610511) and read
+  its message, which the API does not return. The file is valid YAML, and the advisory workflow uses the same
+  pinned checkout and starts. It is the only workflow using `pull_request_target`, so check whether the Actions
+  settings of the repository or organization restrict that event. This is a guess, not a finding.
+- **Then decide:** whose key goes in `governance/allowed_signers`, which lists none, and whether the check
+  becomes required. Requiring it before it starts would block every merge.
 - **Recommended:** list the key of the `rust_unsafe` reviewer, not only the maintainer's. A maintainer
   signature shows compliance, not independence.
 - **Size of the work:** from `44a322f9` to `d08dab5e`, 96 of 185 unsafe sites need a new look. All are in
