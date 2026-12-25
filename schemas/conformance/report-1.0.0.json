@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/conformance/report-1.0.0.json",
+  "title": "Conformance report payload, version 1.0.0",
+  "description": "Five findings that never combine. Agreement on vectors is not a verified proof, a verified proof is not protocol security, and none of them is a review.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "suite",
+    "run",
+    "axes",
+    "problems"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "suite": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "axes": {
+      "type": "array",
+      "maxItems": 5,
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "axis",
+          "status",
+          "cases",
+          "agreed",
+          "disagreed",
+          "not_run",
+          "excluded"
+        ],
+        "properties": {
+          "axis": {
+            "enum": [
+              "arithmetic",
+              "serialization",
+              "proof_verification",
+              "protocol_security",
+              "independent_review"
+            ]
+          },
+          "status": {
+            "enum": [
+              "agrees",
+              "disagrees",
+              "incomplete",
+              "not_comparable",
+              "no_evidence",
+              "not_assessed",
+              "not_obtained"
+            ]
+          },
+          "cases": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "agreed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "disagreed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "not_run": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "excluded": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "case"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "case": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

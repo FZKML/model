@@ -1,0 +1,62 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:c44ce43bbca75c25c33678d51872c0638c9be1968bb35c7a5b62519d8cd069ab",
+    "inputs": [
+      {
+        "digest": "sha256:024c1b21e10bf6bcbfaaed003e32e45f1c86cdc44af208b1e6e8a99e8e1bae56",
+        "id": "synthetic:target-linking",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.classification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:1f740a7de01a97458faa5e954a285f2d85f27cca9451c7e8c5db5b4cbe21f2fd",
+      "id": "synthetic:target-linking"
+    }
+  },
+  "payload": {
+    "claimed": null,
+    "environment": "host",
+    "evidence": "sha256:024c1b21e10bf6bcbfaaed003e32e45f1c86cdc44af208b1e6e8a99e8e1bae56",
+    "exclusions": [
+      "execution_on_target",
+      "isolation",
+      "other_firmware",
+      "other_images",
+      "other_machines",
+      "physical_hardware",
+      "security"
+    ],
+    "firmware": null,
+    "image": null,
+    "independent_acceptance": "NOT_OBTAINED",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "level": "TARGET_LINKING",
+    "machine": null,
+    "next_missing": null,
+    "reached": [],
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/environment/manifest-1.0.0.json",
+  "title": "Environment manifest payload, version 1.0.0",
+  "description": "Everything that could change a result. Null means that nobody recorded it, and that is reported, never assumed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repositories",
+    "dependencies",
+    "flags",
+    "target",
+    "runtime",
+    "image",
+    "hardware",
+    "randomness",
+    "inputs",
+    "command"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repositories": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "commit",
+          "tree",
+          "clean",
+          "toolchains",
+          "locks"
+        ],
+        "properties": {
+          "repository": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "tree": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "clean": {
+            "type": "boolean"
+          },
+          "toolchains": {
+            "description": "Pinned per repository, since they need not share one.",
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "digest"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "version": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "digest": {
+                  "description": "Null if only a version name is pinned.",
+                  "anyOf": [
+                    {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "locks": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "digest"
+              ],
+              "properties": {
+                "path": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "digest": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "name",
+          "locked",
+          "observed"
+        ],
+        "properties": {
+          "repository": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "locked": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "digest"
+            ],
+            "properties": {
+              "version": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "observed": {
+            "description": "What was actually installed.",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "digest"
+                ],
+                "properties": {
+                  "version": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  "digest": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "flags": {
+      "description": "In order. An empty list states that there were none.",
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "triple",
+            "cpu",
+            "features"
+          ],
+          "properties": {
+            "triple": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "cpu": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "features": {
+              "type": "array",
+              "maxItems": 256,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runtime": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "digest"
+          ],
+          "properties": {
+            "version": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "image": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "digest"
+          ],
+          "properties": {
+            "version": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hardware": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "class",
+            "accelerator"
+          ],
+          "properties": {
+            "class": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "accelerator": {
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "randomness": {
+      "description": "One entry per random source. An empty list states that there is none.",
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "purpose",
+              "seed"
+            ],
+            "properties": {
+              "purpose": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "seed": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inputs": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest",
+              "split"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "split": {
+                "description": "Which part was used, by the digest of its membership list.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "digest"
+                    ],
+                    "properties": {
+                      "name": {
+                        "enum": [
+                          "whole",
+                          "train",
+                          "validation",
+                          "test"
+                        ]
+                      },
+                      "digest": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "command": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 256,
+          "minItems": 1,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

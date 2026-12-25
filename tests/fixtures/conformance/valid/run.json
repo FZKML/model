@@ -1,0 +1,384 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:2db099a9801b2e2c21083272c44639b1e2681735231bfdd675bac0348541274b",
+    "inputs": [],
+    "kind": "conformance.run",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:88a9fdfa81f9c2076b30dd6789f7143a2b18c5978572d456d83662f45d479205",
+      "id": "synthetic:conformance:run"
+    }
+  },
+  "payload": {
+    "configuration": {
+      "flags": [
+        "--release"
+      ],
+      "library_lock": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "synthetic",
+      "toolchain": "synthetic-1"
+    },
+    "contract": {
+      "digest": "sha256:ae7db1773175b4beff0bd4b522ca3430b5ef3a8b2319914b936477c342688e06",
+      "encoding": {
+        "byte_order": "little",
+        "length": 84,
+        "tag": "FZKNUM01"
+      },
+      "field_modulus": "1000003",
+      "id": "fzknum",
+      "overflow": "reject",
+      "public_inputs": [
+        "domain",
+        "w",
+        "x_i",
+        "y_i",
+        "count_i",
+        "output"
+      ],
+      "rounding": "nearest_ties_even",
+      "scale": 16,
+      "version": "synthetic-1.0.0"
+    },
+    "implementation": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "synthetic:implementation",
+      "language": "python",
+      "revision": "r1"
+    },
+    "key": null,
+    "observations": [
+      {
+        "case": "round:8/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "0"
+          ]
+        }
+      },
+      {
+        "case": "round:24/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "2"
+          ]
+        }
+      },
+      {
+        "case": "round:-8/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "0"
+          ]
+        }
+      },
+      {
+        "case": "round:-24/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "-2"
+          ]
+        }
+      },
+      {
+        "case": "round:-40/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "-2"
+          ]
+        }
+      },
+      {
+        "case": "round:7/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "0"
+          ]
+        }
+      },
+      {
+        "case": "round:9/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "1"
+          ]
+        }
+      },
+      {
+        "case": "round:-7/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "0"
+          ]
+        }
+      },
+      {
+        "case": "round:-9/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "-1"
+          ]
+        }
+      },
+      {
+        "case": "round:-6/4",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "-2"
+          ]
+        }
+      },
+      {
+        "case": "round:-2/4",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "0"
+          ]
+        }
+      },
+      {
+        "case": "round:6/4",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "2"
+          ]
+        }
+      },
+      {
+        "case": "round:3072/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "192"
+          ]
+        }
+      },
+      {
+        "case": "round:-3072/16",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "-192"
+          ]
+        }
+      },
+      {
+        "case": "round:zero-divisor",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "evaluate:golden",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "8",
+            "-4",
+            "12",
+            "-8",
+            "-6",
+            "6",
+            "10",
+            "10",
+            "6",
+            "36",
+            "4",
+            "9"
+          ]
+        }
+      },
+      {
+        "case": "encode:golden",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "465a4b4e554d3031010003001000000008000000000000001000000000000000100000000000000001000000f8fffffffffffffff0ffffffffffffff020000001800000000000000080000000000000001000000"
+          ]
+        }
+      },
+      {
+        "case": "decode:golden",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "8",
+            "16",
+            "16",
+            "1",
+            "-8",
+            "-16",
+            "2",
+            "24",
+            "8",
+            "1"
+          ]
+        }
+      },
+      {
+        "case": "evaluate:largest",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "64",
+            "64",
+            "64",
+            "192",
+            "192",
+            "192",
+            "-16",
+            "-16",
+            "-16",
+            "-192",
+            "12",
+            "-16"
+          ]
+        }
+      },
+      {
+        "case": "encode:largest",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "465a4b4e554d3031010003001000000020000000000000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff040000002000000000000000e0ffffffffffffff04000000"
+          ]
+        }
+      },
+      {
+        "case": "decode:largest",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "32",
+            "32",
+            "-32",
+            "4",
+            "32",
+            "-32",
+            "4",
+            "32",
+            "-32",
+            "4"
+          ]
+        }
+      },
+      {
+        "case": "decode:trailing-byte",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:truncated",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:unknown-tag",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:weight-33",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:weight-minus-33",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:count-0",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:count-5",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:big-endian-weight",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "decode:other-scale",
+        "outcome": {
+          "state": "rejected",
+          "value": []
+        }
+      },
+      {
+        "case": "public:golden",
+        "outcome": {
+          "state": "value",
+          "value": [
+            "251611864760089079717178489891983208783996105892306981418468240688866753966",
+            "8",
+            "16",
+            "16",
+            "1",
+            "999995",
+            "999987",
+            "2",
+            "24",
+            "8",
+            "1",
+            "9"
+          ]
+        }
+      }
+    ],
+    "receipts": [],
+    "relation": null,
+    "schema_version": "1.0.0",
+    "suite": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081"
+  }
+}

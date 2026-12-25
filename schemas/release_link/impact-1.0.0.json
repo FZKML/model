@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/release_link/impact-1.0.0.json",
+  "title": "Release impact, version 1.0.0",
+  "description": "What a change between two graphs invalidates. Old verdicts stay as history and stop being current.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "before",
+    "after",
+    "changed",
+    "invalidated",
+    "historical",
+    "requalify"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "before": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "after": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "changed": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "change"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "change": {
+            "enum": [
+              "added",
+              "removed",
+              "modified"
+            ]
+          }
+        }
+      }
+    },
+    "invalidated": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "historical": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "requalify": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "because"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "$ref": "graph-1.0.0.json#/$defs/kind"
+          },
+          "because": {
+            "type": "array",
+            "maxItems": 20000,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        }
+      }
+    }
+  }
+}

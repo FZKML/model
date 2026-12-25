@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/sync/checkpoint-1.0.0.json",
+  "title": "Sync checkpoint, version 1.0.0",
+  "description": "Names every part of one complete listing, so its digest vouches for all of them. Only the newest one may be restored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "instance",
+    "parts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    }
+  }
+}

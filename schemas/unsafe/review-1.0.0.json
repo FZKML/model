@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/unsafe/review-1.0.0.json",
+  "title": "Unsafe review statement, version 1.0.0",
+  "description": "What one person says they reviewed. The identity and the qualification are claims until someone else verifies them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reviewer",
+    "role",
+    "author",
+    "base",
+    "head",
+    "target",
+    "change",
+    "sites",
+    "identity",
+    "qualification",
+    "verdict"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "reviewer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "role": {
+      "enum": [
+        "maintainer",
+        "independent"
+      ]
+    },
+    "author": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "base": {
+      "$ref": "#/$defs/oid"
+    },
+    "head": {
+      "$ref": "#/$defs/oid"
+    },
+    "target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "change": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "sites": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "identity": {
+      "enum": [
+        "ssh_signature",
+        "platform_account",
+        "none"
+      ]
+    },
+    "qualification": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "APPROVE",
+        "REJECT"
+      ]
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:7e5a136ab77b42d3d179ed5e4fbffb48ec8b2078eb75b1cfee8bc294b1a99e60",
+    "inputs": [],
+    "kind": "metrics.review",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6404c924056590bcdd9a2151ca9a16eb180f8bcc50ff3d693732f71ebef17d77",
+      "id": "run:2faaab3188b3575f0ef794353ccaccb0/sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "payload": {
+    "cost_microunits": {
+      "basis": "measured",
+      "value": 40
+    },
+    "decision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "review": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "run": "run:2faaab3188b3575f0ef794353ccaccb0",
+    "schema_version": "1.0.0",
+    "seconds": {
+      "basis": "measured",
+      "value": 60
+    }
+  }
+}

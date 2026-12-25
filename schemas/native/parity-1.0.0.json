@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/native/parity-1.0.0.json",
+  "title": "Hosted and native parity, version 1.0.0",
+  "description": "Whether a native run agreed with its hosted reference, and on what. Agreement of two builds of one implementation is not an independent check.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "hosted",
+    "native",
+    "workload",
+    "agreement",
+    "first_mismatch",
+    "environment",
+    "backend",
+    "upstream",
+    "gaps",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "hosted": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "native": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "workload": {
+      "enum": [
+        "verifier",
+        "inference"
+      ]
+    },
+    "agreement": {
+      "enum": [
+        "EQUAL",
+        "DIFFERENT",
+        "NOT_COMPARABLE"
+      ]
+    },
+    "first_mismatch": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "environment": {
+      "enum": [
+        "host",
+        "emulator",
+        "physical"
+      ]
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hosted",
+        "native",
+        "native_kind"
+      ],
+      "properties": {
+        "hosted": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "native": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "native_kind": {
+          "enum": [
+            "scalar",
+            "simd"
+          ]
+        }
+      }
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "status"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/oid"
+        },
+        "status": {
+          "enum": [
+            "RELEASED",
+            "MERGED",
+            "UNMERGED",
+            "UNKNOWN"
+          ]
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "independent_acceptance": {
+      "enum": [
+        "OBTAINED",
+        "NOT_OBTAINED"
+      ]
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

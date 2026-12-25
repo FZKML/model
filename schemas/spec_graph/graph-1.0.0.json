@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/spec_graph/graph-1.0.0.json",
+  "title": "Specification graph payload, version 1.0.0",
+  "description": "Typed facts from specifications and code, joined by digest-pinned edges. An edge says that two places state the same fact. It is not a test result and not a proof.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "contracts",
+    "files",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "contracts": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/contract"
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "digest"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 16384,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit",
+        "tree"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "path",
+        "digest",
+        "accepted_digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "path": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "accepted_digest": {
+          "description": "The contract bytes the edges were established against. A difference makes every mapping of this contract stale.",
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "cite": {
+      "description": "Lines, and the digest of the matched text. Line numbers are for readers and are not part of the node digest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "start",
+        "end",
+        "span_digest"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "span_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "value": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/formula"
+        },
+        {
+          "$ref": "#/$defs/interval"
+        },
+        {
+          "$ref": "#/$defs/scale"
+        },
+        {
+          "$ref": "#/$defs/rounding"
+        },
+        {
+          "$ref": "#/$defs/overflow"
+        },
+        {
+          "$ref": "#/$defs/serialization"
+        },
+        {
+          "$ref": "#/$defs/field_encoding"
+        },
+        {
+          "$ref": "#/$defs/parameter"
+        },
+        {
+          "$ref": "#/$defs/check"
+        },
+        {
+          "$ref": "#/$defs/obligation"
+        },
+        {
+          "$ref": "#/$defs/assumption"
+        },
+        {
+          "$ref": "#/$defs/unknown"
+        }
+      ]
+    },
+    "formula": {
+      "description": "Rounding sites are part of the expression, because moving one changes the result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "expression"
+      ],
+      "properties": {
+        "type": {
+          "const": "formula"
+        },
+        "expression": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        }
+      }
+    },
+    "interval": {
+      "description": "Inclusive integer bounds. unit says what one step means.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "low",
+        "high",
+        "unit",
+        "stage"
+      ],
+      "properties": {
+        "type": {
+          "const": "interval"
+        },
+        "low": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        },
+        "unit": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "stage": {
+          "enum": [
+            "input",
+            "intermediate",
+            "output"
+          ]
+        }
+      }
+    },
+    "scale": {
+      "description": "An integer n represents n divided by this scale.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "denominator"
+      ],
+      "properties": {
+        "type": {
+          "const": "scale"
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "rounding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "mode"
+      ],
+      "properties": {
+        "type": {
+          "const": "rounding"
+        },
+        "mode": {
+          "enum": [
+            "nearest_ties_even",
+            "nearest_ties_up",
+            "nearest_ties_down",
+            "nearest_ties_away",
+            "floor",
+            "truncate"
+          ]
+        }
+      }
+    },
+    "overflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "policy"
+      ],
+      "properties": {
+        "type": {
+          "const": "overflow"
+        },
+        "policy": {
+          "enum": [
+            "reject",
+            "wrap",
+            "saturate"
+          ]
+        }
+      }
+    },
+    "serialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "length",
+        "tag",
+        "byte_order"
+      ],
+      "properties": {
+        "type": {
+          "const": "serialization"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tag": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "byte_order": {
+          "enum": [
+            "little",
+            "big"
+          ]
+        }
+      }
+    },
+    "field_encoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "field",
+        "negative"
+      ],
+      "properties": {
+        "type": {
+          "const": "field_encoding"
+        },
+        "field": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "negative": {
+          "enum": [
+            "modulus_minus_magnitude"
+          ]
+        }
+      }
+    },
+    "parameter": {
+      "description": "A named constant with no richer type.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "const": "parameter"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          ]
+        }
+      }
+    },
+    "check": {
+      "description": "A test. It covers the listed subjects only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "coverage"
+      ],
+      "properties": {
+        "type": {
+          "const": "check"
+        },
+        "coverage": {
+          "enum": [
+            "sampled",
+            "exhaustive"
+          ]
+        }
+      }
+    },
+    "obligation": {
+      "description": "Something that must be shown. Never discharged by this record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "statement"
+      ],
+      "properties": {
+        "type": {
+          "const": "obligation"
+        },
+        "statement": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "statement"
+      ],
+      "properties": {
+        "type": {
+          "const": "assumption"
+        },
+        "statement": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        }
+      }
+    },
+    "unknown": {
+      "description": "An explicit gap.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "statement",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "unknown"
+        },
+        "statement": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "reason": {
+          "enum": [
+            "not_found",
+            "ambiguous",
+            "unrecognized",
+            "not_modelled",
+            "not_established"
+          ]
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "contract",
+        "about",
+        "standing",
+        "role",
+        "value",
+        "cite"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "contract": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "about": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "standing": {
+          "description": "normative: the rule. An example or observation never stands in for it.",
+          "enum": [
+            "normative",
+            "example",
+            "observation",
+            "code"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "reference",
+                "implementation",
+                "constraint",
+                "test"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/value"
+        },
+        "cite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/cite"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relation",
+        "from",
+        "from_digest",
+        "to",
+        "to_digest",
+        "method"
+      ],
+      "properties": {
+        "relation": {
+          "enum": [
+            "references",
+            "implements",
+            "constrains",
+            "tests",
+            "depends_on",
+            "discharges"
+          ]
+        },
+        "from": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "from_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "to": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "to_digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "argument",
+                "sampled_test",
+                "exhaustive_test"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

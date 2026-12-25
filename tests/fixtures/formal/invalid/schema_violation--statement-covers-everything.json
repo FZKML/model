@@ -1,0 +1,82 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:c3f137021ae69383d707ffef15c98ea5b4c9f8e05794e638312700330bb8b7e1",
+    "inputs": [],
+    "kind": "formal.statement",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:da9cbdd4c8beffc3e27aa69e5e630c3610fc12aed2c44c6f6f38d736f14b641f",
+      "id": "synthetic:formal:lean"
+    }
+  },
+  "payload": {
+    "allowed_assumptions": [
+      "Quot.sound",
+      "propext"
+    ],
+    "allowed_checkers": [
+      {
+        "backend": null,
+        "checker": "lean",
+        "version": "4.0.0-mock"
+      }
+    ],
+    "domain": [
+      {
+        "high": 8,
+        "low": -8,
+        "node": "toy:spec/range",
+        "variable": "n"
+      }
+    ],
+    "formal_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "hypotheses": [
+      {
+        "text": "-8 <= n and n <= 8",
+        "witness": "n = 0"
+      }
+    ],
+    "id": "synthetic:halve_range",
+    "property": "range",
+    "schema_version": "1.0.0",
+    "semantics": "mathematical_integers",
+    "specification": {
+      "nodes": [
+        {
+          "digest": "sha256:33f6372119b8680a410321702e1e984b55460af70e6778e9072bcd6aeb436322",
+          "node": "toy:spec/range"
+        },
+        {
+          "digest": "sha256:5edfac895748a7be778a3c0504ac83712defc025c052af6dc488422952eabefe",
+          "node": "toy:spec/rounding"
+        }
+      ],
+      "repository": "example.invalid/synthetic/toy"
+    },
+    "target": {
+      "digest": "sha256:8b00b8b49be4159da4a5b7ec9d9f28bdcec480b3e8abc72f23a7dc8976a50367",
+      "path": "host.rs",
+      "semantics": "rust"
+    },
+    "text": "For every n in [-8, 8], n/2 rounded to nearest, ties to even, lies in [-4, 4].",
+    "tool": "lean",
+    "unmodeled": []
+  }
+}

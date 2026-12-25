@@ -1,0 +1,180 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:dc4203b30c6d2391d0b315045a7b92a0cd78973cd190fa24c2add50bb5fd3d83",
+    "inputs": [],
+    "kind": "experiment.run",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c15aacec0e193c455840cd5903da785a1329c76d4b9bee1c7764c3f5e9609962",
+      "id": "synthetic:experiment:federated:0:1"
+    }
+  },
+  "payload": {
+    "arm": "federated",
+    "attempt": 1,
+    "clients": {
+      "accepted": 3,
+      "completed": 3,
+      "eligible": 3,
+      "invited": 3,
+      "released": 3,
+      "verified": 3
+    },
+    "cost": {
+      "bytes": 5000,
+      "seconds": 60
+    },
+    "evaluated_cells": [
+      "test-0-0",
+      "test-0-1",
+      "test-1-0",
+      "test-1-1",
+      "test-2-0",
+      "test-2-1"
+    ],
+    "exclusion": null,
+    "failure": null,
+    "finished_at": "2030-01-01T12:01:00Z",
+    "registration": "sha256:2d0a34c58e7a81f0bfa4296e4bd126d2304385bb48ebc7fec26d240b074a5770",
+    "results": [
+      {
+        "endpoint": "error",
+        "records": 60,
+        "scope": {
+          "id": null,
+          "kind": "all"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "error",
+        "records": 20,
+        "scope": {
+          "id": "site-a",
+          "kind": "site"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "error",
+        "records": 20,
+        "scope": {
+          "id": "site-b",
+          "kind": "site"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "error",
+        "records": 20,
+        "scope": {
+          "id": "site-c",
+          "kind": "site"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "error",
+        "records": 30,
+        "scope": {
+          "id": "group-1",
+          "kind": "subgroup"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "error",
+        "records": 30,
+        "scope": {
+          "id": "group-2",
+          "kind": "subgroup"
+        },
+        "value": 80
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 60,
+        "scope": {
+          "id": null,
+          "kind": "all"
+        },
+        "value": 620
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 20,
+        "scope": {
+          "id": "site-a",
+          "kind": "site"
+        },
+        "value": 620
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 20,
+        "scope": {
+          "id": "site-b",
+          "kind": "site"
+        },
+        "value": 620
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 20,
+        "scope": {
+          "id": "site-c",
+          "kind": "site"
+        },
+        "value": 620
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 30,
+        "scope": {
+          "id": "group-1",
+          "kind": "subgroup"
+        },
+        "value": 620
+      },
+      {
+        "endpoint": "accuracy",
+        "records": 30,
+        "scope": {
+          "id": "group-2",
+          "kind": "subgroup"
+        },
+        "value": 620
+      }
+    ],
+    "schema_version": "1.0.0",
+    "seed": 0,
+    "started_at": "2030-01-01T12:00:00Z",
+    "status": "completed",
+    "synthetic": true,
+    "trained_cells": [
+      "train-0-0",
+      "train-0-1",
+      "train-1-0",
+      "train-1-1",
+      "train-2-0",
+      "train-2-1"
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_bytes_changed",
+        "input_changed",
+        "mapped_text_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "implementation_states_otherwise",
+        "trace_contradicted"
+      ]
+    },
+    "digest": "sha256:ceebe475672b12bbc4a7843d7d7e03d986029b2afe9065310cc730b08b4a57e3",
+    "inputs": [
+      {
+        "digest": "sha256:f6a6bb18c044feebe6b4bf643ea6e84a340bedf0b610f8204e0b788d4e243a19",
+        "id": "synthetic:spec:toy",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "spec_graph.trace",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7b93ef757cda072e2af549a8e8546a70323f3a2397c8219c99a4c9a70bf06a18",
+      "id": "synthetic:spec:toy#toy:spec/rounding"
+    }
+  },
+  "payload": {
+    "conflicts": [
+      "toy:host/rounding"
+    ],
+    "graph": "sha256:50b619ffe011b015b24e593007ee813a8c2bf76f0cad40ee27c06eb2fe777fb6",
+    "node": "toy:spec/rounding",
+    "obligations": [
+      {
+        "id": "toy:obligation/review",
+        "state": "stale"
+      },
+      {
+        "id": "toy:obligation/total",
+        "state": "stale"
+      }
+    ],
+    "reasons": [
+      "implementation_states_otherwise"
+    ],
+    "schema_version": "1.0.0",
+    "slots": [
+      {
+        "nodes": [
+          "toy:ref/rounding"
+        ],
+        "slot": "reference",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:host/rounding"
+        ],
+        "slot": "implementation",
+        "status": "contradicted"
+      },
+      {
+        "nodes": [
+          "toy:circuit/rounding"
+        ],
+        "slot": "constraint",
+        "status": "linked"
+      },
+      {
+        "nodes": [
+          "toy:test/boundary"
+        ],
+        "slot": "test",
+        "status": "linked"
+      }
+    ],
+    "status": "contradicted"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/review-1.0.0.json",
+  "title": "Review metrics, version 1.0.0",
+  "description": "Effort of one review of one run, and the verifier decision it points to. The pointer is not acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "review",
+    "seconds",
+    "cost_microunits",
+    "decision"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:[0-9a-f]{32}$"
+    },
+    "review": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "seconds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "A missing value is null, never zero."
+    },
+    "cost_microunits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "A missing value is null, never zero."
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

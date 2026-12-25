@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/environment/delta-1.0.0.json",
+  "title": "Environment delta report payload, version 1.0.0",
+  "description": "Four questions that stay apart, and what differed between the runs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol",
+    "runs",
+    "findings",
+    "pairs",
+    "attempts",
+    "problems"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "runs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question",
+          "status",
+          "pairs"
+        ],
+        "properties": {
+          "question": {
+            "enum": [
+              "repeatability",
+              "second_operator",
+              "cross_target",
+              "scientific_replication"
+            ]
+          },
+          "status": {
+            "enum": [
+              "agrees",
+              "disagrees",
+              "incomplete",
+              "no_evidence",
+              "not_comparable",
+              "expired",
+              "not_assessed"
+            ]
+          },
+          "pairs": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "left",
+          "right",
+          "question",
+          "changed",
+          "outputs"
+        ],
+        "properties": {
+          "left": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "right": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "question": {
+            "enum": [
+              "repeatability",
+              "second_operator",
+              "cross_target"
+            ]
+          },
+          "changed": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "enum": [
+                "command",
+                "dependencies",
+                "flags",
+                "hardware",
+                "image",
+                "inputs",
+                "randomness",
+                "runtime",
+                "source",
+                "target",
+                "toolchain"
+              ]
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "result"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "result": {
+                  "enum": [
+                    "equal_bytes",
+                    "equal_values",
+                    "within_tolerance",
+                    "different",
+                    "missing"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "completed",
+          "failed",
+          "aborted",
+          "excluded",
+          "maximum"
+        ],
+        "properties": {
+          "slot": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "completed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "failed": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "aborted": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "excluded": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "maximum": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

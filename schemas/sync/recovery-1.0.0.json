@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/sync/recovery-1.0.0.json",
+  "title": "Recovery report, version 1.0.0",
+  "description": "What a restore found. Restored records are data to look at. They bring back no permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "reason",
+    "checkpoint",
+    "restored",
+    "refused",
+    "index_repaired"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "REFUSED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "checkpoint": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "restored": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forgotten",
+        "object_missing",
+        "object_corrupt",
+        "key_missing"
+      ],
+      "properties": {
+        "forgotten": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "object_missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "object_corrupt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key_missing": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "index_repaired": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

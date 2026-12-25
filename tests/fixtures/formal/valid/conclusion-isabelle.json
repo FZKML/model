@@ -1,0 +1,170 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "input_changed",
+        "library_changed",
+        "proof_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "level_checked_theorem",
+        "no_correspondence",
+        "transfer_blocked"
+      ]
+    },
+    "digest": "sha256:e9ee492fdd3bca4804f18c8bb248ee204cfb9c040807045dd1b4c82db4712aa4",
+    "inputs": [
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      },
+      {
+        "digest": "sha256:dce11e65fc5e1ec12376f7400dc7d302f51f36fc62809134a3b6f73c0be40b03",
+        "id": "synthetic:formal:isabelle",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:86459002c7429f2e26b807abef1ca567983eb117970a1237bd9d8db0b8e19085",
+        "id": "synthetic:formal:isabelle",
+        "revision": "1",
+        "role": "statement"
+      }
+    ],
+    "kind": "formal.conclusion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2591aa4c10ce19868908f128fad01d8df0a37c7df1363e065492e29c98b294d4",
+      "id": "synthetic:formal:isabelle#conclusion"
+    }
+  },
+  "payload": {
+    "asked": "range",
+    "assumptions": [],
+    "basis": "kernel",
+    "correspondence": null,
+    "correspondence_state": "none",
+    "first_gap": "obligation",
+    "gaps": [
+      "compiled_artifact_not_modeled",
+      "obligation_open",
+      "output_does_not_name_statement",
+      "semantics_differ",
+      "unmodeled_memory_safety",
+      "unmodeled_privacy",
+      "unmodeled_timing"
+    ],
+    "level": "checked_theorem",
+    "path": [
+      {
+        "state": "stated",
+        "step": "statement",
+        "subject": "synthetic:halve_range"
+      },
+      {
+        "state": "checked_theorem",
+        "step": "checker",
+        "subject": "isabelle"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "open",
+        "step": "obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "none",
+        "step": "correspondence",
+        "subject": "host.rs"
+      },
+      {
+        "state": "not_modeled",
+        "step": "compiled_artifact",
+        "subject": "host.rs"
+      }
+    ],
+    "problems": [
+      "no_correspondence"
+    ],
+    "receipt": "sha256:e65f4558a55b340e1db75cff64823d46452197bb218faff52ed5f7f02301c3ba",
+    "schema_version": "1.0.0",
+    "statement": "sha256:1df2ec86825a76b2cecd700d88b716b3585265b16edac643e546d4a81ab875dc",
+    "transfer": "blocked",
+    "trusted_base": [
+      "isabelle_kernel"
+    ]
+  }
+}

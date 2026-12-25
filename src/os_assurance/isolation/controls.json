@@ -1,0 +1,27 @@
+{
+  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "controls": [
+    {"control": "wx_exclusive", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "No page is writable and executable"},
+    {"control": "cross_domain_access_denied", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "A process that touches another process's or the kernel's memory faults"},
+    {"control": "user_pointer_validated", "boundary": "address_space", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "negative", "physical": false, "device": false, "text": "A syscall refuses a pointer outside the caller's memory"},
+    {"control": "rights_never_grow", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I1: no operation adds rights to a capability"},
+    {"control": "stale_handle_rejected", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I4: a revoked capability and everything derived from it stop working before revoke returns"},
+    {"control": "quota_enforced", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I8: charges never exceed a process's quota"},
+    {"control": "ipc_rights_checked", "boundary": "ipc", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "negative", "physical": false, "device": false, "text": "Send and receive without the right fail"},
+    {"control": "ipc_peer_death_reported", "boundary": "ipc", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "text": "A caller is woken with an error when its server dies"},
+    {"control": "irq_not_lost", "boundary": "interrupt", "source": "docs/adr/0009-drivers-and-hal.md", "check": "positive", "physical": false, "device": true, "text": "An MSI that arrives before the acknowledge is still signalled"},
+    {"control": "irq_unbound_on_revoke", "boundary": "interrupt", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": true, "text": "A revoked interrupt line is masked and reaches nobody"},
+    {"control": "mmio_window_enforced", "boundary": "driver", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "A driver cannot reach registers outside its windows"},
+    {"control": "device_page_exclusive", "boundary": "driver", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "Two processes cannot map one device page"},
+    {"control": "dma_pool_required", "boundary": "dma", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "DMA memory needs the pool capability and stays within its quota"},
+    {"control": "bus_master_off_by_default", "boundary": "dma", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "No function without a running driver can master the bus"},
+    {"control": "stray_dma_blocked_emulated", "boundary": "iommu", "source": "docs/adr/0002-microkernel-and-tcb.md", "check": "negative", "physical": false, "emulator_only": true, "device": true, "text": "The emulator's IOMMU model blocks DMA to an unmapped page"},
+    {"control": "stray_dma_blocked_physical", "boundary": "iommu", "source": "docs/adr/0002-microkernel-and-tcb.md", "check": "negative", "physical": true, "device": true, "text": "This machine's IOMMU blocks DMA to an unmapped page"},
+    {"control": "emulated_stop_consistent", "boundary": "persistence", "source": "issues/72", "check": "positive", "physical": false, "emulator_only": true, "device": true, "stimulus": "emulator_stop", "text": "Storage is consistent after the emulator is stopped mid-write"},
+    {"control": "power_cut_consistent", "boundary": "persistence", "source": "issues/73", "check": "positive", "physical": true, "device": true, "stimulus": "power_cut", "text": "Storage is consistent after power is physically cut mid-write"},
+    {"control": "driver_restart_clean", "boundary": "recovery", "source": "docs/adr/0009-drivers-and-hal.md", "check": "positive", "physical": false, "device": true, "stimulus": "software_fault", "text": "A killed driver restarts and its client sees one restart"},
+    {"control": "unstoppable_device_quarantined", "boundary": "recovery", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "A device that will not stop is not restarted"},
+    {"control": "teardown_frees_and_zeroes", "boundary": "process_lifecycle", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "text": "A dead process leaves no object, and its frames are zeroed before reuse"},
+    {"control": "fault_reaches_supervisor", "boundary": "process_lifecycle", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "stimulus": "software_fault", "text": "A fault stops only its process and reaches the supervisor"}
+  ]
+}

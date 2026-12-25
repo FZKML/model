@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/environment/run-1.0.0.json",
+  "title": "Environment run payload, version 1.0.0",
+  "description": "One attempt, whatever came of it. A failed attempt is a record too.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "protocol",
+    "manifest",
+    "slot",
+    "attempt",
+    "operator",
+    "started_at",
+    "finished_at",
+    "clean_start",
+    "received",
+    "status",
+    "failure",
+    "outputs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "manifest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "slot": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "operator": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "started_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "finished_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "clean_start": {
+      "description": "No reused build output or cache.",
+      "type": "boolean"
+    },
+    "received": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "build_artifacts",
+          "expected_outputs",
+          "first_run_results"
+        ]
+      }
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed",
+        "aborted"
+      ]
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "digest",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 4096,
+                "items": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

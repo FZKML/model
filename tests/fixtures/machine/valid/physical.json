@@ -1,0 +1,88 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:ea6732737d39fa378cd57f47ad530ef24157ebe8d5cf30b078104eb1130eac88",
+    "inputs": [],
+    "kind": "machine.evidence",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7a674d499a7cbdf70394f2c1d8589910151ad5da38006e6fbcc1d79558e57edc",
+      "id": "synthetic:physical"
+    }
+  },
+  "payload": {
+    "board": {
+      "firmware_revision": "1.0",
+      "machine_id": "ref-synthetic-01",
+      "model": "SB-1",
+      "operator": "role:synthetic-operator",
+      "procedure": "procedure-1",
+      "provenance": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "vendor": "Synthetic Boards"
+    },
+    "emulator": null,
+    "environment": "physical",
+    "firmware": {
+      "digest": null,
+      "family": "vendor",
+      "revision": "1.0"
+    },
+    "harness": {
+      "name": "synthetic-harness",
+      "version": "1.0.0"
+    },
+    "image": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "observed": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "kernel": {
+      "built": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "image": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "loader": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "loader": "synthetic-loader",
+    "milestones": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner",
+      "nx_enabled",
+      "frame_allocator",
+      "kernel_page_tables",
+      "guarded_stack",
+      "interrupt_controller",
+      "test_summary"
+    ],
+    "payload_class": "kernel",
+    "schema_version": "1.0.0",
+    "serial": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stage": "executed",
+    "target": "x86_64-unknown-none",
+    "termination": "completed",
+    "tests": {
+      "failed": 0,
+      "passed": 3
+    }
+  }
+}

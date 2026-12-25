@@ -1,0 +1,44 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:c4d9246a921f362815215bc416c4cd995b1df6df339c13f5a40c1876247f6924",
+    "inputs": [],
+    "kind": "sync.part",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e591d551970ddf66f698f56ccd2ff12b389b489742df936d278adf9b1f65a104",
+      "id": "sync:part:1"
+    }
+  },
+  "payload": {
+    "forgotten": [
+      "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
+    ],
+    "objects": [
+      {
+        "created_at": "2030-01-02T03:04:05Z",
+        "name": "sha256:d1327dab254ed206d37580614ff3b18b30d11f8024aba08513c3c755181cc3eb",
+        "record": "sha256:36d997ee3f944f912bcc69d6ed9b7c8783b6cf0ee0884282323aaacbe0bd00ff",
+        "sealed_digest": "sha256:eff07cd56c37f189bb053c191b2c97ef8aef61f42996cbcd1a80c9e0e41ea721",
+        "size": 615
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

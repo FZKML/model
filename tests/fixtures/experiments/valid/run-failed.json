@@ -1,0 +1,71 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:dccc2f2e4c85b65bfd63135a6369a2f6172a54fd48fb06b9e9dd4097b22c79df",
+    "inputs": [],
+    "kind": "experiment.run",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:73d5a274cb140dabdcf1f1b721fed1c09b81ee015a926af96a68d7dd6d504575",
+      "id": "synthetic:experiment:federated:7:1"
+    }
+  },
+  "payload": {
+    "arm": "federated",
+    "attempt": 1,
+    "clients": {
+      "accepted": 3,
+      "completed": 3,
+      "eligible": 3,
+      "invited": 3,
+      "released": 3,
+      "verified": 3
+    },
+    "cost": {
+      "bytes": 5000,
+      "seconds": 60
+    },
+    "evaluated_cells": [
+      "test-0-0",
+      "test-0-1",
+      "test-1-0",
+      "test-1-1",
+      "test-2-0",
+      "test-2-1"
+    ],
+    "exclusion": null,
+    "failure": "out_of_memory",
+    "finished_at": "2030-01-01T12:01:00Z",
+    "registration": "sha256:2d0a34c58e7a81f0bfa4296e4bd126d2304385bb48ebc7fec26d240b074a5770",
+    "results": [],
+    "schema_version": "1.0.0",
+    "seed": 7,
+    "started_at": "2030-01-01T12:00:00Z",
+    "status": "failed",
+    "synthetic": true,
+    "trained_cells": [
+      "train-0-0",
+      "train-0-1",
+      "train-1-0",
+      "train-1-1",
+      "train-2-0",
+      "train-2-1"
+    ]
+  }
+}

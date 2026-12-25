@@ -1,0 +1,73 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "image_changed",
+        "kernel_changed",
+        "machine_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "board_not_measured",
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:55f160fc0874043b867edaf363bc81f40459ace22c9c9789cc3406f3f5fa3192",
+    "inputs": [
+      {
+        "digest": "sha256:ea6732737d39fa378cd57f47ad530ef24157ebe8d5cf30b078104eb1130eac88",
+        "id": "synthetic:physical",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.classification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c7304e14e83ec82631b128b94631f571b1f9dee6791fdf1e5852ae8cb80e071c",
+      "id": "synthetic:physical"
+    }
+  },
+  "payload": {
+    "claimed": null,
+    "environment": "physical",
+    "evidence": "sha256:ea6732737d39fa378cd57f47ad530ef24157ebe8d5cf30b078104eb1130eac88",
+    "exclusions": [
+      "isolation",
+      "other_firmware",
+      "other_images",
+      "other_machines",
+      "security"
+    ],
+    "firmware": "1.0",
+    "image": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "independent_acceptance": "NOT_OBTAINED",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "level": "PHYSICAL_OBSERVATION",
+    "machine": "ref-synthetic-01",
+    "next_missing": null,
+    "reached": [
+      "firmware_handoff",
+      "loader_banner",
+      "kernel_digest",
+      "entering_kernel",
+      "kernel_banner",
+      "nx_enabled",
+      "frame_allocator",
+      "kernel_page_tables",
+      "guarded_stack",
+      "interrupt_controller",
+      "test_summary"
+    ],
+    "schema_version": "1.0.0"
+  }
+}
