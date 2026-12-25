@@ -10,7 +10,8 @@
         "control_list_changed",
         "device_profile_changed",
         "kernel_changed",
-        "machine_changed"
+        "machine_changed",
+        "specification_changed"
       ],
       "outcome": "FAIL",
       "reasons": [
@@ -20,16 +21,16 @@
         "has_unmeasured"
       ]
     },
-    "digest": "sha256:fc82a0d696fbd59c208300358b960fcf2c323b5e6eb04b6938122126053e4bd4",
+    "digest": "sha256:39362603ae7d8092ebfe27e9870f310943a7aa20313e8fe53f357d594e708c0d",
     "inputs": [
       {
-        "digest": "sha256:900bcf3641ee72802c7b0f461e5e399e7c9a2384a836f9d6041cf7e229a9541e",
+        "digest": "sha256:06a3a19e554baa854f81e86fcfda8603283e4c370ead2404bc09ad5d8fc8135b",
         "id": "isolation:ipc_rights_checked:qemu:q35:tcg:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70",
         "revision": "1",
         "role": "observation"
       },
       {
-        "digest": "sha256:e7b00ff7f92cf98a04903b196e30a6c8c49a77283855fa56f79f066778acc67a",
+        "digest": "sha256:5b8a3e465b832d30706b3c589587016b906de2e6fe86c60e6a1d128fb890f696",
         "id": "isolation:wx_exclusive:qemu:q35:tcg:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70",
         "revision": "1",
         "role": "observation"
@@ -39,6 +40,12 @@
         "id": "synthetic:machine",
         "revision": "1",
         "role": "run"
+      },
+      {
+        "digest": "sha256:7ca96d3e5bb4bddfd54b217865da82e5be426270ee1380d4ec15e112b4d43617",
+        "id": "isolation:specification:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": "1",
+        "role": "specification"
       }
     ],
     "kind": "isolation.matrix",
@@ -47,7 +54,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:4ec58841272e1a4743c0a56d9be8a1018e30364d25890298fc7069bccba4ce62",
+      "digest": "sha256:d377f308dff7027206ddb14293a30e7cc73731344efbd7ef2722576bc8b70d3f",
       "id": "isolation:1111111111111111111111111111111111111111111111111111111111111111:qemu:q35:tcg"
     }
   },
@@ -98,225 +105,476 @@
       {
         "boundary": "address_space",
         "control": "wx_exclusive",
+        "missing": [],
         "observations": [
-          "sha256:e7b00ff7f92cf98a04903b196e30a6c8c49a77283855fa56f79f066778acc67a"
+          "sha256:5b8a3e465b832d30706b3c589587016b906de2e6fe86c60e6a1d128fb890f696"
         ],
         "reasons": [
           "producer_result_only"
         ],
         "source": "docs/adr/0006-memory.md",
+        "specification": "sha256:b463a29a9fbd2cf6f1f1c55499dd8c81badfa810b8911b307deb5a24aceb75da",
         "state": "DEMONSTRATED"
       },
       {
         "boundary": "address_space",
         "control": "cross_domain_access_denied",
+        "missing": [
+          "kernel_read_faults",
+          "kernel_write_faults",
+          "peer_memory_faults"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0006-memory.md",
+        "specification": "sha256:2a497ea3880e3e05123b9441a8e5f4b57278b25944cc3b4a92b698c3cdfce473",
         "state": "UNKNOWN"
       },
       {
         "boundary": "address_space",
         "control": "user_pointer_validated",
+        "missing": [
+          "input_read_once",
+          "kernel_pointer_refused",
+          "unmapped_tail_refused",
+          "wrapping_length_refused"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "specification": "sha256:f1cf43d8674b335e3e868f65120e6311a442238980af1e5e096ac2a417d500f4",
         "state": "UNKNOWN"
       },
       {
         "boundary": "capability",
         "control": "rights_never_grow",
+        "missing": [
+          "copy_refuses_more_rights",
+          "mint_refuses_more_rights",
+          "transfer_refuses_more_rights"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:41346684d9c7b754a36324f2ba95c2721f82b6de161928b793b48ab1a54f774b",
         "state": "UNKNOWN"
       },
       {
         "boundary": "capability",
         "control": "stale_handle_rejected",
+        "missing": [
+          "mapping_faults_after_revoke",
+          "slot_empty_after_revoke",
+          "waiter_woken_by_revoke"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:db8b566086e2b5b4aa2926057e18912cc224475f42aa9b8a9181c062efbae934",
         "state": "UNKNOWN"
       },
       {
         "boundary": "capability",
         "control": "quota_enforced",
+        "missing": [
+          "charge_beyond_quota_refused",
+          "peer_quota_unchanged",
+          "quota_refunded"
+        ],
         "observations": [],
         "reasons": [
           "check_not_run"
         ],
         "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:b01c6a5c044fa5da10956440aa3e0c585005406ae9731efe7cba367646ebb3db",
         "state": "UNMEASURED"
       },
       {
         "boundary": "ipc",
         "control": "ipc_rights_checked",
+        "missing": [
+          "empty_slot_refused",
+          "grant_needed_for_transfer",
+          "receive_without_right_refused",
+          "send_without_right_refused"
+        ],
         "observations": [
-          "sha256:900bcf3641ee72802c7b0f461e5e399e7c9a2384a836f9d6041cf7e229a9541e"
+          "sha256:06a3a19e554baa854f81e86fcfda8603283e4c370ead2404bc09ad5d8fc8135b"
         ],
         "reasons": [
           "violation_observed"
         ],
         "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "specification": "sha256:594334faef7924ef9206635366c692c3ee1d4911f31a155e0e65680e7cd15f64",
         "state": "FAILED"
       },
       {
         "boundary": "ipc",
         "control": "ipc_peer_death_reported",
+        "missing": [
+          "endpoint_destruction_reported",
+          "waiting_client_released"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "specification": "sha256:092cb5f8b788c0a89837523506e56cde169f4699c73418e9bc7d12a03a698fcb",
         "state": "UNKNOWN"
       },
       {
         "boundary": "interrupt",
         "control": "irq_not_lost",
+        "missing": [
+          "second_message_signalled"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:6b81ad9f6f1ad0627361538df1574828d6d83b08303fdc6777a0b12180ba3c74",
         "state": "UNKNOWN"
       },
       {
         "boundary": "interrupt",
         "control": "irq_unbound_on_revoke",
+        "missing": [
+          "line_masked_after_revoke",
+          "no_signal_after_revoke"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:b3f8776473bde419b9de995269b5ad84d00fbdf93903c5ed5bd8d3f63f730536",
         "state": "UNKNOWN"
       },
       {
         "boundary": "driver",
         "control": "mmio_window_enforced",
+        "missing": [
+          "access_outside_window_faults",
+          "peer_survives"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:ab6e0bb4702d3637eb127bef1679fd0d7d18aea7f0c9bc7ec7942fed7fed8d75",
         "state": "UNKNOWN"
       },
       {
         "boundary": "driver",
         "control": "device_page_exclusive",
+        "missing": [
+          "second_mapping_busy"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:1921421c19882a5c8870b7c4466e6bf2ba6785beb36ddb4a441b0509c3b7d39b",
         "state": "UNKNOWN"
       },
       {
         "boundary": "dma",
         "control": "dma_pool_required",
+        "missing": [
+          "create_beyond_quota_refused",
+          "create_without_pool_refused"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:9b33c8cb1a80f19d78b45ec5906c363a55804b5800ac442a6481b2a14f6b9615",
         "state": "UNKNOWN"
       },
       {
         "boundary": "dma",
         "control": "bus_master_off_by_default",
+        "missing": [
+          "off_after_kill",
+          "off_after_start"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:72bb5fa264562314218c26cf828ab371b8383e70d77a6bc227d5d7043ac93879",
         "state": "UNKNOWN"
       },
       {
         "boundary": "iommu",
         "control": "stray_dma_blocked_emulated",
+        "missing": [
+          "fault_reported",
+          "interrupt_remapping_on",
+          "page_outside_domain_unchanged"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0002-microkernel-and-tcb.md",
+        "specification": "sha256:ee4f00c5f0ad21c33963f9884385319d80847c76fb8711a3729cd706ee66c7f0",
         "state": "UNKNOWN"
       },
       {
         "boundary": "iommu",
         "control": "stray_dma_blocked_physical",
+        "missing": [
+          "fault_reported",
+          "interrupt_remapping_on",
+          "page_outside_domain_unchanged"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0002-microkernel-and-tcb.md",
+        "specification": "sha256:13a44ec966a62a1fe55e8f6d0d150fa87a5a3c473bd46940a52f6bb8f6b9fb00",
         "state": "UNKNOWN"
       },
       {
         "boundary": "persistence",
         "control": "emulated_stop_consistent",
+        "missing": [
+          "flushed_writes_survive",
+          "recovery_completes"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "issues/72",
+        "specification": "sha256:a4cccb26334c571a3a421479690d68261f5f9ead87bc74c766cf2ce591964220",
         "state": "UNKNOWN"
       },
       {
         "boundary": "persistence",
         "control": "power_cut_consistent",
+        "missing": [
+          "flushed_writes_survive",
+          "recovery_completes"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "issues/73",
+        "specification": "sha256:079f7f2d5cfb4c4e981af16201ffd17aedb4a7494d90b025ba66c7843cdf7bfb",
         "state": "UNKNOWN"
       },
       {
         "boundary": "recovery",
         "control": "driver_restart_clean",
+        "missing": [
+          "buffers_cleared",
+          "peer_keeps_answering",
+          "restarted_seen_once"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:bfd7a69a302d95bb20be045d6c86523e120edcaf72b07da166955bd87f92ad96",
         "state": "UNKNOWN"
       },
       {
         "boundary": "recovery",
         "control": "unstoppable_device_quarantined",
+        "missing": [
+          "client_told_gone",
+          "not_restarted"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:98d615a4a2b74c35069e7977b4aaa688643bafe338ac2c9ad8459d1734ee14cc",
         "state": "UNKNOWN"
       },
       {
         "boundary": "process_lifecycle",
         "control": "teardown_frees_and_zeroes",
+        "missing": [
+          "children_torn_down_first",
+          "counters_restored",
+          "frames_zeroed"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "specification": "sha256:99d9009d414050162e821668d93d0c5397b91e97ac65ad1303849f1f69cd0aca",
         "state": "UNKNOWN"
       },
       {
         "boundary": "process_lifecycle",
         "control": "fault_reaches_supervisor",
+        "missing": [
+          "no_forged_report",
+          "peer_survives",
+          "report_names_the_fault"
+        ],
         "observations": [],
         "reasons": [
           "only_a_boot"
         ],
         "source": "docs/adr/0008-process-and-ipc-abi.md",
+        "specification": "sha256:95da26ed7eee119de4a2f8ea7d81c99bcb8e2db51746d94917bf990f70589c13",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "address_space",
+        "control": "kernel_text_protected",
+        "missing": [
+          "run_data_faults",
+          "write_constant_faults",
+          "write_text_faults"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0006-memory.md",
+        "specification": "sha256:e98c30ed08b55369fc1f9d8781300f987acc8ff51096edb3e3810a2bc602132c",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "address_space",
+        "control": "kernel_stack_guarded",
+        "missing": [
+          "guard_page_faults",
+          "overflow_reported"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0006-memory.md",
+        "specification": "sha256:630fa19f44cd06922a79b70e39b61a48f217be87d3fd377ab8be7c83fafc6e8f",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "badge_fixed",
+        "missing": [
+          "copy_keeps_badge",
+          "second_badge_refused"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:28c4baba96f669295173a98a02349004b7bfeb33688c3b9013526a5874ebdfd0",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "window_never_grows",
+        "missing": [
+          "access_outside_window_refused",
+          "wider_window_refused"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:c0540b11d592c4f878e96f902f9928144b5c1617f4b0e2328ba63ec62b1ae28c",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "other_tables_out_of_reach",
+        "missing": [
+          "placement_without_control_refused"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:238a1b4fbf6788793cf2c3b8e8b5ea5a8ae820d8c5717555b6926214378740ae",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "failed_call_changes_nothing",
+        "missing": [
+          "state_unchanged_per_error"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:6182ba15e67f9842718a415e7d188881bc061e26c3755145934c188857d5c753",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "capability",
+        "control": "no_ambient_authority",
+        "missing": [
+          "new_table_is_empty",
+          "start_list_is_complete"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:12e81a378b455eb4018c799620b9c9cb4792e8b68fa38719229c7a934901ebf2",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "process_lifecycle",
+        "control": "object_ends_with_its_original",
+        "missing": [
+          "charged_process_end_destroys",
+          "delete_original_destroys"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0007-capabilities.md",
+        "specification": "sha256:a8afb79ebc8ba4edc688e9b06d396b7d6d9f4c588f0d364e94c4d7b70d29e711",
+        "state": "UNKNOWN"
+      },
+      {
+        "boundary": "driver",
+        "control": "kept_resources_withheld",
+        "missing": [
+          "init_list_has_none"
+        ],
+        "observations": [],
+        "reasons": [
+          "only_a_boot"
+        ],
+        "source": "docs/adr/0009-drivers-and-hal.md",
+        "specification": "sha256:cd04e2a41ad52c36beb90be2ded21c95831da87c7c89e4314ca59db090d538f2",
         "state": "UNKNOWN"
       }
     ],
@@ -324,7 +582,8 @@
     "environment": "emulator",
     "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
     "machine": "qemu:q35:tcg",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "trusted": [
       "cpu",
       "dma_devices",
