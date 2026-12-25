@@ -12,6 +12,7 @@ import sqlite3
 from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -42,9 +43,13 @@ DERIVATION, WITHDRAWAL, PURGE = (
     "admission.withdrawal",
     "admission.purge",
 )
+STATE = "admission.repository_state"
+OBSERVED_FOR = timedelta(days=1)
+"""How long one look at a repository counts. After that its lessons wait for the next look."""
 INVALIDATED_BY = (
     "claim_expired",
     "claim_superseded",
+    "file_changed",
     "review_revoked",
     "rights_withdrawn",
     "source_withdrawn",
@@ -267,6 +272,78 @@ class Memory:
         if change is not None and payload["scope"]["revision"] != change.after:
             raise ContractError("claim_about_other_revision")
 
+    # The code a lesson is about
+
+    def observe(
+        self, repository: str, commit: str, blob_at: Callable[[str], str | None], now: str
+    ) -> Record:
+        """Record what the followed branch holds now, for every file a lesson names.
+
+        ``blob_at`` gives the blob id of a path at ``commit``, or None. The caller vouches that
+        this commit is the head of the branch.
+        """
+        parse_time(now)
+        with self.store.transaction():
+            earlier = self.ledger.head(STATE, repository)
+            if earlier is not None and now < earlier["envelope"]["created_at"]:
+                raise ContractError("observation_out_of_order")
+            changes = [item["payload"]["change"] for item in self.ledger.history(CANDIDATE)]
+            paths = {
+                file["path"]
+                for change in changes
+                if change and change["repository"] == repository
+                for file in change["files"]
+            }
+            record = seal(
+                kind=STATE,
+                subject_id=repository,
+                payload={
+                    "schema_version": "1.0.0",
+                    "repository": repository,
+                    "commit": commit,
+                    "files": [{"path": path, "blob": blob_at(path)} for path in sorted(paths)],
+                },
+                purpose="evidence",
+                actor=self.actor,
+                policy_epoch=self.ledger.epoch,
+                created_at=now,
+                invalidated_by=["branch_moved", "observation_expired"],
+                previous=earlier,
+            )
+            self.ledger.append(record)
+        return record
+
+    def outdated(self, key: str, now: str) -> list[str]:
+        """Why the code no longer matches this item or anything above it. Empty if it does.
+
+        The item is kept, since the branch may return to that code. Until then nobody reads it.
+        """
+        found = set()
+        for record in self._ancestry(key):
+            candidate = record["payload"].get("candidate")
+            body = (self.ledger.get(candidate) if candidate else record)["payload"]
+            if body.get("change"):
+                found |= self._difference(body["change"], now)
+        return sorted(found)
+
+    def _difference(self, change: dict[str, Any], now: str) -> set[str]:
+        state = self.ledger.head(STATE, change["repository"])
+        if state is None:
+            return {"repository_not_observed"}
+        age = parse_time(now) - parse_time(state["envelope"]["created_at"])
+        if not timedelta(0) <= age < OBSERVED_FOR:
+            return {"repository_state_stale"}
+        held = {item["path"]: item["blob"] for item in state["payload"]["files"]}
+        found = set()
+        for file in change["files"]:
+            if file["path"] not in held:
+                found.add("repository_not_observed")
+            elif held[file["path"]] != file["after"]:
+                # Before the change again: it was never merged, or it was reverted.
+                undone = held[file["path"]] == file["before"]
+                found.add("change_not_in_place" if undone else "file_changed")
+        return found
+
     # Admission
 
     def admit(
@@ -323,6 +400,8 @@ class Memory:
             raise ContractError("withdrawn")
         if payload["claim"]:
             self._claim(self.ledger.get(payload["claim"]), None, now)
+        for reason in self.outdated(key, now):
+            raise ContractError(reason)
         resource = {"id": key, "digest": candidate["envelope"]["digest"]}
         # The gate keeps the reviewer apart from the issuer and the worker. The author is known
         # only here.
@@ -438,6 +517,8 @@ class Memory:
                 claim = record["payload"].get("claim")
                 if claim:
                     self._claim(self.ledger.get(claim), None, now)
+            for reason in self.outdated(key, now):
+                raise ContractError(reason)
             with self._rights(self._sources(key), principal, "retrieval", decision, now):
                 yield
 
@@ -503,6 +584,10 @@ class Memory:
                 payload.get(field)
                 for field in ("candidate", "claim", "review", "reviewer", "author")
             ]
+            # The test receipts are named only by the candidate behind a decision.
+            candidate = payload.get("candidate") and self.ledger.get(payload["candidate"])
+            for item in (record, *([candidate] if candidate else [])):
+                named += [one["digest"] for one in item["envelope"]["inputs"]]
             if any(item and self.store.is_revoked(item) for item in named):
                 return True
             if payload.get("claim") and self._claim_undone(payload["claim"]):
@@ -547,6 +632,7 @@ class Memory:
 
     def purge(self, now: str) -> Record:
         """Delete every copy that no longer stands. Safe to repeat after a crash."""
+        self._retire()
         removed = self._sweep(self.db)
         places = []
         for holder in self.holders:
@@ -590,6 +676,28 @@ class Memory:
             self.ledger.append(record)
         return record
 
+    def _retire(self) -> None:
+        """Withdraw for good what rests on a replaced claim.
+
+        Reading it is refused already, but only the ledger says so. An older copy of the ledger
+        would bring it back, and a tombstone in the governance store does not go back.
+        """
+        replaced = []
+        for key in self._keys(self.db):
+            if key.startswith("memory:scratch:") or self.dead(key):
+                continue
+            claim = self._lineage(key)["payload"].get("claim")
+            known = self.ledger.get(claim) if claim else None
+            if known is not None:
+                head = self.ledger.head("claim.decision", known["envelope"]["subject"]["id"])
+                if head["envelope"]["digest"] != claim:
+                    replaced.append(key)
+        if replaced:  # First, so that a crash below leaves it to the next purge to raise again.
+            self.store.advance_epoch(self.ledger, "memory_claim_replaced")
+        for key in replaced:
+            self.store.revoke(key)
+            self.watch("retired")
+
     def _sweep(self, db: sqlite3.Connection) -> list[str]:
         gone = [key for key in self._keys(db) if self._gone(db, key)]
         for key in gone:
@@ -606,13 +714,21 @@ class Memory:
         return any(self.dead(item) for item in json.loads(row[0]))
 
     def backup(self, target: str | Path) -> None:
-        copy = sqlite3.connect(target)
-        self.db.backup(copy)
-        copy.close()
+        """The name appears only once the copy is whole."""
+        part = Path(target).with_name(Path(target).name + ".part")
+        part.unlink(missing_ok=True)
+        copy = sqlite3.connect(part)
+        try:
+            self.db.backup(copy)
+            self.watch("copied")
+        finally:
+            copy.close()
+        os.replace(part, target)
 
     def restore(self, backup: str | Path) -> list[str]:
         """Replay every withdrawal on the copy before anyone can read from it."""
         shutil.copyfile(backup, self._pending)
+        _whole(self._pending)
         copy = self._open(self._pending)
         try:
             self.watch("restoring")
@@ -646,6 +762,21 @@ class Memory:
             "INSERT OR IGNORE INTO items VALUES (?, ?, ?, ?, ?)",
             (key, state, owner, json.dumps(sources), body),
         )
+
+
+def _whole(path: Path) -> None:
+    """Refuse a cut or foreign file. SQLite would open an empty one as an empty memory."""
+    db = sqlite3.connect(path)
+    try:
+        names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        sound = "items" in names and db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    except sqlite3.DatabaseError:
+        sound = False
+    finally:
+        db.close()
+    if not sound:
+        path.unlink()
+        raise ContractError("backup_damaged")
 
 
 def _regression(receipts: tuple[Record, Record], change: Change) -> dict[str, str]:
