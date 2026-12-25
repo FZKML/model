@@ -51,7 +51,7 @@ class ReviewWorld(World):
             "domains": list(held),
             "competence": [{"domain": item, "kind": "prior_review", "digest": digest("c")} for item in held],
             "status": "active", "not_before": T0, "expires_at": EXPIRES,
-            "schema_version": "1.1.0", "scopes": [{"repository": REPOSITORY, "paths": None}],
+            "schema_version": "1.1.0", "scopes": [{"repository": name, "paths": None} for name in self.register.maps],
         }
         return self.tell(
             by, "reviewer.appointment", "policy_owner", reviewer_subject(IDS[who]), {**payload, **changes}
