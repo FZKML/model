@@ -1,10 +1,12 @@
 """Reviewer register: who may approve what, and when an approval stops counting (#6)."""
 
+import re
 import tempfile
 from pathlib import Path
 
 from fzkml_common import verify
 from reviewer import DOMAINS, evidence_subject, required_domains
+from reviewer.domains import REPOSITORIES
 from reviewer_support import EVIDENCE, EXPIRES, HEAD, IDS, NEXT, REPOSITORY, REVIEW, ReviewWorld
 from support import ContractTest, copy, digest, reseal
 from trust_boundary import Principal
@@ -665,3 +667,39 @@ class Requests(Case):
     def test_recording_inside_a_callers_transaction_is_refused(self) -> None:
         with self.world.store.transaction():
             self.refused("inside_transaction", self.register.appoint, self.world.appointment("reviewer"), T0)
+
+
+class Packets(ContractTest):
+    """A packet prepares a review of one domain. It must cover the domain and claim nothing."""
+
+    FOLDER = Path(__file__).parents[1] / "docs/review/packets"
+    HEADINGS = ["Question", "Revision under review", "Scope in this repository", "Expertise needed",
+                "Evidence to inspect first", "Reproduce", "Accept only if", "Known limits"]
+
+    def section(self, text: str, heading: str) -> str:
+        return text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0].strip()
+
+    def test_every_domain_has_one(self) -> None:
+        self.assertEqual({path.stem for path in self.FOLDER.glob("*.md")} - {"README"}, DOMAINS)
+
+    def test_each_is_complete(self) -> None:
+        for domain in sorted(DOMAINS):
+            with self.subTest(domain=domain):
+                text = (self.FOLDER / f"{domain}.md").read_text(encoding="utf-8")
+                self.assertEqual(re.findall(r"^## (.+)$", text, re.M), self.HEADINGS)
+                self.assertIn("No reviewer is appointed", text)
+                self.assertTrue(all(self.section(text, heading) for heading in self.HEADINGS))
+                commits = re.findall(r"^\| FZKML/([a-z-]+) \| `([0-9a-f]{40})` \|$", text, re.M)
+                evidence = re.findall(r"^\| (\S+) \| `(\S+)` \| \S", self.section(text, "Evidence to inspect first"), re.M)
+                self.assertTrue(evidence)
+                # Every repository that is cited has its exact revision.
+                self.assertEqual({name for name, _ in commits}, {"model", *(name for name, _ in evidence)})
+                self.assertIn(f"git checkout {dict(commits)['model']}", self.section(text, "Reproduce"))
+
+    def test_the_scope_is_the_whole_domain(self) -> None:
+        # Otherwise a review could follow the packet and still leave paths uncovered.
+        for domain in sorted(DOMAINS):
+            text = (self.FOLDER / f"{domain}.md").read_text(encoding="utf-8")
+            named = re.findall(r"^- `(.+)`$", self.section(text, "Scope in this repository"), re.M)
+            mapped = [path for path, domains in REPOSITORIES[REPOSITORY].items() if domain in domains]
+            self.assertEqual(sorted(named), sorted(mapped), domain)
