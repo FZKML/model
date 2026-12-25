@@ -1,6 +1,7 @@
 """Passages of pinned files, each with a full citation, evidence class and limitations."""
 
 import json
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -50,6 +51,22 @@ _CODE = {
     "py-binding-module",
     "py-binding-value",
 }
+
+
+_STATUS = re.compile(r"[*_>#\s]*status\b[*_\s]*[:,][*_\s]*(\S.*)", re.I)
+
+
+def own_status(lines: list[str]) -> str | None:
+    """What a document says about its own standing near its top, such as ``Status: proposed``.
+
+    Quoted, not interpreted. Without it, a later section of a draft reads like a decision.
+    """
+    for line in lines[:20]:
+        found = _STATUS.fullmatch(line)
+        if found:
+            text = "".join(c if c.isprintable() else " " for c in found[1])
+            return f"The document gives its own status as: {text.replace('*', '').strip()[:200]}"
+    return None
 
 
 @dataclass(frozen=True)
@@ -147,6 +164,9 @@ class Corpus:
                 continue
             found = self._class(index, symbol)
             limits = [_LIMITS[found]]
+            status = own_status(texts[blob]) if kind in ("section", "document", "adr") else None
+            if status:
+                limits.append(status)
             if stop < last:
                 limits.append("Shortened to the first lines of a longer passage.")
             if symbol["active"] != "active":

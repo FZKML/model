@@ -15,7 +15,7 @@ from claim_graph import Graph, accept, assess, edge
 from fzkml_common import ContractError, canonical, sha256
 from repo_index import MemorySource
 from repo_index import build as build_index
-from retrieval import Corpus, Query, claim_chunks
+from retrieval import Corpus, Query, check_answer, claim_chunks
 from retrieval.rank import ONE, log2, names, tokens
 
 SUM, RULE = "Where is checked_sum defined?", "What happens when an addition overflows?"
@@ -376,6 +376,62 @@ class CorpusTest(DeskTest):
         found = {chunk.path: chunk.evidence_class for chunk in desk.corpus.chunks.values()}
         self.assertEqual(found, {"docs/adr/0001-x.md": "decision", "specs/x.md": "specification",
                                  "tests/test_x.py": "test"})
+
+
+    def test_a_document_carries_its_own_status_into_every_section(self) -> None:
+        text = "# ADR 1\n\n**Status:** proposed\u202e by *one* person.\n\nWhy.\n\n## Rule\n\nSums wrap.\n\nStatus: ignored.\n"
+        files = {OPEN: {"docs/adr/0001-x.md": text, "docs/b.md": "# B\n\nstatus and other words\n" + "\n" * 20
+                        + "Status: too late\n", "src/a.py": "def f():\n    # Status: fine\n    return 1\n"}}
+        desk = Desk(files)
+        self.addCleanup(desk.world.close)
+        found = {chunk.name.split("#")[-1]: chunk.limitations[1:] for chunk in desk.corpus.chunks.values()}
+        self.assertEqual(found["Rule"], ("The document gives its own status as: proposed  by one person.",))
+        self.assertEqual(found["ADR 1"], found["Rule"])
+        self.assertEqual([found[name] for name in found if name not in ("Rule", "ADR 1")], [(), ()])
+
+
+class DraftTest(DeskTest):
+    def setUp(self) -> None:
+        super().setUp()
+        self.desk.allow(OPEN)
+        self.pack = self.desk.ask(self.desk.access(), SUM)
+        self.text = self.pack["payload"]["passages"][0]["text"]
+
+    def check(self, text: str, *quotes: Any, claims: str = "reported") -> Any:
+        cited = [{"passage": n, "quote": quote} for n, quote in quotes]
+        draft = {"statements": [{"text": text, "claims": claims, "citations": cited}]}
+        return check_answer(self.pack, draft, actor=ACTOR, now=T1)
+
+    def faults(self, *parts: Any, **more: Any) -> list[str]:
+        return list(self.check(*parts, **more)["payload"]["statements"][0]["faults"])
+
+    def test_a_sound_draft_is_still_no_verdict(self) -> None:
+        done = self.check("checked_sum adds two values.", (0, self.text))
+        self.assertTrue(done["payload"]["usable"])
+        self.assertEqual(done["envelope"]["decision"]["outcome"], "NO_DECISION")
+        self.assertEqual(done["envelope"]["decision"]["reasons"], ["meaning_not_checked"])
+        self.assertLessEqual(set(self.pack["payload"]["passages"][0]["limitations"]), set(done["payload"]["limitations"]))
+        self.assertNotIn("adds two values", canonical(done).decode())
+
+    def test_faults(self) -> None:
+        good = (0, self.text)
+        self.assertEqual(self.faults("It adds."), ["uncited"])
+        self.assertEqual(self.faults("It adds.", (99, self.text)), ["unknown_passage"])
+        self.assertEqual(self.faults("It adds.", (0, self.text + " and more")), ["quote_not_found"])
+        self.assertEqual(self.faults("It adds.", (0, "fn")), ["quote_too_short"])
+        self.assertEqual(self.faults("It adds.", (0, self.text.replace("\n", "  \n "))), [])
+        self.assertEqual(self.faults("unchecked_sum adds.", good), ["name_not_in_source"])
+        self.assertEqual(self.faults("It handles 4,096 values.", good), ["number_not_in_source"])
+        self.assertEqual(self.faults("It is proven.", good), ["stronger_than_source"])
+        self.assertEqual(self.faults("It adds.", good, claims="verified"), ["stronger_than_source"])
+
+    def test_nothing_and_bad_input(self) -> None:
+        empty = check_answer(self.pack, {"statements": []}, actor=ACTOR, now=T1)
+        self.assertFalse(empty["payload"]["usable"])
+        self.refused("unknown_field", check_answer, self.pack, {"statements": [], "approved": True}, actor=ACTOR, now=T1)
+        altered = copy(self.pack)
+        altered["payload"]["passages"][0]["text"] += " x"
+        self.refused("digest_mismatch", check_answer, altered, {"statements": []}, actor=ACTOR, now=T1)
 
 
 class RankTest(ContractTest):

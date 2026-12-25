@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/context/draft-1.0.0.json",
+  "title": "Drafted answer, version 1.0.0",
+  "description": "Statements with the passages they rest on. Untrusted input, not a record kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statements"
+  ],
+  "properties": {
+    "statements": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "claims",
+          "citations"
+        ],
+        "properties": {
+          "text": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "claims": {
+            "description": "Whether it reports what a source says, or says that something was verified.",
+            "enum": [
+              "reported",
+              "verified"
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "passage",
+                "quote"
+              ],
+              "properties": {
+                "passage": {
+                  "description": "Position in the pack, from 0.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "quote": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
