@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/formal/receipt-1.1.0.json",
+  "title": "Formal checker receipt payload, version 1.1.0",
+  "description": "What a checker reported for one statement, reduced to one shape for all tools. This version admits mock receipts only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mock",
+    "statement",
+    "formal_digest",
+    "proof",
+    "toolchain",
+    "target_digest",
+    "result",
+    "scope",
+    "negated_query",
+    "assumptions",
+    "assumptions_reported",
+    "names_statement",
+    "dependencies",
+    "trusted_base",
+    "recheck",
+    "output_digest",
+    "inputs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "mock": {
+      "const": true
+    },
+    "statement": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "formal_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "proof": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "checker",
+        "version",
+        "backend",
+        "library_lock",
+        "executable",
+        "arguments"
+      ],
+      "properties": {
+        "tool": {
+          "enum": [
+            "lean",
+            "rocq",
+            "isabelle",
+            "verus",
+            "smt"
+          ]
+        },
+        "checker": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "backend": {
+          "description": "Solver and version, where one is trusted.",
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "library_lock": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "executable": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "arguments": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "target_digest": {
+      "description": "Code the checker read. Null for a stand-alone model.",
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "result": {
+      "enum": [
+        "not_run",
+        "proved",
+        "no_counterexample",
+        "refuted",
+        "failed",
+        "timeout",
+        "unknown",
+        "error"
+      ]
+    },
+    "scope": {
+      "description": "Values a solver searched. Null: as stated, for every value.",
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "variable",
+              "low",
+              "high"
+            ],
+            "properties": {
+              "variable": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "low": {
+                "type": "integer"
+              },
+              "high": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "negated_query": {
+      "description": "SMT only: whether the query asserted the negation of the statement.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "enum": [
+              "axiom",
+              "admitted",
+              "native_evaluation",
+              "trusted_body",
+              "hypothesis"
+            ]
+          }
+        }
+      }
+    },
+    "assumptions_reported": {
+      "description": "False if nobody listed what the tool does not print itself.",
+      "type": "boolean"
+    },
+    "names_statement": {
+      "description": "Whether the output names the statement it answers.",
+      "type": "boolean"
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "digest",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "state": {
+            "enum": [
+              "checked",
+              "admitted",
+              "unchecked"
+            ]
+          }
+        }
+      }
+    },
+    "trusted_base": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "recheck": {
+      "description": "A second, separate checker over the same proof.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "checker",
+            "version",
+            "accepted"
+          ],
+          "properties": {
+            "checker": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "version": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "accepted": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "inputs": {
+      "description": "Every file the checker read, by the role it played.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "name",
+          "digest"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "statement",
+              "proof",
+              "library_lock",
+              "target",
+              "configuration",
+              "other"
+            ]
+          },
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,6 +7,8 @@ from typing import Any
 from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
 from spec_graph import Graph
 
+from .obligations import unresolved
+
 Payload = dict[str, Any]
 
 # Parts nobody can leave out of the trusted base of each tool.
@@ -28,8 +30,15 @@ def _contains(outer: Payload, low: int, high: int) -> bool:
     return bool(outer["low"] <= low and high <= outer["high"])
 
 
+def _validate(value: Payload, name: str) -> None:
+    version = value.get("schema_version")
+    if version not in ("1.0.0", "1.1.0"):
+        raise ContractError("unknown_schema")
+    validate(value, f"formal/{name}-{version}.json")
+
+
 def _check_statement(statement: Payload) -> None:
-    validate(statement, "formal/statement-1.0.0.json")
+    _validate(statement, "statement")
     names = [item["variable"] for item in statement["domain"]]
     if len(set(names)) != len(names):
         raise ContractError("duplicate_id")
@@ -51,10 +60,12 @@ def _checker(statement: Payload, receipt: Payload, proof: str, library_lock: str
     when(tool != statement["tool"], "unapproved_checker")
     when(receipt["proof"] != proof, "proof_changed")
     when(chain["library_lock"] != library_lock, "library_changed")
+    # The statement decides how exactly a checker is named. An older receipt cannot meet a stricter one.
     when(
-        {key: chain[key] for key in ("checker", "version", "backend")} not in statement["allowed_checkers"],
+        not any(all(chain.get(key) == want for key, want in item.items()) for item in statement["allowed_checkers"]),
         "unapproved_checker",
     )
+    found |= _inputs(receipt)
     when(result in _UNFINISHED, _UNFINISHED.get(result, ""))
     # Only an SMT solver searches; the others claim a proof.
     when((tool == "smt") == (result == "proved"), "result_does_not_fit_tool")
@@ -88,6 +99,26 @@ def _checker(statement: Payload, receipt: Payload, proof: str, library_lock: str
         # A counterexample to another question, or from outside the domain, refutes nothing.
         found.discard("statement_refuted")
         found.add("counterexample_not_usable")
+    return found
+
+
+def _inputs(receipt: Payload) -> set[str]:
+    """The files the checker read are the ones the receipt speaks about."""
+    if "inputs" not in receipt:
+        return set()
+    read: dict[str, set[str]] = {}
+    for item in receipt["inputs"]:
+        read.setdefault(item["role"], set()).add(item["digest"])
+    named = {
+        "statement": receipt["formal_digest"], "proof": receipt["proof"],
+        "library_lock": receipt["toolchain"]["library_lock"], "target": receipt["target_digest"],
+    }
+    found = set()
+    for role, digest in named.items():
+        if role not in read and digest is not None:
+            found.add("input_not_recorded")
+        elif role in read and read[role] != {digest}:
+            found.add("input_mismatch")
     return found
 
 
@@ -147,7 +178,7 @@ def judge(
     ``asked`` is the property the reader wants. It defaults to the one the statement is about.
     """
     _check_statement(statement)
-    validate(receipt, "formal/receipt-1.0.0.json")
+    _validate(receipt, "receipt")
     asked = asked or statement["property"]
     problems = _checker(statement, receipt, proof, library_lock)
     gaps = {f"unmodeled_{item}"[:64] for item in statement["unmodeled"]}
@@ -162,6 +193,8 @@ def judge(
         basis = "kernel" if tool in KERNEL else "solver"
     if not problems and not _covers(statement, receipt):
         gaps.add("search_smaller_than_statement")
+    if "inputs" not in receipt:
+        gaps |= {"checker_build_not_recorded", "inputs_not_recorded"}
     if not receipt["names_statement"]:
         gaps.add("output_does_not_name_statement")
     if any(item["witness"] is None for item in statement["hypotheses"]):
@@ -230,7 +263,7 @@ def judge(
     first = next(item["step"] for item in path if item["state"] not in sound)
     everything = problems | blocked
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "statement": payload_digest(statement),
         "receipt": payload_digest(receipt),
         "correspondence": payload_digest(correspondence) if correspondence else None,
@@ -247,6 +280,8 @@ def judge(
         "first_gap": first,
         "problems": sorted(everything),
         "gaps": sorted(gaps),
+        "unresolved": unresolved(statement, path, state),
+        "certifies_implementation": False,
     }
 
 

@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/formal/statement-1.1.0.json",
+  "title": "Formal statement payload, version 1.1.0",
+  "description": "One precise property, what it leaves out, and the exact specification and code it is about. It says nothing about whether the property holds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "property",
+    "text",
+    "formal_digest",
+    "tool",
+    "semantics",
+    "domain",
+    "hypotheses",
+    "allowed_assumptions",
+    "allowed_checkers",
+    "specification",
+    "target",
+    "unmodeled"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "id": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "property": {
+      "enum": [
+        "definition",
+        "range",
+        "serialization",
+        "rounding",
+        "functional",
+        "constraint_soundness",
+        "privacy",
+        "security",
+        "side_channel"
+      ]
+    },
+    "text": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "formal_digest": {
+      "description": "Digest of the statement in the checker's language.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tool": {
+      "enum": [
+        "lean",
+        "rocq",
+        "isabelle",
+        "verus",
+        "smt"
+      ]
+    },
+    "semantics": {
+      "description": "What the numbers in the statement are.",
+      "enum": [
+        "mathematical_integers",
+        "fixed_width_integers",
+        "bit_vectors",
+        "field_elements",
+        "bytes",
+        "rust",
+        "r1cs"
+      ]
+    },
+    "domain": {
+      "description": "Finite range of every quantified variable. Empty means unrestricted.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "variable",
+          "low",
+          "high",
+          "node"
+        ],
+        "properties": {
+          "variable": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "low": {
+            "type": "integer"
+          },
+          "high": {
+            "type": "integer"
+          },
+          "node": {
+            "description": "The specification interval this variable stands for.",
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "witness"
+        ],
+        "properties": {
+          "text": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "witness": {
+            "description": "A value that satisfies it. Without one the statement may be vacuous.",
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "allowed_assumptions": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "allowed_checkers": {
+      "type": "array",
+      "maxItems": 16,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checker",
+          "version",
+          "backend",
+          "executable"
+        ],
+        "properties": {
+          "checker": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "version": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "backend": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executable": {
+            "description": "Bytes of the checker. Two builds can share a version.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "nodes"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "nodes": {
+          "type": "array",
+          "maxItems": 64,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node",
+              "digest"
+            ],
+            "properties": {
+              "node": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "target": {
+      "description": "The code somebody would like the property to hold for.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "digest",
+        "semantics"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "semantics": {
+          "enum": [
+            "mathematical_integers",
+            "fixed_width_integers",
+            "bit_vectors",
+            "field_elements",
+            "bytes",
+            "rust",
+            "r1cs"
+          ]
+        }
+      }
+    },
+    "unmodeled": {
+      "description": "What the statement does not cover. No statement covers everything, so this is never empty.",
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  }
+}

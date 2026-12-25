@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/formal/portfolio-1.0.0.json",
+  "title": "Formal portfolio payload, version 1.0.0",
+  "description": "What all conclusions about one specification graph cover, by rule and by file. It has no total.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "graph",
+    "conclusions",
+    "rules",
+    "files",
+    "certifies"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "graph": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "conclusions": {
+      "type": "array",
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node",
+          "level"
+        ],
+        "properties": {
+          "node": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "level": {
+            "enum": [
+              "none",
+              "stale",
+              "unchecked_suggestion",
+              "bounded_search",
+              "checked_theorem"
+            ]
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "checked",
+          "searched",
+          "awaiting_review",
+          "nothing_known",
+          "open"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "checked": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "definition",
+                "range",
+                "serialization",
+                "rounding",
+                "functional",
+                "constraint_soundness",
+                "privacy",
+                "security",
+                "side_channel"
+              ]
+            }
+          },
+          "searched": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "definition",
+                "range",
+                "serialization",
+                "rounding",
+                "functional",
+                "constraint_soundness",
+                "privacy",
+                "security",
+                "side_channel"
+              ]
+            }
+          },
+          "awaiting_review": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "definition",
+                "range",
+                "serialization",
+                "rounding",
+                "functional",
+                "constraint_soundness",
+                "privacy",
+                "security",
+                "side_channel"
+              ]
+            }
+          },
+          "nothing_known": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "definition",
+                "range",
+                "serialization",
+                "rounding",
+                "functional",
+                "constraint_soundness",
+                "privacy",
+                "security",
+                "side_channel"
+              ]
+            }
+          },
+          "open": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          }
+        }
+      }
+    },
+    "certifies": {
+      "const": "nothing"
+    }
+  }
+}
