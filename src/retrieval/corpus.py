@@ -1,0 +1,268 @@
+"""Passages of pinned files, each with a full citation, evidence class and limitations."""
+
+import json
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from typing import Any
+
+from fzkml_common import ContractError, Record
+from repo_index import Index
+from repo_index.text import split_lines
+from source_identity import git_object_id
+
+MAX_LINES = 120
+_LIMITS = {
+    "implementation": "Shows what the code says, not that it runs or is correct.",
+    "test": "Shows what is checked, not that it passed.",
+    "specification": "States what is intended, not that anything meets it.",
+    "decision": "Records a decision. Later ones may replace it.",
+    "documentation": "Prose. It may lag behind the code.",
+    "configuration": "Shows settings, not the outcome of a run.",
+    "claim": "A claim, with the review state recorded in the claim graph.",
+}
+_CLASS = {
+    "adr": "decision",
+    "specification": "specification",
+    "document": "documentation",
+    "json-schema": "specification",
+    "json-document": "configuration",
+    "workflow": "configuration",
+    "workflow-job": "configuration",
+    "cargo-package": "configuration",
+    "cargo-feature": "configuration",
+}
+_CODE = {
+    "fn",
+    "function",
+    "method",
+    "struct",
+    "enum",
+    "trait",
+    "class",
+    "const",
+    "static",
+    "type",
+    "macro",
+    "impl",
+    "py-binding-fn",
+    "py-binding-class",
+    "py-binding-module",
+    "py-binding-value",
+}
+
+
+@dataclass(frozen=True)
+class Chunk:
+    id: str
+    identity: str
+    """Source identity from #8. Rights attach to this."""
+    repository: str
+    commit: str
+    tree: str
+    path: str
+    blob: str
+    span: tuple[int, int]
+    symbol: str
+    name: str
+    """Its own name only. An alias can come from a file the reader may not see."""
+    evidence_class: str
+    limitations: tuple[str, ...]
+    text: str
+    expires_at: str | None = None
+    policy_epoch: int | None = None
+    """For a claim: until when, and under which epoch, its recorded status holds."""
+
+    def standing(self, now: str, epoch: int) -> bool:
+        """A status that ran out, or that predates a withdrawal, must not be shown."""
+        return (self.expires_at is None or now < self.expires_at) and (
+            self.policy_epoch in (None, epoch)
+        )
+
+    def citation(self) -> dict[str, Any]:
+        return {
+            "repository": self.repository,
+            "commit": self.commit,
+            "tree": self.tree,
+            "path": self.path,
+            "blob": self.blob,
+            "span": list(self.span),
+            "symbol": self.symbol,
+        }
+
+
+class Corpus:
+    """Chunks of one or more indexed commits. One commit per repository."""
+
+    def __init__(self) -> None:
+        self.chunks: dict[str, Chunk] = {}
+        self.links: dict[str, set[str]] = {}
+        """Undirected neighbours from resolved index edges."""
+        self.commits: dict[str, str] = {}
+        self.words: dict[str, Counter[str]] = {}
+        """Word counts by chunk, filled by the ranker and dropped with the chunk."""
+        self.epoch = 0
+        """Bumped by every change, so a cache from before it is never read."""
+
+    def add(
+        self,
+        index: Index,
+        read: Callable[[str], bytes],
+        identity: Callable[[str], str | None],
+        paths: Callable[[str], bool] = lambda path: True,
+    ) -> None:
+        """Add one index. ``read`` maps a blob id to bytes, ``identity`` a path to its source.
+
+        A file without a registered identity is left out: nothing could permit its use.
+        """
+        where = index.document["repository"]
+        if where["id"] in self.commits:
+            raise ContractError("repository_already_added")
+        self.commits[where["id"]] = where["commit"]
+        texts: dict[str, list[str]] = {}
+        # Sections cover a document from its first heading, so its whole text would only repeat.
+        divided = {item["path"] for item in index.symbols.values() if item["kind"] == "section"}
+        first_part: dict[str, str] = {}
+        for key, symbol in index.symbols.items():
+            kind = symbol["kind"]
+            if (kind not in _CODE and kind not in _CLASS and kind != "section") or (
+                symbol["span"] is None or not paths(symbol["path"])
+            ):
+                continue
+            if "#doc:" in key and symbol["path"] in divided:
+                continue
+            source = identity(symbol["path"])
+            if source is None:
+                continue
+            blob = symbol["blob"]
+            if blob not in texts:
+                content = read(blob)
+                if git_object_id("blob", content) != blob:
+                    raise ContractError("content_mismatch")
+                texts[blob] = split_lines(content.decode("utf-8", "replace"))
+            first, last = symbol["span"]
+            stop = min(last, first + MAX_LINES - 1, len(texts[blob]))
+            text = "\n".join(texts[blob][first - 1 : stop])
+            if not text.strip():
+                continue
+            found = self._class(index, symbol)
+            limits = [_LIMITS[found]]
+            if stop < last:
+                limits.append("Shortened to the first lines of a longer passage.")
+            if symbol["active"] != "active":
+                limits.append(f"Conditional code: {symbol['active']} under this build selection.")
+            self.put(
+                Chunk(
+                    id=key,
+                    identity=source,
+                    repository=where["id"],
+                    commit=where["commit"],
+                    tree=where["tree"],
+                    path=symbol["path"],
+                    blob=blob,
+                    span=(first, stop),
+                    symbol=key,
+                    name=symbol["name"],
+                    evidence_class=found,
+                    limitations=tuple(limits),
+                    text=text,
+                )
+            )
+            if kind == "section":  # References to the document lead to its opening section.
+                document = f"{where['id']}#doc:{symbol['path']}"
+                held = first_part.get(document)
+                if held is None or first < self.chunks[held].span[0]:
+                    first_part[document] = key
+        for edge in index.document["edges"]:
+            ends = [first_part.get(edge[end], edge[end]) for end in ("source", "target")]
+            if (
+                edge["confidence"] == "resolved"
+                and set(ends) <= self.chunks.keys()
+                and (ends[0] != ends[1])
+            ):
+                self.link(*ends)
+
+    @staticmethod
+    def _class(index: Index, symbol: dict[str, Any]) -> str:
+        if symbol["test"]:
+            return "test"
+        kind = symbol["kind"]
+        if kind == "section":  # A section is as strong as the document around it.
+            parent = index.symbols.get(f"{symbol['repo']}#doc:{symbol['path']}")
+            kind = parent["kind"] if parent else "document"
+        return _CLASS.get(kind, "implementation")
+
+    def put(self, chunk: Chunk) -> None:
+        if chunk.id in self.chunks:
+            raise ContractError("duplicate_chunk")
+        self.chunks[chunk.id] = chunk
+        self.epoch += 1
+
+    def link(self, left: str, right: str) -> None:
+        self.links.setdefault(left, set()).add(right)
+        self.links.setdefault(right, set()).add(left)
+
+    def drop(self, keys: Iterable[str]) -> None:
+        """Remove chunks, for example ``repo_index.stale_keys(changes)`` after a refresh."""
+        for key in set(keys):
+            self.chunks.pop(key, None)
+            self.words.pop(key, None)
+            for other in self.links.pop(key, set()):
+                self.links.get(other, set()).discard(key)
+        self.epoch += 1
+
+
+def claim_chunks(
+    registry: bytes,
+    path: str,
+    where: dict[str, str],
+    identity: str,
+    decisions: dict[str, Record],
+) -> list[Chunk]:
+    """One chunk per claim in a Core-style registry, labelled with its claim graph decision.
+
+    A claim without a decision is left out rather than shown without its status.
+    """
+    lines = split_lines(registry.decode())
+    chunks = []
+    for claim in json.loads(registry)["claims"]:
+        record = decisions.get(claim["id"])
+        if record is None:
+            continue
+        if record["envelope"]["kind"] != "claim.decision" or (
+            record["payload"]["claim"] != claim["id"]
+        ):
+            raise ContractError("wrong_decision")
+        mark = f'"id": "{claim["id"]}"'
+        at = next((n for n, line in enumerate(lines, 1) if mark in line), None)
+        if at is None:
+            raise ContractError("claim_not_located")
+        size = json.dumps(claim, indent=2).count("\n")
+        stop = min(at + size - 2, len(lines))
+        body = record["payload"]
+        shown = [name for name in ("stated", "observed", "reproduced", "supported") if body[name]]
+        outcome = record["envelope"]["decision"]["outcome"]
+        why = ", ".join(record["envelope"]["decision"]["reasons"])
+        chunks.append(
+            Chunk(
+                id=f"{where['id']}#claim:{claim['id']}",
+                identity=identity,
+                repository=where["id"],
+                commit=where["commit"],
+                tree=where["tree"],
+                path=path,
+                blob=git_object_id("blob", registry),
+                span=(at, stop),
+                symbol=claim["id"],
+                name=claim["id"],
+                evidence_class="claim",
+                limitations=(
+                    f"Claim graph: {outcome} ({why}). Shown: {', '.join(shown) or 'nothing'}.",
+                    *body["limitations"],
+                ),
+                text=claim["statement"],
+                expires_at=body["expires_at"],
+                policy_epoch=record["envelope"]["policy_epoch"],
+            )
+        )
+    return chunks
