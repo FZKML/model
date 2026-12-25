@@ -69,8 +69,9 @@ claim that is checked later, or take something away.
 | `reviewer.resolution` | `policy_owner` | governance | grants | `src/reviewer/register.py` |
 | `eval_request.access` | `eval_author`, `eval_candidate`, `eval_custodian`, `eval_runner`, `eval_scorer` | any | asks | `src/eval_isolation/custody.py` |
 | `source.resolution` | `source_reviewer` | governance | grants | `src/source_identity/resolution.py` (planned) |
+| `register.confirmation` | `register_owner` | governance | grants | `src/register/confirmation.py` (planned) |
 
-`planned` belongs to a proposed change for #8.
+`planned` rows belong to proposed changes for #8 and #4.
 
 ## Independent reviews outside the map
 

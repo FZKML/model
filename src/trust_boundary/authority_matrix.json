@@ -324,6 +324,16 @@
       "effect": "grants",
       "module": "src/source_identity/resolution.py",
       "state": "planned"
+    },
+    {
+      "kind": "register.confirmation",
+      "roles": [
+        "register_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/register/confirmation.py",
+      "state": "planned"
     }
   ],
   "reviews": [
