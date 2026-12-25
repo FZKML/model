@@ -1,0 +1,46 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:fetcher",
+      "role": "requester"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:27f58e75e8844d68add0163fcbc046b2474db52878aeae8284e108595e4ddfbc",
+    "inputs": [],
+    "kind": "acquisition.plan",
+    "policy_epoch": 0,
+    "purpose": "acquisition",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4a7135c67646e2869feb51f9d65cf97c99e5110a53b7b367a5ad7b46a1c1f76f",
+      "id": "synthetic:plan"
+    }
+  },
+  "payload": {
+    "allowed_hosts": [
+      "cdn.invalid",
+      "files.invalid"
+    ],
+    "artifact_digest": "sha256:3be269becf17fa79e2c3377fef8b6d7102f563544bebab4ccdfb6969269f501f",
+    "destination": "quarantine",
+    "expires_at": "2030-01-01T06:00:00Z",
+    "identity": "source:acquired_artifact:ec29fb46dd37c576c4b3b04c82b30e000c70f7fb4bc2ebffa27c3af5a44f3758",
+    "max_bytes": 65536,
+    "max_redirects": 2,
+    "origin": "http://files.invalid/bundle",
+    "requester": "worker:fetcher",
+    "schema_version": "1.0.0",
+    "size": 1000,
+    "timeout_seconds": 60
+  }
+}
