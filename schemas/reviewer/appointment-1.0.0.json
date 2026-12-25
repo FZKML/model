@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/appointment-1.0.0.json",
+  "title": "Reviewer appointment payload, version 1.0.0",
+  "description": "Private. Who may review which domains, on what evidence of competence. Valid only when authenticated by a governance policy owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reviewer",
+    "nature",
+    "capacity",
+    "domains",
+    "competence",
+    "status",
+    "not_before",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "reviewer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "nature": {
+      "enum": [
+        "human",
+        "ai_system"
+      ]
+    },
+    "capacity": {
+      "enum": [
+        "independent",
+        "maintainer",
+        "assistant"
+      ]
+    },
+    "domains": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "competence": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "kind",
+          "digest"
+        ],
+        "properties": {
+          "domain": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "kind": {
+            "enum": [
+              "credential",
+              "employment",
+              "prior_review",
+              "publication"
+            ]
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": [
+        "active",
+        "revoked"
+      ]
+    },
+    "not_before": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

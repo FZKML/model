@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/verdict/inventory-1.0.0.json",
+  "title": "Evidence inventory payload, version 1.0.0",
+  "description": "What a collector looked for and what it received. Missing pages stay visible.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "subject",
+    "pages_expected",
+    "pages",
+    "truncated",
+    "items_expected",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "pages_expected": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "pages": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "digest"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "items_expected": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "uniqueItems": true
+    }
+  }
+}

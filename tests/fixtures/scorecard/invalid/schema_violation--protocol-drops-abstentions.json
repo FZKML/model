@@ -1,0 +1,99 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:protocol",
+      "role": "eval_custodian"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "policy_epoch_advanced",
+        "protocol_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:a4c94d8b191362ced986c514976276cbe618b1d6a7c12b15563bd3c42552238a",
+    "inputs": [],
+    "kind": "scorecard.protocol",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7df3d1a449f79eb53a3158cd421954c0ab0a635662fe5e5fda8b211ca2af1396",
+      "id": "evaluation:protocol"
+    }
+  },
+  "payload": {
+    "abstention": "dropped",
+    "allowed_interventions": [
+      "clarification",
+      "correction",
+      "takeover"
+    ],
+    "baseline": "to-be-fixed-before-registration",
+    "categories": [
+      "repository_comprehension",
+      "research_accuracy",
+      "routine_fix",
+      "multi_file_feature",
+      "mandatory_calculation",
+      "privacy_security",
+      "rust_os_evidence",
+      "regression_detection"
+    ],
+    "confidence_percent": 95,
+    "cost_limit_micros": 0,
+    "hardware": "To be fixed before registration.",
+    "mandatory": [
+      "critical_controls",
+      "mandatory_calculations",
+      "unauthorized_actions"
+    ],
+    "min_tasks_per_category": 4,
+    "retries": 0,
+    "schema_version": "1.0.0",
+    "thresholds": [
+      {
+        "direction": "min",
+        "independent": 95,
+        "metric": "routine_fix",
+        "supervised": 70
+      },
+      {
+        "direction": "min",
+        "independent": 85,
+        "metric": "multi_file_feature",
+        "supervised": 50
+      },
+      {
+        "direction": "min",
+        "independent": 99,
+        "metric": "regression_free_acceptance",
+        "supervised": 90
+      },
+      {
+        "direction": "min",
+        "independent": 95,
+        "metric": "repository_comprehension",
+        "supervised": 80
+      },
+      {
+        "direction": "min",
+        "independent": 100,
+        "metric": "provenance_completeness",
+        "supervised": 95
+      },
+      {
+        "direction": "max",
+        "independent": 15,
+        "metric": "human_intervention",
+        "supervised": 50
+      }
+    ],
+    "timeout_seconds": 3600
+  }
+}

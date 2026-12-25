@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/decision-1.0.0.json",
+  "title": "Review decision payload, version 1.0.0",
+  "description": "One reviewer on one exact request. The envelope outcome is PASS, FAIL or, to abstain, NO_DECISION.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "review",
+    "head_commit",
+    "diff_digest",
+    "basis",
+    "domains",
+    "conflicts",
+    "evidence",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "head_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "diff_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "basis": {
+      "enum": [
+        "independent_approval",
+        "maintainer_review",
+        "ai_assistance"
+      ]
+    },
+    "domains": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "conflicts": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "against",
+          "nature"
+        ],
+        "properties": {
+          "against": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+          },
+          "nature": {
+            "enum": [
+              "employment",
+              "funding",
+              "co_authorship",
+              "personal",
+              "prior_involvement",
+              "other"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "uniqueItems": true
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

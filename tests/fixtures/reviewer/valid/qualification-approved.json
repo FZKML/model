@@ -1,0 +1,76 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:review_register",
+      "role": "review_register"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "appointment_revoked",
+        "conflict_reported",
+        "expired",
+        "input_changed",
+        "policy_epoch_advanced",
+        "scope_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "independently_reviewed"
+      ]
+    },
+    "digest": "sha256:a6eb139a7c7e1a1d464ec50a03a16766431f032d6c54e9cc192bf959df4f51d7",
+    "inputs": [
+      {
+        "digest": "sha256:ee69020c4433881b70790f995825dd4b4ca198ee4f423cd0cf70bbf296559ab5",
+        "id": "synthetic:review:1",
+        "revision": "1",
+        "role": "request"
+      },
+      {
+        "digest": "sha256:ccf0e202e11c0edd77fc095b36640f92cd844582752f319a04045158983a0dff",
+        "id": "synthetic:review:1:by:reviewer:one",
+        "revision": "1",
+        "role": "review"
+      },
+      {
+        "digest": "sha256:92dd8656e4f44f602498182d516c0f2b5b8a031344078349621032f1234917b1",
+        "id": "synthetic:review:1:qualification",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "reviewer.qualification",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:1876a11e50640bea98c3a5b60b556b60f0d602dca165c2ad1f66368fa9113134",
+      "id": "synthetic:review:1:qualification"
+    }
+  },
+  "payload": {
+    "ai_assistance": 0,
+    "diff_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "domains": [
+      {
+        "decisions": [
+          "sha256:ccf0e202e11c0edd77fc095b36640f92cd844582752f319a04045158983a0dff"
+        ],
+        "domain": "governance",
+        "status": "APPROVED"
+      }
+    ],
+    "head_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "maintainer": "NO_DECISION",
+    "repository": "github.com/fzkml/model",
+    "review": {
+      "digest": "sha256:ee69020c4433881b70790f995825dd4b4ca198ee4f423cd0cf70bbf296559ab5",
+      "id": "synthetic:review:1"
+    },
+    "route": "none",
+    "schema_version": "1.0.0",
+    "valid_until": "2030-06-01T00:00:00Z"
+  }
+}

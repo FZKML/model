@@ -1,0 +1,35 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5353fcd05cf76ef979fa2c5402f27eb5b9596fafe520aef2093ed90be7deb947",
+    "inputs": [],
+    "kind": "readiness.resolution",
+    "policy_epoch": 0,
+    "purpose": "review",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3c3be68a16c2fb8a4c7a9e0db07005c59bd36b850efeb664112f47c2656fc0c5",
+      "id": "synthetic:resolution:7"
+    }
+  },
+  "payload": {
+    "event": "sha256:6af79570c21fe636df62ea2c6f6d97a5bc5d5373823694c7247190064efdf237",
+    "rationale": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "review": "synthetic:review:6",
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/routing/matrix-1.0.0.json",
+  "title": "Routing matrix payload, version 1.0.0",
+  "description": "Which arm may serve each role. A role without an accepted route abstains.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "roles",
+    "revert_when"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "roles": {
+      "type": "array",
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "route",
+          "fallbacks",
+          "reason"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "generalist",
+              "coding",
+              "mathematical_reasoning",
+              "formal_proof",
+              "embedding",
+              "reranking",
+              "hosted_escalation"
+            ]
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "arm",
+                  "placement",
+                  "components",
+                  "evidence",
+                  "expires_at"
+                ],
+                "properties": {
+                  "arm": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  },
+                  "placement": {
+                    "enum": [
+                      "local",
+                      "hosted"
+                    ]
+                  },
+                  "components": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  "evidence": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  "expires_at": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fallbacks": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "arm",
+                "placement",
+                "components",
+                "evidence",
+                "expires_at"
+              ],
+              "properties": {
+                "arm": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "placement": {
+                  "enum": [
+                    "local",
+                    "hosted"
+                  ]
+                },
+                "components": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "evidence": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "expires_at": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                }
+              }
+            },
+            "uniqueItems": true
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      },
+      "minItems": 7,
+      "uniqueItems": true
+    },
+    "revert_when": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}
