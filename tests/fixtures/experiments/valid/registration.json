@@ -1,0 +1,332 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:48afbe1ec816995a6ae92431218d5611a709df208faa2746e3ebc2916d0ec33b",
+    "inputs": [],
+    "kind": "experiment.registration",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2d0a34c58e7a81f0bfa4296e4bd126d2304385bb48ebc7fec26d240b074a5770",
+      "id": "synthetic:experiment:federation-helps"
+    }
+  },
+  "payload": {
+    "analysis": {
+      "error": {
+        "den": 20,
+        "num": 1
+      },
+      "exclusions": [
+        "generator_fault"
+      ],
+      "interval": "paired_percentile_bootstrap",
+      "maximum_attempts": 2,
+      "minimum_pairs": 5,
+      "resamples": 1000,
+      "resampling_seed": 1,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "stopping": "fixed"
+    },
+    "approval": {
+      "approver": "synthetic:approver",
+      "at": "2030-01-01T06:00:00Z",
+      "record": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "arms": [
+      {
+        "id": "local",
+        "role": "baseline",
+        "settings": [
+          {
+            "name": "aggregation",
+            "value": "local"
+          },
+          {
+            "name": "initialization",
+            "value": "init-1"
+          },
+          {
+            "name": "model",
+            "value": "linear-2"
+          },
+          {
+            "name": "objective",
+            "value": "squared-loss"
+          },
+          {
+            "name": "optimizer",
+            "value": "sgd-rate-1"
+          },
+          {
+            "name": "preprocessing",
+            "value": "none"
+          },
+          {
+            "name": "training_population",
+            "value": "train-cells"
+          },
+          {
+            "name": "tuning_budget",
+            "value": "zero"
+          }
+        ]
+      },
+      {
+        "id": "federated",
+        "role": "treatment",
+        "settings": [
+          {
+            "name": "aggregation",
+            "value": "mean"
+          },
+          {
+            "name": "initialization",
+            "value": "init-1"
+          },
+          {
+            "name": "model",
+            "value": "linear-2"
+          },
+          {
+            "name": "objective",
+            "value": "squared-loss"
+          },
+          {
+            "name": "optimizer",
+            "value": "sgd-rate-1"
+          },
+          {
+            "name": "preprocessing",
+            "value": "none"
+          },
+          {
+            "name": "training_population",
+            "value": "train-cells"
+          },
+          {
+            "name": "tuning_budget",
+            "value": "zero"
+          }
+        ]
+      }
+    ],
+    "budget": {
+      "bytes": 100000,
+      "seconds": 300
+    },
+    "cells": [
+      {
+        "id": "train-0-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000100",
+        "records": 10,
+        "site": "site-a",
+        "split": "train",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "train-0-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000101",
+        "records": 10,
+        "site": "site-a",
+        "split": "train",
+        "subgroup": "group-2"
+      },
+      {
+        "id": "train-1-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000110",
+        "records": 10,
+        "site": "site-b",
+        "split": "train",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "train-1-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000111",
+        "records": 10,
+        "site": "site-b",
+        "split": "train",
+        "subgroup": "group-2"
+      },
+      {
+        "id": "train-2-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000120",
+        "records": 10,
+        "site": "site-c",
+        "split": "train",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "train-2-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000121",
+        "records": 10,
+        "site": "site-c",
+        "split": "train",
+        "subgroup": "group-2"
+      },
+      {
+        "id": "test-0-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000200",
+        "records": 10,
+        "site": "site-a",
+        "split": "test",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "test-0-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000201",
+        "records": 10,
+        "site": "site-a",
+        "split": "test",
+        "subgroup": "group-2"
+      },
+      {
+        "id": "test-1-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000210",
+        "records": 10,
+        "site": "site-b",
+        "split": "test",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "test-1-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000211",
+        "records": 10,
+        "site": "site-b",
+        "split": "test",
+        "subgroup": "group-2"
+      },
+      {
+        "id": "test-2-0",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000220",
+        "records": 10,
+        "site": "site-c",
+        "split": "test",
+        "subgroup": "group-1"
+      },
+      {
+        "id": "test-2-1",
+        "members": "sha256:0000000000000000000000000000000000000000000000000000000000000221",
+        "records": 10,
+        "site": "site-c",
+        "split": "test",
+        "subgroup": "group-2"
+      }
+    ],
+    "endpoints": [
+      {
+        "higher_is_better": false,
+        "id": "error",
+        "metric": "mean_squared_error",
+        "primary": true,
+        "scale": 1000
+      },
+      {
+        "higher_is_better": true,
+        "id": "accuracy",
+        "metric": "accuracy",
+        "primary": false,
+        "scale": 1000
+      }
+    ],
+    "factor": [
+      "aggregation"
+    ],
+    "federation": {
+      "aggregation": "mean",
+      "clients_per_round": 3,
+      "dropout": {
+        "den": 1,
+        "num": 0
+      },
+      "dropout_handling": "abort_round",
+      "rounds": 1,
+      "selection": "all_sites",
+      "weighting": "equal"
+    },
+    "hypothesis": {
+      "id": "federation-helps",
+      "kind": "better",
+      "margin": 0,
+      "text": "Federated averaging lowers held-out error against local training."
+    },
+    "limitations": [
+      "All values are invented. They describe no method."
+    ],
+    "population": {
+      "missing_sites": [
+        {
+          "reason": "no_records",
+          "site": "site-d"
+        }
+      ],
+      "noniid": {
+        "kind": "label_skew",
+        "text": "Label shares differ between the sites."
+      },
+      "sites": [
+        "site-a",
+        "site-b",
+        "site-c",
+        "site-d"
+      ],
+      "split_unit": "person",
+      "target": "Synthetic records of three invented sites.",
+      "time": {
+        "test": {
+          "from": "2029-07-01T00:00:00Z",
+          "until": "2030-01-01T00:00:00Z"
+        },
+        "train": {
+          "from": "2029-01-01T00:00:00Z",
+          "until": "2029-07-01T00:00:00Z"
+        }
+      }
+    },
+    "privacy": {
+      "assessment": null,
+      "claim": "none"
+    },
+    "registered_at": "2030-01-01T00:00:00Z",
+    "reproduction": null,
+    "schema_version": "1.0.0",
+    "subgroups": [
+      {
+        "id": "group-1",
+        "largest_loss": 5,
+        "minimum_records": 20
+      },
+      {
+        "id": "group-2",
+        "largest_loss": 5,
+        "minimum_records": 20
+      }
+    ],
+    "supersedes": null,
+    "synthetic": true
+  }
+}

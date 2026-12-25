@@ -1,0 +1,149 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "environment_changed",
+        "input_changed",
+        "protocol_changed",
+        "protocol_expired"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "cross_target_not_comparable",
+        "repeatability_agrees",
+        "scientific_replication_not_assessed",
+        "second_operator_not_comparable"
+      ]
+    },
+    "digest": "sha256:7ec722b134bfee5dee77a28bd97ce0dfbee4c7f5b210c59196c2027086031d55",
+    "inputs": [
+      {
+        "digest": "sha256:aabd1d8e6ecb8f872aa142c6e768d76f16721084cdec7536dbfebafd23d2b9d1",
+        "id": "synthetic:environment:one",
+        "revision": "1",
+        "role": "manifest_1"
+      },
+      {
+        "digest": "sha256:d6a705f4d2cf9db2b3434c029702fe7babfef3f299abe0a8b5b88dca2aca4387",
+        "id": "synthetic:environment:two",
+        "revision": "1",
+        "role": "manifest_2"
+      },
+      {
+        "digest": "sha256:0b8c1ebcb7077b28c9c93829689282eb034c8035ddfa4315eb996c69ba90b0bd",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "protocol_0"
+      },
+      {
+        "digest": "sha256:ff3674a6f0fd96da01fee2836a31a96e9bc4a915479458a366d2fd920e311e8c",
+        "id": "synthetic:environment:clean-1",
+        "revision": "1",
+        "role": "run_3"
+      },
+      {
+        "digest": "sha256:49370f1d14bb40f3cbeaf6a57e421909b7de3ece65bf2486fc896d1618ab4651",
+        "id": "synthetic:environment:clean-2",
+        "revision": "1",
+        "role": "run_4"
+      },
+      {
+        "digest": "sha256:31e075c45417920cc49721cb3a47b1f854a21a2ac935846f0c1f975ab5f6caa3",
+        "id": "synthetic:environment:rerun",
+        "revision": "1",
+        "role": "run_5"
+      }
+    ],
+    "kind": "environment.delta",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:74d93680c8817cd0fc8dbaca8b3d063e6943f78ec486a42dc0c5aa820971f084",
+      "id": "synthetic:environment:rerun#delta"
+    }
+  },
+  "payload": {
+    "attempts": [
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 2,
+        "slot": "clean-1"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "clean-2"
+      },
+      {
+        "aborted": 0,
+        "completed": 1,
+        "excluded": 0,
+        "failed": 0,
+        "maximum": 1,
+        "slot": "rerun"
+      }
+    ],
+    "findings": [
+      {
+        "pairs": 1,
+        "question": "repeatability",
+        "status": "agrees"
+      },
+      {
+        "pairs": 0,
+        "question": "second_operator",
+        "status": "not_comparable"
+      },
+      {
+        "pairs": 0,
+        "question": "cross_target",
+        "status": "not_comparable"
+      },
+      {
+        "pairs": 0,
+        "question": "scientific_replication",
+        "status": "not_assessed"
+      }
+    ],
+    "pairs": [
+      {
+        "changed": [],
+        "left": "sha256:36d1dda96ec514e03ed103335eb29d9e1c7681a2811f8ddec8edf8ccc0dac561",
+        "outputs": [
+          {
+            "name": "result",
+            "result": "equal_bytes"
+          }
+        ],
+        "question": "repeatability",
+        "right": "sha256:ccce5c122cd92f6fb5fecc9121f2d3f7be44429ea574ebd358bb433214c1aab7"
+      }
+    ],
+    "problems": [
+      {
+        "code": "new_comparison_needed",
+        "run": "sha256:ea9c5735d93f135f79a3cde1aca8e35d8fbd865db0dd3a22ec4584bbd58acb36"
+      }
+    ],
+    "protocol": "sha256:8f691461e8f91d335f44ce6e82fa84d5e659cfa17f1bda65e4f11ec831db90f1",
+    "runs": [
+      "sha256:36d1dda96ec514e03ed103335eb29d9e1c7681a2811f8ddec8edf8ccc0dac561",
+      "sha256:ccce5c122cd92f6fb5fecc9121f2d3f7be44429ea574ebd358bb433214c1aab7",
+      "sha256:ea9c5735d93f135f79a3cde1aca8e35d8fbd865db0dd3a22ec4584bbd58acb36"
+    ],
+    "schema_version": "1.0.0"
+  }
+}
