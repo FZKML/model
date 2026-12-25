@@ -58,7 +58,7 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 | Control | Entry point | Here |
 |---|---|---|
 | Download | `GhTransport.get`, `require_metadata` | Metadata JSON only, through `gh`, with a timeout. Redirects are left to `gh`. **No response size limit** |
-| Decompression | None | Artifact bodies are never fetched |
+| Decompression | None in use | Artifact bodies are never fetched. [EVIDENCE.md](EVIDENCE.md) describes code that is switched off |
 | Digest admission | `fzkml_common.verify`, `Journal.record` | Of receipts. Artifact digests are copied from GitHub, not checked against bytes |
 | Redaction | `adapters.core.refuse_secrets`, passed as `refuse` | Refuses the whole receipt. Nothing is masked |
 | Checkpoint and resume | `Journal.record` | Whole receipts only. An interrupted collection starts again |

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_receipt/processed-1.0.0.json",
+  "title": "One processed CI artifact, version 1.0.0",
+  "description": "Which members of an admitted artifact were stored, and how much was masked. It holds no content and judges nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact",
+    "members"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status",
+          "digest",
+          "bytes",
+          "lines_redacted",
+          "lines_withheld"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "status": {
+            "description": "WITHHELD: not text, so it was not stored.",
+            "enum": [
+              "KEPT",
+              "REDACTED",
+              "WITHHELD"
+            ]
+          },
+          "digest": {
+            "description": "Of the stored bytes, after masking. The original has no digest here.",
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines_redacted": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "lines_withheld": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    }
+  }
+}
