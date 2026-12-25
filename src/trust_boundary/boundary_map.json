@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "edges": [
+    {
+      "id": "e01",
+      "from": "external_source",
+      "to": "acquisition",
+      "holder": "acquisition",
+      "action": "acquire",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 900,
+      "independent_review": true,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "rights_owner"
+    },
+    {
+      "id": "e02",
+      "from": "acquisition",
+      "to": "processing",
+      "holder": "processing",
+      "action": "parse",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 900,
+      "independent_review": false,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "security_owner"
+    },
+    {
+      "id": "e03",
+      "from": "processing",
+      "to": "retrieval",
+      "holder": "retrieval",
+      "action": "index",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 900,
+      "independent_review": false,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "rights_owner"
+    },
+    {
+      "id": "e04",
+      "from": "retrieval",
+      "to": "execution",
+      "holder": "execution",
+      "action": "read_context",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 300,
+      "independent_review": false,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "rights_owner"
+    },
+    {
+      "id": "e05",
+      "from": "governance",
+      "to": "execution",
+      "holder": "execution",
+      "action": "run_task",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 1800,
+      "independent_review": false,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "security_owner"
+    },
+    {
+      "id": "e06",
+      "from": "execution",
+      "to": "governance",
+      "holder": "execution",
+      "action": "propose",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 3600,
+      "independent_review": false,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "security_owner"
+    },
+    {
+      "id": "e07",
+      "from": "governance",
+      "to": "retrieval",
+      "holder": "retrieval",
+      "action": "admit_memory",
+      "max_data_class": "confidential",
+      "max_ttl_seconds": 900,
+      "independent_review": true,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "policy_owner"
+    },
+    {
+      "id": "e08",
+      "from": "execution",
+      "to": "external_provider",
+      "holder": "execution",
+      "action": "external_inference",
+      "max_data_class": "public",
+      "max_ttl_seconds": 300,
+      "independent_review": true,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "rights_owner"
+    },
+    {
+      "id": "e09",
+      "from": "governance",
+      "to": "external_recipient",
+      "holder": "governance",
+      "action": "release",
+      "max_data_class": "public",
+      "max_ttl_seconds": 300,
+      "independent_review": true,
+      "receipt": "trust.gate_decision",
+      "revocation_owner": "policy_owner"
+    }
+  ]
+}

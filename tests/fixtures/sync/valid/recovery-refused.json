@@ -1,0 +1,44 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "newer_checkpoint",
+        "tombstone_added"
+      ],
+      "outcome": "DENY",
+      "reasons": [
+        "stale_checkpoint"
+      ]
+    },
+    "digest": "sha256:1a18cff4172bb9026bd36689da8090ef1b01174644b962f1ee73101bfdafea1c",
+    "inputs": [],
+    "kind": "sync.recovery",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:526d568840a82b806180122032f51c16ac8225b000629945867b5adc88325dc8",
+      "id": "sync:recovery:3"
+    }
+  },
+  "payload": {
+    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
+    "index_repaired": 0,
+    "reason": "stale_checkpoint",
+    "refused": {
+      "forgotten": 0,
+      "key_missing": 0,
+      "object_corrupt": 0,
+      "object_missing": 0
+    },
+    "restored": 0,
+    "schema_version": "1.0.0",
+    "status": "REFUSED"
+  }
+}

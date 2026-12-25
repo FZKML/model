@@ -1,0 +1,38 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "reviewer:one",
+      "role": "reviewer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:a822a614fdf94cf4b63823b423b87e3eac8df3c5acf16a76f261c9751c940996",
+    "inputs": [],
+    "kind": "trust.review",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fb89c0d971f439af5c1779fce225216ae1af568ec23961c4124c7b211ac443f5",
+      "id": "synthetic:trust.review"
+    }
+  },
+  "payload": {
+    "action": "acquire",
+    "expires_at": "2030-12-31T00:00:00Z",
+    "resource": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "synthetic:artifact:1"
+    },
+    "schema_version": "1.0.0"
+  }
+}

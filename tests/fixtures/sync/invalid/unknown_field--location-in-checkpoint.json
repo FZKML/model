@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:sync",
+      "role": "sync"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:4f95255739c5a2e0abb8404590292667e7324e9653122d61ae9b356012802026",
+    "inputs": [],
+    "kind": "sync.checkpoint",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c36e0bb42b767e28bd111118aba5cb7886d6f99d911e667dc0998076a1d62ccd",
+      "id": "sync:checkpoint"
+    }
+  },
+  "payload": {
+    "bucket": "synthetic",
+    "instance": "00000000000000000000000000000000",
+    "parts": [
+      "sha256:0744d92e25ccb24eb77a50319134e35dd0400df100411373ce65054a513474f1"
+    ],
+    "schema_version": "1.0.0"
+  }
+}
