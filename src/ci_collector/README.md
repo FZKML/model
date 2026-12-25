@@ -20,6 +20,7 @@ Checked from the top.
 | Collection `INCOMPLETE`, or the run itself did not succeed | `NO_DECISION` |
 | Workflow bytes, head freshness or required checks at run time unknown | `NO_DECISION` |
 | A newer attempt or commit exists, or the pull request's base moved or is not supplied | `NO_DECISION` |
+| Two apps report on one required name and disagree | `NO_DECISION` |
 | The same required check has a later result on this commit that is not a success | `NO_DECISION` |
 | An expected artifact is missing, ambiguous or has another digest | `NO_DECISION` |
 | Everything ran as expected, but no independent acceptance | `NO_DECISION` |
@@ -37,12 +38,31 @@ A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
 |---|---|---|
 | Repository, workflow, run and attempt ids, event, actor type | Run, each attempt | Refused |
 | Commit, tree, workflow and called-workflow blobs | Run, contents | `INCOMPLETE` |
+| Workflow and toolchain file of a pull request run | Head and base. The run uses a merge commit that the metadata does not name, so the file counts only if both hold the same one | `workflow_version_unknown`, or toolchain unknown |
 | Jobs, steps, runner labels, checks and their app | Every page, counted against the total | `INCOMPLETE` |
 | Pull request base and head | Run. Shown as they are now. Empty for forks and closed pull requests | `NO_DECISION`, also if the head is not the commit that ran |
-| Artifact names, digests, expiry | Artifact list | Expired gives `NO_DECISION` |
+| Artifact names, digests, expiry | Artifact list | Expired, or past its date, gives `NO_DECISION` |
 | Required checks **now** | Branch protection and rulesets, read separately | Unknown, never "none". Only GitHub's explicit "Branch not protected" counts as none |
 | Required checks **then** | Only from equal snapshots before the start and after the end | `policy_at_run` unknown |
 | Lane plan, merge commit, SBOM and attestation contents | Not in metadata | Listed under `unavailable` |
+
+## When the metadata disagrees
+
+| Situation | Result |
+|---|---|
+| A retry begins, a job ends or the run disappears during collection | Refused: `run_changed_while_reading`, `run_unavailable`. Collect again |
+| More items than the stated total, or one id twice | `CONTRADICTORY` |
+| A job and its check run have another name or conclusion | `CONTRADICTORY`, `job_and_check_differ` |
+| A conclusion for something that has not ended | `CONTRADICTORY`, `conclusion_before_end` |
+| An artifact names another run or commit | `CONTRADICTORY`, `artifact_from_another_run` |
+| A receipt reaches the journal before its earlier attempts | Refused: `earlier_attempt_missing` |
+| A receipt says an earlier attempt ended differently from the stored one | Refused: `immutable_attempt` |
+
+Collectors may run at the same time on one journal. The first one stores, the others find nothing new.
+
+```bash
+python3 tools/run_tests.py test_ci_history
+```
 
 ## Interface for #27
 
@@ -116,4 +136,8 @@ The same command takes `FZKML/fzkml-os 51461571494 44a322f956139b5df3884e0f11c53
   `contract_unknown`, not in a false pass.
 - A journal keeps the first receipt of an attempt. When a retry is added, the new receipt refers to its
   predecessors by attempt number and by the digest of the later collection.
+- A pull request that edits its own workflow, or whose base has since changed that file, stays undecided:
+  the metadata does not show which version ran.
+- An incomplete receipt is not journaled, so a failed attempt with an expired artifact must be collected
+  before the artifact expires.
 - Policy history needs someone to take snapshots regularly. Nothing does yet.

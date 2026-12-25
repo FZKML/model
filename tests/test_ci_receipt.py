@@ -95,8 +95,12 @@ class Collection(Collected):
         world.artifacts = [{"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": True,
                             "expires_at": BEFORE, "digest": "sha256:" + "0" * 64}]
         self.assertEqual(self.outcome(world)[0], "NO_DECISION")
-        world.artifacts[0]["expired"] = False
+        world.artifacts[0]["expired"] = False  # The date alone is enough.
+        self.assertEqual(self.outcome(world)[0], "NO_DECISION")
+        world.artifacts[0]["expires_at"] = AFTER
         self.assertEqual(self.outcome(world)[0], "PASS")
+        world.artifacts[0]["expired"] = True  # And so is the flag.
+        self.assertEqual(self.outcome(world)[0], "NO_DECISION")
 
     def test_pull_request_base_must_be_known(self) -> None:
         world = World(CPU, "pull_request")
