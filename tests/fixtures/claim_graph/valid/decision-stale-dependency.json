@@ -1,0 +1,108 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "contradiction_reported",
+        "dependency_changed",
+        "evidence_expired",
+        "evidence_withdrawn",
+        "graph_changed",
+        "policy_epoch_advanced",
+        "review_expired",
+        "review_revoked"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "dependency_not_live",
+        "stale_dependency"
+      ]
+    },
+    "digest": "sha256:5b61b45f9ddc1a85af9e623630694df6a6e668074f84536c05a125f08517cec6",
+    "inputs": [
+      {
+        "digest": "sha256:ef04fc977ecb40dc29807940d43db4deee8b24369f14f5f5b0fdcd998011f112",
+        "id": "synthetic:claim-graph",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "claim.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:06e4ddd86600d7274b4e581db6ec06539f022d4f3224c275b3bc70c5165756e9",
+      "id": "claim:decision:b85285d6606a9724fae1b9609190f1fd"
+    }
+  },
+  "payload": {
+    "basis": "sha256:587db61ba70d081bbde4b9ebe4e33979fc80954d11c203164db453e2742ad442",
+    "claim": "synthetic:claim",
+    "conditions": [
+      "synthetic:no-overflow"
+    ],
+    "evidence": [
+      "sha256:352b84777d8dd96ac9c0b3c170ecb2c7cca7fc2dbae41a1ec1ed4286fb2c43db",
+      "sha256:a8a9bacc2f9abebb0b3587b647134bb4b357a3031e58dc42f409ac5a8a32b9c6",
+      "sha256:acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be",
+      "sha256:d4f02eaafd1a9e9de7d10972ca8e47fa7a985825c3c9c1e249c72683cb3e4f19",
+      "sha256:dd1b3c312cf7d816130354452e9629ce39355b0c534129dd26a08cd9a4502ede",
+      "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "expires_at": null,
+    "limitations": [
+      "Two inputs only."
+    ],
+    "observed": false,
+    "people": [
+      "worker:agent"
+    ],
+    "reproduced": false,
+    "reviewed": false,
+    "schema_version": "1.0.0",
+    "scope": {
+      "parameters": [
+        {
+          "name": "x",
+          "values": [
+            1,
+            2
+          ]
+        }
+      ],
+      "predicate": "sum_is_exact",
+      "property": "arithmetic",
+      "quantifier": "cases",
+      "revision": "r1",
+      "subject": "synthetic:adder"
+    },
+    "stated": true,
+    "supported": false,
+    "trace": [
+      {
+        "finding": "dependency_not_live",
+        "from": "synthetic:run",
+        "relation": "supports",
+        "to": "synthetic:claim"
+      },
+      {
+        "finding": "stale_dependency",
+        "from": "synthetic:code",
+        "relation": "depends_on",
+        "to": "synthetic:spec"
+      },
+      {
+        "finding": "stale_dependency",
+        "from": "synthetic:run",
+        "relation": "depends_on",
+        "to": "synthetic:code"
+      }
+    ]
+  }
+}

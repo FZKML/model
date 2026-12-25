@@ -1,0 +1,80 @@
+# Literature catalogue (#15)
+
+Answers: **does this published result carry over to this code?** A related paper is not a proof about
+an implementation, so the default is no.
+
+Code is in `src/literature/`, schemas in `schemas/literature/`. The catalogue holds metadata, never
+full text. Everything in this repository's fixtures is invented.
+
+## What is recorded
+
+| Part | Holds |
+|---|---|
+| Work | The idea that versions share |
+| Version | Title, authors, venue, date, DOI, URL, digest, method, assumptions, limitations, results and where each is stated |
+| Notice | Correction, retraction, withdrawal or expression of concern, for a whole version or named results |
+| Study | A reproduction (same material) or replication (new data) of one result |
+| Link | One result, one exact place in code (repository, commit, path, blob, lines), and a comparison for each assumption |
+
+Each version has one source class: `preprint`, `peer_reviewed`, `vendor_claim`, `internal_experiment`
+or `independent_replication`. `peer_reviewed` needs the place where the venue says so. A preprint and
+its journal version share a work but keep separate results, links and notices.
+
+## Checklist
+
+1. Does the version still stand? Check notices, later versions, sibling versions and every result it
+   relies on.
+2. Has someone read the whole version for assumptions?
+3. Was the link found by reading code or by the author's statement? A matching title or a citation
+   establishes nothing.
+4. Does the code at the pinned commit still have the pinned blob?
+5. For each assumption the result uses, what in the code matches it? Agreement without a place in the
+   code is `unknown`.
+6. Did anyone independent repeat it? A shared author or affiliation does not count.
+7. Is there a rights decision for the exact file? Public access is not one.
+
+Any reason found blocks the transfer. With none, the outcome is still `NO_DECISION` with
+`review_missing`: acceptance needs the claim graph (#16) and an independent reviewer.
+
+## Example of an unsupported transfer
+
+The invented paper is replicated, reviewed and well cited. It still does not apply: it assumes
+real-valued noise and the code draws integers. Fixture:
+`tests/fixtures/literature/valid/transfer-violated-assumption.json`. A test keeps this copy current.
+
+**version:preprint**, result `bound`, against `src/noise.rs` lines 1–3
+
+| Assumption | Status | Why |
+|---|---|---|
+| Each input is used once. | unknown | Callers were not examined. |
+| Noise is a real-valued Gaussian. | violated | The code draws integers, not reals. |
+
+- Transferable: no
+- Outcome: `NO_DECISION`
+- Reasons: `assumption_unknown`, `assumption_violated`
+- Reproduction: none. Replication: confirmed.
+- Rights to use the text: not verified
+
+## Reasons
+
+| Reason | When |
+|---|---|
+| `source_withdrawn`, `source_corrected`, `source_contested` | A notice covers this result |
+| `source_revised` | A later version drops or rewords the result, or an assumption under it |
+| `related_version_withdrawn` | Another version of the same work was pulled |
+| `relies_on_…` | One of the above, for a result this one relies on |
+| `replication_failed`, `reproduction_failed` | An independent one failed, or the outcomes were mixed |
+| `relies_on_failed_replication`, `relies_on_failed_reproduction` | The same, for a result this one relies on |
+| `vendor_claim_only`, `no_implementation_evidence`, `assumptions_unlisted` | The source or link is too weak |
+| `location_changed`, `location_missing` | The code is not what was read |
+| `assumption_violated`, `assumption_unknown` | At least one assumption does not hold or was not shown to |
+
+`Catalogue.downstream(version)` lists every version and link to reconsider after a notice:
+what relies on it, other versions of the same work, and results whose replication it reports.
+
+## Limits
+
+- People are matched by name, person id and affiliation. Funding and friendship are not visible.
+- Rewording an assumption counts as a change, even if the meaning is the same.
+- Nothing is fetched. DOIs and URLs are recorded, not resolved.
+- No private research register was read for this work.

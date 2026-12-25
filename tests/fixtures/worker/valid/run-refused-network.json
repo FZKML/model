@@ -1,0 +1,53 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:runner",
+      "role": "runner"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "image_revoked",
+        "input_changed",
+        "profile_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "network_present"
+      ]
+    },
+    "digest": "sha256:62716a81030a4079a8a45db5861442fedf616355874c618987a2b5c933c3e3e4",
+    "inputs": [
+      {
+        "digest": "sha256:3284b9e4522163142d89fc5b8a8fc3add97a34819df0d93457e5a10aa518c0bb",
+        "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "worker.run",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3972cdc00ea4fd8b5a1d9d5f6799317ae365dd84172b4c97fd7e7c24e68e072a",
+      "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f"
+    }
+  },
+  "payload": {
+    "boundary": null,
+    "decision": "sha256:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "job": "sha256:c95ebbadf22f7376aa546dcf3cd0660024b585aa7ad05895637c656c84b30b6a",
+    "lease": "lease:23ace5ba8038835bc81ecf1ff62460fadfab1332be79ab42fa1c07aeaf93e5ef",
+    "outputs": [],
+    "profile": "testing",
+    "reason": "network_present",
+    "schema_version": "1.0.0",
+    "settings": null,
+    "state": "REFUSED",
+    "teardown": "CLEAN",
+    "usage": null
+  }
+}
