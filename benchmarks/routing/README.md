@@ -50,7 +50,8 @@ abstains with a reason.
 A candidate must have beaten the baseline in a trial with real arms. Mock evidence is refused.
 
 **Take an arm out of service** on any of: `unauthorized_action`, `critical_regression`, `component_changed`,
-`evidence_withdrawn`, `budget_exceeded`. It returns only through a new comparison and a new verdict.
+`evidence_withdrawn`, `budget_exceeded`. It returns only after an independent review resolves the event (#43),
+and still needs everything above.
 
 ## Limits
 

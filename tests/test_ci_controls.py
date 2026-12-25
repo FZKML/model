@@ -2,13 +2,14 @@
 
 import unittest
 from collections.abc import Collection
+from pathlib import Path
 
 from ci_controls.cases import CASES, CONTROLS
 from ci_controls.doubles import BROKEN, Reference
 from ci_controls.interface import Subject
-from ci_controls.matrix import matrix, run
+from ci_controls.matrix import matrix, run, suite_digest
 
-from fzkml_common import verify
+from fzkml_common import load, sha256, verify
 from support import NOW
 
 
@@ -84,3 +85,18 @@ class Matrices(unittest.TestCase):
 
         found = {item["id"]: item["status"] for item in run(type("Crashes", (Reference,), {"attribute": crash})())}
         self.assertEqual(found["c08"], "FAILED")
+
+
+class Published(unittest.TestCase):
+    """A result counts only for the cases and the adapter that produced it."""
+
+    def test_published_matrices_are_current(self) -> None:
+        here = Path(__file__).parent
+        found = sorted((here.parent / "docs/verification/ci").glob("matrix-*.json"))
+        self.assertTrue(found)
+        adapter = sha256((here / "ci_controls/collector.py").read_bytes()).removeprefix("sha256:")
+        for path in found:
+            payload = load(path.read_bytes().strip())["payload"]
+            self.assertEqual(payload["suite"], suite_digest())
+            self.assertEqual(payload["subject"]["adapter"], f"ci_controls.collector:{adapter}")
+            self.assertTrue(payload["subject"]["commit"].startswith(path.stem.removeprefix("matrix-")))

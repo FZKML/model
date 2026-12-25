@@ -24,7 +24,7 @@ def required_domains(
         raise ContractError("unmapped_repository")
     found: set[str] = set()
     for path in paths:
-        if path.startswith("/") or ".." in path.split("/"):
+        if {"", ".", ".."} & set(path.removesuffix("/").split("/")):
             raise ContractError("unclassified_path")
         matching = [
             prefix for prefix in prefixes

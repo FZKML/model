@@ -4,7 +4,8 @@ Twelve controls a CI evidence collector must satisfy, and tests for each in `tes
 were written from the text of #27, before any collector (#26) was published, and share no code or
 fixture with one.
 
-**Status: not assessed.** No collector has been connected yet, so no control has a result.
+**Status: one collector tested, not accepted.** See [results](results.md): 3 controls
+passed, 0 failed, 9 are not assessed.
 
 | Id | Control | What the cases show |
 |---|---|---|
