@@ -47,10 +47,14 @@ Rules, each tested in the simulation:
    The provider still sees sizes, times and counts.
 5. **Forgetting:** tombstone, then key, then object. A crash in between leaves something unreadable or refused.
    A revoked record counts as forgotten. So does everything made from something revoked or withdrawn, at any
-   distance, following the inputs of each record. The end of a retention period takes nothing else along.
+   distance, following the inputs of each record. The end of a retention period takes nothing else along,
+   but a later withdrawal of the same record does.
    `due` lists what still has to be deleted.
 6. **Only the newest checkpoint** is restored, with all its parts. On a new machine, its digest must come from
-   a copy kept elsewhere, the anchor. Once restored, it does not go back to an older checkpoint. The new machine takes over what was forgotten before it fetches anything.
+   a copy kept elsewhere, the anchor. Once restored, it does not go back to an older checkpoint. The new machine takes over what was forgotten before it fetches anything,
+   with the lineage of every object. So a withdrawal still reaches a record when one between them is missing. The
+   lineage uses keyed names, but shows which objects belong together. An input that no machine ever held is
+   known only by its id and digest, not by what it was made from.
 7. **Restored is not authorized.** Records come back outside the live ledger, with a report. A new machine moves
    policy past the epoch of the checkpoint, so all restored permissions are void. Revoked people, agents and keys
    are **not** in a checkpoint: enroll again only who should have access. The order of work in [incident recovery](../../security/incident-recovery.md) applies.
@@ -79,6 +83,9 @@ Synthetic, run by the author, in `tests/test_remote_evidence.py`. Not run by an 
 | One of several keys missing | One record lost and named |
 | Restart after a key was destroyed | The key stays destroyed |
 | Revoked source | Everything made from it is refused, and due for deletion |
+| Withdrawal after the retention of that record ended | Everything made from it is refused |
+| New machine makes something from a withdrawn record | Refused, also after a second restore |
+| Revoked source, and a record in between is missing or expired | Everything after it is refused |
 | Cloud disabled | Local work goes on |
 
 ## Recovery objectives
