@@ -49,7 +49,7 @@ class RightsEngine:
         self.store = store
         self.ledger = ledger
         self.authority = authority
-        self.registry = Registry(store.records)
+        self.registry = Registry(store.records, store)
 
     # Grants
 
@@ -306,6 +306,9 @@ class RightsEngine:
         for grant in grants:
             if grant["payload"]["effect"] == "permit":
                 reason = self._unusable(grant, principal, request, now)
+                # Unblocking a source brings no permission back: a reviewer must grant it again.
+                if not self.registry.follows_resolution(identity, grant):
+                    reason = reason or "rights_not_verified"
                 if reason:
                     reasons.add(reason)
                 else:

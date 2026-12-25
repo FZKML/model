@@ -1,0 +1,42 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:source",
+      "role": "source_reviewer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:bd1d8b5e47f334db7fc051cf45bad583c30d2632b37f7ca541c35207cde5472e",
+    "inputs": [],
+    "kind": "source.resolution",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7dd8af686f7fca467c3448e500a4b87c9653c7df55599c2f03eee7dc126891a6",
+      "id": "source:resolution:54aefbcd9530b9dcd3177393f298370677da1e430884ef5f7bc88cbc187fadca"
+    }
+  },
+  "payload": {
+    "conflicts": [
+      "sha256:5463f86248ac9709856323bd55d44f029a79e8e6f6d1a0be5c77f13bebcc356a",
+      "sha256:614932c060359b1bf744adf33b20c3d1d7877cbd953a75cec995cae674aa0423"
+    ],
+    "evidence": "sha256:614932c060359b1bf744adf33b20c3d1d7877cbd953a75cec995cae674aa0423",
+    "rejected": [
+      "source:acquired_artifact:37f69f21c24089824a33d92c9189e6b616891ddc77056de81032dd1ec9703d2f"
+    ],
+    "schema_version": "1.0.0",
+    "selected": "source:acquired_artifact:a78a58843ad6a00897715756028a81c9b2c01b8c1855c9cb976ea1d095b0411e",
+    "status": "active"
+  }
+}

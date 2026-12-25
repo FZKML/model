@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/source/resolution-1.0.0.json",
+  "title": "Source conflict resolution payload, version 1.0.0",
+  "description": "A source reviewer's finding on which of several conflicting identities is right. It unblocks a source and grants no permission. Changes and withdrawals are new revisions of the same subject.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "selected",
+    "rejected",
+    "conflicts",
+    "evidence",
+    "proof_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "withdrawn"
+      ]
+    },
+    "selected": {
+      "description": "The one identity that may be used again.",
+      "type": "string",
+      "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+    },
+    "rejected": {
+      "description": "Every other identity in the conflict. All of them stay blocked.",
+      "type": "array",
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+      }
+    },
+    "conflicts": {
+      "description": "Digest of every conflicting occurrence that was reviewed. One that is not listed blocks the source again.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "evidence": {
+      "description": "Digest of an occurrence of the selected identity, recorded after every other conflict.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "proof_digest": {
+      "description": "Digest of the privately held reason, such as the publisher's confirmation.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}
