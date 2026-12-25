@@ -1,0 +1,564 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/attempt-1.1.0.json",
+  "title": "Attempt metrics, version 1.1.0",
+  "description": "Numbers about one finished attempt. No task name, path, prompt, model input or error text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "attempt",
+    "task_class",
+    "state",
+    "stages",
+    "inference_calls",
+    "usage"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:[0-9a-f]{32}$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "task_class": {
+      "enum": [
+        "indexing",
+        "parsing",
+        "retrieval",
+        "analysis",
+        "patch",
+        "testing",
+        "proof",
+        "review"
+      ]
+    },
+    "state": {
+      "enum": [
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "LIMIT_EXCEEDED"
+      ]
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queue",
+        "context",
+        "inference",
+        "worker",
+        "verify"
+      ],
+      "properties": {
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "inference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "worker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "verify": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        }
+      },
+      "description": "Milliseconds in each stage. Queue is the wait before work starts."
+    },
+    "inference_calls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "A missing value is null, never zero."
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_milliseconds",
+        "peak_memory_bytes",
+        "energy_millijoules",
+        "input_tokens",
+        "output_tokens",
+        "cost_microunits"
+      ],
+      "properties": {
+        "cpu_milliseconds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "peak_memory_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "energy_millijoules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "input_tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "output_tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        },
+        "cost_microunits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "A missing value is null, never zero."
+        }
+      }
+    },
+    "serving": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "configuration",
+        "start",
+        "accelerator_memory_bytes",
+        "load_milliseconds",
+        "generation_milliseconds"
+      ],
+      "properties": {
+        "configuration": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Digest of the model arm that ran. Null if unknown."
+        },
+        "start": {
+          "enum": [
+            "cold",
+            "warm",
+            "unknown"
+          ],
+          "description": "Cold if this attempt had to load the model."
+        },
+        "accelerator_memory_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "Highest accelerator memory in use. A missing value is null, never zero."
+        },
+        "load_milliseconds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "Time to load the model, part of the inference stage. Zero on a warm start. A missing value is null, never zero."
+        },
+        "generation_milliseconds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "estimated",
+                "missing"
+              ]
+            }
+          },
+          "description": "Time in which output tokens were produced. A missing value is null, never zero."
+        }
+      },
+      "description": "How a model served this attempt. Absent if none did."
+    }
+  }
+}

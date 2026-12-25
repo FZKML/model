@@ -17,7 +17,7 @@ STATES = ("COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT", "LIMIT_EXCEEDED")
 
 def summarize(
     ledger: Ledger, planned: Iterable[tuple[str, int]], *, due: Iterable[tuple[str, str]], lost: int, confirm: Callable[[str, str], bool],
-    now: str, name: str, task_class: str | None = None,
+    now: str, name: str, task_class: str | None = None, configuration: str | None = None,
 ) -> Record:
     """Summarize the attempts that were ``planned``, whether or not they reported.
 
@@ -30,6 +30,8 @@ def summarize(
 
     ``confirm(run, decision)`` must ask the independent verifier (#24) whether this decision is a
     PASS now, and whether it is about this run.
+
+    ``configuration`` refuses the summary if any attempt ran on another model arm, or does not say.
     """
     expected = sorted(set(planned))
     runs = sorted({run for run, _ in expected})
@@ -50,6 +52,9 @@ def summarize(
         else:
             attempts.append(found["payload"])
     if task_class is not None and any(item["task_class"] != task_class for item in attempts):
+        raise ContractError("mixed_cohort")
+    arms = {item.get("serving", {}).get("configuration") for item in attempts}
+    if configuration is not None and arms - {configuration}:
         raise ContractError("mixed_cohort")
     # A report nobody planned means that the plan is incomplete, and so is any cost based on it.
     unplanned = sum(
@@ -101,7 +106,12 @@ def summarize(
         "no_accepted_results": bool(expected) and not accepted,
         "attempts_timed_out": any(item["state"] == "TIMED_OUT" for item in attempts),
     }
+    whole = not (missing_attempts or missing_reviews or lost or unplanned or conflicts)
+    serving = {} if not any("serving" in item for item in attempts) else {
+        "serving": _serving(attempts, len(runs), accepted, whole),
+    }
     return record(ledger, SUMMARY, f"metrics:summary:{name}", {
+        **serving,
         "status": status, "task_class": task_class,
         "counts": {
             "runs": len(runs), "attempts": len(attempts), "retries": len(expected) - len(runs),
@@ -120,6 +130,44 @@ def summarize(
         },
         "alerts": sorted(name for name, raised in alerts.items() if raised),
     }, now, previous=ledger.head(SUMMARY, f"metrics:summary:{name}"))
+
+
+def _serving(attempts: list[dict[str, Any]], runs: int, accepted: int, whole: bool) -> dict[str, Any]:
+    """What serving a model took. ``whole`` says that no report is missing, extra or disputed."""
+    served = [item for item in attempts if "serving" in item]
+    said = [item["serving"] for item in served]
+    arms = {item.get("serving", {}).get("configuration") for item in attempts}
+    tokens = [item["usage"][name] for item in attempts for name in ("input_tokens", "output_tokens")]
+    bases = {cell["basis"] for cell in tokens} | (set() if whole else {"missing"})
+    basis = next((item for item in ("missing", "estimated") if item in bases), "measured")
+    used = {name: _total(item["usage"][f"{name}_tokens"] for item in attempts) for name in ("input", "output")}
+    # Tokens and their time must come from the same attempts, or the rate describes neither.
+    timed = [
+        (item["usage"]["output_tokens"]["value"], item["serving"]["generation_milliseconds"]["value"]) for item in served
+        if item["usage"]["output_tokens"]["value"] is not None and item["serving"]["generation_milliseconds"]["value"]
+    ]
+    cells = ("accelerator_memory_bytes", "load_milliseconds", "generation_milliseconds")
+    return {
+        "configuration": next(iter(arms)) if len(arms) == 1 else None,
+        "starts": {kind: sum(item["start"] == kind for item in said) for kind in ("cold", "warm", "unknown")},
+        "latency": {
+            kind: _spread(item["stages"]["inference"] for item in served if item["serving"]["start"] == kind)
+            for kind in ("cold", "warm")
+        },
+        "load": _spread(item["load_milliseconds"] for item in said if item["start"] == "cold"),
+        "peak_memory_bytes": _peak(item["usage"]["peak_memory_bytes"] for item in attempts),
+        "peak_accelerator_memory_bytes": _peak(item["accelerator_memory_bytes"] for item in said),
+        "tokens": {
+            **used, "basis": basis,
+            "per_accepted": -(-sum(used.values()) // accepted) if accepted and basis != "missing" else None,
+        },
+        "throughput": {
+            "count": len(timed),
+            "output_tokens_per_1000_seconds": sum(made for made, _ in timed) * 1_000_000 // sum(took for _, took in timed),
+        } if timed else None,
+        "accepted_basis_points": accepted * 10_000 // runs if whole else None,
+        "missing": {**{name: _absent(item[name] for item in said) for name in cells}, "serving": len(attempts) - len(served)},
+    }
 
 
 def _accepted(
@@ -157,6 +205,11 @@ def _total(cells: Iterable[dict[str, Any]]) -> int:
 
 def _absent(cells: Iterable[dict[str, Any]]) -> int:
     return sum(cell["value"] is None for cell in cells)
+
+
+def _peak(cells: Iterable[dict[str, Any]]) -> int | None:
+    """The highest known value. With values missing, the real peak may be higher."""
+    return max((cell["value"] for cell in cells if cell["value"] is not None), default=None)
 
 
 def _spread(cells: Iterable[dict[str, Any]]) -> dict[str, int] | None:
