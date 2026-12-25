@@ -465,6 +465,21 @@ class Reinstatement(Rights):
                     "rights_verified" if status == "withdrawn" else "rights_conflicting", operation="training"
                 )
 
+    def test_restating_a_prohibition_does_not_reach_an_operation_already_freed(self) -> None:
+        self.world.grant(self.source, "permit", operations=["retrieval"])
+        ban = self.world.grant(self.source, "ban", effect="prohibit", operations=["retrieval", "training"])
+        self.expect("rights_conflicting")
+        freed = self.world.grant(
+            self.source, "ban", previous=ban, effect="prohibit", status="withdrawn", operations=["retrieval"]
+        )
+        self.expect("rights_verified")
+        again = self.world.grant(
+            self.source, "ban", previous=freed, effect="prohibit", operations=["training"]
+        )
+        self.expect("rights_verified")
+        self.world.grant(self.source, "ban", previous=again, effect="prohibit", operations=["retrieval"])
+        self.expect("rights_conflicting")
+
     def test_a_lifted_repository_prohibition_ends_only_where_named(self) -> None:
         repo = self.world.add(repository())
         blob = self.world.add(git("blob", b"x", repo))

@@ -278,7 +278,12 @@ class RightsEngine:
             settles = operation in payload["operations"] and not self._disowned(record)
             if payload["effect"] == "permit" and payload["status"] == "active":
                 settles = settles and (covers or subject not in reached)
-            restricting[subject] = [*([] if settles else restricting.get(subject, [])), record]
+            standing = [] if settles else restricting.get(subject, [])
+            # An active prohibition says nothing about an operation that it does not name.
+            named = operation in payload["operations"] or (payload["effect"], payload["status"]) != (
+                "prohibit", "active"
+            )
+            restricting[subject] = [*standing, record] if named else standing
             if operation in payload["operations"]:
                 covering.add(subject)
             if covers:
