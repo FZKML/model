@@ -1,0 +1,51 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:writer",
+      "role": "capability_holder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:416b263ab09eedf0f7952ee1cd2c3cec591a5c227350d152c079fa96fa3e0a75",
+    "inputs": [],
+    "kind": "inference.request",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4bd04af96de4261d593d0cb6f0afcce030618f54b8e44802beaaba90f8db8ec4",
+      "id": "synthetic:inference:1"
+    }
+  },
+  "payload": {
+    "data_class": "public",
+    "max_output_tokens": 16,
+    "messages": 1,
+    "messages_digest": "sha256:31cbc16f7e01330146796662b26d7717afa0d34d9f617ef102126c30fc236953",
+    "nonce": "00000000000000000000000000000002",
+    "profile": {
+      "digest": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+      "id": "synthetic:inference.profile"
+    },
+    "redaction": null,
+    "response": [],
+    "sampling": {
+      "seed": 7,
+      "temperature_milli": 0
+    },
+    "schema_version": "1.0.0",
+    "sources": [],
+    "tools": [
+      "lookup"
+    ]
+  }
+}
