@@ -1,8 +1,8 @@
-# Results for the collector in #62 (#27)
+# Results for the CI collector (#27)
 
-Subject: `src/ci_collector/` at commit `ba97f051bc42d6071c5026458a14c518e4f7f893`. Sealed matrix:
-[`matrix-ba97f05.json`](matrix-ba97f05.json). The run on
-`42bc579` gave the same status for every control: [`matrix-42bc579.json`](matrix-42bc579.json).
+Subject: `src/ci_collector/` on `main` at commit `4409df2cb6384ae2ef55a8350ea3100f6690d3ec`. Sealed matrix:
+[`matrix-4409df2.json`](matrix-4409df2.json). Two earlier commits gave the same status for every control:
+[`matrix-ba97f05.json`](matrix-ba97f05.json) and [`matrix-42bc579.json`](matrix-42bc579.json).
 
 **3 controls passed, 0 failed, 9 not assessed. Outcome `NO_DECISION`.** One of the nine, c12, was partly tested.
 
@@ -13,7 +13,7 @@ Subject: `src/ci_collector/` at commit `ba97f051bc42d6071c5026458a14c518e4f7f893
 | c03 | Bounded streaming download | Not assessed | Same as c01. The collector's README states it has no size limit |
 | c04 | Safe bounded decompression | Not assessed | No archive is ever opened |
 | c05 | Redaction before persistence | Not assessed | No log is stored. Receipts with a secret-shaped text are refused whole |
-| c06 | Transactional checkpoints and replay | **Passed** | Killed at each of 297 executed lines, then run again: nothing lost, repeated or half-written |
+| c06 | Transactional checkpoints and replay | **Passed** | Killed at each executed line, then run again: nothing lost, repeated or half-written |
 | c07 | Strict UTF-8 and closed schema | **Passed** | 12 of 12 cases |
 | c08 | Exact attribution | **Passed** | 10 of 10 cases. Artifact digests are compared with what GitHub reports |
 | c09 | Telemetry failure isolation | Not assessed | It does not run inside a source job |
@@ -21,8 +21,9 @@ Subject: `src/ci_collector/` at commit `ba97f051bc42d6071c5026458a14c518e4f7f893
 | c11 | Semantic fixture validation | Not assessed | It compares no result with a fixture |
 | c12 | Exact patch binding | Not assessed | 6 of 8 cases passed. No call takes a patch digest. The collector's README argues that base and head commits fix the patch |
 
-c02, c04, c05, c09, c10 and c11 are about operations this collector avoids. The rule in #27 has no "not
-applicable": **the owner must decide who answers for each**, or these stay open.
+c02, c04, c05, c09, c10 and c11 are about operations this collector avoids. **The owner decided on 2026-12-25:**
+they stay open until a component downloads artifacts or logs, and that component must pass them. There is no
+"not applicable". c01, c03 and c12 were not part of that decision and are open too.
 
 ## Defects found and fixed
 
@@ -37,17 +38,17 @@ counted.
 
 ## Replay
 
-The collector is on another branch, so merge it into a scratch checkout first.
+Check out the tested commit first.
 
 ```bash
-git merge --no-edit ba97f051bc42d6071c5026458a14c518e4f7f893
+git checkout --detach 4409df2cb6384ae2ef55a8350ea3100f6690d3ec
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model ba97f051bc42d6071c5026458a14c518e4f7f893 2026-12-24T19:25:00Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 4409df2cb6384ae2ef55a8350ea3100f6690d3ec 2026-12-25T20:15:00Z
 ```
 
-The output must equal the sealed matrix byte for byte. It takes about 25 seconds.
+The output must equal the sealed matrix byte for byte. It takes less than a minute.
 
 ## Limits
 
