@@ -14,12 +14,13 @@
         "review_changed",
         "source_commit_changed"
       ],
-      "outcome": "FAIL",
+      "outcome": "NO_DECISION",
       "reasons": [
-        "requirement_violated"
+        "inventory_evidence_dropped",
+        "violation_observed"
       ]
     },
-    "digest": "sha256:a02fac0aa7f72e850d4012219721831d1127f4f55f4a53a08d0ab3b74c4f2e69",
+    "digest": "sha256:76c2477331e04c22436927e5b82efd41a87c8c59093d528934b4061a6cd39ef9",
     "inputs": [
       {
         "digest": "sha256:f62d017e5cf77dc5eacc6191d6fde859f66a1fd1292b0ae69ea3098c507cb0d8",
@@ -58,7 +59,7 @@
         "role": "review_request"
       },
       {
-        "digest": "sha256:806325c74fdc6c1add62b87e3949584e2e3dd20167f39cb5b0033f9c677e48ce",
+        "digest": "sha256:82162f37b53e97af293822e2d14936cf84a7aaae6fd427bb8d335383db370549",
         "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "revision": "1",
         "role": "supersedes"
@@ -70,7 +71,7 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:dbda9abec7efd051257d1903855ab3ecfe19a4d354de7632bb10bedb3e48efba",
+      "digest": "sha256:423be9255a3795e4f8c3fa557423e9943f2e8522dbf35202b521ccca3ff94348",
       "id": "verdict:unit:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
   },
@@ -83,7 +84,24 @@
       "review": "synthetic:review:1"
     },
     "authority": "NONE",
-    "inventory": "COMPLETE",
+    "collector": "ci:collector",
+    "evidence": [
+      {
+        "digest": "sha256:4031c5559aba81e997dc3fef08b09f7d4971b955ad17bee1bdfc52c2e15cbdd3",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "tests_pass"
+      },
+      {
+        "digest": "sha256:c5d9bc988450dc99436bef58151ebb97a3b3f666bff9267991d768a884b6afeb",
+        "key": "key:producer",
+        "observed_at": "2030-01-01T00:00:00Z",
+        "producer": "ci:producer",
+        "requirement": "schemas_closed"
+      }
+    ],
+    "inventory": "INCOMPLETE",
     "parties": [
       "ci:collector",
       "ci:producer",
@@ -112,8 +130,22 @@
         "status": "SATISFIED"
       }
     ],
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "scope": "unit",
+    "shared_control": [
+      [
+        "author",
+        "collector"
+      ],
+      [
+        "author",
+        "producer"
+      ],
+      [
+        "collector",
+        "producer"
+      ]
+    ],
     "subject": {
       "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "repository": "github.com/fzkml/model"

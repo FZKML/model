@@ -410,7 +410,11 @@ class WithTheVerifier(Collected):
         self.policy = self.world.set_policy(repository=self.subject["repository"])
 
     def judge(self, *named: Record, by: str = "tests_pass") -> tuple[Record, list[Record]]:
-        """A verdict whose evidence for one requirement has these records as artifacts."""
+        """A verdict whose evidence for one requirement has these records as artifacts.
+
+        In a world of its own: a second verdict on the same commit may not leave out evidence of the first.
+        """
+        self.setUp()
         files = {sha256(data): data for data in (*map(canonical, named), b"synthetic log")}
         log = sha256(b"synthetic log")
         evidence = [
@@ -424,6 +428,7 @@ class WithTheVerifier(Collected):
         decision = self.world.judge(evidence, policy=self.policy, subject=self.subject, current_commit=COMMIT,
                                     artifacts=files, review=review,
                                     inventory=self.world.inventory(evidence, subject=self.subject))
+        self.assertEqual(decision["envelope"]["decision"]["outcome"], "PASS")
         return decision, [item["record"] for item in evidence]
 
     def accepts(self, decision: Record, evidence: list[Record], receipt: Record | None = None,
@@ -457,8 +462,8 @@ class WithTheVerifier(Collected):
         self.assertFalse(acceptance.accepts(other))
         self.assertFalse(self.accepts(*self.judge(self.receipt, by="schemas_closed")))
         # Evidence that names the receipt, but that this verdict did not use.
-        decision, _ = self.judge()
         _, named = self.judge(self.receipt)
+        decision, _ = self.judge()
         self.assertFalse(self.accepts(decision, named))
 
     def test_a_receipt_of_another_repository_or_commit(self) -> None:
