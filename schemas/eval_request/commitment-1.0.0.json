@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/eval_request/commitment-1.0.0.json",
+  "title": "Task set commitment payload, version 1.0.0",
+  "description": "Public. Fixes a task set and rubric before any run without showing them. The root is keyed, so guessing an answer cannot confirm it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "set",
+    "rotation",
+    "tasks",
+    "root",
+    "replaces"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "set": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "rotation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "root": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "replaces": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

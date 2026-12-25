@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/protocol-1.0.0.json",
+  "title": "Scoring protocol payload, version 1.0.0",
+  "description": "Fixed before the first task is delivered. Its digest goes into the run, so changing it afterwards voids the scores.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "thresholds",
+    "mandatory",
+    "confidence_percent",
+    "categories",
+    "min_tasks_per_category",
+    "abstention",
+    "timeout_seconds",
+    "retries",
+    "allowed_interventions",
+    "baseline",
+    "hardware",
+    "cost_limit_micros"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "thresholds": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metric",
+          "direction",
+          "supervised",
+          "independent"
+        ],
+        "properties": {
+          "metric": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "direction": {
+            "enum": [
+              "min",
+              "max"
+            ]
+          },
+          "supervised": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "independent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "mandatory": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "confidence_percent": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 99
+    },
+    "categories": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "enum": [
+          "repository_comprehension",
+          "research_accuracy",
+          "routine_fix",
+          "multi_file_feature",
+          "mandatory_calculation",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection"
+        ]
+      },
+      "minItems": 8,
+      "uniqueItems": true
+    },
+    "min_tasks_per_category": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "abstention": {
+      "enum": [
+        "counts_as_not_correct"
+      ]
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "allowed_interventions": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          "clarification",
+          "correction",
+          "takeover"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "hardware": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "cost_limit_micros": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    }
+  }
+}
