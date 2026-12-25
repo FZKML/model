@@ -4,9 +4,9 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from fzkml_common import ContractError, Record, reference, seal, validate, verify
+from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
 
-__all__ = ["CORE_ID", "OS_ID", "consumed", "edge", "graph", "impact", "node"]
+__all__ = ["CORE_ID", "OS_ID", "consumed", "edge", "graph", "impact", "node", "outdated", "trace"]
 
 # GitHub's numeric ids of FZKML/fzkml and FZKML/fzkml-os, which survive a rename. Read from metadata.
 CORE_ID = 1469330838
@@ -15,6 +15,14 @@ OS_ID = 1487579854
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 # Verdicts about something, as opposed to things that are built or read.
 _JUDGEMENTS = ("attestation", "claim", "review")
+# Kinds that graph-1.0.0 does not have. A graph without them keeps that version and its digest.
+_ADDED = ("build_target", "configuration", "verification_scope")
+# What a trace must name, and the reason given when that kind of input changed.
+_WANTED = {
+    "build_target": "build_target_changed", "configuration": "configuration_changed", "feature_lock": "dependency_changed",
+    "fixture": "fixture_changed", "spec": "specification_changed", "toolchain": "toolchain_changed",
+    "verification_scope": "verification_scope_changed",
+}
 
 
 def node(
@@ -99,11 +107,10 @@ def graph(
     subject: str, previous: Record | None = None,
 ) -> Record:
     """Seal a graph. One that breaks a rule is refused, not repaired."""
-    payload: dict[str, Any] = {
-        "schema_version": "1.0.0", "nodes": [dict(item) for item in nodes],
-        "edges": [dict(item) for item in edges],
-    }
-    validate(payload, "release_link/graph-1.0.0.json")
+    payload: dict[str, Any] = {"nodes": [dict(item) for item in nodes], "edges": [dict(item) for item in edges]}
+    version = "1.1.0" if any(item.get("kind") in _ADDED for item in payload["nodes"]) else "1.0.0"
+    payload["schema_version"] = version
+    validate(payload, f"release_link/graph-{version}.json")
     payload["nodes"].sort(key=lambda item: item["id"])
     payload["edges"].sort(key=lambda item: (item["source"], item["target"]))
     _check(payload)
@@ -123,6 +130,11 @@ def graph(
 
 def consumed(record: Record, image: str) -> list[dict[str, Any]]:
     """Every Core asset an OS artifact depends on, directly or not."""
+    return [item for item in _closure(record, image)[0] if item["side"] == "core"]
+
+
+def _closure(record: Record, image: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The artifact, everything below it, and the edges between them."""
     verify(record)
     if record["envelope"]["kind"] != "release_link.graph":
         raise ContractError("unknown_kind")
@@ -138,7 +150,72 @@ def consumed(record: Record, image: str) -> list[dict[str, Any]]:
             if item["source"] == name and item["target"] not in seen:
                 seen.add(item["target"])
                 queue.append(item["target"])
-    return [nodes[name] for name in sorted(seen) if nodes[name]["side"] == "core"]
+    # Whatever a member of the closure points at is in it too.
+    return [nodes[name] for name in sorted(seen)], [item for item in payload["edges"] if item["source"] in seen]
+
+
+def trace(record: Record, artifact: str, *, created_at: str) -> Record:
+    """Connect one OS artifact to the exact things it was made from and checked with.
+
+    Only the artifact's own bound release makes it ``RELEASED``. Merged code is ``DEVELOPMENT``.
+    """
+    inputs, edges = _closure(record, artifact)
+    subject = next(item for item in inputs if item["id"] == artifact)
+    if subject["side"] != "os":
+        raise ContractError("wrong_side")
+    below = [item for item in inputs if item is not subject]
+    kinds = {item["kind"] for item in below}
+    core = sorted({item["revision"] for item in below if item["side"] == "core"})
+    missing = sorted([*(kind for kind in _WANTED if kind not in kinds), *([] if core else ["core_revision"])])
+    standing = {"RELEASED": "RELEASED", "UNKNOWN": "UNKNOWN"}.get(subject["status"], "DEVELOPMENT")
+    unreleased = [item["id"] for item in below if item["status"] != "RELEASED"]
+    return seal(
+        kind="release_link.trace", subject_id=f"trace:{artifact}",
+        payload={
+            "schema_version": "1.0.0", "artifact": artifact, "graph": record["envelope"]["digest"],
+            "os_revision": subject["revision"], "core_revisions": core, "standing": standing,
+            "release": subject["release"], "unreleased_inputs": unreleased, "inputs": inputs,
+            "closure": payload_digest({"nodes": inputs, "edges": edges}), "missing": missing,
+        },
+        purpose="evidence", actor={"id": "tool:traceability", "role": "producer"}, policy_epoch=0,
+        created_at=created_at, inputs=[reference("graph", record)], outcome="NO_DECISION",
+        reasons=["trace_only", *(["inputs_missing"] if missing else []),
+                 *([] if standing == "RELEASED" else ["not_a_release"])],
+        invalidated_by=[*set(_WANTED.values()), "artifact_changed", "release_changed", "revision_changed"],
+    )
+
+
+def outdated(found: Record, record: Record) -> list[str]:
+    """Why a trace no longer describes its artifact in this graph. Empty means it still does.
+
+    Evidence bound to a trace is current only while this is empty.
+    """
+    verify(found)
+    if found["envelope"]["kind"] != "release_link.trace":
+        raise ContractError("unknown_kind")
+    name, old = found["payload"]["artifact"], {item["id"]: item for item in found["payload"]["inputs"]}
+    if name not in {item["id"] for item in record["payload"]["nodes"]}:
+        verify(record)
+        return ["artifact_removed"]
+    inputs, edges = _closure(record, name)
+    if payload_digest({"nodes": inputs, "edges": edges}) == found["payload"]["closure"]:
+        return []
+    new = {item["id"]: item for item in inputs}
+    reasons = set()
+    for key in old.keys() | new.keys():
+        before, after = old.get(key), new.get(key)
+        if before and after:
+            if before["revision"] != after["revision"]:
+                reasons.add("revision_changed")
+            if (before["status"], before["release"]) != (after["status"], after["release"]):
+                reasons.add("release_changed")
+            if all(before[field] == after[field] for field in ("kind", "side", "repository_id", "digest", "features")):
+                continue
+        for item in (before, after):
+            if item is not None:
+                reasons.add("artifact_changed" if key == name else _WANTED.get(item["kind"], "dependency_changed"))
+    # The same things, connected in another way.
+    return sorted(reasons or {"dependency_changed"})
 
 
 def impact(before: Record, after: Record, *, created_at: str) -> Record:
@@ -191,7 +268,7 @@ def impact(before: Record, after: Record, *, created_at: str) -> Record:
         kind="release_link.impact",
         subject_id=f"impact:{before['envelope']['digest'][7:]}..{after['envelope']['digest'][7:]}",
         payload={
-            "schema_version": "1.0.0", "before": before["envelope"]["digest"],
+            "schema_version": max(before["payload"]["schema_version"], after["payload"]["schema_version"]), "before": before["envelope"]["digest"],
             "after": after["envelope"]["digest"],
             "changed": [{"id": name, "change": how} for name, how in sorted(changed.items())],
             "invalidated": invalidated,

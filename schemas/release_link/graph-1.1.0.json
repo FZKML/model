@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/release_link/graph-1.1.0.json",
+  "title": "Release dependency graph, version 1.1.0",
+  "description": "Which immutable Core assets an OS artifact consumed. Edges point from the consumer to what it depends on. Adds build targets, configuration and verification scopes to 1.0.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "side",
+          "repository_id",
+          "revision",
+          "digest",
+          "status",
+          "release",
+          "features"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "kind": {
+            "$ref": "#/$defs/kind"
+          },
+          "side": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "repository_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "$ref": "#/$defs/oid"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "status": {
+            "enum": [
+              "CANDIDATE",
+              "MERGED",
+              "RELEASED",
+              "UNKNOWN"
+            ]
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "features": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "features"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "target": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "kind": {
+      "enum": [
+        "spec",
+        "fixture",
+        "crate",
+        "feature_lock",
+        "toolchain",
+        "image",
+        "sbom",
+        "attestation",
+        "review",
+        "release",
+        "claim",
+        "build_target",
+        "configuration",
+        "verification_scope"
+      ]
+    }
+  }
+}
