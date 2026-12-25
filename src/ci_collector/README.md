@@ -112,6 +112,9 @@ judge the same bytes. Without `acceptance`, nothing is accepted.
 **Nothing can pass today.** No reviewer is appointed (#6), and `src/reviewer/domains.json` maps only the paths
 of FZKML/model, so the register refuses a review of a Core or OS commit with `unmapped_repository`.
 
+[REPORT.md](REPORT.md) makes one report over many runs. [CONTROLS.md](CONTROLS.md) says how far each of the twelve
+controls of #27 has come.
+
 ## Replay
 
 ```bash
