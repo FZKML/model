@@ -1,0 +1,577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/registration-1.0.0.json",
+  "title": "Experiment registration payload, version 1.0.0",
+  "description": "Everything about one matched synthetic experiment that must be fixed before the first run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "registered_at",
+    "approval",
+    "hypothesis",
+    "arms",
+    "factor",
+    "population",
+    "cells",
+    "federation",
+    "endpoints",
+    "subgroups",
+    "analysis",
+    "privacy",
+    "reproduction",
+    "budget",
+    "supersedes",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "registered_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approver",
+            "at",
+            "record"
+          ],
+          "properties": {
+            "approver": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "at": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+            },
+            "record": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "kind",
+        "margin"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "text": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "kind": {
+          "description": "better: the whole interval lies above margin. not_worse: above minus margin.",
+          "enum": [
+            "better",
+            "not_worse"
+          ]
+        },
+        "margin": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "arms": {
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "settings"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "role": {
+            "enum": [
+              "baseline",
+              "treatment"
+            ]
+          },
+          "settings": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "value": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "factor": {
+      "description": "The only settings in which the arms may differ.",
+      "type": "array",
+      "maxItems": 16,
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "population": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "sites",
+        "missing_sites",
+        "split_unit",
+        "time",
+        "noniid"
+      ],
+      "properties": {
+        "target": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/text"
+        },
+        "sites": {
+          "type": "array",
+          "maxItems": 256,
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        },
+        "missing_sites": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "site",
+              "reason"
+            ],
+            "properties": {
+              "site": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "reason": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              }
+            }
+          }
+        },
+        "split_unit": {
+          "enum": [
+            "person",
+            "site",
+            "record"
+          ]
+        },
+        "time": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "train",
+            "test"
+          ],
+          "properties": {
+            "train": {
+              "description": "Until is exclusive.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "until"
+              ],
+              "properties": {
+                "from": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                },
+                "until": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                }
+              }
+            },
+            "test": {
+              "description": "Until is exclusive.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "until"
+              ],
+              "properties": {
+                "from": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                },
+                "until": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                }
+              }
+            }
+          }
+        },
+        "noniid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "text"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "none",
+                "label_skew",
+                "feature_skew",
+                "quantity_skew",
+                "concept_shift"
+              ]
+            },
+            "text": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "cells": {
+      "description": "Disjoint groups of synthetic records. members is the digest of the membership list.",
+      "type": "array",
+      "maxItems": 4096,
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "site",
+          "subgroup",
+          "split",
+          "records",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "site": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "subgroup": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "split": {
+            "enum": [
+              "train",
+              "validation",
+              "test"
+            ]
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "members": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "federation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rounds",
+        "clients_per_round",
+        "selection",
+        "dropout",
+        "dropout_handling",
+        "aggregation",
+        "weighting"
+      ],
+      "properties": {
+        "rounds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "clients_per_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "selection": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "dropout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "num",
+            "den"
+          ],
+          "properties": {
+            "num": {
+              "type": "integer"
+            },
+            "den": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "dropout_handling": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "aggregation": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "weighting": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        }
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "maxItems": 32,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "metric",
+          "primary",
+          "higher_is_better",
+          "scale"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "metric": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "higher_is_better": {
+            "type": "boolean"
+          },
+          "scale": {
+            "description": "Values are integers in units of 1/scale.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "subgroups": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "minimum_records",
+          "largest_loss"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "minimum_records": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "largest_loss": {
+            "description": "The subgroup may lose at most this much on the primary endpoint.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seeds",
+        "maximum_attempts",
+        "minimum_pairs",
+        "interval",
+        "resamples",
+        "resampling_seed",
+        "error",
+        "stopping",
+        "exclusions"
+      ],
+      "properties": {
+        "seeds": {
+          "description": "One pair of runs per seed. A seed is the unit of repetition.",
+          "type": "array",
+          "maxItems": 1000,
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "maximum_attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimum_pairs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "interval": {
+          "const": "paired_percentile_bootstrap"
+        },
+        "resamples": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 100000
+        },
+        "resampling_seed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "error": {
+          "description": "Two-sided. 1/20 gives a 95% interval.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "num",
+            "den"
+          ],
+          "properties": {
+            "num": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "den": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "stopping": {
+          "description": "All seeds run. No interim look.",
+          "const": "fixed"
+        },
+        "exclusions": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim",
+        "assessment"
+      ],
+      "properties": {
+        "claim": {
+          "enum": [
+            "none",
+            "differential_privacy",
+            "confidentiality"
+          ]
+        },
+        "assessment": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "reproduction": {
+      "description": "The environment.protocol for reruns.",
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "budget": {
+      "description": "Per run.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seconds",
+        "bytes"
+      ],
+      "properties": {
+        "seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      }
+    }
+  }
+}

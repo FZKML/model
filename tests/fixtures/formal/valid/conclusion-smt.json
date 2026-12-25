@@ -1,0 +1,171 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "input_changed",
+        "library_changed",
+        "proof_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "level_bounded_search",
+        "no_correspondence",
+        "transfer_blocked"
+      ]
+    },
+    "digest": "sha256:0c9d6c470de0725cafb3e33aaf86a3371caa7d0b89e9a1c41dc7a29106802748",
+    "inputs": [
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      },
+      {
+        "digest": "sha256:10ac319c29f1e8c4a5c442520cc41dd3bf8c081d4e91a2c2a734bf18f0292c0f",
+        "id": "synthetic:formal:smt",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:fdba58dc67b185cd8ac3a530bbd6246a705957f39579ab083b3c8067cbbb59b4",
+        "id": "synthetic:formal:smt",
+        "revision": "1",
+        "role": "statement"
+      }
+    ],
+    "kind": "formal.conclusion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e9d3b77959816bf023ff810dcb932cea4a163b52ce556eeff9c773c896eadcf4",
+      "id": "synthetic:formal:smt#conclusion"
+    }
+  },
+  "payload": {
+    "asked": "range",
+    "assumptions": [],
+    "basis": "solver",
+    "correspondence": null,
+    "correspondence_state": "none",
+    "first_gap": "obligation",
+    "gaps": [
+      "compiled_artifact_not_modeled",
+      "obligation_open",
+      "output_does_not_name_statement",
+      "semantics_differ",
+      "unmodeled_memory_safety",
+      "unmodeled_privacy",
+      "unmodeled_timing"
+    ],
+    "level": "bounded_search",
+    "path": [
+      {
+        "state": "stated",
+        "step": "statement",
+        "subject": "synthetic:halve_range"
+      },
+      {
+        "state": "bounded_search",
+        "step": "checker",
+        "subject": "z3"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "open",
+        "step": "obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "none",
+        "step": "correspondence",
+        "subject": "host.rs"
+      },
+      {
+        "state": "not_modeled",
+        "step": "compiled_artifact",
+        "subject": "host.rs"
+      }
+    ],
+    "problems": [
+      "no_correspondence"
+    ],
+    "receipt": "sha256:6867dfc43dbf3efa1560b1fb41b340e181d614c38636a63ddd961378c2efb18b",
+    "schema_version": "1.0.0",
+    "statement": "sha256:80b14ca04c04db6ef0827a260f78d675f09c655579d5de6e592e90d8d4bc2449",
+    "transfer": "blocked",
+    "trusted_base": [
+      "query_encoding",
+      "smt_solver"
+    ]
+  }
+}

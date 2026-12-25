@@ -1,0 +1,124 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:20c5fc35fde750e09c2bf84621c4f59d0df3b7e9fd268173e947518ccd5a8caf",
+    "inputs": [],
+    "kind": "environment.protocol",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b539486218e040b3b755ca3fa992f5ffc97f162100a0030fe91727b8ea87e9e9",
+      "id": "synthetic:environment:rerun"
+    }
+  },
+  "payload": {
+    "allowed_differences": [],
+    "approval": {
+      "approver": "synthetic:approver",
+      "at": "2030-01-01T06:00:00Z",
+      "record": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    },
+    "approved_dependencies": [
+      {
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "name": "synthetic-library",
+        "version": "1.2.3"
+      }
+    ],
+    "expires_at": "2030-07-01T00:00:00Z",
+    "manifest": "sha256:a3fda6dc685022f2626ad00b83ac931c062faf63c27ed5397f7961aea9f571e6",
+    "outputs": [
+      {
+        "expected": null,
+        "name": "result",
+        "rule": "exact_bytes",
+        "tolerance": null
+      }
+    ],
+    "plan": [
+      {
+        "maximum_attempts": 2,
+        "operator": "first",
+        "slot": "clean-1"
+      },
+      {
+        "maximum_attempts": 1,
+        "operator": "first",
+        "slot": "clean-2"
+      },
+      {
+        "maximum_attempts": 1,
+        "operator": "second",
+        "slot": "rerun"
+      }
+    ],
+    "preservation": [
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "source"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "locks"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "toolchain"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "image"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "inputs"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "outputs"
+      },
+      {
+        "custodian": "synthetic:custodian",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "keep_until": "2031-01-01T00:00:00Z",
+        "role": "protocol"
+      }
+    ],
+    "question": "scientific_replication",
+    "registered_at": "2030-01-01T00:00:00Z",
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "withheld": [
+      "build_artifacts",
+      "expected_outputs",
+      "first_run_results"
+    ]
+  }
+}
