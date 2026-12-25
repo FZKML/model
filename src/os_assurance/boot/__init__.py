@@ -8,7 +8,8 @@ from fzkml_common import ContractError, Record, reference, seal, validate, verif
 from os_assurance import NOT_PUBLISHED, Acceptance, verdict
 
 __all__ = ["LEVELS", "MILESTONES", "applies_to", "board_problems", "check", "classify",
-           "from_os_record", "kernel_reached", "machine_name", "record", "same_kernel"]
+           "from_os_record", "kernel_reached", "machine_name", "meant_to_fail", "record", "same_kernel",
+           "went_wrong"]
 
 # The order a good boot prints them, from tools/ci/milestones.py in fzkml-os.
 MILESTONES = (
@@ -79,14 +80,19 @@ def check(body: Mapping[str, Any]) -> None:
         raise ContractError("stub_as_kernel")
     if payload == "kernel" and kernel is None:
         raise ContractError("unbound_run")
-    if "test_summary" not in reached and where != "host" and any(body["tests"].values()):
+    # The kernel can also run one named test, which prints a result but no summary. Format 1.0.0 did not
+    # know that. Such a run still does not reach the summary milestone.
+    alone = body["schema_version"] != "1.0.0" and "kernel_banner" in reached
+    if "test_summary" not in reached and where != "host" and any(body["tests"].values()) and not alone:
         raise ContractError("tests_without_summary")
 
 
 def record(body: Mapping[str, Any], *, created_at: str, subject: str) -> Record:
     """Seal one observation. Partial and failed runs are kept, contradictory ones refused."""
     payload = {"schema_version": "1.0.0", **body}
-    validate(payload, "machine/evidence-1.0.0.json")
+    if payload["schema_version"] not in ("1.0.0", "1.1.0"):
+        raise ContractError("unsupported_version")
+    validate(payload, f"machine/evidence-{payload['schema_version']}.json")
     check(payload)
     return seal(
         kind="machine.evidence", subject_id=subject, payload=payload, purpose="evidence",
@@ -129,7 +135,13 @@ def from_os_record(
         observed = files.get("disk-image") or files.get("efi-app")
         if observed is None:
             raise ContractError("unbound_run")
+        expected = source["expected_outcome"]
+        clean, pinned = source["source_tree_clean"], firmware["pinned"]
+        if expected not in ("pass", "fail", "timeout", "error"):
+            raise ContractError("malformed_metadata")
         return {
+            "schema_version": "1.1.0", "source_clean": clean, "pinned": pinned,
+            "expected_failure": expected != "pass",
             "environment": "physical" if physical else "emulator",
             "payload_class": "test_stub" if stub else "kernel",
             "stage": "executed",
@@ -163,6 +175,15 @@ def from_os_record(
         }
     except (KeyError, TypeError, AttributeError):
         raise ContractError("malformed_metadata") from None
+
+
+def meant_to_fail(body: Mapping[str, Any]) -> bool:
+    """A test that feeds the kernel something bad. That it stopped is the good result, and no boot."""
+    return bool(body.get("expected_failure", False))
+
+
+def went_wrong(body: Mapping[str, Any]) -> bool:
+    return not meant_to_fail(body) and (body["tests"]["failed"] > 0 or body["termination"] == "panic")
 
 
 def kernel_reached(body: Mapping[str, Any]) -> bool:
@@ -245,6 +266,14 @@ def classify(
         reasons.add(f"run_ended_in_{body['termination']}")
     if body["tests"]["failed"]:
         reasons.add("tests_failed")
+    # Records in format 1.0.0 do not say. What is not known does not count against them here; the
+    # dossier, which speaks about one commit, does ask.
+    if body.get("source_clean") is False:
+        reasons.add("source_not_clean")
+    if body.get("pinned") is False:
+        reasons.add("firmware_not_pinned")
+    if meant_to_fail(body):
+        reasons.add("negative_test")
     reasons |= board_problems(body, boards)
     if body["board"] is not None:
         if tuple(body["milestones"]) != MILESTONES:
@@ -257,7 +286,7 @@ def classify(
     accepted = verdict(evidence, acceptance)
     if accepted != "OBTAINED":
         reasons.add("independent_acceptance_missing")
-    failed = body["tests"]["failed"] > 0 or body["termination"] == "panic"
+    failed = went_wrong(body)
     missing = [name for name in MILESTONES if name not in body["milestones"]]
     exclusions = {*_ALWAYS_EXCLUDED}
     if body["environment"] != "physical":

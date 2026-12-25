@@ -1,0 +1,133 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:machine-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "firmware_changed",
+        "kernel_changed",
+        "machine_changed",
+        "source_commit_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "has_absent",
+        "has_observed"
+      ]
+    },
+    "digest": "sha256:adcca769a06ed4ea17505a6a9d32438cfa76a8d091ee550f64791a946da06a91",
+    "inputs": [
+      {
+        "digest": "sha256:06de723fb625c0a76477576e4353d708e3fb918ddb7c36504b37e94fffc2ee6b",
+        "id": "synthetic:machine",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:64ed91f944c00daccf80ac20cf115a3b07aae81a880a7d297b72989c315c76c5",
+        "id": "synthetic:machine",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:fdb999b70ac873e84f87de897e9231abc136a58c3b4431d8418fe464f1d37402",
+        "id": "synthetic:machine",
+        "revision": "1",
+        "role": "evidence"
+      }
+    ],
+    "kind": "machine.dossier",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fd6533cc4a5bb7e9d220b06ca55d1652b1565e2eef529e2571a987158178d6cb",
+      "id": "machine:1111111111111111111111111111111111111111111111111111111111111111:x86_64-unknown-none"
+    }
+  },
+  "payload": {
+    "axes": [
+      {
+        "axis": "compilation",
+        "evidence": [
+          "sha256:fdb999b70ac873e84f87de897e9231abc136a58c3b4431d8418fe464f1d37402"
+        ],
+        "reasons": [],
+        "state": "OBSERVED"
+      },
+      {
+        "axis": "hosted_tests",
+        "evidence": [],
+        "reasons": [],
+        "state": "ABSENT"
+      },
+      {
+        "axis": "emulator_boot",
+        "evidence": [
+          "sha256:06de723fb625c0a76477576e4353d708e3fb918ddb7c36504b37e94fffc2ee6b",
+          "sha256:64ed91f944c00daccf80ac20cf115a3b07aae81a880a7d297b72989c315c76c5"
+        ],
+        "reasons": [],
+        "state": "OBSERVED"
+      },
+      {
+        "axis": "boot_milestones",
+        "evidence": [
+          "sha256:06de723fb625c0a76477576e4353d708e3fb918ddb7c36504b37e94fffc2ee6b",
+          "sha256:64ed91f944c00daccf80ac20cf115a3b07aae81a880a7d297b72989c315c76c5"
+        ],
+        "reasons": [],
+        "state": "OBSERVED"
+      },
+      {
+        "axis": "firmware_configuration",
+        "evidence": [
+          "sha256:06de723fb625c0a76477576e4353d708e3fb918ddb7c36504b37e94fffc2ee6b",
+          "sha256:64ed91f944c00daccf80ac20cf115a3b07aae81a880a7d297b72989c315c76c5"
+        ],
+        "reasons": [],
+        "state": "OBSERVED"
+      },
+      {
+        "axis": "hardware_identity",
+        "evidence": [],
+        "reasons": [],
+        "state": "ABSENT"
+      },
+      {
+        "axis": "native_workload",
+        "evidence": [],
+        "reasons": [],
+        "state": "ABSENT"
+      },
+      {
+        "axis": "physical_observation",
+        "evidence": [],
+        "reasons": [],
+        "state": "ABSENT"
+      }
+    ],
+    "excluded": [],
+    "firmware": [
+      {
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "family": "ovmf",
+        "revision": "synthetic-ovmf"
+      },
+      {
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "family": "seabios",
+        "revision": "synthetic-seabios"
+      }
+    ],
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "schema_version": "1.0.0",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "target": "x86_64-unknown-none"
+  }
+}
