@@ -19,6 +19,10 @@ CATEGORIES = (
 )
 _RESULTS = ("correct", "incorrect", "abstained", "timed_out", "invalid")
 _PATCHES = ("routine_fix", "multi_file_feature")
+# No threshold is agreed for these. Without one in the protocol they stay unassessed, and so does every level.
+UNDECIDED_THRESHOLDS = ("research_accuracy", "privacy_security", "rust_os_evidence", "regression_detection")
+# A person who corrects or finishes the work is part of the result, so it says nothing about working alone.
+_SUPERVISION = {"correction", "takeover"}
 
 Item = Mapping[str, Any]
 Graded = tuple[str, Item | None]
@@ -32,6 +36,12 @@ def planning_protocol() -> dict[str, Any]:
 
 def blueprint() -> dict[str, Any]:
     value: dict[str, Any] = loads((ROOT / "blueprint.json").read_bytes())
+    return value
+
+
+def proposal() -> dict[str, Any]:
+    """Thresholds and task numbers for the owner to accept, change or reject. Nothing applies them by itself."""
+    value: dict[str, Any] = loads((ROOT / "proposal.json").read_bytes())
     return value
 
 
@@ -127,7 +137,8 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
 
     accepted = [item for category, item in graded if item is not None and category in _PATCHES and item["accepted"]]
     measured = {
-        **{name: correct[name] for name in ("routine_fix", "multi_file_feature", "repository_comprehension")},
+        # Mandatory calculations have a gate of their own below.
+        **{name: correct[name] for name in CATEGORIES if name != "mandatory_calculation"},
         # An accepted patch whose regressions nobody measured is not known to be free of them.
         "regression_free_acceptance": (sum(item["regression"] is False for item in accepted), len(accepted)),
         "provenance_completeness": _ratio(items, "provenance"),
@@ -154,6 +165,15 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
                 for level in LEVELS
             },
         })
+    decided = {item["metric"] for item in metrics}
+    for name in UNDECIDED_THRESHOLDS:
+        if name not in decided:
+            good, total = measured[name]
+            metrics.append({
+                "metric": name, "numerator": good, "denominator": total, "direction": "min",
+                "bound_basis_points": bound(good, total, confidence) if total else None,
+                **dict.fromkeys(LEVELS, "UNASSESSED"),
+            })
     # A task that was not answered correctly counts against its gate, whatever its scorer counted.
     missing = sum(_unmet(item, "calculations") for category, item in graded if category == "mandatory_calculation")
     open_controls = sum(
@@ -177,6 +197,7 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
         raise ContractError("metric_missing")
 
     whole = "MET" if all(item["assessed"] for item in categories) else "UNASSESSED"
+    alone = "UNASSESSED" if _SUPERVISION & set(rules["allowed_interventions"]) else "MET"
     verified = sum(is_verified(item) for item in items)
     cost = sum(item["cost_micros"] for item in items)
     latency = [item["latency_ms"] for item in items]
@@ -196,7 +217,10 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
             # Rounded up. Failed attempts are part of the price of a verified result.
             "cost_micros_per_verified": -(-cost // verified) if verified else None,
         },
-        "levels": {level: _worst([whole, *(item[level] for item in metrics)]) for level in LEVELS},
+        "levels": {
+            level: _worst([whole, alone if level == "independent" else "MET", *(item[level] for item in metrics)])
+            for level in LEVELS
+        },
     }
 
 
@@ -245,6 +269,9 @@ def card(
         policy_epoch=rules["envelope"]["policy_epoch"], created_at=created_at,
         inputs=[reference("protocol", rules), reference("receipt", receipt)],
         outcome="FAIL" if found["levels"]["supervised"] == "NOT_MET" else "NO_DECISION",
-        reasons=reasons | {"acceptance_not_obtained"},
+        reasons=reasons | {"acceptance_not_obtained"} | {
+            f"{name}_threshold_missing" for name in UNDECIDED_THRESHOLDS
+            if name not in {rule["metric"] for rule in rules["payload"]["thresholds"]}
+        },
         invalidated_by=["contaminated", "protocol_changed", "run_voided"],
     )

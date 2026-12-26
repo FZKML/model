@@ -1,0 +1,44 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:isolation-map",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "device_profile_changed",
+        "kernel_changed",
+        "machine_changed",
+        "specification_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:9148f655075097ec63b7e72ff1f53fa616b94142d282005ec7ec0a9aa44acdf3",
+    "inputs": [],
+    "kind": "isolation.observation",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e7c3260dc00e8d7dadc887953de567f3e89fa5d1efc6c836feea257cbe85766e",
+      "id": "isolation:wx_exclusive:qemu:q35:tcg:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70"
+    }
+  },
+  "payload": {
+    "check": "negative",
+    "control": "wx_exclusive",
+    "device_profile": null,
+    "environment": "emulator",
+    "evidence": "sha256:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70",
+    "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "machine": "qemu:q35:tcg",
+    "result": "HELD",
+    "schema_version": "1.0.0",
+    "stimulus": "none"
+  }
+}

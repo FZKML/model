@@ -11,7 +11,7 @@ from typing import Any
 from fzkml_common import ContractError
 from recovery.batches import row_digest
 
-from .plan import Register, Values
+from .snapshot import Register, Values
 
 
 class Rehearsal:

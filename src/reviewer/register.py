@@ -12,7 +12,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, parse_time, reference, seal
 from trust_boundary import Authority, Principal
 
-from .domains import DOMAINS, REPOSITORIES, PathMap, required_domains
+from .domains import DOMAINS, REPOSITORIES, PathMap, domains_of, required_domains, within
 from .statements import Statements
 
 APPOINTMENT = "reviewer.appointment"
@@ -21,6 +21,7 @@ REQUEST = "reviewer.request"
 DECISION = "reviewer.decision"
 RESOLUTION = "reviewer.resolution"
 QUALIFICATION = "reviewer.qualification"
+EVIDENCE = "reviewer.evidence"
 
 _ROLES = {
     APPOINTMENT: "policy_owner",
@@ -28,6 +29,7 @@ _ROLES = {
     REQUEST: "review_coordinator",
     DECISION: "reviewer",
     RESOLUTION: "policy_owner",
+    EVIDENCE: "review_coordinator",
 }
 _BASIS = {
     "independent": "independent_approval",
@@ -43,6 +45,18 @@ def reviewer_subject(reviewer: str) -> str:
 def decision_subject(review: str, reviewer: str) -> str:
     """One line of revisions per reviewer and review, so a changed mind supersedes."""
     return f"{review}:by:{reviewer}"
+
+
+def evidence_subject(evidence: str) -> str:
+    return f"reviewer:evidence:{evidence.removeprefix('sha256:')}"
+
+
+def _covers(scopes: Iterable[dict[str, Any]], repository: str, path: str) -> bool:
+    return any(
+        scope["repository"] == repository
+        and (scope["paths"] is None or any(within(path, prefix) for prefix in scope["paths"]))
+        for scope in scopes
+    )
 
 
 @dataclass(frozen=True)
@@ -87,6 +101,14 @@ class Register:
                     raise ContractError("self_appointment")
                 if {item["domain"] for item in payload["competence"]} != set(payload["domains"]):
                     raise ContractError("competence_not_shown")
+                if "scopes" not in payload:
+                    raise ContractError("scope_not_stated")
+            for scope in payload.get("scopes", ()):
+                if scope["repository"] not in self.maps:
+                    raise ContractError("unmapped_repository")
+                for path in scope["paths"] or ():
+                    if {"", ".", ".."} & set(path.removesuffix("/").split("/")):
+                        raise ContractError("unclassified_path")
         return self.statements.keep(statement)
 
     def report_conflict(self, statement: Any, now: str) -> Record:
@@ -104,6 +126,16 @@ class Register:
                 self.authority.principal(name)
         return self.statements.keep(statement)
 
+    def supersede(self, statement: Any, now: str) -> Record:
+        """Say that evidence was replaced or withdrawn. It stops approvals that rest on it for good."""
+        _, record, payload = self.statements.open(statement, EVIDENCE, now)
+        if record["envelope"]["subject"]["id"] != evidence_subject(payload["evidence"]):
+            raise ContractError("subject_mismatch")
+        if (payload["status"] == "superseded") != (payload["replaced_by"] is not None) \
+                or payload["replaced_by"] == payload["evidence"]:
+            raise ContractError("replacement_mismatch")
+        return self.statements.keep(statement)
+
     def request(self, statement: Any, now: str) -> Record:
         """Open a review, or reopen it after a force-push or a change of scope."""
         _, _, payload = self.statements.open(statement, REQUEST, now)
@@ -112,6 +144,8 @@ class Register:
             raise ContractError("unknown_domain")
         if not needed <= set(payload["domains"]):
             raise ContractError("domain_missing")
+        if self._superseded(payload["evidence"]):
+            raise ContractError("evidence_superseded")
         for author in payload["authors"]:
             self.authority.principal(author)  # Independence from a stranger cannot be shown.
         return self.statements.keep(statement)
@@ -158,6 +192,11 @@ class Register:
         limits: list[str] = []
         maintainer: set[str] = set()
         assistance = 0
+        superseded = self._superseded(body["evidence"])
+        if superseded:
+            reasons.add("evidence_superseded")
+        parties = self.authority.store.controllers(body["authors"])
+        wanted = self._wanted(body)
         resolved = self._resolved(now)
         for record in self._decisions(review, now):
             payload, outcome = record["payload"], record["envelope"]["decision"]["outcome"]
@@ -190,21 +229,25 @@ class Register:
         domains, statuses = [], set()
         for domain in sorted(approvals):
             passed, failed = approvals[domain], dissents[domain]
+            read = {path for item in passed for path in item["payload"].get("paths", body["paths"])}
+            uncovered = sorted(wanted[domain] - read)
             status = (
                 "CONTESTED" if passed and failed
-                else "REJECTED" if failed else "APPROVED" if passed else "UNCOVERED"
+                else "REJECTED" if failed else "UNCOVERED" if uncovered or not passed else "APPROVED"
             )
+            if passed and uncovered:
+                reasons.add("paths_uncovered")
             statuses.add(status)
             domains.append({
                 "domain": domain, "status": status,
-                "decisions": sorted(_digest(item) for item in passed + failed),
+                "decisions": sorted(_digest(item) for item in passed + failed), "uncovered": uncovered,
             })
         broken = any(item.startswith("request_") for item in reasons)
         if "UNCOVERED" in statuses:
             reasons.add("domain_uncovered")
         if "CONTESTED" in statuses:
             reasons.add("contested")
-        if statuses == {"APPROVED"} and not broken:
+        if statuses == {"APPROVED"} and not broken and not superseded:
             outcome = "PASS"
             reasons.add("independently_reviewed")
         elif "REJECTED" in statuses and not broken:
@@ -213,8 +256,17 @@ class Register:
         else:
             outcome = "NO_DECISION"
         used = {_digest(item): item for kept in (approvals, dissents) for group in kept.values() for item in group}
+        counted = {item["envelope"]["actor"]["id"] for group in approvals.values() for item in group}
         payload = {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
+            "superseded": superseded,
+            # Neither blocks. With one maintainer both are likely, so whoever relies on this has to see it.
+            "separation": {
+                "appointer_is_author": bool(parties & self._appointers(counted)),
+                "coordinator_is_author": bool(
+                    parties & self.authority.store.controllers([request["envelope"]["actor"]["id"]])
+                ),
+            },
             "review": {"id": review, "digest": _digest(request)},
             "repository": body["repository"],
             "head_commit": body["head_commit"],
@@ -247,7 +299,7 @@ class Register:
                 ],
                 outcome=found.outcome, reasons=found.reasons,
                 invalidated_by=[
-                    "appointment_revoked", "conflict_reported", "expired", "input_changed",
+                    "appointment_revoked", "conflict_reported", "evidence_superseded", "expired", "input_changed",
                     "policy_epoch_advanced", "scope_changed",
                 ],
                 previous=self.records.head(QUALIFICATION, subject),
@@ -255,8 +307,13 @@ class Register:
             self.records.append(record)
         return record
 
-    def qualified(self, reviewer: str, domain: str, now: str) -> bool:
+    def qualified(
+        self, reviewer: str, domain: str, now: str, *, repository: str | None = None, paths: Iterable[str] = (),
+    ) -> bool:
         """Whether this reviewer holds a current independent appointment for the domain.
+
+        With ``repository`` and ``paths``, the appointment also has to be for each of those paths.
+        Without them it may be for something else entirely.
 
         It says nothing about independence from a particular author: see ``qualified_for``.
         """
@@ -264,16 +321,25 @@ class Register:
             appointment = self._appointment(reviewer, now)
         except ContractError:
             return False
-        return appointment["capacity"] == "independent" and domain in appointment["domains"]
+        if appointment["capacity"] != "independent" or domain not in appointment["domains"]:
+            return False
+        named = list(paths)
+        if repository is None:
+            return not named
+        return bool(named) and all(_covers(appointment["scopes"], repository, path) for path in named)
 
-    def qualified_for(self, reviewer: str, domain: str, authors: Iterable[str], now: str) -> bool:
+    def qualified_for(
+        self, reviewer: str, domain: str, authors: Iterable[str], now: str, *,
+        repository: str | None = None, paths: Iterable[str] = (),
+    ) -> bool:
         """``qualified``, and on another side than every author, with no conflict recorded between them.
 
         No author, or one nobody ever enrolled, means no: independence cannot be shown.
         """
         names = list(authors)
         known = self.authority.store.controllers
-        if not names or not all(known([name]) for name in names) or not self.qualified(reviewer, domain, now):
+        if not names or not all(known([name]) for name in names) \
+                or not self.qualified(reviewer, domain, now, repository=repository, paths=paths):
             return False
         return not known(names) & known([reviewer]) and not self._conflicted(
             self.authority.principal(reviewer), names, now
@@ -284,7 +350,10 @@ class Register:
         return lambda reviewer, domain: self.qualified(reviewer, domain, clock())
 
     def status(self, now: str) -> Record:
-        """The public view: which domains are filled, and nobody's name."""
+        """The public view: which domains are filled, and nobody's name.
+
+        A domain is filled only if current appointments reach every mapped path of it.
+        """
         reviewers = {
             item["payload"]["reviewer"] for item in self.records.history(APPOINTMENT)
         }
@@ -295,9 +364,7 @@ class Register:
                 "roles": [
                     {
                         "domain": domain,
-                        "status": "FILLED" if any(
-                            self.qualified(name, domain, now) for name in reviewers
-                        ) else "UNFILLED",
+                        "status": "FILLED" if self._filled(domain, sorted(reviewers), now) else "UNFILLED",
                     }
                     for domain in sorted(DOMAINS)
                 ],
@@ -309,6 +376,34 @@ class Register:
         )
 
     # Rules
+
+    def _filled(self, domain: str, reviewers: list[str], now: str) -> bool:
+        places = [(repository, prefix) for repository, prefixes in self.maps.items()
+                  for prefix, domains in prefixes.items() if domain in domains]
+        return bool(places) and all(
+            any(self.qualified(name, domain, now, repository=repository, paths=[prefix]) for name in reviewers)
+            for repository, prefix in places
+        )
+
+    def _wanted(self, body: dict[str, Any]) -> dict[str, set[str]]:
+        """The paths each domain has to read. A domain added by hand reads everything."""
+        wanted: dict[str, set[str]] = {domain: set() for domain in body["domains"]}
+        for path in body["paths"]:
+            for domain in domains_of(body["repository"], path, self.maps):
+                wanted.setdefault(domain, set()).add(path)
+        return {domain: paths or set(body["paths"]) for domain, paths in wanted.items()}
+
+    def _superseded(self, evidence: Iterable[str]) -> list[str]:
+        """Believed even if its speaker was revoked since: evidence does not get better by that."""
+        return sorted(
+            item for item in evidence if self.records.head(EVIDENCE, evidence_subject(item)) is not None
+        )
+
+    def _appointers(self, reviewers: Iterable[str]) -> frozenset[str]:
+        heads = (self.records.head(APPOINTMENT, reviewer_subject(name)) for name in reviewers)
+        return frozenset(self.authority.store.controllers(
+            [item["envelope"]["actor"]["id"] for item in heads if item is not None]
+        ))
 
     def _eligible(self, reviewer: Principal, record: Record, request: Record, now: str) -> None:
         """Raise unless this decision may stand for what it claims to be, right now."""
@@ -335,8 +430,16 @@ class Register:
             raise ContractError("evidence_not_reviewed")
         if payload["basis"] != "independent_approval":
             return
+        read = payload.get("paths", body["paths"])
+        if not set(read) <= set(body["paths"]):
+            raise ContractError("path_not_requested")
+        if not all(_covers(appointment["scopes"], body["repository"], path) for path in read):
+            raise ContractError("outside_appointment")
         if reviewer.controller in self.authority.store.controllers(body["authors"]):
             raise ContractError("self_review")
+        if reviewer.controller in self.authority.store.controllers([request["envelope"]["actor"]["id"]]):
+            # Whoever picks the paths and the evidence must not also judge them.
+            raise ContractError("reviewer_is_coordinator")
         if payload["conflicts"]:
             raise ContractError("conflict_declared")
         if self._conflicted(reviewer, body["authors"], now):
@@ -357,6 +460,8 @@ class Register:
             self.statements.authentic(record, now)
         except ContractError:
             raise ContractError("appointment_unsupported") from None
+        if payload["capacity"] == "independent" and "scopes" not in payload:
+            raise ContractError("scope_not_stated")
         return payload
 
     def _conflicted(self, reviewer: Principal, authors: list[str], now: str) -> bool:

@@ -3,7 +3,7 @@
 import toy_formal as toy
 from support import ACTOR, NOW, copy, encode, reseal
 
-from formal import seal_conclusion
+from formal import seal_conclusion, seal_portfolio
 from fzkml_common import seal
 
 
@@ -39,4 +39,17 @@ def build() -> dict[str, bytes]:
             total["payload"]["unmodeled"] = []
             files["invalid/schema_violation--receipt-not-a-mock.json"] = encode(reseal(real))
             files["invalid/schema_violation--statement-covers-everything.json"] = encode(reseal(total))
-    return files
+    item, receipt = toy.exact("lean")
+    statement, answer = _record("formal.statement", "exact", item), _record("formal.receipt", "exact", receipt)
+    done = seal_conclusion(statement, answer, graph, **current)
+    every = seal_portfolio([done], graph, actor=ACTOR, created_at=NOW)
+    claims, score = copy(done), copy(every)
+    claims["payload"]["certifies_implementation"] = True
+    score["payload"]["certifies"] = "host.rs"
+    return files | {
+        "valid/statement-exact.json": encode(statement),
+        "valid/receipt-exact.json": encode(answer),
+        "valid/portfolio.json": encode(every),
+        "invalid/schema_violation--theorem-certifies-code.json": encode(reseal(claims)),
+        "invalid/schema_violation--portfolio-certifies-code.json": encode(reseal(score)),
+    }

@@ -83,6 +83,20 @@ def receipt(tool: str, of: dict | None = None, text: str | None = None, declared
     }
 
 
+def exact(tool: str) -> tuple[dict, dict]:
+    """Statement and receipt of version 1.1.0: the checker's bytes and every file it read."""
+    item = statement(tool)
+    item["schema_version"] = "1.1.0"
+    item["allowed_checkers"][0]["executable"] = digest("f")
+    found = receipt(tool, item)
+    found["schema_version"] = "1.1.0"
+    found["toolchain"] |= {"executable": digest("f"), "arguments": ["--synthetic", NAME]}
+    named = {"statement": found["formal_digest"], "proof": found["proof"], "library_lock": CURRENT["library_lock"],
+             "target": found["target_digest"], "configuration": digest("0")}
+    found["inputs"] = [{"role": role, "name": f"synthetic/{role}", "digest": key} for role, key in named.items() if key]
+    return item, found
+
+
 def correspondence(of: dict, *, reviewer: str | None = None, decision: str = "accepted") -> dict:
     item = {
         "schema_version": "1.0.0", "statement": payload_digest(of), "target_digest": of["target"]["digest"],

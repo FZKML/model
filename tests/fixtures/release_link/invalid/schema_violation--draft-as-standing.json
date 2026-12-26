@@ -1,0 +1,184 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:traceability",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "artifact_changed",
+        "build_target_changed",
+        "configuration_changed",
+        "dependency_changed",
+        "fixture_changed",
+        "release_changed",
+        "revision_changed",
+        "specification_changed",
+        "toolchain_changed",
+        "verification_scope_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "not_a_release",
+        "trace_only"
+      ]
+    },
+    "digest": "sha256:2250ebc8d30bf99a2c16ea00e95f2987a876f5e29805120c1d4c53536d41d4da",
+    "inputs": [
+      {
+        "digest": "sha256:fcc257b1e4a7c9df95b2e01c5a36f07fa6e67c9d56a4e882c0d997cb0b361378",
+        "id": "synthetic:graph",
+        "revision": "1",
+        "role": "graph"
+      }
+    ],
+    "kind": "release_link.trace",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4385a7ca3832c07595a059a21d93f89ec0413c45b06e086f36070ad3a19a6026",
+      "id": "trace:os:image"
+    }
+  },
+  "payload": {
+    "artifact": "os:image",
+    "closure": "sha256:df8d6d365cceab7da20249bcf9e21e5d1f77c4177511343c0e1b0370f97f1e48",
+    "core_revisions": [
+      "1111111111111111111111111111111111111111"
+    ],
+    "graph": "sha256:fcc257b1e4a7c9df95b2e01c5a36f07fa6e67c9d56a4e882c0d997cb0b361378",
+    "inputs": [
+      {
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "features": [
+          "verify"
+        ],
+        "id": "core:crate",
+        "kind": "crate",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "features": null,
+        "id": "core:fixture",
+        "kind": "fixture",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "features": null,
+        "id": "core:spec",
+        "kind": "spec",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "features": null,
+        "id": "core:toolchain",
+        "kind": "toolchain",
+        "release": null,
+        "repository_id": 1469330838,
+        "revision": "1111111111111111111111111111111111111111",
+        "side": "core",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "features": null,
+        "id": "os:config",
+        "kind": "configuration",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "features": null,
+        "id": "os:image",
+        "kind": "image",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "features": null,
+        "id": "os:lock",
+        "kind": "feature_lock",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "features": null,
+        "id": "os:scope",
+        "kind": "verification_scope",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "features": null,
+        "id": "os:target",
+        "kind": "build_target",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      },
+      {
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "features": null,
+        "id": "os:toolchain",
+        "kind": "toolchain",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "MERGED"
+      }
+    ],
+    "missing": [],
+    "os_revision": "3333333333333333333333333333333333333333",
+    "release": null,
+    "schema_version": "1.0.0",
+    "standing": "DRAFT",
+    "unreleased_inputs": [
+      "core:crate",
+      "core:fixture",
+      "core:spec",
+      "core:toolchain",
+      "os:config",
+      "os:lock",
+      "os:scope",
+      "os:target",
+      "os:toolchain"
+    ]
+  }
+}

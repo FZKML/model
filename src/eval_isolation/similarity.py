@@ -1,14 +1,18 @@
 """Find reworded or leaked text. Deterministic, and deliberately quick to suspect."""
 
 import base64
+import html
 import re
+import unicodedata
+from urllib.parse import unquote
 
 SPAN = 5
 THRESHOLD_PERCENT = 40
 
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[^\W_]+", text.casefold())
+    # Full-width and other compatibility letters read the same, so they count as the same.
+    return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).casefold())
 
 
 def _spans(text: str) -> set[tuple[str, ...]]:
@@ -37,12 +41,20 @@ def telling(text: str) -> bool:
     return len(_squeezed(text)) >= 16
 
 
+def _unescaped(text: str) -> str:
+    """Undo the escapes that logs, web pages and JSON add by themselves."""
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda found: chr(int(found[1], 16)), text)
+    return html.unescape(unquote(text, errors="replace"))
+
+
 def carries(text: str, secret: str) -> bool:
-    """Whether ``text`` holds ``secret`` as written, respaced, recased, or in hex or base64."""
-    if not _squeezed(secret):
+    """Whether ``text`` holds ``secret`` as written, respaced, recased, reversed, escaped, or in hex or base64."""
+    wanted = _squeezed(secret)
+    if not wanted:
         return False
-    if _squeezed(secret) in _squeezed(text):
-        return True
+    for form in {_squeezed(text), _squeezed(_unescaped(text))}:
+        if wanted in form or (telling(secret) and wanted[::-1] in form):
+            return True
     raw = secret.encode()
     if raw.hex() in text.casefold():
         return True

@@ -4,8 +4,8 @@ import tempfile
 from pathlib import Path
 
 from fzkml_common import verify
-from reviewer import DOMAINS, required_domains
-from reviewer_support import EXPIRES, HEAD, IDS, NEXT, REPOSITORY, REVIEW, ReviewWorld
+from reviewer import DOMAINS, evidence_subject, required_domains
+from reviewer_support import EVIDENCE, EXPIRES, HEAD, IDS, NEXT, REPOSITORY, REVIEW, ReviewWorld
 from support import ContractTest, copy, digest, reseal
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
@@ -458,6 +458,177 @@ class Dissent(Case):
         self.assertIsNotNone(self.world.store.records.get(first["envelope"]["digest"]))
 
 
+ORDINARY = {"repo_index"}  # Code that no particular domain has to read.
+PATHS = ["src/reviewer/domains.py", "src/verifier/verifier.py"]
+
+
+class Scope(Case):
+    """An appointment is for named places, and an approval is for the paths that were read."""
+
+    def appoint(self, who: str = "reviewer", *paths: str, repository: str = REPOSITORY) -> None:
+        self.register.appoint(self.world.appointment(
+            who, scopes=[{"repository": repository, "paths": list(paths) or None}]), T0)
+
+    def decide(self, who: str = "reviewer", *paths: str, **changes: object) -> None:
+        named = {"schema_version": "1.1.0", "paths": list(paths)} if paths else {}
+        self.register.decide(self.world.decision(who, **named, **changes), T1)
+
+    def test_an_appointment_says_what_it_is_for(self) -> None:
+        old = copy(self.world.appointment("reviewer")["record"])
+        old["payload"]["schema_version"] = "1.0.0"
+        del old["payload"]["scopes"]
+        self.refused("scope_not_stated", self.register.appoint,
+                     self.world.authority.sign("owner", reseal(old)), T0)
+        # One kept before this rule existed counts for nothing either.
+        self.register.statements.keep(self.world.authority.sign("owner", old))
+        self.register.request(self.world.request(), T0)
+        self.refused("scope_not_stated", self.register.decide, self.world.decision(), T1)
+        self.assertFalse(self.register.qualified(IDS["reviewer"], "governance", T1))
+
+    def test_malformed_scopes(self) -> None:
+        for scope, code in (({"repository": "github.com/fzkml/unknown", "paths": None}, "unmapped_repository"),
+                            ({"repository": REPOSITORY, "paths": ["src/../"]}, "unclassified_path"),
+                            ({"repository": REPOSITORY, "paths": ["src//"]}, "unclassified_path")):
+            self.refused(code, self.register.appoint, self.world.appointment("reviewer", scopes=[scope]), T0)
+
+    def test_outside_the_appointment(self) -> None:
+        self.appoint("reviewer", "src/verifier/")
+        self.register.request(self.world.request(paths=PATHS), T0)
+        self.refused("outside_appointment", self.decide)
+        self.refused("outside_appointment", self.decide, "reviewer", PATHS[0])
+        self.refused("path_not_requested", self.decide, "reviewer", "src/verifier/other.py")
+        self.decide("reviewer", PATHS[1])
+        found = self.judged("NO_DECISION", "paths_uncovered", "domain_uncovered")
+        self.assertEqual((found["domains"][0]["status"], found["domains"][0]["uncovered"]), ("UNCOVERED", [PATHS[0]]))
+
+    def test_two_people_may_share_the_paths(self) -> None:
+        self.appoint("reviewer", "src/verifier/")
+        self.appoint("colleague", "src/reviewer/")
+        self.register.request(self.world.request(paths=PATHS), T0)
+        self.decide("reviewer", PATHS[1])
+        self.decide("colleague", PATHS[0])
+        self.assertEqual(self.judged("PASS")["domains"][0]["uncovered"], [])
+        # One of them says no: the domain is contested, whoever covered the rest.
+        self.decide("colleague", PATHS[0], outcome="FAIL")
+        self.judged("NO_DECISION", "contested")
+
+    def test_a_narrowed_appointment_takes_the_approval_away(self) -> None:
+        self.appoint("reviewer")
+        self.register.request(self.world.request(paths=PATHS), T0)
+        self.decide()
+        self.judged("PASS")
+        self.appoint("reviewer", "src/verifier/")
+        self.judged("NO_DECISION", "outside_appointment", "domain_uncovered")
+
+    def test_each_domain_reads_its_own_paths(self) -> None:
+        both = ["src/verifier/verifier.py", "src/intake/x.py", "docs/x.md"]
+        self.appoint("reviewer")
+        self.register.appoint(self.world.appointment("rights_expert", ("rights", "software")), T0)
+        self.register.request(self.world.request(paths=both, domains=["governance", "rights", "software"]), T0)
+        self.decide("reviewer", *both[:2])
+        self.decide("rights_expert", *both[1:], domains=["rights", "software"])
+        self.judged("PASS")
+        # A domain that no path asks for, but the coordinator did, reads everything.
+        self.register.appoint(self.world.appointment("colleague", ("privacy",)), T0)
+        self.register.request(self.world.request(paths=both, domains=["governance", "privacy", "rights", "software"]), T0)
+        self.decide("colleague", both[0], domains=["privacy"])
+        rows = {row["domain"]: row for row in self.judged("NO_DECISION", "paths_uncovered")["domains"]}
+        self.assertEqual(rows["privacy"]["uncovered"], sorted(both[1:]))
+
+    def test_qualified_for_a_place(self) -> None:
+        self.appoint("reviewer", "src/verifier/")
+        def held(*paths: str, repository: str | None = REPOSITORY) -> bool:
+            return self.register.qualified_for(IDS["reviewer"], "governance", [IDS["agent"]], T1,
+                                               repository=repository, paths=paths)
+
+        self.assertTrue(held("src/verifier/verifier.py"))
+        self.assertFalse(held("src/verifier/verifier.py", "src/reviewer/domains.py"))
+        self.assertFalse(held("src/verifier/verifier.py", repository="github.com/fzkml/fzkml-os"))
+        self.assertFalse(held())  # Named a repository and no path.
+        self.assertFalse(held("src/verifier/verifier.py", repository=None))
+        self.assertTrue(held(repository=None))
+
+    def test_a_role_is_filled_only_when_every_place_is(self) -> None:
+        self.appoint("reviewer", "src/verifier/")
+        def filled() -> list[str]:
+            return [row["domain"] for row in self.register.status(T1)["payload"]["roles"] if row["status"] == "FILLED"]
+
+        self.assertEqual(filled(), [])
+        self.appoint("colleague")
+        self.assertEqual(filled(), ["governance"])
+
+    def test_the_coordinator_does_not_judge(self) -> None:
+        # The deputy's side opened the request, so nobody on that side reviews it.
+        person = Principal("reviewer:sibling", "governance", frozenset({"reviewer"}), "org-a", LATER)
+        self.world.authority.enroll(person, "sibling", b"sibling".ljust(32, b"-"), LATER)
+        IDS["sibling"] = person.id
+        self.addCleanup(IDS.pop, "sibling")
+        self.appoint("sibling")
+        self.register.request(self.world.request(), T0)
+        self.refused("reviewer_is_coordinator", self.register.decide, self.world.decision("sibling"), T1)
+        self.register.decide(self.world.decision("sibling", outcome="NO_DECISION"), T1)
+
+    def test_shared_roles_are_shown(self) -> None:
+        self.appoint("reviewer")
+        self.register.request(self.world.request(), T0)
+        self.decide()
+        self.assertEqual(self.judged("PASS")["separation"],
+                         {"appointer_is_author": False, "coordinator_is_author": False})
+        self.register.request(self.world.request(authors=[IDS["owner"], IDS["coordinator"]]), T0)
+        self.decide()
+        self.assertEqual(self.judged("PASS")["separation"],
+                         {"appointer_is_author": True, "coordinator_is_author": True})
+
+
+class Superseded(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        self.world.ready()
+        self.register.decide(self.world.decision(), T1)
+
+    def test_an_approval_does_not_outlive_its_evidence(self) -> None:
+        for status in ("superseded", "withdrawn"):
+            self.judged("PASS")
+            self.register.supersede(self.world.notice(status=status), T1)
+            self.assertEqual(self.judged("NO_DECISION", "evidence_superseded")["superseded"], EVIDENCE)
+            self.refused("evidence_superseded", self.register.request, self.world.request(), T1)
+            self.setUp()
+
+    def test_new_evidence_needs_a_new_review(self) -> None:
+        self.register.supersede(self.world.notice(), T1)
+        self.register.request(self.world.request(evidence=[digest("f")]), T1)
+        self.judged("NO_DECISION", "stale_review")
+        self.register.decide(self.world.decision(evidence=[digest("f")]), T1)
+        self.judged("PASS")
+
+    def test_other_evidence_changes_nothing(self) -> None:
+        self.register.supersede(self.world.notice(digest("9")), T1)
+        self.judged("PASS")
+
+    def test_a_rejection_stands(self) -> None:
+        self.register.decide(self.world.decision(outcome="FAIL"), T1)
+        self.register.supersede(self.world.notice(), T1)
+        self.judged("FAIL", "evidence_superseded")
+
+    def test_a_notice_is_believed_after_its_speaker_is_revoked(self) -> None:
+        self.register.supersede(self.world.notice(), T1)
+        self.world.store.revoke(IDS["coordinator"])
+        self.assertIn("evidence_superseded", self.register.assess(REVIEW, T1).reasons)
+
+    def test_malformed_notices(self) -> None:
+        for change in ({"replaced_by": None}, {"replaced_by": EVIDENCE[0]}, {"status": "withdrawn"}):
+            statement = self.world.tell("coordinator", "reviewer.evidence", "review_coordinator",
+                                        evidence_subject(EVIDENCE[0]),
+                                        {"evidence": EVIDENCE[0], "status": "superseded", "replaced_by": digest("f"), **change})
+            self.refused("replacement_mismatch", self.register.supersede, statement, T1)
+        statement = self.world.tell("coordinator", "reviewer.evidence", "review_coordinator", "reviewer:evidence:other",
+                                    self.world.notice()["record"]["payload"])
+        self.refused("subject_mismatch", self.register.supersede, statement, T1)
+        self.refused("role_not_held", self.register.supersede, self.world.tell(
+            "reviewer", "reviewer.evidence", "review_coordinator", evidence_subject(EVIDENCE[0]),
+            self.world.notice()["record"]["payload"]), T1)
+
+
 class Requests(Case):
     def test_paths_decide_the_domains(self) -> None:
         self.assertEqual(required_domains(REPOSITORY, ["src/intake/x.py", "docs/x.md"]), {"governance", "rights", "software"})
@@ -467,6 +638,11 @@ class Requests(Case):
         for path in ("elsewhere/x.py", "src/../LICENSE", "/etc/passwd", "README.md.bak"):
             with self.subTest(path=path):
                 self.refused("unclassified_path", required_domains, REPOSITORY, [path])
+        for directory in Path(__file__).parents[1].joinpath("src").iterdir():
+            if directory.is_dir() and not directory.name.startswith(("_", ".")):
+                # Falling back to plain engineering is a choice somebody has to make.
+                own = required_domains(REPOSITORY, [f"src/{directory.name}/"])
+                self.assertEqual(own == {"software"}, directory.name in ORDINARY, directory.name)
         self.refused("unmapped_repository", self.register.request, self.world.request(
             repository="github.com/fzkml/unknown"), T0)
         self.refused("unknown_domain", self.register.request, self.world.request(

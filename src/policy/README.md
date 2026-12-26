@@ -54,7 +54,13 @@ When all permit, conditions add up and the earliest expiry applies.
 each archive around it. A prohibition on a repository covers its files.
 
 **Prohibitions are broad.** They hold for everyone, for every purpose and past their dates, until
-withdrawn. 
+withdrawn.
+
+**A revision settles only what it names.** Reinstating a withdrawn or disputed permit lifts it for the
+operations, principals, purposes and audience in that revision. Everything else the permit once covered stays
+denied, even if another grant allows it. A prohibition ends only for the operations that its withdrawal names;
+leaving an operation out of a later revision does not lift it. A withdrawal or dispute itself always applies to
+everything the permit ever covered.
 
 **A revoked reviewer cannot loosen anything.** If they lifted a prohibition, or reinstated a withdrawn or
 disputed grant, the earlier restriction applies again. Restrictions they added stay.
@@ -75,7 +81,8 @@ lands first and stops the use, or waits until the body ends.
 - `using` holds the only write lock, so a long body blocks other writers.
 - Grants survive a new policy epoch, because they record facts. Decisions do not. If reviewing itself
   was compromised, revoke the reviewer, which voids their grants.
-- To restore a withdrawn right, a reviewer records a further active revision of that grant.
+- To restore a withdrawn right, a reviewer records a further active revision of that grant. It must name every
+  operation, principal and purpose that should come back.
 - Accepting a condition is a promise by the requester. Checking that attribution happened, for example,
   is the calling module's job.
 - The time is supplied by the caller.

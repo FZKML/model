@@ -6,7 +6,7 @@ from typing import Any
 from unittest import mock
 
 from fzkml_common import Ledger
-from metrics_support import MISSING, SECRET, MetricsWorld, attempt, estimated, measured, review
+from metrics_support import MISSING, SECRET, MetricsWorld, attempt, estimated, measured, review, serving
 from observability import Budget, Metrics, run_key
 from observability.collect import ATTEMPT, CONFLICT, REVIEW
 from support import NOW, ContractTest, digest
@@ -230,6 +230,86 @@ class SummaryTest(MetricsTest):
         self.assertEqual(self.world.summary()["envelope"]["revision"], 1)
         self.world.review()
         self.assertEqual(self.world.summary()["envelope"]["revision"], 2)
+
+
+class ServingTest(MetricsTest):
+    def served(self, **options: Any) -> dict[str, Any]:
+        found: dict[str, Any] = self.totals(**options)["serving"]
+        return found
+
+    def test_old_reports_stay_as_they_were(self) -> None:
+        self.world.attempt()
+        record = self.world.summary()
+        self.assertNotIn("serving", record["payload"])
+        self.assertEqual(record["payload"]["schema_version"], "1.0.0")
+        self.world.attempt("two", serving=serving())
+        self.assertFalse(self.world.attempt("two", serving=serving()))
+        self.assertEqual(self.world.summary()["payload"]["schema_version"], "1.1.0")
+        self.refused("conflicting_event", self.world.attempt, serving=serving())
+
+    def test_what_serving_took_failed_attempts_included(self) -> None:
+        self.world.attempt("one", 1, state="FAILED", serving=serving("cold", accelerator_memory_bytes=measured(900)), stages={"inference": measured(2000)})
+        self.world.attempt("one", 2, serving=serving(), stages={"inference": measured(300)})
+        self.world.attempt("two", 1, state="TIMED_OUT", serving=serving(generation_milliseconds=measured(3000)), stages={"inference": measured(500)})
+        self.world.review("one")
+        self.assertEqual(self.served(configuration=digest("a")), {
+            "configuration": digest("a"), "starts": {"cold": 1, "warm": 2, "unknown": 0},
+            "latency": {"cold": {"count": 1, "median": 2000, "p95": 2000}, "warm": {"count": 2, "median": 300, "p95": 500}},
+            "load": {"count": 1, "median": 900, "p95": 900},
+            "peak_memory_bytes": 10, "peak_accelerator_memory_bytes": 900,
+            "tokens": {"input": 30, "output": 30, "basis": "measured", "per_accepted": 60},
+            "throughput": {"count": 3, "output_tokens_per_1000_seconds": 6000}, "accepted_basis_points": 5000,
+            "missing": {"accelerator_memory_bytes": 0, "load_milliseconds": 0, "generation_milliseconds": 0, "serving": 0},
+        })
+
+    def test_unknown_is_null_and_counted(self) -> None:
+        cells = {name: MISSING for name in ("accelerator_memory_bytes", "load_milliseconds", "generation_milliseconds")}
+        usage = {**attempt()["usage"], "output_tokens": MISSING, "peak_memory_bytes": MISSING}
+        self.world.attempt(serving=serving("unknown", None, **cells), usage=usage)
+        self.world.review()
+        found = self.served()
+        for name in ("configuration", "load", "peak_memory_bytes", "peak_accelerator_memory_bytes", "throughput"):
+            self.assertIsNone(found[name], name)
+        self.assertEqual((found["latency"], found["tokens"]["per_accepted"], found["tokens"]["basis"]), ({"cold": None, "warm": None}, None, "missing"))
+        self.assertEqual(set(found["missing"].values()), {0, 1})
+        self.assertEqual(found["accepted_basis_points"], 10000)
+
+    def test_a_rate_uses_tokens_and_time_of_the_same_attempts(self) -> None:
+        self.world.attempt("one", serving=serving())
+        self.world.attempt("two", serving=serving(generation_milliseconds=MISSING), usage={**attempt()["usage"], "output_tokens": measured(10**6)})
+        self.world.attempt("three", serving=serving(generation_milliseconds=measured(0)))
+        self.assertEqual(self.served()["throughput"], {"count": 1, "output_tokens_per_1000_seconds": 10000})
+
+    def test_no_rates_from_an_incomplete_cohort(self) -> None:
+        self.world.attempt(serving=serving())
+        self.world.review()
+        self.assertEqual((self.served()["accepted_basis_points"], self.served()["tokens"]["per_accepted"]), (10000, 20))
+        self.world.plan(run_key(SECRET, "two"), 1)
+        self.assertEqual((self.served()["accepted_basis_points"], self.served()["tokens"]["per_accepted"]), (None, None))
+
+    def test_nothing_accepted_has_no_token_price(self) -> None:
+        self.world.attempt(serving=serving())
+        self.assertEqual((self.served()["accepted_basis_points"], self.served()["tokens"]["per_accepted"]), (0, None))
+
+    def test_one_model_arm_at_a_time(self) -> None:
+        self.world.attempt("one", serving=serving())
+        self.world.attempt("two", serving=serving(mark="b"))
+        self.assertIsNone(self.served()["configuration"])
+        self.refused("mixed_cohort", self.world.summary, configuration=digest("a"))
+        # An attempt that names no arm is not taken for this one.
+        self.world.attempt("two", 2)
+        self.assertEqual(self.served()["missing"]["serving"], 1)
+        self.world.planned.remove((run_key(SECRET, "two"), 1))
+        self.assertIsNone(self.served()["configuration"])
+        self.refused("mixed_cohort", self.world.summary, configuration=digest("a"))
+
+    def test_contradictions_are_refused(self) -> None:
+        self.refused("contradictory_cell", self.world.attempt, serving=serving(load_milliseconds=measured(5)))
+        self.refused("contradictory_cell", self.world.attempt, serving=serving(accelerator_memory_bytes={"value": 0, "basis": "missing"}))
+        self.refused("unknown_field", self.world.attempt, serving={**serving(), "model": "x"})
+        self.refused("schema_violation", self.world.attempt, serving=serving(start="lukewarm"))
+        self.refused("schema_violation", self.world.attempt, serving=None)
+        self.refused("unknown_field", self.world.metrics.receive, REVIEW, {**review(), "serving": serving()}, NOW)
 
 
 class BudgetTest(MetricsTest):

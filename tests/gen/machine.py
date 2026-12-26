@@ -4,6 +4,7 @@ from typing import Any
 
 from fzkml_common import Record
 from os_assurance.boot import MILESTONES, classify, record
+from os_assurance.boot.dossier import dossier
 from support import NOW, copy, digest, encode, reseal
 
 KERNEL, IMAGE = digest("1"), digest("2")
@@ -49,6 +50,23 @@ def seal(body: dict[str, Any], subject: str = "synthetic:machine") -> Record:
     return record(body, created_at=NOW, subject=subject)
 
 
+PINS = {"ovmf": {"revision": "synthetic-ovmf", "digest": digest("3")},
+        "seabios": {"revision": "synthetic-seabios", "digest": digest("5")}}
+
+
+def told(body: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The same observation in format 1.1.0, from a clean tree with pinned firmware."""
+    return {**body, "schema_version": "1.1.0", "source_clean": True, "pinned": True, "expected_failure": False,
+            **changes}
+
+
+def file_on(*bodies: dict[str, Any], **changes: Any) -> Record:
+    """A dossier on the synthetic kernel."""
+    options: dict[str, Any] = {"source_commit": "a" * 40, "kernel": KERNEL, "target": TARGET, "firmware": PINS,
+                               "created_at": NOW, "evidence": [seal(body) for body in bodies]}
+    return dossier(**{**options, **changes})
+
+
 def tampered(item: Record, **changes: Any) -> Record:
     """An intact envelope around a changed payload."""
     item = copy(item)
@@ -66,7 +84,16 @@ def build() -> dict[str, bytes]:
         "physical": physical(),
     }
     sealed = {name: seal(body, f"synthetic:{name}") for name, body in samples.items()}
+    current = [told(body) for name, body in samples.items() if name in ("target-linking", "emulator", "bios")]
     return {
+        "valid/emulator-1-1.json": encode(seal(told(emulator()), "synthetic:emulator")),
+        "valid/negative-test.json": encode(seal(told(
+            emulator(milestones=list(MILESTONES[:5]), termination="error", tests={"passed": 0, "failed": 0}),
+            expected_failure=True), "synthetic:negative")),
+        "valid/dossier.json": encode(file_on(*current)),
+        "valid/dossier-stale.json": encode(file_on(*current, source_commit="b" * 40)),
+        "invalid/schema_violation--dossier-with-an-axis-missing.json": encode(
+            tampered(file_on(), axes=file_on()["payload"]["axes"][1:])),
         **{f"valid/{name}.json": encode(item) for name, item in sealed.items()},
         **{f"valid/{name}-classification.json": encode(classify(item, created_at=NOW))
            for name, item in sealed.items()},

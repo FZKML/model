@@ -64,6 +64,8 @@ Neither repository requires an approving review, so a merge shows no independent
 
 Recommendations to the Core and OS owners. Nothing here changes their workflows.
 
+[SIGNALS.md](SIGNALS.md) has the exact proposals, and what the files that CI already writes contain.
+
 1. No workflow publishes a sidecar, so numeric, proof and test ids are unknown. `ci_event.sidecar` is a
    proposal.
 2. The OS lane plan exists only inside a job. Without it, a lane skipped on a pull request cannot be told
@@ -83,8 +85,10 @@ python3 tools/run_tests.py test_ci_event
 PYTHONPATH=src:. python3 -m adapters.core ../fzkml ../fzkml-os
 ```
 
-At Core `43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf` and OS `44a322f956139b5df3884e0f11c539305d2ccea2`:
-3 and 4 contracts, 0 stale files.
+| Core | OS | Result |
+|---|---|---|
+| `43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf` | `44a322f956139b5df3884e0f11c539305d2ccea2` | 3 and 4 contracts, 0 stale files |
+| `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37` | `d08dab5e2708404483e1245f33223eed7237a7ba` | The same. No contract: 6 Core workflows and 1 of OS. 0 changed output formats |
 
 ## Limits
 

@@ -16,7 +16,7 @@
         "observation_only"
       ]
     },
-    "digest": "sha256:6a18b2b1183dd7bb9e78fbbdcbbb739f80fc99388ca64b917b6435021f766d9c",
+    "digest": "sha256:076e8d2455dc2c6c83274b7ccc2eaa89107a54ebeb4215c775142578531e310e",
     "inputs": [],
     "kind": "native.run",
     "policy_epoch": 0,
@@ -24,7 +24,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:2d422603217b156e2b1d7b6e1197908c94a9c03e4729d0960222d272837d32ac",
+      "digest": "sha256:b743eb3963aca975c901f95652c89f694dee38e561cb08f52f8cccedb363d64a",
       "id": "synthetic:run"
     }
   },
@@ -36,6 +36,11 @@
       "target": "x86_64-unknown-none"
     },
     "code": null,
+    "code_registry": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "encoding": {
+      "id": "synthetic-encoding",
+      "specification": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
     "environment": "emulator",
     "fixture": {
       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -58,6 +63,10 @@
       "steps": 100
     },
     "machine_evidence": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+    "measurement": {
+      "memory_bytes": "peak_heap",
+      "steps": "operations"
+    },
     "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "operators": [
       "matmul",
@@ -82,7 +91,8 @@
       }
     ],
     "role": "native",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "unsupported": [],
     "upstream": {
       "release": null,
       "repository": "github.com/fzkml/fzkml",

@@ -28,7 +28,7 @@ A named review state means that review is still **waiting**. To leave it:
 | `RIGHTS_REVIEW` | `SECURITY_REVIEW` | Live rights decisions for `acquisition` and `storage` |
 | `SECURITY_REVIEW` | `APPROVED` | Independent `security_review` |
 | `APPROVED` | `QUARANTINED` | The same rights again, a single-use `acquire` capability with its review, and bytes that match the plan |
-| `QUARANTINED` | `VERIFIED` | Bytes read back from disk match |
+| `QUARANTINED` | `VERIFIED` | A live `storage` right, and bytes read back from disk that match |
 | `VERIFIED` | `INDEXED` | `indexing` right, and the digest of an index built elsewhere |
 | `INDEXED` | `PUBLISHED` | `retrieval` right, independent `publish` review, and bytes on disk that still match |
 
@@ -39,6 +39,7 @@ Ways back or out:
 | `REJECTED` | Any state before bytes arrive | Reviewer, rights reviewer or policy owner |
 | `REVOKED` | Any state that has not ended | The same |
 | One step back (rollback) | `QUARANTINED` or later | The same |
+| Back to `APPROVED` (damaged) | `QUARANTINED` or later | `verify` or `reconcile`, when the stored bytes are missing or changed |
 | `EXPIRED` | Any unpublished state once the plan has run out | Anyone |
 
 Ending an acquisition, or rolling it back to `APPROVED`, deletes the bytes. Orders work while the system
@@ -63,6 +64,12 @@ created for this same store. Restoring an old product ledger does not undo a rev
 | During download | State stays `APPROVED`. The partial file is deleted. A new capability is needed. |
 | After the file, before the record | The same |
 | After a revocation, before deletion | State is `REVOKED`. The file is deleted. |
+
+Then run `reconcile(now)`. It reads every stored file again. Where one is missing or changed, it deletes what is
+left and sets the acquisition back to `APPROVED`, so a new review and capability are needed to fetch it again.
+
+The tests kill a real process with `SIGKILL` during the download, after the file, inside the open transaction and
+between a revocation and its deletion. Power loss is not tested.
 
 Repeating a completed step with the same evidence returns the existing record. Two workers cannot both
 quarantine one acquisition.

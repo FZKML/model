@@ -5,17 +5,23 @@ from typing import Any
 
 from fzkml_common import ContractError, validate
 
+from . import scope
+
 Item = dict[str, Any]
 
 _FATAL = {"retraction": "source_withdrawn", "withdrawal": "source_withdrawn"}
-_NOTICES = {**_FATAL, "correction": "source_corrected", "expression_of_concern": "source_contested"}
+_NOTICES = {**_FATAL, "correction": "source_corrected", "expression_of_concern": "source_contested",
+            "superseded": "source_superseded"}
+_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0")}
 
 
 class Catalogue:
     """Validated records with every reference resolved."""
 
     def __init__(self, payload: Item) -> None:
-        validate(payload, "literature/catalogue-1.0.0.json")
+        stated = payload.get("schema_version") if isinstance(payload, dict) else None
+        # An unlisted version is checked against the newest schema, which refuses it.
+        validate(payload, _SCHEMAS.get(str(stated), _SCHEMAS["1.1.0"]))
         self.payload = payload
         self.versions = self._index("versions")
         self.links = self._index("links")
@@ -34,6 +40,9 @@ class Catalogue:
             ids = [entry["id"] for entry in item["results"]]
             if len(set(ids)) != len(ids) or len(known) != len(item["assumptions"]):
                 raise ContractError("duplicate_id", "version")
+            for entry in item["assumptions"]:
+                if "condition" in entry:
+                    scope.check(entry["condition"])
             if any(not set(entry["assumptions"]) <= known for entry in item["results"]):
                 raise ContractError("unknown_assumption")
         for item in self.versions.values():
@@ -45,6 +54,12 @@ class Catalogue:
             if item["reported_in"] not in self.versions:
                 raise ContractError("unknown_version")
         for item in self.notices.values():
+            if ("superseded_by" in item) != (item["type"] == "superseded"):
+                raise ContractError("replacement_mismatch")
+            if "superseded_by" in item:
+                self.result(item["superseded_by"], None)
+                if item["superseded_by"] == item["version"]:
+                    raise ContractError("replacement_mismatch")
             for result in item["results"] or [None]:
                 self.result(item["version"], result)
 
@@ -64,6 +79,33 @@ class Catalogue:
             raise ContractError("unknown_result")
         return None
 
+    def conditions(self, version: str, result: str) -> list[Item]:
+        found = self.result(version, result)
+        assert found is not None
+        return [
+            entry["condition"]
+            for entry in self.versions[version]["assumptions"]
+            if entry["id"] in found["assumptions"] and "condition" in entry
+        ]
+
+    def withdrawn(self, version: str) -> bool:
+        return any(n["version"] == version and n["type"] in _FATAL for n in self.notices.values())
+
+    def disputes(self, version: str, result: str) -> list[Item]:
+        """Who says otherwise. ``separate`` means that the stated conditions cannot both hold."""
+        rows = []
+        for key, item in sorted(self.versions.items()):
+            for cited in item["cites"]:
+                if (cited["use"], cited["version"], cited["result"]) != ("disputes", version, result):
+                    continue
+                theirs = [entry["condition"] for entry in item["assumptions"] if "condition" in entry]
+                rows.append({
+                    "by": key,
+                    "standing": not self.withdrawn(key),
+                    "scope": scope.overlap(self.conditions(version, result), theirs),
+                })
+        return rows
+
     def related(self, version: str) -> list[str]:
         """Other versions of the same work. Related, but never interchangeable."""
         work = self.versions[version]["work"]
@@ -74,8 +116,8 @@ class Catalogue:
     def downstream(self, version: str) -> dict[str, list[str]]:
         """Everything to look at again when something happens to a version.
 
-        That is what relies on it, other versions of the same work, and results whose replication
-        it reports, each followed further.
+        That is what relies on it, other versions of the same work, results it disputes, and
+        results whose replication it reports, each followed further.
         """
         reached, todo = {version}, [version]
         while todo:
@@ -88,6 +130,10 @@ class Catalogue:
                     cited["use"] == "relies_on" and cited["version"] == current
                     for cited in item["cites"]
                 )
+            }
+            more |= {
+                cited["version"] for cited in self.versions[current]["cites"]
+                if cited["use"] == "disputes"
             }
             more |= {
                 item["version"] for item in self.studies.values() if item["reported_in"] == current
@@ -121,6 +167,8 @@ def standing(catalogue: Catalogue, version: str, result: str) -> list[str]:
             reasons.add("related_version_withdrawn")
         if _revised(catalogue, key, name):
             reasons.add("source_revised" if own else "relies_on_revised")
+        if any(row["standing"] and row["scope"] != "separate" for row in catalogue.disputes(key, name)):
+            reasons.add("result_disputed" if own else "relies_on_disputed")
         for kind, outcome in replication(catalogue, key, name).items():
             if outcome in ("failed", "mixed"):
                 reasons.add(f"{kind}_failed" if own else f"relies_on_failed_{kind}")
@@ -178,11 +226,7 @@ def replication(catalogue: Catalogue, version: str, result: str) -> dict[str, st
             if (study["version"], study["result"], study["kind"]) != (version, result, kind):
                 continue
             report = catalogue.versions[study["reported_in"]]
-            void = any(
-                item["version"] == report["id"] and item["type"] in _FATAL
-                for item in catalogue.notices.values()
-            )
-            if void or original & _people(report["authors"]):
+            if catalogue.withdrawn(report["id"]) or original & _people(report["authors"]):
                 ignored = True
             else:
                 outcomes.add(study["outcome"])

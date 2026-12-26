@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
+    "digest": "sha256:0cb534a82ea536452b90b77149a1f188eaa5e8eb59d074e04d808e6c5e6e559f",
     "inputs": [],
     "kind": "sync.checkpoint",
     "policy_epoch": 0,
@@ -22,14 +22,14 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:d387138e9e3baf90484b931732283c27c305de2ce638bbcb91f1ba49808c7dab",
+      "digest": "sha256:f69ad6b9932a64d4ef2f26cb42e11abd7a02c510f561eab8cd76dcca7499a443",
       "id": "sync:checkpoint"
     }
   },
   "payload": {
     "instance": "00000000000000000000000000000000",
     "parts": [
-      "sha256:0744d92e25ccb24eb77a50319134e35dd0400df100411373ce65054a513474f1"
+      "sha256:3d74f75a602e3605a450431ef80064b4e8bca30ff3c533e822be5eb240704745"
     ],
     "schema_version": "1.0.0"
   }

@@ -1,0 +1,165 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-25T21:22:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:cb83817d0bb7e2933972da7325d395ef2325007f82ac2e00671bbf9573d1834e",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:6fe1e06fd1aba0b21f4a5c7b5cb11580caa006758ac509234271d6fc4f6ba5d2",
+   "id": "candidate:huggingface.co/Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473"
+  }
+ },
+ "payload": {
+  "base_models": [
+   "Qwen/Qwen3-0.6B-Base"
+  ],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 1570
+   },
+   {
+    "format": "json",
+    "git_blob": "d2c77fa4fc4e2bdba0fbd2caa97f7272f7c9e967",
+    "path": "1_LogitScore/config.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 57
+   },
+   {
+    "format": "markdown",
+    "git_blob": "b8bfdef6c3cd9297bf8f5965c87edbee65a444aa",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 14742
+   },
+   {
+    "format": "text",
+    "git_blob": "63b97f268a9ddb9c6b34e6d7d8ef531d1fee9cf4",
+    "path": "chat_template.jinja",
+    "role": "chat_template",
+    "sha256": null,
+    "size": 741
+   },
+   {
+    "format": "json",
+    "git_blob": "39784456e9de7a06590f8a4a38760ac1fb38d65e",
+    "path": "config.json",
+    "role": "config",
+    "sha256": null,
+    "size": 727
+   },
+   {
+    "format": "json",
+    "git_blob": "c6f8a7e0240028086cbce6b5c018874cf48cbeb7",
+    "path": "config_sentence_transformers.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 325
+   },
+   {
+    "format": "json",
+    "git_blob": "e4f1d3193e99a3e5d7047edf56e93a6e933fa31b",
+    "path": "generation_config.json",
+    "role": "generation_config",
+    "sha256": null,
+    "size": 214
+   },
+   {
+    "format": "text",
+    "git_blob": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "path": "merges.txt",
+    "role": "merges",
+    "sha256": null,
+    "size": 1671853
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model.safetensors",
+    "role": "weights",
+    "sha256": "sha256:27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+    "size": 1191588280
+   },
+   {
+    "format": "json",
+    "git_blob": "008ceadb8aca5de2810344509a4ac73352f23428",
+    "path": "modules.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 280
+   },
+   {
+    "format": "json",
+    "git_blob": "813a773d3bf36aa61b1760d80070c9d72c87e270",
+    "path": "sentence_bert_config.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 362
+   },
+   {
+    "format": "json",
+    "git_blob": null,
+    "path": "tokenizer.json",
+    "role": "tokenizer",
+    "sha256": "sha256:aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "size": 11422654
+   },
+   {
+    "format": "json",
+    "git_blob": "7345216a0785dc7086e8c245b2a9d3896ce2b756",
+    "path": "tokenizer_config.json",
+    "role": "tokenizer_config",
+    "sha256": null,
+    "size": 9706
+   },
+   {
+    "format": "json",
+    "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "path": "vocab.json",
+    "role": "vocabulary",
+    "sha256": null,
+    "size": 2776833
+   }
+  ],
+  "gated": false,
+  "license": "apache-2.0",
+  "metadata_digest": "sha256:dbf219a2b532fa6fef56516eb51ce491a581fb10e6137f20136afa5195fa8c29",
+  "needs_own_code": false,
+  "parameters": 595776512,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "Qwen/Qwen3-Reranker-0.6B",
+   "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473"
+  },
+  "status": "CANDIDATE",
+  "stored_as": [
+   "BF16"
+  ]
+ }
+}

@@ -5,10 +5,12 @@ from .collect import PolicySnapshot, collect, observe_policy, policy_at
 from .decide import decide, expectation
 from .download import Exchange, HttpsExchange, Reply, fetch
 from .journal import Journal
+from .patch import Patch, patch, scope
 from .transport import HttpsTransport, Response, Transport, require_metadata
 
 __all__ = [
     "NOT_PUBLISHED", "Acceptance", "Exchange", "HttpsExchange", "HttpsTransport", "Journal",
-    "PolicySnapshot", "Reply", "Response", "Transport", "Verdict", "collect", "decide", "expectation",
-    "fetch", "observe_policy", "policy_at", "require_metadata", "verdict",
+    "Patch", "PolicySnapshot", "Reply", "Response", "Transport", "Verdict", "collect", "decide",
+    "expectation", "fetch", "observe_policy", "patch", "policy_at", "require_metadata", "scope",
+    "verdict",
 ]

@@ -9,6 +9,7 @@
       "invalidated_by": [
         "appointment_revoked",
         "conflict_reported",
+        "evidence_superseded",
         "expired",
         "input_changed",
         "policy_epoch_advanced",
@@ -19,7 +20,7 @@
         "domain_uncovered"
       ]
     },
-    "digest": "sha256:92dd8656e4f44f602498182d516c0f2b5b8a031344078349621032f1234917b1",
+    "digest": "sha256:dafd89f6252f620f9aaabefa37228a7926fdb823ba427be70660884b13fe90a7",
     "inputs": [
       {
         "digest": "sha256:ee69020c4433881b70790f995825dd4b4ca198ee4f423cd0cf70bbf296559ab5",
@@ -34,7 +35,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:69b85c20ab4513800dd695646a6f5ed0dd613d35185afa1cf76bb56131ebbc19",
+      "digest": "sha256:81ed49b5ed48d55b4ee0721e0377a49027f8feb8933598be07c5cf975dfd4720",
       "id": "synthetic:review:1:qualification"
     }
   },
@@ -45,7 +46,10 @@
       {
         "decisions": [],
         "domain": "governance",
-        "status": "UNCOVERED"
+        "status": "UNCOVERED",
+        "uncovered": [
+          "src/verifier/decide.py"
+        ]
       }
     ],
     "head_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -56,7 +60,12 @@
       "id": "synthetic:review:1"
     },
     "route": "none",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "separation": {
+      "appointer_is_author": false,
+      "coordinator_is_author": false
+    },
+    "superseded": [],
     "valid_until": null
   }
 }

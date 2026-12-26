@@ -15,7 +15,7 @@
         "stale_checkpoint"
       ]
     },
-    "digest": "sha256:1a18cff4172bb9026bd36689da8090ef1b01174644b962f1ee73101bfdafea1c",
+    "digest": "sha256:cb6c304e52a5c6351eef1043a91789c858af0fbbd41feeb563c9b10ab5fc92f7",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,12 +23,12 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:526d568840a82b806180122032f51c16ac8225b000629945867b5adc88325dc8",
+      "digest": "sha256:e40e530bc917d217881e1ffec515949f919dfb4d021e7056e99e334eda684e9d",
       "id": "sync:recovery:3"
     }
   },
   "payload": {
-    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
+    "checkpoint": "sha256:0cb534a82ea536452b90b77149a1f188eaa5e8eb59d074e04d808e6c5e6e559f",
     "index_repaired": 0,
     "reason": "stale_checkpoint",
     "refused": {

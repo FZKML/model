@@ -15,8 +15,9 @@ A decision grants nothing. Its `authority` field can only be `NONE`.
 | Reviewer | `reviewer` | Recorded in the register (#6) |
 | Verifier | `verifier`, and no other role | `verdict.decision` |
 
-The verifier shares no controller with a producer, the collector or a reviewer. The collector is not a
-producer. Governance registers the policy by appending it to the governance store; the verifier has no
+The verifier shares no controller with a producer, the collector or a reviewer. A reviewer shares none
+with a producer or the collector either (`review_not_separate`): the register only knows the authors of
+the change, and somebody else may have run the checks. The collector is not a producer. Governance registers the policy by appending it to the governance store; the verifier has no
 call that writes one.
 
 ## Truth table
@@ -53,12 +54,19 @@ An exact duplicate counts once and is noted as `evidence_duplicated`.
 |---|---|
 | `inventory_page_missing`, `inventory_page_conflict`, `inventory_truncated`, `inventory_count_mismatch` | The collector did not see everything |
 | `inventory_evidence_missing`, `inventory_evidence_unlisted` | What was listed is not what was supplied |
+| `inventory_evidence_dropped` | An earlier decision on this commit used evidence that is no longer listed |
 | `evidence_stale_revision`, `evidence_subject_mismatch`, `evidence_scope_mismatch` | About something else |
 | `evidence_environment_mismatch` | For example a hosted result offered for a physical machine |
 | `artifact_missing`, `artifact_altered` | The bytes are absent or do not match, or a finished run names no artifact |
 | `artifact_withdrawn` | The artifact was revoked, or `standing(digest, now)` says its sources no longer hold |
 | `evidence_<code>`, `inventory_<code>` | The statement was refused with that shared code, such as `digest_mismatch` or `unauthenticated` |
 | `subject_superseded`, `stopped`, `verifier_not_authorized`, `identity_not_separate` | As named |
+
+## Asking again without a failure
+
+Evidence used in one decision has to be listed in every later one for the same scope and commit. Otherwise
+a failure would disappear by leaving it out. It may go once it is too old for the policy, was revoked with
+its producer or key, answers no requirement of the current policy, or belongs to an earlier policy epoch.
 
 ## Use
 
@@ -76,4 +84,8 @@ revoked one.
 - A record says what a producer claims happened. The verifier checks that the claim is intact, complete
   and consistent, not that the run took place.
 - HMAC stands in for signatures (#5), so separate signing contexts are modelled, not enforced.
-- Producer and collector may share a controller. That is recorded in `parties`.
+- `shared_control` lists pairs of roles that one controller holds, such as author and producer. These pairs
+  do not block. Whoever relies on the verdict has to weigh them.
+- Evidence that was refused, for example because its log was missing, is not remembered. Only the collector's
+  inventory shows it.
+- A review names the changed paths the coordinator listed. The verifier does not compare them with the diff.

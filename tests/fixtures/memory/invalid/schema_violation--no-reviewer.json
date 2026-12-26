@@ -18,22 +18,22 @@
         "independently_verified"
       ]
     },
-    "digest": "sha256:0537471634aea8ceb85a37e10706a85ad51f716f6807c791fc1fd003a1318089",
+    "digest": "sha256:b80c18462b5fcddddf9035d2cb4c69dd8bb6b483b409ca4c8dfb02473ffbd5eb",
     "inputs": [
       {
-        "digest": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
-        "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09",
+        "digest": "sha256:7dab7dbe8afed16176d8d037e39444c58eb83a8a2e01ee6ace7c18dfb5eabcde",
+        "id": "memory:item:e384b0bfdf98bab977b17d046dd201d1b602d344a06a92ee8be9af9c9680faf5",
         "revision": "1",
         "role": "candidate"
       },
       {
-        "digest": "sha256:c8300937b635f01a6581970ac8d79800789a22a2e1bff249747d5a7c9028ee5b",
+        "digest": "sha256:55f1333e7c077808732537cae41ff8c8ebad82e191de900125bdf79dc6ae10cc",
         "id": "gate:decision:1",
         "revision": "1",
         "role": "gate"
       },
       {
-        "digest": "sha256:3a894d2b20986de3275b674c3c61c645107dbfbf006838fb01ac782767359f23",
+        "digest": "sha256:e21c590de36eabfb6fdb720ff5472e55fd568ef8f8fe2088cd190f94958fd2ac",
         "id": "synthetic:trust.review",
         "revision": "1",
         "role": "review"
@@ -51,17 +51,17 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:267135d4b57426a151e5d9e03528f585c5fb78e5a4d592ff79cfba6980315244",
-      "id": "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
+      "digest": "sha256:2e0a2b70208b7eaf2a22f07e7dcbdb8f49e2e149882896123b56c1bb16c42194",
+      "id": "memory:item:e384b0bfdf98bab977b17d046dd201d1b602d344a06a92ee8be9af9c9680faf5"
     }
   },
   "payload": {
     "author": "worker:author",
-    "candidate": "sha256:f044bfbbd5cdfffa703f6513adc0bbe702c305c1034403c260bef7c43ac11850",
-    "claim": "sha256:a69715be1ca466b66a21e3d1440a22e86e6ecb51e7b7eaa0392425f88a92a734",
+    "candidate": "sha256:7dab7dbe8afed16176d8d037e39444c58eb83a8a2e01ee6ace7c18dfb5eabcde",
+    "claim": "sha256:818b9c0beb89dd9786d431a077a4adb1a541601d6b0f1d929de7435df6429892",
     "content_digest": "sha256:05c3fb98577f1076eedf1d40489762355cc1540beada4d72805fb42765469b8a",
     "parents": [],
-    "review": "sha256:3a894d2b20986de3275b674c3c61c645107dbfbf006838fb01ac782767359f23",
+    "review": "sha256:e21c590de36eabfb6fdb720ff5472e55fd568ef8f8fe2088cd190f94958fd2ac",
     "reviewer": null,
     "rights": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
     "schema_version": "1.0.0",

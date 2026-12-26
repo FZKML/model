@@ -42,6 +42,18 @@ def payload() -> dict:
     }
 
 
+def saved_history() -> dict:
+    history = History()
+    history.absorb(read_batch(SPACE, tables()))
+    changed = tables()
+    changed["sources"][1][0]["title"] = "other"
+    history.absorb(read_batch(SPACE, changed))
+    return seal(
+        kind="recovery.history", subject_id="synthetic:recovery:history", payload=history.save(),
+        purpose="evidence", actor=ACTOR, policy_epoch=0, created_at=NOW,
+    )
+
+
 def build() -> dict[str, bytes]:
     record = seal(
         kind="recovery.reconciliation",
@@ -57,7 +69,12 @@ def build() -> dict[str, bytes]:
     wave, leak = copy(record), copy(record)
     wave["payload"]["assigns_new_work"] = True
     leak["payload"]["batches"][0]["rows"] = ["S-1"]
+    history = saved_history()
+    merged = copy(history)
+    merged["payload"]["conflicts"][0]["code"] = "resolved_by_order"
     return {
+        "valid/history.json": encode(history),
+        "invalid/schema_violation--conflict-resolved-by-order.json": encode(reseal(merged)),
         "valid/reconciliation.json": encode(record),
         "invalid/schema_violation--assigns-a-wave.json": encode(reseal(wave)),
         "invalid/unknown_field--row-content.json": encode(reseal(leak)),

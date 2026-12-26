@@ -21,7 +21,7 @@
         "serialization_agrees"
       ]
     },
-    "digest": "sha256:cbe6d668ec12b00e46ff00d0a2aff89b2bb3cd12b828d10279ebdbabe25bfcb6",
+    "digest": "sha256:e8aa4a87bce7f53826106910bfa54900328d773c8b2cff4426b1d928ced0b6e5",
     "inputs": [
       {
         "digest": "sha256:2db099a9801b2e2c21083272c44639b1e2681735231bfdd675bac0348541274b",
@@ -42,11 +42,37 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:91d712d73d92e198fcfd633cea8330c13ac3c3ba8605cc11e8695a22617c00cb",
+      "digest": "sha256:66b5259dee7bc9449c25cda4997468220c1a333130d7f7cb662f65f504364a0f",
       "id": "synthetic:conformance:run#report"
     }
   },
   "payload": {
+    "assessments": [
+      {
+        "not_shown": "That the contract asks for the right mathematics, or that an unlisted input is right.",
+        "question": "mathematical_correctness",
+        "rests_on": "0 of 32 expected answers have more than one supplier.",
+        "status": "single_source"
+      },
+      {
+        "not_shown": "Any other implementation, build, configuration or input.",
+        "question": "implementation_conformance",
+        "rests_on": "31 cases answered as expected by synthetic:implementation at r1.",
+        "status": "agrees_on_cases"
+      },
+      {
+        "not_shown": "That the setup was honest, the relation says what is meant, or the proof system is sound.",
+        "question": "proof_validity",
+        "rests_on": "0 receipts from a verifier that did not run here.",
+        "status": "no_evidence"
+      },
+      {
+        "not_shown": "Who sees which value, and whether noise is added and accounted for. See src/privacy.",
+        "question": "privacy_assurance",
+        "rests_on": "Nothing in a conformance run speaks to it.",
+        "status": "not_assessed"
+      }
+    ],
     "axes": [
       {
         "agreed": 17,
@@ -60,7 +86,7 @@
     ],
     "problems": [],
     "run": "sha256:88a9fdfa81f9c2076b30dd6789f7143a2b18c5978572d456d83662f45d479205",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "suite": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081"
   }
 }

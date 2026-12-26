@@ -18,10 +18,15 @@ def run_key(secret: bytes, task: str) -> str:
     return "run:" + hmac.new(secret, task.encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def versioned(payload: dict[str, Any]) -> dict[str, Any]:
+    """Only a payload that says how a model served it needs 1.1.0. Older reports replay unchanged."""
+    return {"schema_version": "1.1.0" if "serving" in payload else "1.0.0", **payload}
+
+
 def record(ledger: Ledger, kind: str, subject: str, payload: dict[str, Any], now: str,
            previous: Record | None = None) -> Record:
     sealed = seal(
-        kind=kind, subject_id=subject, payload={"schema_version": "1.0.0", **payload}, purpose="evidence",
+        kind=kind, subject_id=subject, payload=versioned(payload), purpose="evidence",
         actor={"id": "governance:metrics", "role": "metrics"}, policy_epoch=ledger.epoch,
         created_at=now, previous=previous,
     )
@@ -49,17 +54,23 @@ class Metrics:
             raise ContractError("unknown_kind")
         if not isinstance(payload, dict):
             raise ContractError("schema_violation")
-        validate({"schema_version": "1.0.0", **payload}, f"{kind.replace('.', '/')}-1.0.0.json")
+        stated = versioned(payload)
+        if kind == REVIEW and "serving" in payload:
+            raise ContractError("unknown_field")
+        validate(stated, f"{kind.replace('.', '/')}-{stated['schema_version']}.json")
         subject = f"{payload['run']}/{payload['attempt' if kind == ATTEMPT else 'review']}"
         for cell in _cells(payload):
             if (cell["value"] is None) != (cell["basis"] == "missing"):
                 raise ContractError("contradictory_cell")
+        serving = payload.get("serving")
+        if serving and serving["start"] == "warm" and serving["load_milliseconds"]["value"]:
+            raise ContractError("contradictory_cell")  # Loading a model is what makes a start cold.
         with self.ledger.transaction():
             known = self.ledger.head(kind, subject)
             if known is None:
                 record(self.ledger, kind, subject, payload, now)
                 return True
-            if canonical(known["payload"]) == canonical({"schema_version": "1.0.0", **payload}):
+            if canonical(known["payload"]) == canonical(stated):
                 return False
             if self.ledger.head(CONFLICT, subject) is None:
                 record(self.ledger, CONFLICT, subject, {"about": subject, "run": payload["run"]}, now)
@@ -70,4 +81,5 @@ class Metrics:
 def _cells(payload: dict[str, Any]) -> list[dict[str, Any]]:
     nested = [*payload.get("stages", {}).values(), *payload.get("usage", {}).values()]
     named = [payload[name] for name in ("inference_calls", "seconds", "cost_microunits") if name in payload]
-    return [*nested, *named]
+    served = [item for item in payload.get("serving", {}).values() if isinstance(item, dict)]
+    return [*nested, *named, *served]

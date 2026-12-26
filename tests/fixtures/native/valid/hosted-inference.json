@@ -16,7 +16,7 @@
         "observation_only"
       ]
     },
-    "digest": "sha256:47ebd9fe443e96af2c69ddf9107981f73965eef22a28c323875feeefdd13323a",
+    "digest": "sha256:6bb9c34f31e4cfe102b3cf3343ca71820470f3bdb4f4299b5163b0c7cd49c7f8",
     "inputs": [],
     "kind": "native.run",
     "policy_epoch": 0,
@@ -24,7 +24,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:63b311b250946e8683311c056c12314af36b573e162e6e59cb458875b9c668c4",
+      "digest": "sha256:dc30a2b2322d07edd2efcd594000d41048f84bdb92e69aa44353e60ff468f91d",
       "id": "synthetic:run"
     }
   },
@@ -36,6 +36,11 @@
       "target": "x86_64-unknown-linux-gnu"
     },
     "code": null,
+    "code_registry": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "encoding": {
+      "id": "synthetic-encoding",
+      "specification": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
     "environment": "host",
     "fixture": {
       "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -58,6 +63,10 @@
       "steps": 100
     },
     "machine_evidence": null,
+    "measurement": {
+      "memory_bytes": "peak_heap",
+      "steps": "operations"
+    },
     "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "operators": [
       "matmul",
@@ -87,7 +96,8 @@
       }
     ],
     "role": "hosted",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "unsupported": [],
     "upstream": {
       "release": null,
       "repository": "github.com/fzkml/fzkml",

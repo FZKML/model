@@ -8,6 +8,7 @@
     "decision": {
       "invalidated_by": [
         "base_changed",
+        "configuration_changed",
         "head_changed",
         "review_withdrawn",
         "target_changed"
@@ -18,28 +19,34 @@
         "independent_review_missing"
       ]
     },
-    "digest": "sha256:ae7fd8155440b27fb5927c147dbcecafbd99598dd0c3426927923aa4a78be451",
+    "digest": "sha256:8ac54ae47e48348f90cd242d9935afad74153416cfc6e7a04d136e16472ec4dd",
     "inputs": [
       {
-        "digest": "sha256:0d68a2631817507b7d844c198ca29900578b9432fc6de76f7c1bfe4807596ea1",
+        "digest": "sha256:e3025c51e3f2c47ba0dca8320315d071d12c586e4d1491e62044e50194cc0f77",
         "id": "git:github.com/fzkml/synthetic:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:unsafe:x86_64-unknown-none",
         "revision": "1",
         "role": "base_inventory"
       },
       {
-        "digest": "sha256:ec209b94e42ac135f9849c2d489724fc1b8ec1d7860e1e1f8da61ccd0d3ec369",
+        "digest": "sha256:9cade21db97e7d278d2ecddb331365ff83b1cea7ea215eb5816d610ce53c5c8f",
+        "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none:context",
+        "revision": "1",
+        "role": "context"
+      },
+      {
+        "digest": "sha256:fcf934577b6fc12b45eb1c407bd61c5a5e5a25a066b9bdb8853b961b1e0f85e4",
         "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none",
         "revision": "1",
         "role": "head_inventory"
       },
       {
-        "digest": "sha256:1cdb28231c954a237bb9e2863a6f39f371c288edaa966c5bc1e802da7d626703",
+        "digest": "sha256:9acb0826b0e4369795a8e25dca79f98683221469b85da36e36d8d60e32e9b3dc",
         "id": "synthetic:review",
         "revision": "1",
         "role": "review"
       },
       {
-        "digest": "sha256:20760ba751ff620a473afe739642ece040406917f5fd5d6bd74e0a0964b89c5a",
+        "digest": "sha256:ef70a62b7aa41801bd692e27435345209b18eef7ad1e0645139f74cf55b3f6a8",
         "id": "synthetic:review",
         "revision": "1",
         "role": "review"

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/isolation/specification-1.0.0.json",
+  "title": "Isolation specification check, version 1.0.0",
+  "description": "Whether the OS decision records at one commit still say what the controls were read from. It says nothing about the kernel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "read_at",
+    "source_commit",
+    "controls"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "read_at": {
+      "$ref": "#/$defs/oid"
+    },
+    "source_commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "control",
+          "specification",
+          "implementation",
+          "state",
+          "changed"
+        ],
+        "properties": {
+          "control": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "specification": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "implementation": {
+            "enum": [
+              "absent",
+              "partial",
+              "implemented"
+            ]
+          },
+          "state": {
+            "enum": [
+              "CURRENT",
+              "CHANGED",
+              "MISSING"
+            ]
+          },
+          "changed": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 16,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}
