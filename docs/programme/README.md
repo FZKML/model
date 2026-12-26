@@ -110,6 +110,9 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 
 ## Decisions only the owner can make
 
+[`decisions.md`](decisions.md) has the facts, options and a proposal for each.
+[`open-work.md`](open-work.md) shows how the open pull requests fit together, and in which order.
+
 1. Appoint real, independent reviewers for the 13 domains (#6). Nothing can pass before this.
 2. Locate and confirm the research register (#4), and give someone access to the private originals (#3, #7, #5).
 3. Decide the DCO, the licence and ADRs 0001 and 0002 (#2). No commit by an agent is signed off,
