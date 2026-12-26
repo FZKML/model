@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/native/conformance-1.0.0.json",
+  "title": "Native conformance against a plan, version 1.0.0",
+  "description": "Every case of one plan in one environment, for one kernel and backend. Case by case; missing cases are named.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "environment",
+    "kernel",
+    "machine",
+    "backend",
+    "cases",
+    "excluded"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "environment": {
+      "enum": [
+        "emulator",
+        "physical"
+      ]
+    },
+    "kernel": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "machine": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "backend": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "state",
+          "reasons",
+          "native_runs",
+          "evidence"
+        ],
+        "properties": {
+          "case": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "state": {
+            "enum": [
+              "MISSING",
+              "REFERENCE_WRONG",
+              "UNFINISHED",
+              "UNSUPPORTED",
+              "UNSTABLE",
+              "DIFFERENT",
+              "INCOMPLETE",
+              "EQUAL"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 64,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          },
+          "native_runs": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 1024,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        }
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence",
+          "reason"
+        ],
+        "properties": {
+          "evidence": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}
