@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any
 
 import verifier
-from fzkml_common import ContractError, Record, sha256
+from fzkml_common import ContractError, Record, reference, sha256
 from reviewer_support import EXPIRES, HEAD, IDS, NEXT, REPOSITORY
-from support import ContractTest, copy, digest
+from support import ContractTest, copy, digest, reseal
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1, T2
 from verdict_support import EVIDENCE_POLICY, LOG, SUBJECT, YEAR, VerdictWorld
@@ -217,6 +217,7 @@ class Evidence(Case):
             ("timed_out", "NO_DECISION", "evidence_inconclusive"), ("in_progress", "NO_DECISION", "evidence_inconclusive"),
         ):
             with self.subTest(state=state):
+                self.setUp()  # Each case is its own history.
                 evidence = [*self.world.complete(), self.world.evidence(state=state, conclusion="none", run=run)]
                 self.check(self.world.judge(evidence), outcome, reason)
 
@@ -253,6 +254,42 @@ class Separation(Case):
         kin = Verifier(self.world.authority, self.world.register, IDS["kin"])
         payload = self.check(self.world.judge(verifier=kin), "NO_DECISION", "acceptance_not_obtained")
         self.assertIn("review_not_separate", payload["acceptance"]["reasons"])
+
+    def approve_as(self, who: str, evidence: list[Any], authors: list[str]) -> str:
+        """Someone reviews a change that none of their own side wrote."""
+        world = self.world
+        digests = sorted(item["record"]["envelope"]["digest"] for item in evidence)
+        world.register.appoint(world.appointment(who), T0)
+        request = world.register.request(world.request(evidence=digests, authors=authors), T0)
+        world.register.decide(world.decision(who, evidence=digests), T1)
+        return str(request["envelope"]["subject"]["id"])
+
+    def test_whoever_made_or_collected_the_evidence_does_not_accept_it(self) -> None:
+        world = self.world
+        world.authority.enroll(Principal("ci:apart", "execution", frozenset({"evidence_producer"}), "org-x", LATER),
+                               "apart", b"apart".ljust(32, b"-"), LATER)
+        world.authority.enroll(Principal("ci:gather", "execution", frozenset({"evidence_collector"}), "org-y", LATER),
+                               "gather", b"gather".ljust(32, b"-"), LATER)
+        IDS.update(apart="ci:apart", gather="ci:gather")
+        # The reviewer is on org-w's side, and so is a producer or the collector. The author is not.
+        for producer, collector, separate in (
+            ("producer", "gather", False), ("apart", "collector", False), ("apart", "gather", True),
+        ):
+            with self.subTest(producer=producer, collector=collector):
+                world.store.advance_epoch(world.ledger, "rules_changed")
+                policy = world.set_policy()
+                evidence = [world.evidence(name, by=producer) for name in ("tests_pass", "schemas_closed")]
+                review = self.approve_as("same_author", evidence, [IDS["deputy"]])
+                record = world.judge(evidence, policy=policy, review=review, inventory=world.inventory(evidence, by=collector))
+                payload = self.check(record, "PASS" if separate else "NO_DECISION")
+                self.assertEqual("review_not_separate" in payload["acceptance"]["reasons"], not separate)
+                self.assertEqual(payload["acceptance"]["outcome"], "PASS" if separate else "NO_DECISION")
+
+    def test_a_reader_sees_who_holds_two_roles(self) -> None:
+        payload = self.check(self.world.judge(), "PASS")
+        self.assertEqual(payload["shared_control"], [["author", "collector"], ["author", "producer"], ["collector", "producer"]])
+        payload = self.check(self.world.judge(review=None), "NO_DECISION")
+        self.assertEqual(payload["shared_control"], [["collector", "producer"]])
 
     def test_producer_and_collector_are_different_people(self) -> None:
         evidence = [self.world.evidence(by="both"), self.world.evidence("schemas_closed")]
@@ -340,6 +377,67 @@ class Acceptance(Case):
         review = self.world.review_of(self.world.complete()[:1])
         payload = self.check(self.world.judge(review=review), "NO_DECISION")
         self.assertIn("review_evidence_mismatch", payload["acceptance"]["reasons"])
+
+
+class LeftOut(Case):
+    """Asking again without a failure does not make it go away."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.good = self.world.evidence("schemas_closed")
+        self.bad = self.world.evidence(conclusion="failure", by="second")
+        self.rerun = self.world.evidence(run={"id": "run-again", "attempt": 1, "job": "checks"})
+        self.check(self.world.judge([self.bad, self.good]), "FAIL")
+
+    def test_a_failure_cannot_be_left_out(self) -> None:
+        for _ in range(2):  # The gap does not become normal by being repeated.
+            payload = self.check(self.world.judge([self.rerun, self.good]), "NO_DECISION", "inventory_evidence_dropped")
+            self.assertEqual(payload["inventory"], "INCOMPLETE")
+        self.check(self.world.judge([self.bad, self.rerun, self.good]), "NO_DECISION", "attempts_disagree")
+
+    def test_listed_but_not_supplied_is_the_older_reason(self) -> None:
+        inventory = self.world.inventory([self.bad, self.rerun, self.good])
+        reasons = self.world.judge([self.rerun, self.good], inventory=inventory)["envelope"]["decision"]["reasons"]
+        self.assertIn("inventory_evidence_missing", reasons)
+        self.assertNotIn("inventory_evidence_dropped", reasons)
+
+    def test_withdrawn_evidence_may_go(self) -> None:
+        for gone in (self.bad["record"]["envelope"]["digest"], IDS["second"], "key:second"):
+            with self.subTest(gone=gone):
+                self.setUp()
+                self.world.store.revoke(gone)
+                self.check(self.world.judge([self.rerun, self.good]), "PASS")
+
+    def test_evidence_may_go_exactly_when_it_is_too_old(self) -> None:
+        self.setUp()
+        short = [{"id": name, "environment": "hosted", "max_age_seconds": 300} for name in ("tests_pass", "schemas_closed")]
+        policy = self.world.set_policy(requirements=short)
+        new = [self.world.evidence(name, observed_at=T1, run={"id": f"new-{name}", "attempt": 1, "job": "checks"})
+               for name in ("tests_pass", "schemas_closed")]
+        self.check(self.world.judge(new, policy=policy, now="2030-01-01T00:04:59Z"), "NO_DECISION", "inventory_evidence_dropped")
+        self.check(self.world.judge(new, policy=policy, now=T2), "PASS")
+
+    def test_a_requirement_the_policy_no_longer_has(self) -> None:
+        policy = self.world.set_policy(requirements=[{"id": "schemas_closed", **EVIDENCE_POLICY}])
+        self.check(self.world.judge([self.good], policy=policy), "PASS")
+
+    def test_another_commit_or_epoch_starts_afresh(self) -> None:
+        self.world.store.advance_epoch(self.world.ledger, "rules_changed")
+        policy = self.world.set_policy()
+        fresh = [self.world.evidence("schemas_closed"), self.world.evidence(run={"id": "run-again", "attempt": 1, "job": "checks"})]
+        self.check(self.world.judge(fresh, policy=policy), "PASS")
+
+    def test_a_decision_in_the_old_format_is_remembered_too(self) -> None:
+        records = self.world.store.records
+        old = copy(records.history("verdict.decision")[0])
+        old["payload"]["schema_version"] = "1.0.0"
+        for name in ("evidence", "shared_control", "collector"):
+            del old["payload"][name]
+        self.setUp()
+        fresh = VerdictWorld()
+        self.addCleanup(fresh.close)
+        fresh.store.records.append(reseal(old))
+        self.check(fresh.judge([self.rerun, self.good]), "NO_DECISION", "inventory_evidence_dropped")
 
 
 class Policy(Case):
@@ -435,6 +533,34 @@ class Use(Case):
         read = world.store.records.head("reviewer.request", "synthetic:review:1")["payload"]["evidence"]
         world.register.decide(world.decision("near", evidence=read), T1)
         self.refused("acceptance_withdrawn", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_reviewer_from_the_producers_side_who_joins_later_ends_acceptance(self) -> None:
+        world = VerdictWorld()
+        self.addCleanup(world.close)
+        near = Principal("reviewer:nearer", "governance", frozenset({"reviewer"}), "org-z", LATER)
+        world.authority.enroll(near, "nearer", b"m" * 32, LATER)
+        world.authority.enroll(Principal("ci:lab", "execution", frozenset({"evidence_producer"}), "org-z", LATER),
+                               "lab", b"l" * 32, LATER)
+        IDS.update(nearer=near.id, lab="ci:lab")
+        record = world.judge([world.evidence(name, by="lab") for name in ("tests_pass", "schemas_closed")])
+        world.verifier.require_pass(record, current_commit=HEAD, now=T1)
+        world.register.appoint(world.appointment("nearer"), T0)
+        read = world.store.records.head("reviewer.request", "synthetic:review:1")["payload"]["evidence"]
+        world.register.decide(world.decision("nearer", evidence=read), T1)
+        self.refused("acceptance_withdrawn", world.verifier.require_pass, record, current_commit=HEAD, now=T1)
+
+    def test_a_verdict_in_the_old_format_still_stands(self) -> None:
+        old = copy(self.record)
+        old["payload"]["schema_version"] = "1.0.0"
+        for name in ("evidence", "shared_control", "collector"):
+            del old["payload"][name]
+        old["envelope"]["inputs"].append(reference("supersedes", self.record))
+        old["envelope"]["revision"] = 2
+        self.world.store.records.append(reseal(old))
+        self.world.verifier.require_pass(old, current_commit=HEAD, now=T1)
+        # It does not say who produced, so a reviewer on any named side ends it.
+        self.world.store.remember_controller(IDS["producer"], "org-c")
+        self.unusable("acceptance_withdrawn", old)
 
     def test_a_withdrawn_artifact_stops_new_and_old_decisions(self) -> None:
         log, gone = sha256(LOG), set()
