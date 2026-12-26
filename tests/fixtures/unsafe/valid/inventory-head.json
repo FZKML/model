@@ -16,7 +16,7 @@
         "inventory_only"
       ]
     },
-    "digest": "sha256:ec209b94e42ac135f9849c2d489724fc1b8ec1d7860e1e1f8da61ccd0d3ec369",
+    "digest": "sha256:fcf934577b6fc12b45eb1c407bd61c5a5e5a25a066b9bdb8853b961b1e0f85e4",
     "inputs": [],
     "kind": "unsafe.inventory",
     "policy_epoch": 0,
@@ -24,7 +24,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:1fd9ad1027a8a0d97e6452898ca2bad79391db9d1e0284c48ea0086d5832dfcb",
+      "digest": "sha256:c9656374e0350192c42128de29ec03210726e305a0840070796656d93195b0fb",
       "id": "git:github.com/fzkml/synthetic:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:unsafe:x86_64-unknown-none"
     }
   },
@@ -32,7 +32,7 @@
     "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "files": [
       {
-        "blob": "0000000000000000000000000000000000000001",
+        "blob": "61d39a3c23acec9b5a5c14a89f07a02a70b5bec2",
         "path": "src/lib.rs"
       }
     ],

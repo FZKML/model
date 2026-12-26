@@ -40,30 +40,62 @@ def _git(repository: str | Path, *arguments: str) -> bytes:
     return done.stdout
 
 
+class Tree:
+    """The files of one commit, read from Git objects. Links and submodules are named, never followed."""
+
+    def __init__(self, repository: str | Path, commit: str) -> None:
+        self.repository = repository
+        self.id = _git(repository, "rev-parse", "--verify", f"{commit}^{{tree}}").decode().strip()
+        self.blobs: dict[str, str] = {}
+        self.other: list[str] = []
+        for line in _git(repository, "ls-tree", "-r", "-z", commit).split(b"\0"):
+            if line:
+                about, path = line.split(b"\t", 1)
+                mode, _, blob = about.decode().split()
+                name = path.decode("utf-8", "replace")
+                if mode.startswith("100"):
+                    self.blobs[name] = blob
+                else:
+                    self.other.append(name)
+
+    def read(self, path: str) -> bytes | None:
+        return _git(self.repository, "cat-file", "blob", self.blobs[path]) if path in self.blobs else None
+
+    def files(self) -> dict[str, tuple[str, bytes]]:
+        return {path: (blob, _git(self.repository, "cat-file", "blob", blob))
+                for path, blob in self.blobs.items()}
+
+
 def rust_files(repository: str | Path, commit: str) -> tuple[str, dict[str, tuple[str, bytes]]]:
     """The tree id and every Rust file at a commit, from Git objects. Nothing is checked out or run."""
-    tree = _git(repository, "rev-parse", "--verify", f"{commit}^{{tree}}").decode().strip()
-    files = {}
-    for line in _git(repository, "ls-tree", "-r", "-z", commit).split(b"\0"):
-        if line.endswith(b".rs"):
-            about, path = line.split(b"\t", 1)
-            mode, _, blob = about.decode().split()
-            if mode.startswith("100"):
-                files[path.decode("utf-8", "replace")] = (
-                    blob, _git(repository, "cat-file", "blob", blob))
-    return tree, files
+    tree = Tree(repository, commit)
+    return tree.id, {path: (blob, tree.read(path) or b"") for path, blob in tree.blobs.items()
+                     if path.endswith(".rs")}
 
 
 def inventory(
     *, repository: str, commit: str, tree: str, files: Mapping[str, tuple[str, bytes]],
     triple: str, cfg: Iterable[str], created_at: str,
 ) -> Record:
-    """Index every site. A file that cannot be read is listed, never skipped silently."""
+    """Index every site. A file that cannot be read is listed, never skipped silently.
+
+    ``files`` may hold more than Rust. A file that a site pastes in has to be there, since its bytes
+    are part of that site. It is then listed too. Files that no site uses are left out.
+    """
     cfg = sorted(set(cfg))
     sites, unreadable = [], []
-    for path, (_, data) in sorted(files.items()):
+    listed = {path for path in files if path.endswith(".rs")}
+
+    def read(path: str) -> bytes | None:
+        if path not in files:
+            return None
+        listed.add(path)
+        return files[path][1]
+
+    for path in sorted(listed):
+        data = files[path][1]
         try:
-            found = scan(path, data.decode("utf-8"))
+            found = scan(path, data.decode("utf-8"), read)
             sites += [{**site, "active": activate(site, cfg)} for site in found]
         except (ContractError, UnicodeDecodeError, IndexError, KeyError):
             unreadable.append(path)
@@ -73,7 +105,8 @@ def inventory(
         payload={
             "schema_version": "1.0.0", "repository": repository, "commit": commit, "tree": tree,
             "target": {"triple": triple, "cfg": cfg},
-            "files": [{"path": path, "blob": blob} for path, (blob, _) in sorted(files.items())],
+            "files": [{"path": path, "blob": blob} for path, (blob, _) in sorted(files.items())
+                      if path in listed],
             "sites": sites, "unreadable": unreadable,
         },
         purpose="evidence", actor={"id": "tool:unsafe-index", "role": "producer"}, policy_epoch=0,
@@ -81,6 +114,15 @@ def inventory(
         reasons=["inventory_only", *(["unreadable_files"] if unreadable else [])],
         invalidated_by=["scanner_changed", "source_commit_changed", "target_changed"],
     )
+
+
+def belongs(context: Record, index: Record) -> None:
+    """Refuse a context that does not describe the build of this inventory."""
+    verify(context)
+    if context["envelope"]["kind"] != "unsafe.context":
+        raise ContractError("unknown_kind")
+    if context["payload"]["inventory"] != index["envelope"]["digest"]:
+        raise ContractError("context_mismatch")
 
 
 def _live(record: Record) -> set[str]:
@@ -106,7 +148,7 @@ def change(base: Record, head: Record) -> dict[str, Any]:
 
 def _review(
     review: Record, diff: Mapping[str, Any], reviewers: Reviewers, maintainers: frozenset[str],
-    authors: frozenset[str],
+    authors: frozenset[str], context: str | None,
 ) -> tuple[bool, set[str]]:
     body = review["payload"]
     reasons = set()
@@ -134,6 +176,11 @@ def _review(
             reasons.add("reviewer_is_author")
         if body["qualification"] is None or not reviewers.qualified_independent(review):
             reasons.add("independence_unverified")
+        # A review from before contexts (1.0.0) does not say what was built, or what it looked at.
+        if "context" not in body:
+            reasons.add("scope_not_named")
+        elif context is None or body["context"] != context:
+            reasons.add("wrong_configuration")
     else:
         # A platform approval can come from an agent that uses the maintainer's account.
         if body["identity"] != "ssh_signature":
@@ -152,6 +199,7 @@ def assess(
     reviews: Iterable[Record] = (),
     label: bool = False,
     trusted_workflow: Mapping[str, str] | None = None,
+    context: Record | None = None,
     maintainers: Iterable[str] = (),
     reviewers: Reviewers | None = None,
     acceptance: Acceptance = NOT_PUBLISHED,
@@ -161,19 +209,24 @@ def assess(
     ``authors`` are everyone who wrote the change, from Git, not from a review.
     ``trusted_workflow`` is ``{"name", "head", "conclusion"}`` of the base-branch check.
     ``maintainers`` are the principals whose keys the base revision lists.
+    ``context`` is the build that ``head`` belongs to. An independent review has to name it.
     """
     for record, kind in ((base, "unsafe.inventory"), (head, "unsafe.inventory")):
         verify(record)
         if record["envelope"]["kind"] != kind:
             raise ContractError("unknown_kind")
     diff = change(base, head)
+    if context is not None:
+        belongs(context, head)
     sites = {*diff["added"], *diff["removed"]}
+    asked = {site["id"]: set(site["obligations"]) for item in (base, head) for site in item["payload"]["sites"]}
+    settled: dict[str, set[str]] = {}
     known = reviewers or NoReviewers()
     listed, wrote = frozenset(maintainers), frozenset(authors)
     if not wrote:
         raise ContractError("author_unknown")
     green = trusted_workflow or {}
-    rows, covered, signed, rejected = [], set(), set(), False
+    rows, signed, rejected = [], set(), False
     used = []
     for review in reviews:
         verify(review)
@@ -181,14 +234,20 @@ def assess(
             raise ContractError("unknown_kind")
         used.append(review)
         body = review["payload"]
-        counted, why = _review(review, diff, known, listed, wrote)
+        counted, why = _review(review, diff, known, listed, wrote,
+                               context and context["envelope"]["digest"])
         if counted and body["role"] == "independent":
-            covered |= set(body["sites"])
+            for site in body["sites"]:
+                settled.setdefault(site, set()).update(body["scope"]["obligations"])
         elif counted:
             signed |= set(body["sites"])
-        rejected |= body["verdict"] == "REJECT" and why <= {"not_approved"}
+        # Someone who refuses need not have named the build they looked at.
+        rejected |= body["verdict"] == "REJECT" and why <= {
+            "not_approved", "scope_not_named", "wrong_configuration"}
         rows.append({"reviewer": body["reviewer"], "role": body["role"], "counted": counted,
                      "reasons": sorted(why)})
+    # A site is covered once every question it raises was in the scope of a review that counts.
+    covered = {site for site, answers in settled.items() if asked[site] <= answers}
     complete = not base["payload"]["unreadable"] and not head["payload"]["unreadable"]
     facts = {
         "inventory_complete": complete,
@@ -204,7 +263,9 @@ def assess(
     if not sites:
         reasons.add("no_unsafe_change")
     elif not facts["independent_review"]:
-        reasons.add("independent_review_incomplete" if covered else "independent_review_missing")
+        reasons.add("independent_review_incomplete" if settled else "independent_review_missing")
+    if settled.keys() - covered:
+        reasons.add("review_scope_partial")
     if facts["maintainer_signature"] and not facts["independent_review"]:
         reasons.add("maintainer_signature_is_not_independent")
     if facts["trusted_workflow"] and not facts["independent_review"]:
@@ -228,7 +289,9 @@ def assess(
         payload=draft, purpose="evidence", actor={"id": "tool:unsafe-index", "role": "producer"},
         policy_epoch=0, created_at=created_at,
         inputs=[reference("base_inventory", base), reference("head_inventory", head),
+                *([reference("context", context)] if context else []),
                 *(reference("review", review) for review in used)],
         outcome=outcome, reasons=reasons or {"independently_reviewed"},
-        invalidated_by=["base_changed", "head_changed", "review_withdrawn", "target_changed"],
+        invalidated_by=["base_changed", "configuration_changed", "head_changed", "review_withdrawn",
+                        "target_changed"],
     )

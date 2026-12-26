@@ -4,8 +4,9 @@ A lexer and a site scanner. Macros are not expanded, so code a macro generates
 is not seen; macro definitions are recorded instead.
 """
 
+import posixpath
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, NamedTuple
 
 from fzkml_common import ContractError, sha256
@@ -275,8 +276,42 @@ def _attributes(file: _File) -> list[tuple[int, int, bool]]:
     return found
 
 
-def scan(path: str, text: str) -> list[dict[str, Any]]:
-    """Sites in one file, in source order, without target information."""
+_INCLUDES = ("include", "include_str", "include_bytes")
+_ASSEMBLY = ("asm", "global_asm", "naked_asm")
+# These make the assembler read a file that nobody would see here.
+_ASSEMBLER_READS = re.compile(rb"\.(?:incbin|include)\b", re.I)
+
+Read = Callable[[str], bytes | None]
+"""Repository path to its bytes, or None if there is no such regular file."""
+
+
+def _pinned(file: _File, path: str, first: int, last: int, read: Read) -> list[tuple[str, str]]:
+    """(path, digest) of each file that a site pastes in. One that cannot be named and read is an error."""
+    found = []
+    for i in range(first, last + 1):
+        if file.word(i) not in _INCLUDES or file.word(i + 1) != "!":
+            continue
+        inside = file.tokens[i + 3:file.match.get(i + 2, i + 2)]
+        if len(inside) == 2 and inside[1].text == ",":
+            inside = inside[:1]
+        if len(inside) != 1 or not re.fullmatch(r'"[^"\\]+"', inside[0].text):
+            raise ContractError("unreadable_source")
+        name = posixpath.normpath(posixpath.join(posixpath.dirname(path), inside[0].text[1:-1]))
+        data = None if name.startswith(("/", "../")) else read(name)
+        if data is None:
+            raise ContractError("unreadable_source")
+        if _ASSEMBLER_READS.search(data):
+            raise ContractError("unreadable_source")
+        found.append((name, sha256(data)))
+    return found
+
+
+def scan(path: str, text: str, read: Read | None = None) -> list[dict[str, Any]]:
+    """Sites in one file, in source order, without target information.
+
+    With ``read``, the digest of a site covers the files it pastes in, so assembly kept in its own
+    file is part of the site. Without it, only the Rust text counts.
+    """
     file = _File(text)
     attributes = _attributes(file)
     inside_attribute = {i for first, last, _ in attributes for i in range(first, last + 1)}
@@ -377,7 +412,10 @@ def scan(path: str, text: str) -> list[dict[str, Any]]:
         body = file.body(first, last)
         inside = [name for a, b, name in names if a <= first <= b and not (a == first and kind == "static_mut")]
         item = "::".join(inside) or "(file)"
-        fingerprint = sha256(body.encode())
+        if kind in _ASSEMBLY and _ASSEMBLER_READS.search(body.encode()):
+            raise ContractError("unreadable_source")
+        pins = _pinned(file, path, first, last, read) if read else []
+        fingerprint = sha256("\n".join((body, *(f"{name} {digest}" for name, digest in pins))).encode())
         key = (item, kind, fingerprint)
         copies[key] = copies.get(key, 0) + 1
         begin = first
