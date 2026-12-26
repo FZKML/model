@@ -24,8 +24,8 @@ from .shapes import check_fields, read
 PROFILE, REQUEST, RECEIPT = (f"inference.{name}" for name in ("profile", "request", "receipt"))
 # Codes a provider may report itself. Anything else it raises becomes provider_failed.
 _PROVIDER_CODES = {
-    "malformed_reply", "network_disabled", "reply_too_large", "structured_output_unsupported",
-    "token_count_unavailable",
+    "malformed_reply", "network_disabled", "redirect_refused", "reply_too_large",
+    "structured_output_unsupported", "token_count_unavailable", "tokenizer_mismatch", "unexpected_destination",
 }
 _CANCELLED = {
     "lease_ended", "lease_expired", "revoked", "stale_policy_epoch", "stopped", "stale_restore",

@@ -5,7 +5,7 @@ Fields that would let a request choose another model, adapter, template or file 
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 from fzkml_common import ContractError
@@ -23,14 +23,31 @@ class HttpRequest:
     body: bytes
 
 
+@dataclass(frozen=True)
+class HttpResponse:
+    status: int
+    destination: str
+    """The address that answered, as the transport saw it. Not a header or a field of the reply."""
+    body: bytes = field(repr=False)
+
+
 class Transport(Protocol):
-    def send(self, request: HttpRequest, step: Callable[[], None]) -> bytes: ...
+    def send(self, request: HttpRequest, step: Callable[[], None]) -> HttpResponse: ...
+
+
+class TokenCounter(Protocol):
+    """Counts exactly, on this machine, for a server that has no endpoint for it."""
+
+    tokenizer_digest: str
+    template_digest: str
+
+    def count(self, call: Call) -> int: ...
 
 
 class DisabledTransport:
     """The only transport in this repository."""
 
-    def send(self, request: HttpRequest, step: Callable[[], None]) -> bytes:
+    def send(self, request: HttpRequest, step: Callable[[], None]) -> HttpResponse:
         raise ContractError("network_disabled")
 
 
@@ -122,21 +139,41 @@ class HttpProvider:
 
     boundary = "network"
 
-    def __init__(self, identity: Identity, transport: Transport | None = None) -> None:
+    def __init__(
+        self, identity: Identity, transport: Transport | None = None, counter: TokenCounter | None = None,
+    ) -> None:
         self.identity = identity
         self.adapter = ADAPTERS[identity.backend]
         self.transport = transport or DisabledTransport()
+        self.counter = counter
 
     def describe(self) -> Identity:
         return self.identity
 
     def count(self, call: Call) -> int:
-        return self.adapter.counted(self.transport.send(self.adapter.counting(call), lambda: None))
+        if self.adapter.count_path is not None or self.counter is None:
+            return self.adapter.counted(self._send(self.adapter.counting(call), lambda: None))
+        # Another tokenizer or template gives another number, and the prompt could be cut unnoticed.
+        pinned = (self.identity.tokenizer_digest, self.identity.template_digest)
+        if None in pinned or (self.counter.tokenizer_digest, self.counter.template_digest) != pinned:
+            raise ContractError("tokenizer_mismatch")
+        return self.counter.count(call)
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:
-        return self.adapter.reply(
-            self.transport.send(self.adapter.completion(call), step), self.identity
-        )
+        return self.adapter.reply(self._send(self.adapter.completion(call), step), self.identity)
+
+    def _transport(self) -> Transport:
+        return self.transport
+
+    def _send(self, request: HttpRequest, step: Callable[[], None]) -> bytes:
+        response = self._transport().send(request, step)
+        if response.destination != self.identity.destination:
+            raise ContractError("unexpected_destination")
+        if 300 <= response.status < 400:
+            raise ContractError("redirect_refused")
+        if response.status != 200:
+            raise ContractError("provider_failed")
+        return response.body
 
 
 def _encode(body: dict[str, Any]) -> bytes:
