@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/eval_request/regression-1.0.0.json",
+  "title": "Regression pass payload, version 1.0.0",
+  "description": "Public. One pass over tasks that are no longer blind. Tasks are numbers, and nothing here can be scored for a level.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "set",
+    "exposure",
+    "build",
+    "tasks",
+    "failed",
+    "not_run",
+    "newly_broken",
+    "permitted_use"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "set": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "exposure": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "build": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "failed": {
+      "type": "array",
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "not_run": {
+      "type": "array",
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    },
+    "newly_broken": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null without an earlier pass to compare with."
+    },
+    "permitted_use": {
+      "const": "regression_only"
+    }
+  }
+}
