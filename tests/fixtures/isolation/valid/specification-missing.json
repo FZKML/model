@@ -1,0 +1,337 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:isolation-map",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "control_list_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "specification_changed"
+      ]
+    },
+    "digest": "sha256:61abd2fcbeb751b8ab4257c168b24fa80b8c5391a326d2069c13eafc199e12ff",
+    "inputs": [],
+    "kind": "isolation.specification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:72a1bb83ce1e9b57bcf4f49d4b86f509e236426d7555d7be4300802effc70488",
+      "id": "isolation:specification:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "payload": {
+    "controls": [
+      {
+        "changed": [
+          "docs/adr/0006-memory.md#W^X"
+        ],
+        "control": "wx_exclusive",
+        "implementation": "partial",
+        "specification": "sha256:b463a29a9fbd2cf6f1f1c55499dd8c81badfa810b8911b307deb5a24aceb75da",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0006-memory.md#Virtual layout",
+          "docs/adr/0008-process-and-ipc-abi.md#Faults"
+        ],
+        "control": "cross_domain_access_denied",
+        "implementation": "absent",
+        "specification": "sha256:2a497ea3880e3e05123b9441a8e5f4b57278b25944cc3b4a92b698c3cdfce473",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0006-memory.md#NX, SMEP, SMAP",
+          "docs/adr/0008-process-and-ipc-abi.md#Pointers into user memory"
+        ],
+        "control": "user_pointer_validated",
+        "implementation": "absent",
+        "specification": "sha256:f1cf43d8674b335e3e868f65120e6311a442238980af1e5e096ac2a417d500f4",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0007-capabilities.md#Rights mask"
+        ],
+        "control": "rights_never_grow",
+        "implementation": "absent",
+        "specification": "sha256:41346684d9c7b754a36324f2ba95c2721f82b6de161928b793b48ab1a54f774b",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0007-capabilities.md#Revocation guarantees"
+        ],
+        "control": "stale_handle_rejected",
+        "implementation": "absent",
+        "specification": "sha256:db8b566086e2b5b4aa2926057e18912cc224475f42aa9b8a9181c062efbae934",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0007-capabilities.md#Resource accounting"
+        ],
+        "control": "quota_enforced",
+        "implementation": "absent",
+        "specification": "sha256:b01c6a5c044fa5da10956440aa3e0c585005406ae9731efe7cba367646ebb3db",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Object operations",
+          "docs/adr/0008-process-and-ipc-abi.md#Endpoints"
+        ],
+        "control": "ipc_rights_checked",
+        "implementation": "absent",
+        "specification": "sha256:594334faef7924ef9206635366c692c3ee1d4911f31a155e0e65680e7cd15f64",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0008-process-and-ipc-abi.md#Endpoints"
+        ],
+        "control": "ipc_peer_death_reported",
+        "implementation": "absent",
+        "specification": "sha256:092cb5f8b788c0a89837523506e56cde169f4699c73418e9bc7d12a03a698fcb",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Interrupts"
+        ],
+        "control": "irq_not_lost",
+        "implementation": "absent",
+        "specification": "sha256:6b81ad9f6f1ad0627361538df1574828d6d83b08303fdc6777a0b12180ba3c74",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Revocation guarantees",
+          "docs/adr/0009-drivers-and-hal.md#Interrupts"
+        ],
+        "control": "irq_unbound_on_revoke",
+        "implementation": "absent",
+        "specification": "sha256:b3f8776473bde419b9de995269b5ad84d00fbdf93903c5ed5bd8d3f63f730536",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Evidence required",
+          "docs/adr/0009-drivers-and-hal.md#Who holds what"
+        ],
+        "control": "mmio_window_enforced",
+        "implementation": "absent",
+        "specification": "sha256:ab6e0bb4702d3637eb127bef1679fd0d7d18aea7f0c9bc7ec7942fed7fed8d75",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Evidence required"
+        ],
+        "control": "device_page_exclusive",
+        "implementation": "absent",
+        "specification": "sha256:1921421c19882a5c8870b7c4466e6bf2ba6785beb36ddb4a441b0509c3b7d39b",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#DMA",
+          "docs/adr/0009-drivers-and-hal.md#Evidence required"
+        ],
+        "control": "dma_pool_required",
+        "implementation": "absent",
+        "specification": "sha256:9b33c8cb1a80f19d78b45ec5906c363a55804b5800ac442a6481b2a14f6b9615",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Evidence required",
+          "docs/adr/0009-drivers-and-hal.md#Who holds what"
+        ],
+        "control": "bus_master_off_by_default",
+        "implementation": "absent",
+        "specification": "sha256:72bb5fa264562314218c26cf828ab371b8383e70d77a6bc227d5d7043ac93879",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0002-microkernel-and-tcb.md#Hardware boundary: interrupts, MMIO and DMA",
+          "docs/adr/0009-drivers-and-hal.md#With the IOMMU"
+        ],
+        "control": "stray_dma_blocked_emulated",
+        "implementation": "absent",
+        "specification": "sha256:ee4f00c5f0ad21c33963f9884385319d80847c76fb8711a3729cd706ee66c7f0",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0002-microkernel-and-tcb.md#Hardware boundary: interrupts, MMIO and DMA",
+          "docs/adr/0009-drivers-and-hal.md#With the IOMMU"
+        ],
+        "control": "stray_dma_blocked_physical",
+        "implementation": "absent",
+        "specification": "sha256:13a44ec966a62a1fe55e8f6d0d150fa87a5a3c473bd46940a52f6bb8f6b9fb00",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#`fzkml-hal`"
+        ],
+        "control": "emulated_stop_consistent",
+        "implementation": "absent",
+        "specification": "sha256:a4cccb26334c571a3a421479690d68261f5f9ead87bc74c766cf2ce591964220",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#`fzkml-hal`"
+        ],
+        "control": "power_cut_consistent",
+        "implementation": "absent",
+        "specification": "sha256:079f7f2d5cfb4c4e981af16201ffd17aedb4a7494d90b025ba66c7843cdf7bfb",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Crash and restart"
+        ],
+        "control": "driver_restart_clean",
+        "implementation": "absent",
+        "specification": "sha256:bfd7a69a302d95bb20be045d6c86523e120edcaf72b07da166955bd87f92ad96",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Crash and restart"
+        ],
+        "control": "unstoppable_device_quarantined",
+        "implementation": "absent",
+        "specification": "sha256:98d615a4a2b74c35069e7977b4aaa688643bafe338ac2c9ad8459d1734ee14cc",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0008-process-and-ipc-abi.md#Exit, kill and teardown"
+        ],
+        "control": "teardown_frees_and_zeroes",
+        "implementation": "absent",
+        "specification": "sha256:99d9009d414050162e821668d93d0c5397b91e97ac65ad1303849f1f69cd0aca",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0008-process-and-ipc-abi.md#Faults",
+          "docs/adr/0008-process-and-ipc-abi.md#Reports"
+        ],
+        "control": "fault_reaches_supervisor",
+        "implementation": "absent",
+        "specification": "sha256:95da26ed7eee119de4a2f8ea7d81c99bcb8e2db51746d94917bf990f70589c13",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0006-memory.md#W^X"
+        ],
+        "control": "kernel_text_protected",
+        "implementation": "implemented",
+        "specification": "sha256:e98c30ed08b55369fc1f9d8781300f987acc8ff51096edb3e3810a2bc602132c",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0006-memory.md#Guard pages"
+        ],
+        "control": "kernel_stack_guarded",
+        "implementation": "implemented",
+        "specification": "sha256:630fa19f44cd06922a79b70e39b61a48f217be87d3fd377ab8be7c83fafc6e8f",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Badges and windows",
+          "docs/adr/0007-capabilities.md#Invariants"
+        ],
+        "control": "badge_fixed",
+        "implementation": "absent",
+        "specification": "sha256:28c4baba96f669295173a98a02349004b7bfeb33688c3b9013526a5874ebdfd0",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Badges and windows",
+          "docs/adr/0007-capabilities.md#Invariants"
+        ],
+        "control": "window_never_grows",
+        "implementation": "absent",
+        "specification": "sha256:c0540b11d592c4f878e96f902f9928144b5c1617f4b0e2328ba63ec62b1ae28c",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0007-capabilities.md#Placement into another table"
+        ],
+        "control": "other_tables_out_of_reach",
+        "implementation": "absent",
+        "specification": "sha256:238a1b4fbf6788793cf2c3b8e8b5ea5a8ae820d8c5717555b6926214378740ae",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0008-process-and-ipc-abi.md#Check order"
+        ],
+        "control": "failed_call_changes_nothing",
+        "implementation": "absent",
+        "specification": "sha256:6182ba15e67f9842718a415e7d188881bc061e26c3755145934c188857d5c753",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Initial authority at boot",
+          "docs/adr/0007-capabilities.md#Invariants",
+          "docs/adr/0007-capabilities.md#No ambient authority"
+        ],
+        "control": "no_ambient_authority",
+        "implementation": "absent",
+        "specification": "sha256:12e81a378b455eb4018c799620b9c9cb4792e8b68fa38719229c7a934901ebf2",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0007-capabilities.md#Derivation and object lifetime",
+          "docs/adr/0007-capabilities.md#Invariants"
+        ],
+        "control": "object_ends_with_its_original",
+        "implementation": "absent",
+        "specification": "sha256:a8afb79ebc8ba4edc688e9b06d396b7d6d9f4c588f0d364e94c4d7b70d29e711",
+        "state": "MISSING"
+      },
+      {
+        "changed": [
+          "docs/adr/0009-drivers-and-hal.md#Evidence required",
+          "docs/adr/0009-drivers-and-hal.md#What the kernel keeps"
+        ],
+        "control": "kept_resources_withheld",
+        "implementation": "absent",
+        "specification": "sha256:cd04e2a41ad52c36beb90be2ded21c95831da87c7c89e4314ca59db090d538f2",
+        "state": "MISSING"
+      }
+    ],
+    "read_at": "d08dab5e2708404483e1245f33223eed7237a7ba",
+    "schema_version": "1.0.0",
+    "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

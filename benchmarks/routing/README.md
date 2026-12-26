@@ -23,6 +23,25 @@ Compares model arms on the same tasks and decides, per role, whether there is an
 - Retries share the task's time and the arm's money. Failed attempts stay in the cost.
 - Cold latency is an arm's first call. Warm latency is the median and 95th percentile of the rest.
 - Cost per verified outcome is everything spent, divided by verified results.
+- Tokens and graphics memory cover answers that came back, late ones included. If one of them was not measured,
+  the total is unknown, not smaller. Tokens of a call that failed are not visible here; its time and cost are.
+- Speeds use all time spent, failed attempts included: output tokens per second, and verified results per hour.
+
+A result also shows, per arm: right answers, abstentions, tasks a person helped with, patches without a
+regression and their lower bound, attempts, retries, and failed attempts. None of these changes a finding.
+
+## Search: words, embeddings, rerankers
+
+`routing.search` puts all three through the same trial.
+
+- `rules()` makes one digest of the questions, the passages each reader may see, how many passages a reranker
+  gets, and how many may be returned. Every arm must carry it.
+- Every search gets only permitted passage ids. One that names another passage stops the trial. A reranker may
+  only change the order of what the first search found.
+- `grade()` is for the evaluator. An answer is right only if **all** required passages are in it. For a question
+  without an answer, only an empty list is right.
+- `lexical()` is the real words-only ranking of #17. `mock_embedding` and `mock_reranker` use invented numbers
+  and say nothing about any model.
 
 ## Findings
 

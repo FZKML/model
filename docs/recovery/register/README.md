@@ -9,7 +9,7 @@ What exists is a dry-run engine, tested on synthetic data. It cannot write to a 
 
 A private `register.profile` record with:
 
-- the register id and a digest of the owner's confirmation;
+- the register id and the digest of the owner's confirmation, described below;
 - exactly 28 tab names;
 - nine tables, each routed to one tab, with its key column;
 - the 19 resource columns, the 10 evidence columns and the evidence column that names its source;
@@ -17,6 +17,30 @@ A private `register.profile` record with:
 
 The real names are not in this repository. The fixtures use `resource_field_01` and similar, so
 nobody mistakes them for the real layout.
+
+## The owner's confirmation
+
+The flag in the profile is only a claim. `confirm(authority, statement, profile, now)` checks a signed
+`register.confirmation` and returns what `plan` needs as `owner`. It must:
+
+- be signed by a `register_owner` in the governance plane, with a key that is still valid;
+- name this register id, the version the owner looked at, and the exact layout (`layout_digest`);
+- say `PASS`, belong to the current policy epoch and last at most 30 days.
+
+Any change to the tabs, columns, routes, aliases or namespace voids it. Ask again before each write of a real
+import, so that withdrawing it stops the next one.
+
+No owner has signed anything yet. The role is not assigned to anyone.
+
+## Reading the register
+
+`read_register(id, profile, pages)` builds the snapshot. It refuses a missing or overlapping page
+(`incomplete_snapshot`), pages from two versions (`snapshot_changed`), and a key that names two rows
+(`key_repeated_in_register`). A page received twice is harmless.
+
+`compare_layout` names each missing, unexpected, renamed or reordered tab and column.
+`reconcile_keys` shows how resource and evidence keys fit together: evidence without a resource, one evidence
+key with several resources, resources without evidence, and legacy keys still in use. Both are private.
 
 ## Outcome of each row
 
@@ -26,7 +50,7 @@ nobody mistakes them for the real layout.
 | `updated` | The register still holds exactly what we last imported, and the batch now differs |
 | `duplicate` | Same content is already there, or repeated in the batch |
 | `rejected` | Unknown table, wrong columns, wrong type or bad key |
-| `conflicting` | A person edited or removed the row, another project owns the key, or one key has two contents |
+| `conflicting` | A person edited or removed the row, another project owns the key, one key has two contents, or the row is still there under its legacy key |
 | `pending` | Its tab is missing, or evidence names a source that is not usable yet |
 
 Every staged row gets exactly one outcome, also when the plan is blocked. Evaluator-only tables are
@@ -34,7 +58,8 @@ excluded by name and only counted.
 
 ## What blocks an import
 
-`register_not_confirmed`, `register_not_found`, `several_candidate_registers`, `missing_tab`,
+`register_not_confirmed`, `register_not_found`, `register_version_behind`, `several_candidate_registers`,
+`incomplete_snapshot`, `missing_tab`, `unexpected_tab`, `column_mismatch`,
 `unknown_table`, `partial_batch`, `conflicts_present`.
 
 ## Import procedure, rehearsed in memory

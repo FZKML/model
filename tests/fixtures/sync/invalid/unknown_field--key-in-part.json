@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:7087021277f05c06f3bd2cd265dcefff79131e453df1504860bb2d1e39213385",
+    "digest": "sha256:0ea5cf8b6e6550b45e8c6982779cc8fa121cd32d98ff4e7089f37a6f22ebbf9e",
     "inputs": [],
     "kind": "sync.part",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:1903c1c7adcffa11c9af2335a37419b979c358bc0cb69751ca17674b00842500",
+      "digest": "sha256:7b88041e206132b9b548f473b8f94734d944c95b5844d6f80da754cf1a5e599a",
       "id": "sync:part:1"
     }
   },
@@ -31,6 +31,16 @@
       "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
     ],
     "key": "synthetic",
+    "lineage": [
+      {
+        "above": "fca571f1e259658ec0c1259f4d3b979f1caaa603753313ec15d18450ee3d0962",
+        "item": "526afee8f7cd7eae8e92b805695b6bb8e1dc475213d0949bed76072fae4ec70b"
+      },
+      {
+        "above": "0dec2ea881a356165ca61a6bd24de3ab0e0f4a1d63b1c7229822bbd1b498acd1",
+        "item": "a21195015ce8cb012847af0000a80b49384d08be81ce2cc57fb32535b2a83cfb"
+      }
+    ],
     "objects": [
       {
         "created_at": "2030-01-02T03:04:05Z",
@@ -47,6 +57,9 @@
         "size": 619
       }
     ],
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0",
+    "withdrawn": [
+      "sha256:7ff1db6ed7ee964f60485f5c206478a0d8c1e95a22419f484a50f32ec0e71b13"
+    ]
   }
 }

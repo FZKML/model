@@ -16,22 +16,22 @@
         "publish_passed"
       ]
     },
-    "digest": "sha256:9cf5705758674ce016098eea81aded7c70675fe7335b5571c24f0011338225ab",
+    "digest": "sha256:8a4b855843676a4b47d8fca751f5b0be90275cd081ee74a3598a60653b9addb0",
     "inputs": [
       {
-        "digest": "sha256:ae41572c638fd44f00ea5196374bae24c985a353160dde43b48a7820cb6283ef",
+        "digest": "sha256:63fc02a29e1235fa8b18cd904db6c143ebe439cbae1dea1100095bed9e29e7ed",
         "id": "synthetic:trust.review",
         "revision": "1",
         "role": "review"
       },
       {
-        "digest": "sha256:6aa2a8bd448bcb2145d25d878dd7a91aa09377080425ad1c5936ba9916fe40e4",
-        "id": "rights:decision:6",
+        "digest": "sha256:69fc089193d3f55081b834af182ae2e51ea4f5acc8824bbf059794f3e576b124",
+        "id": "rights:decision:7",
         "revision": "1",
         "role": "rights"
       },
       {
-        "digest": "sha256:70ec1e9dc040bf9dc48477cdd5d18aec6030b3ec988cbc8773e7c488222efd4d",
+        "digest": "sha256:631bfb81fc9411cba35c9bf998cff93290558d0c6312a5d81b0d70fd2c6e9bdb",
         "id": "acquisition:1af36ce2fb955979914cebbc5073ea912fc6ac66ef568d93dbc23e7bd4a3a81c",
         "revision": "8",
         "role": "supersedes"

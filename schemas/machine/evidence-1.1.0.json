@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/machine/evidence-1.1.0.json",
+  "title": "Machine evidence, version 1.1.0",
+  "description": "One recorded build or run. Bind the bytes that ran, where they ran, and what was observed, in order. 1.1.0 adds whether the source tree was clean, whether emulator and firmware matched their pins, and whether the run was meant to fail. Null means not recorded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "environment",
+    "payload_class",
+    "stage",
+    "source_commit",
+    "target",
+    "image",
+    "kernel",
+    "loader",
+    "firmware",
+    "emulator",
+    "board",
+    "harness",
+    "serial",
+    "milestones",
+    "termination",
+    "tests",
+    "source_clean",
+    "pinned",
+    "expected_failure"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "environment": {
+      "enum": [
+        "host",
+        "emulator",
+        "physical"
+      ]
+    },
+    "payload_class": {
+      "enum": [
+        "host_tool",
+        "kernel",
+        "test_stub"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "compiled",
+        "linked",
+        "executed"
+      ]
+    },
+    "source_commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "image": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manifest",
+            "observed"
+          ],
+          "properties": {
+            "manifest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "observed": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kernel": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "built",
+            "image",
+            "loader"
+          ],
+          "properties": {
+            "built": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "image": {
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "loader": {
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "loader": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "firmware": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "revision",
+            "digest"
+          ],
+          "properties": {
+            "family": {
+              "enum": [
+                "ovmf",
+                "seabios",
+                "vendor"
+              ]
+            },
+            "revision": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "digest": {
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "emulator": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "machine_type",
+            "accelerator"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "version": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "machine_type": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "accelerator": {
+              "enum": [
+                "tcg",
+                "kvm"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "board": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "machine_id",
+            "vendor",
+            "model",
+            "firmware_revision",
+            "operator",
+            "procedure",
+            "provenance"
+          ],
+          "properties": {
+            "machine_id": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "vendor": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "model": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "firmware_revision": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "operator": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+            },
+            "procedure": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "provenance": {
+              "anyOf": [
+                {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "serial": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "milestones": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/milestone"
+      }
+    },
+    "termination": {
+      "anyOf": [
+        {
+          "enum": [
+            "completed",
+            "timeout",
+            "reset",
+            "panic",
+            "error"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passed",
+        "failed"
+      ],
+      "properties": {
+        "passed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "failed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "source_clean": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "pinned": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "expected_failure": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "milestone": {
+      "enum": [
+        "firmware_handoff",
+        "loader_banner",
+        "kernel_digest",
+        "entering_kernel",
+        "kernel_banner",
+        "nx_enabled",
+        "frame_allocator",
+        "kernel_page_tables",
+        "guarded_stack",
+        "interrupt_controller",
+        "test_summary"
+      ]
+    }
+  }
+}

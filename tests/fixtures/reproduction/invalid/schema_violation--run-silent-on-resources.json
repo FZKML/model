@@ -1,0 +1,45 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:ad1ca9c6274881d3b4be8c704c839a6b5501a21126bd3eda590b7435b77283c1",
+    "inputs": [],
+    "kind": "environment.run",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4565d47f25d73ede38506ddbdbeee4291691e6f25cdd9da1c06563bac7bcc8c1",
+      "id": "synthetic:environment:clean-1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "clean_start": true,
+    "failure": "synthetic_failure",
+    "finished_at": "2030-01-01T13:00:00Z",
+    "manifest": "sha256:a3fda6dc685022f2626ad00b83ac931c062faf63c27ed5397f7961aea9f571e6",
+    "operator": "synthetic:first",
+    "outputs": [],
+    "protocol": "sha256:8f691461e8f91d335f44ce6e82fa84d5e659cfa17f1bda65e4f11ec831db90f1",
+    "received": [],
+    "schema_version": "1.1.0",
+    "slot": "clean-1",
+    "started_at": "2030-01-01T12:00:00Z",
+    "status": "failed",
+    "synthetic": true
+  }
+}

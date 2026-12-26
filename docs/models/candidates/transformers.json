@@ -1,0 +1,76 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-25T21:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:e0c9be2b18c14c08df3d4fd7c1db94dc9c43e56be3c9776f179c8501733e044c",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:ba630e6808077991fc1072c0ba8e2b9f42be7059674d24cea0cf89548fd1e518",
+   "id": "candidate:pypi.org/transformers@5.27.1"
+  }
+ },
+ "payload": {
+  "base_models": [],
+  "depends_on": [
+   "huggingface-hub<3.0,>=2.4.0",
+   "kernels<0.20,>=0.19.1",
+   "numpy>=1.17",
+   "packaging>=20.0",
+   "pyyaml>=5.1",
+   "regex>=2025.10.22",
+   "safetensors>=0.8.0",
+   "tokenizers<0.24.0,>=0.23.1",
+   "tqdm>=4.60",
+   "typer"
+  ],
+  "files": [
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "transformers-5.27.1-py3-none-any.whl",
+    "role": "runtime",
+    "sha256": "sha256:fa82934c056b7cbec8f5db14b2a9ed6ea80ca9e61594f35e434ce208ed5f3ca8",
+    "size": 14024846
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "transformers-5.27.1.tar.gz",
+    "role": "runtime",
+    "sha256": "sha256:856be8089a0902c0f5e4fdeadd1b45ce214d91b1a4ade4fb7ad99d262e4e0c4f",
+    "size": 11146646
+   }
+  ],
+  "gated": false,
+  "license": null,
+  "metadata_digest": "sha256:86722b732731aab293a50680536874a274e0c0b579e0676cb7dca5fefde1c28f",
+  "needs_own_code": true,
+  "parameters": null,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "pypi.org",
+   "repository": "transformers",
+   "revision": "5.27.1"
+  },
+  "status": "CANDIDATE",
+  "stored_as": []
+ }
+}

@@ -10,12 +10,16 @@ AXES = {
     "round": "arithmetic", "evaluate": "arithmetic",
     "encode": "serialization", "decode": "serialization", "public_inputs": "serialization",
     "verify": "proof_verification",
+    **dict.fromkeys(("local_update", "decode_sum", "reconstruct", "release", "table", "largest_change"), "arithmetic"),
 }
 Payload = dict[str, Any]
 
 
 def _check_suite(suite: Payload) -> None:
-    validate(suite, "conformance/suite-1.0.0.json")
+    version = suite.get("schema_version") if isinstance(suite, dict) else "1.0.0"
+    if version not in ("1.0.0", "1.1.0"):
+        raise ContractError("unknown_schema")
+    validate(suite, f"conformance/suite-{version}.json")
     suppliers = [item["id"] for item in suite["suppliers"]]
     cases = [item["id"] for item in suite["cases"]]
     if len(set(suppliers)) != len(suppliers) or len(set(cases)) != len(cases):
@@ -53,6 +57,56 @@ def _receipt(case: Payload, want: Payload, run: Payload, at: str) -> tuple[str, 
         same = sorted(receipt["public_inputs"]) == sorted(want["value"])
         return "disagreed", "public_input_order" if same else "public_input_mismatch"
     return ("agreed", None) if receipt["result"] == "verified" else ("disagreed", "proof_rejected")
+
+
+def _assess(
+    suite: Payload, run: Payload, states: dict[str, str], tallies: dict[str, dict[str, int]], own: set[str]
+) -> list[Payload]:
+    """Four questions kept apart. None of the answers is built from another."""
+    given = [
+        [item["outcome"] for item in case["expected"] if item["supplier"] not in own]
+        for case in suite["cases"]
+    ]
+    several = sum(len(answers) > 1 for answers in given)
+    if any(item != answers[0] for answers in given for item in answers):
+        correct = "contradicted"
+    elif not all(given):
+        correct = "no_evidence"
+    else:
+        correct = "cross_checked" if several == len(given) else "single_source"
+    name = f"{run['implementation']['id']} at {run['implementation']['revision']}"
+    axes = "arithmetic", "serialization"
+    used = [axis for axis in axes if tallies[axis]["cases"]]
+    found = {states[axis] for axis in used}
+    conform = next(
+        (state for state in ("disagrees", "incomplete", "no_evidence") if state in found), "agrees_on_cases"
+    )
+    if not used:
+        conform = "not_comparable"
+    proof = states["proof_verification"]
+    agreed = sum(tallies[axis]["agreed"] for axis in axes)
+    return [
+        {
+            "question": "mathematical_correctness", "status": correct,
+            "rests_on": f"{several} of {len(given)} expected answers have more than one supplier.",
+            "not_shown": "That the contract asks for the right mathematics, or that an unlisted input is right.",
+        },
+        {
+            "question": "implementation_conformance", "status": conform,
+            "rests_on": f"{agreed} cases answered as expected by {name[:400]}.",
+            "not_shown": "Any other implementation, build, configuration or input.",
+        },
+        {
+            "question": "proof_validity", "status": "reported_elsewhere" if proof == "agrees" else proof,
+            "rests_on": f"{tallies['proof_verification']['agreed']} receipts from a verifier that did not run here.",
+            "not_shown": "That the setup was honest, the relation says what is meant, or the proof system is sound.",
+        },
+        {
+            "question": "privacy_assurance", "status": "not_assessed",
+            "rests_on": "Nothing in a conformance run speaks to it.",
+            "not_shown": "Who sees which value, and whether noise is added and accounted for. See src/privacy.",
+        },
+    ]
 
 
 def grade(suite: Payload, run: Payload, *, at: str) -> Payload:
@@ -132,9 +186,11 @@ def grade(suite: Payload, run: Payload, *, at: str) -> Payload:
             return "no_evidence"
         return "incomplete" if tally["excluded"] or tally["not_run"] > waived[axis] else "agrees"
 
+    states = {axis: status(axis) for axis in tallies}
     return {
-        "schema_version": "1.0.0", "suite": payload_digest(suite), "run": payload_digest(run),
-        "axes": [{"axis": axis, "status": status(axis), **tally} for axis, tally in tallies.items()],
+        "schema_version": "1.1.0", "suite": payload_digest(suite), "run": payload_digest(run),
+        "axes": [{"axis": axis, "status": states[axis], **tally} for axis, tally in tallies.items()],
+        "assessments": _assess(suite, run, states, tallies, own),
         "problems": [{"code": code, "case": case or None} for code, case in sorted(problems)],
     }
 

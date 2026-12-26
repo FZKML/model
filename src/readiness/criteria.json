@@ -18,13 +18,13 @@
         {"id": "repository_index", "about": "product", "issues": [13, 14]},
         {"id": "cited_retrieval", "about": "model", "issues": [16, 17]},
         {"id": "invalidation", "about": "model", "issues": [17, 18]},
-        {"id": "comprehension_supervised", "about": "product", "issues": [38]}
+        {"id": "comprehension_supervised", "about": "product", "issues": [38], "card": {"level": "supervised", "metric": "repository_comprehension"}}
       ]
     },
     {
       "level": 2, "name": "Supervised software engineer", "blocked_by": [],
       "requirements": [
-        {"id": "scorecard_supervised", "about": "product", "issues": [37, 38]},
+        {"id": "scorecard_supervised", "about": "product", "issues": [37, 38], "card": {"level": "supervised", "metric": null}},
         {"id": "human_approval", "about": "model", "issues": [20, 23]},
         {"id": "worker_isolation", "about": "model", "issues": [21, 22]},
         {"id": "ci_controls", "about": "model", "issues": [26, 27]}
@@ -33,7 +33,7 @@
     {
       "level": 3, "name": "Independent specialist engineer", "blocked_by": [],
       "requirements": [
-        {"id": "scorecard_independent", "about": "product", "issues": [38]},
+        {"id": "scorecard_independent", "about": "product", "issues": [38], "card": {"level": "independent", "metric": null}},
         {"id": "specialist_evidence", "about": "product", "issues": [28, 29, 30, 33, 34, 35, 36]},
         {"id": "independent_reproduction", "about": "product", "issues": [31]}
       ]

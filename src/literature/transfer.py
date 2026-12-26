@@ -7,6 +7,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, canonical, reference, seal, sha256
 from source_identity import git_object_id
 
+from . import scope
 from .catalogue import Catalogue, replication, standing
 
 Read = Callable[[str, str, str], bytes | None]
@@ -71,7 +72,8 @@ def compare(catalogue: Catalogue, link: str, read: Read) -> Finding:
         raise ContractError("unknown_assumption")
     rows = []
     for key in sorted(result["assumptions"]):
-        text = next(entry["text"] for entry in version["assumptions"] if entry["id"] == key)
+        assumed = next(entry for entry in version["assumptions"] if entry["id"] == key)
+        text, condition = assumed["text"], assumed.get("condition")
         check = checks.get(key)
         status, why = "unknown", "not_compared"
         if check:
@@ -80,6 +82,12 @@ def compare(catalogue: Catalogue, link: str, read: Read) -> Finding:
             # Agreement needs a place in the code. Disagreement is kept even without one.
             if status == "matched" and fault:
                 status, why = "unknown", fault
+            if condition:
+                # A number beats an opinion, but only downwards: it never upgrades a doubt.
+                if "observed" not in check:
+                    status, why = (status, why) if status != "matched" else ("unknown", "value_not_given")
+                elif not scope.holds(condition, check["observed"]):
+                    status, why = "violated", f"observed {condition['quantity']} {check['observed']}"
         rows.append({"assumption": key, "text": text, "status": status, "why": why})
         if status != "matched":
             reasons.add(f"assumption_{status}")

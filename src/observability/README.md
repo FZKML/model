@@ -43,6 +43,22 @@ repository: with it, a run can be linked to its task.
   so real times are longer. Always show `count` next to a p95: with fewer than 20 values it is the maximum.
 - Do not compare cohorts of different task classes.
 
+## Serving a model
+
+An attempt that used a model may add `serving` (version 1.1.0): the digest of the model arm, a cold or warm start,
+load and generation time, and accelerator memory. The summary then adds:
+
+| Value | How |
+|---|---|
+| Latency | The inference stage, separately for cold and warm starts. An unknown start is in neither |
+| Peak memory, accelerator memory | Highest known value. If `missing` is above 0 the real peak may be higher |
+| Tokens | Total of all attempts, failed ones too, and per accepted run |
+| Throughput | Output tokens per 1,000 seconds, from attempts that report both tokens and time. `count` says how many |
+| Accepted | Accepted runs per 10,000 planned. `null` while a report is missing, extra or disputed |
+
+Pass `configuration` to refuse a cohort that mixes model arms. Compare arms only on the same tasks, with
+`src/routing/` (#39). Reports without `serving` stay at version 1.0.0 and can be replayed as before.
+
 ## When telemetry fails
 
 `Metrics.emit` never raises. It returns False and counts the loss in `dropped`, so running work keeps its own outcome.
@@ -102,7 +118,7 @@ one whole. That deletion is not implemented.
 | Queue delay and stage times | No | None | `metrics.attempt` from a real worker |
 | Worker limits | No | Profiles in `specs/worker/profiles.json` (#21) | Matched workloads of #22 |
 | Peak model memory | No | Method in `docs/infra/isolation/` (#22) | One model, one host, fixed context |
-| Tokens per second | No | None | Same run |
+| Tokens per second, load time | No | None | `serving` of the same run |
 | Energy | No | None | Wall meter. Without one it stays `missing` |
 | Review time | No | None | `metrics.review` |
 

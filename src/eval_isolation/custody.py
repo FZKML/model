@@ -8,7 +8,6 @@ import hashlib
 import hmac
 import sqlite3
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +15,7 @@ from fzkml_common import ContractError, Record, canonical, loads, reference, sea
 from fzkml_common.ledger import connect, refuse_nested, transaction
 from trust_boundary import Authority, Principal
 
+from .author import DEVELOPMENT, Task, duplicate_answers
 from .similarity import carries, near_duplicate, telling
 
 ACCESS = "eval_request.access"
@@ -54,16 +54,6 @@ CREATE TABLE IF NOT EXISTS audit (
 ) STRICT;
 """
 _TABLES = ("sets", "tasks", "runs", "steps", "seen", "flags", "audit")
-
-
-@dataclass(frozen=True)
-class Task:
-    id: str
-    category: str
-    prompt: str
-    answer: str
-    canary: str
-    """A random string placed in the answer material. Finding it anywhere else proves a leak."""
 
 
 class Custody:
@@ -105,6 +95,10 @@ class Custody:
                 raise ContractError("canary_missing")
             if any(carries(item.prompt, item.canary) for item in tasks):
                 raise ContractError("canary_in_prompt")
+            if any(DEVELOPMENT in item.prompt for item in tasks):
+                raise ContractError("development_task")
+            if duplicate_answers(tasks, self.db.execute("SELECT answer, canary FROM tasks")):
+                raise ContractError("duplicate_answer")
             texts = [*prior, *(row[0] for row in self.db.execute("SELECT prompt FROM tasks"))]
             for index, item in enumerate(tasks):
                 others = [*texts, *(other.prompt for other in tasks[:index])]
@@ -144,6 +138,9 @@ class Custody:
                 raise ContractError("identities_not_separate")
             if subject in {author.controller, people[scorer].controller, custodian.controller}:
                 raise ContractError("same_author_scoring")
+            # Whoever hands over the prompts could hand over a hint with them.
+            if people[runner].controller in {author.controller, people[scorer].controller}:
+                raise ContractError("runner_knows_answers")
             # A scorer reads answers, so nobody on that side may be a candidate for this set, ever.
             for body in self.db.execute("SELECT record FROM runs WHERE set_id = ?", (access["set"],)):
                 earlier = loads(body[0])["payload"]
@@ -196,7 +193,20 @@ class Custody:
         with self._request("submit", request, now, content=output) as (candidate, access):
             _, task = self._assigned(access, candidate, "candidate")
             self._after(access["run"], task, "delivered")
-            self._step(access["run"], task, "submitted", output.encode())
+            # The canary is only in the answer material, so this candidate has seen some of it.
+            leaked = [
+                row[0] for row in self.db.execute("SELECT id, canary FROM tasks").fetchall()
+                if carries(output, row[1])
+            ]
+            if leaked:
+                self._flag("run", access["run"], "canary_in_output")
+                for name in leaked:
+                    self._flag("task", name, "found_in_candidate_output")
+                self._audit(now, candidate.id, "scan", access["run"], "leak_found")
+            else:
+                self._step(access["run"], task, "submitted", output.encode())
+        if leaked:  # Raised after the flags are stored, so that they stay.
+            raise ContractError("canary_in_output")
 
     def read_answer(self, request: Any, now: str) -> dict[str, str]:
         """Prompt, answer, rubric and output, for the assigned scorer, once an output exists."""
@@ -269,13 +279,15 @@ class Custody:
             raise ContractError("unknown_channel")
         refuse_nested(self.db)
         texts = list(texts)
+        # A log or a chat can break a canary over two entries.
+        whole = "".join(texts)
         records = []
         with transaction(self.db):
             leaked: dict[str, int] = {}
             rows = self.db.execute("SELECT id, set_id, prompt, answer, canary FROM tasks").fetchall()
             for task, owner, prompt, answer, canary in rows:
                 known = answer.replace(canary, "")
-                if any(
+                if carries(whole, canary) or any(
                     carries(text, canary) or (channel in _LASTING and (
                         near_duplicate(prompt, text) or (telling(known) and carries(text, known))
                     ))
@@ -288,6 +300,27 @@ class Custody:
                 records.append(self.exposure(owner, number, channel, runs, now))
             self._audit(now, "scanner", "scan", channel, "leak_found" if leaked else "clean")
         return records
+
+    def witnessed(self, person: str, set_id: str, now: str) -> int:
+        """Record that someone saw this set by another way than a run, and void the runs that breaks.
+
+        Everyone under the same controller counts as having seen it. Returns the number of runs voided.
+        """
+        refuse_nested(self.db)
+        side = self.authority.principal(person).controller
+        with transaction(self.db):
+            tasks = self._tasks(set_id)
+            if not tasks:
+                raise ContractError("unknown_set")
+            self.db.executemany("INSERT OR IGNORE INTO seen VALUES (?, ?)", [(side, task) for task in tasks])
+            voided = 0
+            for name, body in self.db.execute("SELECT id, record FROM runs WHERE set_id = ?", (set_id,)).fetchall():
+                candidate = loads(body)["payload"]["candidate"]
+                if side in self.authority.store.controllers([candidate]):
+                    self._flag("run", name, "candidate_saw_answers")
+                    voided += 1
+            self._audit(now, person, "witnessed", set_id, "recorded")
+        return voided
 
     def exposure(self, name: str, tasks: int, channel: str | None, runs: int, now: str) -> Record:
         """Say publicly that tasks are no longer blind. Also used for sets never held here."""

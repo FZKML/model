@@ -1,0 +1,226 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "input_changed",
+        "library_changed",
+        "proof_changed",
+        "specification_changed",
+        "target_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "level_checked_theorem",
+        "no_correspondence",
+        "transfer_blocked"
+      ]
+    },
+    "digest": "sha256:5d2a21ddb818087f3a95b39d36dddcf4f787094bc1f4218d9b5315007145d92c",
+    "inputs": [
+      {
+        "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
+        "id": "synthetic:formal:graph",
+        "revision": "1",
+        "role": "graph"
+      },
+      {
+        "digest": "sha256:1f42ede9f186a9182459fd36d9e71430b120a17a4a06052f0927b45b9048ddca",
+        "id": "synthetic:formal:exact",
+        "revision": "1",
+        "role": "receipt"
+      },
+      {
+        "digest": "sha256:5e43d41f0c64d48d3998379ab1eb13a0e752b069bab6b5d648613f4d9982935c",
+        "id": "synthetic:formal:exact",
+        "revision": "1",
+        "role": "statement"
+      }
+    ],
+    "kind": "formal.conclusion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:01b99e1e8769649c4759e99bf30dd11a4033e1b8f78f57bb787a28d7792c2643",
+      "id": "synthetic:formal:exact#conclusion"
+    }
+  },
+  "payload": {
+    "asked": "range",
+    "assumptions": [
+      {
+        "kind": "axiom",
+        "name": "Quot.sound"
+      },
+      {
+        "kind": "axiom",
+        "name": "propext"
+      }
+    ],
+    "basis": "kernel",
+    "certifies_implementation": true,
+    "correspondence": null,
+    "correspondence_state": "none",
+    "first_gap": "obligation",
+    "gaps": [
+      "compiled_artifact_not_modeled",
+      "obligation_open",
+      "semantics_differ",
+      "unmodeled_memory_safety",
+      "unmodeled_privacy",
+      "unmodeled_timing"
+    ],
+    "level": "checked_theorem",
+    "path": [
+      {
+        "state": "stated",
+        "step": "statement",
+        "subject": "synthetic:halve_range"
+      },
+      {
+        "state": "checked_theorem",
+        "step": "checker",
+        "subject": "lean"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/range"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "linked",
+        "step": "specification",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "reference",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "implementation",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "constraint",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "linked",
+        "step": "test",
+        "subject": "toy:spec/rounding"
+      },
+      {
+        "state": "open",
+        "step": "obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "state": "sampled_test_present",
+        "step": "obligation",
+        "subject": "toy:obligation/total"
+      },
+      {
+        "state": "none",
+        "step": "correspondence",
+        "subject": "host.rs"
+      },
+      {
+        "state": "not_modeled",
+        "step": "compiled_artifact",
+        "subject": "host.rs"
+      }
+    ],
+    "problems": [
+      "no_correspondence"
+    ],
+    "receipt": "sha256:fb75c3d9951f03b9863327ecdcc21c55359544338af2ab9ed2f61588aa382d14",
+    "schema_version": "1.1.0",
+    "statement": "sha256:aa64c1fd819310af4ad19e3b8900de3469e16ee41ca6e75b2774265e5001d92d",
+    "transfer": "blocked",
+    "trusted_base": [
+      "lean_kernel"
+    ],
+    "unresolved": [
+      {
+        "closed_by": "A reproducible build, or a proof about the binary.",
+        "code": "artifact_matches_source",
+        "subject": "host.rs"
+      },
+      {
+        "closed_by": "The same check, or a theorem about the caller.",
+        "code": "caller_establishes_hypothesis",
+        "subject": "hypothesis-1"
+      },
+      {
+        "closed_by": "A check that refuses any other value before this code.",
+        "code": "caller_respects_domain",
+        "subject": "n"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "memory_safety"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "privacy"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "timing"
+      },
+      {
+        "closed_by": "An argument that no value in the domain behaves differently.",
+        "code": "numbers_mean_the_same",
+        "subject": "mathematical_integers/rust"
+      },
+      {
+        "closed_by": "Whatever the specification graph names for it.",
+        "code": "specification_obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "closed_by": "A reviewed correspondence record.",
+        "code": "statement_describes_code",
+        "subject": "host.rs"
+      }
+    ]
+  }
+}

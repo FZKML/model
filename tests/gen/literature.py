@@ -7,6 +7,22 @@ from trust_support import T1
 from literature import Catalogue, decide
 
 
+def disputed() -> dict:
+    """A result that holds from three clients on, and a paper that says otherwise for the same case."""
+    def clients(low: str) -> list[dict]:
+        return [{"id": "clients", "text": f"At least {low} clients take part.", "at": lit.at(),
+                 "condition": {"quantity": "clients", "relation": "at_least", "values": [low]}}]
+
+    result = {"id": "bound", "text": "The output leaks at most e.", "at": lit.at("3"), "assumptions": ["clients"]}
+    against = lit.version(
+        "version:against", "work:against", authors=lit.OUTSIDE, assumptions=clients("5"), results=[result],
+        cites=[{"version": "version:preprint", "result": "bound", "use": "disputes"}],
+    )
+    ours = lit.version("version:preprint", assumptions=clients("3"), results=[result])
+    checks = [lit.check("clients", observed="3")]
+    return lit.payload([ours, against], schema_version="1.1.0", links=[lit.link(comparisons=checks)])
+
+
 def build() -> dict[str, bytes]:
     def transfer(body: dict, name: str = "link:noise") -> dict:
         return decide(Catalogue(body), name, lit.read, record=lit.sealed(body), now=T1, actor=ACTOR,
@@ -22,6 +38,7 @@ def build() -> dict[str, bytes]:
     text["payload"]["versions"][0]["full_text"] = "Synthetic."
     return {
         "valid/catalogue.json": encode(lit.sealed(body)),
+        "valid/catalogue-disputed.json": encode(lit.sealed(disputed())),
         "valid/transfer-violated-assumption.json": encode(transfer(body)),
         "valid/transfer-title-only.json": encode(transfer(body, "link:title")),
         "valid/transfer-withdrawn-source.json": encode(transfer(withdrawn)),

@@ -15,7 +15,19 @@ from pathlib import Path
 from repo_index import GitSource
 from spec_graph.core import load
 
-from . import Reading, answer, contract_from_graph, grade, hand_suite, published_suite
+from . import (
+    AggregationReading,
+    Reading,
+    aggregation_contract,
+    aggregation_suite,
+    answer,
+    contract_from_graph,
+    grade,
+    hand_suite,
+    published_aggregation_suite,
+    published_suite,
+)
+from .aggregation import SPEC
 
 
 def main() -> None:
@@ -28,12 +40,19 @@ def main() -> None:
     source = GitSource("github.com/fzkml/fzkml", arguments.git, arguments.commit)
     blobs = {entry.path: entry.oid for entry in source.entries}
     contract = contract_from_graph(load(source))
+
+    def read(path: str) -> bytes:
+        return source.blob(blobs[path])
+
     here = Path(__file__).parent
+
+    def digest_all(*paths: Path) -> str:
+        return "sha256:" + hashlib.sha256(b"".join(path.read_bytes() for path in paths)).hexdigest()
 
     def digest(path: Path) -> str:
         return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
-    own = digest(here / "reading.py")
+    own = digest_all(here / "reading.py", here / "aggregation.py")
     identity = {"id": Reading.id, "language": "python", "revision": own, "digest": own}
     configuration = {
         "library_lock": digest(here.parents[1] / "requirements.txt"),
@@ -42,11 +61,15 @@ def main() -> None:
         "target": f"{sys.platform}-{platform.machine()}",
     }
     suites = {
-        "hand": hand_suite(contract),
-        "published": published_suite(contract, source.commit, lambda path: source.blob(blobs[path])),
+        "hand": (hand_suite(contract), Reading(contract)),
+        "published": (published_suite(contract, source.commit, read), Reading(contract)),
     }
-    for name, suite in suites.items():
-        run = answer(suite, Reading(contract), identity=identity, configuration=configuration)
+    if SPEC in blobs:
+        pooled, asked = aggregation_contract(read(SPEC)), AggregationReading()
+        suites["aggregation"] = aggregation_suite(pooled), asked
+        suites["aggregation, published"] = published_aggregation_suite(pooled, source.commit, read), asked
+    for name, (suite, implementation) in suites.items():
+        run = answer(suite, implementation, identity=identity, configuration=configuration)
         print(name, json.dumps(grade(suite, run, at="2030-01-01T00:00:00Z"), indent=2))
 
 

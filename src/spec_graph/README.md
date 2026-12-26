@@ -8,6 +8,9 @@ PYTHONPATH=src python3 -m spec_graph trace rounding --git ../fzkml \
 ```
 
 `report` lists every gap. `--since OID` keeps the mappings made at an older commit.
+`impact --since OID` lists each rule touched between two commits: the cause, the old and new value,
+the places to read again, its obligations, and whether the contract kept its version. With
+`--symbols` it also names the code symbols around those places and what refers to them (#13).
 
 ## How a fact gets in
 
@@ -30,6 +33,12 @@ A fresh build cannot tell that a rule changed in the specification and in the co
 both texts agree again. `carry(old, new)` keeps the old pins, so those mappings stay stale until
 someone accepts a fresh build. A contract whose bytes changed voids all of its mappings.
 
+### A version that did not move
+
+Between Core `38fb1d0a4498fae70a215dbed9ae0c3c1ca2487a` and `43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf`
+the file of `sensitivity-pilot-a1-v1` changed under the same version. `impact` reports it as
+`edited_in_place` and marks its mappings stale. A reader who compares versions only would miss it.
+
 ## One trace, end to end
 
 `fzknum:json/rounding` at Core `43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf`:
@@ -48,7 +57,7 @@ the text is recorded, and it is the part most in need of a second person.
 
 ## What is not covered at that commit
 
-20 of 35 rules are linked. The other 15 are unknown:
+25 of 47 rules are linked, also at `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37`. The other 22 are unknown:
 
 - `fzknum` `field.modulus`: the Rust value comes from the `ark-bn254` library, so no line states it.
 - `fzknum` `field.domain_bytes` and `public_input_order`: no Python reference states them.
@@ -57,15 +66,22 @@ the text is recorded, and it is the part most in need of a second person.
   test or a constant in the host code.
 - `sensitivity-pilot-a1`: a reference calculation that is not in the runtime. Four records state the
   same sensitivity, and they agree.
+- `protected-aggregation` `aggregate.rounding`: no constraint. The proved relation covers each local
+  step. Python and Rust round the released average, but no proof covers that division.
+- `protected-aggregation` `context_scalar.bytes`, `generator.tag`, `key_epoch.first`,
+  `relation.tag`, `data.packing`: no Python reference states them. For the first two no mapped test
+  does either. `numeric_contract` names another contract and has no mapping at all.
 - `m0-relation` rounds ties **up**. `fzknum` rounds ties to even. They are different contracts, so
   this is not a contradiction, and evidence for one says nothing about the other.
 
 Open obligations: independent review, whether the Python restatement of the rounding constraints
-equals the Rust constraints, commitment binding, and the sensitivity derivation.
+equals the Rust constraints, commitment binding, the sensitivity derivation, a proof of the aggregate
+division, and that nobody knows the relation between the two commitment generators.
 
 ## Limits
 
 - `unknown` can mean that the table in `core.py` has no rule for a place that does exist.
 - Patterns read text, not meaning. Dead code or a comment with the same text would match.
-- Only the listed contracts are read. The protected aggregation relation is not.
+- Only the listed contracts are read, and only the facts that `core.py` names in them. The superseded
+  `aggregation-v1` is not read.
 - The private research reference R3-01 was not available. Nothing here is based on it.

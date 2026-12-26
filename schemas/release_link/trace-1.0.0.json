@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/release_link/trace-1.0.0.json",
+  "title": "What one OS artifact was made from and checked against, version 1.0.0",
+  "description": "Connects one artifact to exact Core revisions, specifications, fixtures, toolchain, target, configuration and verification scope. It decides nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact",
+    "graph",
+    "os_revision",
+    "core_revisions",
+    "standing",
+    "release",
+    "unreleased_inputs",
+    "inputs",
+    "closure",
+    "missing"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "artifact": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "graph": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "os_revision": {
+      "description": "The commit of the OS artifact or consumer.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "core_revisions": {
+      "description": "Every Core commit it consumed something from. More than one is possible and is shown.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$"
+      }
+    },
+    "standing": {
+      "description": "RELEASED needs a bound release of the artifact itself. DEVELOPMENT is not a release.",
+      "enum": [
+        "RELEASED",
+        "DEVELOPMENT",
+        "UNKNOWN"
+      ]
+    },
+    "release": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unreleased_inputs": {
+      "description": "Inputs that are not themselves part of a release.",
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "inputs": {
+      "description": "The artifact and everything it depends on.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20000,
+      "items": {
+        "$ref": "graph-1.1.0.json#/properties/nodes/items"
+      }
+    },
+    "closure": {
+      "description": "Digest of the inputs and of the edges between them.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "missing": {
+      "description": "Kinds of input that the graph does not name for this artifact.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  }
+}

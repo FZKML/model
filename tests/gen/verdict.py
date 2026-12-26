@@ -23,6 +23,11 @@ def build() -> dict[str, bytes]:
         "valid/control-matrix-no-collector.json": matrix(Subject(), created_at=NOW, source=None),
     }
     world.close()
+    before = copy(passed)
+    before["payload"]["schema_version"] = "1.0.0"
+    for name in ("evidence", "shared_control", "collector"):
+        del before["payload"][name]
+    files["valid/decision-1-0.json"] = reseal(before)
     grants = copy(passed)
     grants["payload"]["authority"] = "MERGE"
     verdict = copy(evidence[0]["record"])

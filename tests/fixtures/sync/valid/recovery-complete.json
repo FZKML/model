@@ -15,7 +15,7 @@
         "all_objects_verified"
       ]
     },
-    "digest": "sha256:dba00be23a64087e7689c5084ef938dbb02f7cc50248a202e8283e4b65e8444b",
+    "digest": "sha256:5e32ad6d9e3c58dda78263a86bc3a37f1015d9e5732e089c2269d03edd289b67",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,12 +23,12 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:968d064de13f973c6a6e91a81a4fbe9032994f3463199595ea5baa300e3b9963",
+      "digest": "sha256:2ba478f7974561258a4ea20c5c24a3383a925a02977fd592321f7fb13e7aeeed",
       "id": "sync:recovery:1"
     }
   },
   "payload": {
-    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
+    "checkpoint": "sha256:0cb534a82ea536452b90b77149a1f188eaa5e8eb59d074e04d808e6c5e6e559f",
     "index_repaired": 0,
     "reason": "all_objects_verified",
     "refused": {
