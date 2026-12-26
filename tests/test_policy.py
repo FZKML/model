@@ -390,3 +390,129 @@ class Documents(ContractTest):
         tests = Path(__file__).read_text()
         self.assertEqual([reason for reason in REASONS if f'"{reason}"' not in tests], [])
         self.assertTrue(issubclass(ContractError, ValueError))
+
+
+class Reinstatement(Rights):
+    """Bringing one permission back must not bring back any other."""
+
+    PATHS = ("storage", "retrieval", "training", "redistribution", "acquisition")
+
+    def reinstate(self, first: Any, **changes: Any) -> Any:
+        """Withdraw a grant, then record an active revision that differs in ``changes``."""
+        ended = self.world.withdraw(self.source, first)
+        kept = {k: v for k, v in first["payload"].items() if k != "schema_version"}
+        name = first["envelope"]["subject"]["id"].rsplit(":", 1)[1]
+        return self.world.grant(self.source, name, previous=ended, **{**kept, **changes})
+
+    def test_only_the_named_operation_comes_back(self) -> None:
+        for back in self.PATHS:
+            self.setUp()
+            everything = {"operations": list(self.PATHS)}
+            first = self.world.grant(self.source, "first", **everything)
+            self.world.grant(self.source, "second", **everything)
+            self.reinstate(first, operations=[back])
+            for asked in self.PATHS:
+                with self.subTest(back=back, asked=asked):
+                    self.expect("rights_verified" if asked == back else "rights_withdrawn", operation=asked)
+
+    def test_only_the_named_principal_purpose_and_audience_come_back(self) -> None:
+        wide = {
+            "principals": [READER, "worker:other"], "purposes": ["internal_research", "product"],
+            "audience": "public",
+        }
+        for narrow, asked in (
+            ({"principals": [READER]}, {"by": "other"}),
+            ({"purposes": ["internal_research"]}, {"declared_purpose": "product"}),
+            ({"audience": "organization"}, {"audience": "public"}),
+        ):
+            self.setUp()
+            first = self.world.grant(self.source, "first", **wide)
+            self.world.grant(self.source, "second", **wide)
+            self.reinstate(first, **narrow)
+            with self.subTest(**asked):
+                self.expect("rights_verified")
+                self.expect("rights_withdrawn", **asked)
+
+    def test_someone_the_grant_never_covered_is_not_held_back(self) -> None:
+        first = self.world.grant(self.source, "first")
+        self.world.grant(self.source, "second", principals=["worker:other"])
+        ended = self.world.withdraw(self.source, first)
+        self.expect("rights_withdrawn", by="other")
+        self.world.withdraw(self.source, ended, status="active")
+        self.expect("rights_verified", by="other")
+
+    def test_a_dispute_settled_for_one_operation_stays_for_the_rest(self) -> None:
+        both = {"operations": ["retrieval", "training"]}
+        first = self.world.grant(self.source, "first", **both)
+        self.world.grant(self.source, "second", **both)
+        disputed = self.world.withdraw(self.source, first, status="disputed")
+        self.world.grant(self.source, "first", previous=disputed, operations=["retrieval"])
+        self.expect("rights_verified")
+        self.expect("rights_conflicting", operation="training")
+
+    def test_a_prohibition_ends_only_for_the_operations_named(self) -> None:
+        both = {"operations": ["training", "redistribution"]}
+        for status in ("withdrawn", "active"):
+            self.setUp()
+            self.world.grant(self.source, "permit", **both)
+            ban = self.world.grant(self.source, "ban", effect="prohibit", **both)
+            self.world.grant(
+                self.source, "ban", previous=ban, effect="prohibit", status=status, operations=["training"]
+            )
+            with self.subTest(status):
+                self.expect("rights_conflicting", operation="redistribution")
+                self.expect(
+                    "rights_verified" if status == "withdrawn" else "rights_conflicting", operation="training"
+                )
+
+    def test_restating_a_prohibition_does_not_reach_an_operation_already_freed(self) -> None:
+        self.world.grant(self.source, "permit", operations=["retrieval"])
+        ban = self.world.grant(self.source, "ban", effect="prohibit", operations=["retrieval", "training"])
+        self.expect("rights_conflicting")
+        freed = self.world.grant(
+            self.source, "ban", previous=ban, effect="prohibit", status="withdrawn", operations=["retrieval"]
+        )
+        self.expect("rights_verified")
+        again = self.world.grant(
+            self.source, "ban", previous=freed, effect="prohibit", operations=["training"]
+        )
+        self.expect("rights_verified")
+        self.world.grant(self.source, "ban", previous=again, effect="prohibit", operations=["retrieval"])
+        self.expect("rights_conflicting")
+
+    def test_a_lifted_repository_prohibition_ends_only_where_named(self) -> None:
+        repo = self.world.add(repository())
+        blob = self.world.add(git("blob", b"x", repo))
+        both = {"operations": ["retrieval", "training"]}
+        self.world.grant(blob, "blob", **both)
+        ban = self.world.grant(repo, "repo", effect="prohibit", **both)
+        self.world.grant(repo, "repo", previous=ban, effect="prohibit", status="withdrawn")
+        self.expect("rights_verified", blob)
+        self.expect("rights_prohibited", blob, operation="training")
+
+    def test_a_later_full_revision_restores_the_rest(self) -> None:
+        both = {"operations": ["retrieval", "training"]}
+        first = self.world.grant(self.source, "first", **both)
+        partial = self.reinstate(first, operations=["retrieval"])
+        self.expect("rights_withdrawn", operation="training")
+        self.world.grant(self.source, "first", previous=partial, **both)
+        self.expect("rights_verified", operation="training")
+
+    def test_reinstating_a_file_leaves_its_container_withdrawn(self) -> None:
+        leaf = self.world.add(member(self.source, "leaf", b"leaf"))
+        outer = self.world.grant(self.source, "outer")
+        inner = self.world.grant(leaf, "inner")
+        self.world.withdraw(self.source, outer)
+        ended = self.world.withdraw(leaf, inner)
+        self.world.withdraw(leaf, ended, status="active")
+        self.expect("rights_withdrawn", leaf)
+
+    def test_a_decision_from_before_the_withdrawal_stays_stale(self) -> None:
+        first = self.world.grant(self.source, "first")
+        decision = self.decide()
+        self.reinstate(first)
+        with self.assertRaises(ContractError) as caught, self.world.engine.using(
+            decision, principal=READER, operation="retrieval", identity=subject(self.source), now=T1
+        ):
+            self.fail("must not run")
+        self.assertEqual(caught.exception.code, "stale_authorization")
