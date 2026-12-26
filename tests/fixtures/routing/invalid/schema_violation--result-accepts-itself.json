@@ -16,7 +16,7 @@
         "acceptance_not_obtained"
       ]
     },
-    "digest": "sha256:95f8c206dbd94b7f6ca1a3cd3e26e46df08b851a5f46a4a02ce8e451e4a3cfb1",
+    "digest": "sha256:5822931e8be5872d690a39af5d8428f844ce308194749a22d6b0476ec000e64e",
     "inputs": [
       {
         "digest": "sha256:748d0a48e40486299da54756530c6a206eba4b5adbeb5b7fb07627777a6fca1e",
@@ -31,25 +31,39 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:993b39654f043d97a6f5ce4a274f484d6d809798620286d166219257b7d47fd0",
+      "digest": "sha256:4b8ae8088d052d2e8b7b6647a39aeab90c69fe44a6532bd3e46ea0c9040e2b31",
       "id": "routing:coding"
     }
   },
   "payload": {
     "arms": [
       {
+        "abstained": 0,
         "accepted": 2,
         "accepted_bound": 2236,
+        "assisted": 0,
+        "attempts": 10,
         "cold_ms": 100,
+        "correct": 2,
         "cost_micros": 50,
         "cost_micros_per_verified": 25,
         "critical_failures": 0,
+        "elapsed_ms": 1000,
         "evidence_correct": 10,
         "evidence_required": 10,
+        "failed_attempts": 0,
         "id": "base",
+        "interventions": 0,
         "not_run": 0,
+        "output_tokens": null,
+        "output_tokens_per_second_milli": null,
         "patches": 2,
+        "peak_accelerator_bytes": null,
         "peak_bytes": 500,
+        "prompt_tokens": null,
+        "regression_free": 2,
+        "regression_free_bound": 2236,
+        "retries": 0,
         "tasks": 10,
         "tool_calls": 20,
         "tool_calls_valid": 20,
@@ -58,22 +72,37 @@
         "ungraded": 0,
         "verified": 2,
         "verified_bound": 367,
+        "verified_per_hour_milli": 7200000,
         "warm_ms_median": 100,
         "warm_ms_p95": 100
       },
       {
+        "abstained": 0,
         "accepted": 7,
         "accepted_bound": 6518,
+        "assisted": 0,
+        "attempts": 10,
         "cold_ms": 100,
+        "correct": 7,
         "cost_micros": 50,
         "cost_micros_per_verified": 8,
         "critical_failures": 0,
+        "elapsed_ms": 1000,
         "evidence_correct": 10,
         "evidence_required": 10,
+        "failed_attempts": 0,
         "id": "cand",
+        "interventions": 0,
         "not_run": 0,
+        "output_tokens": null,
+        "output_tokens_per_second_milli": null,
         "patches": 7,
+        "peak_accelerator_bytes": null,
         "peak_bytes": 500,
+        "prompt_tokens": null,
+        "regression_free": 7,
+        "regression_free_bound": 6518,
+        "retries": 0,
         "tasks": 10,
         "tool_calls": 20,
         "tool_calls_valid": 20,
@@ -82,6 +111,7 @@
         "ungraded": 0,
         "verified": 7,
         "verified_bound": 3933,
+        "verified_per_hour_milli": 25200000,
         "warm_ms_median": 100,
         "warm_ms_p95": 100
       }
@@ -101,6 +131,6 @@
     ],
     "plan": "sha256:748d0a48e40486299da54756530c6a206eba4b5adbeb5b7fb07627777a6fca1e",
     "role": "coding",
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0"
   }
 }
