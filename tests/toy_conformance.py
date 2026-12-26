@@ -1,5 +1,6 @@
 """A synthetic copy of the contract's shape, so tests need no Core checkout."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -30,3 +31,11 @@ def graph(spec: str = SPEC, prose: str = PROSE):  # type: ignore[no-untyped-def]
     source = MemorySource("example.invalid/synthetic/core", {core.JSON: spec, core.PROSE: prose})
     rules = [rule for rule in core.RULES if rule.contract == core.NUM]
     return build(source, [Contract(core.NUM, core.JSON, r'"contract_version": "([^"]+)"')], rules)
+
+
+def aggregation_text() -> bytes:
+    """The sentences that the aggregation reading was written from, in a synthetic file."""
+    from conformance.aggregation import _STATED
+
+    stated = {key: f"synthetic; {text}." for key, text in _STATED.items()}
+    return json.dumps({"version": "synthetic-aggregation", **stated}).encode()
