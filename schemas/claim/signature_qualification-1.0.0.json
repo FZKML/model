@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/claim/signature_qualification-1.0.0.json",
+  "title": "Signature suite qualification payload, version 1.0.0",
+  "description": "What is shown and what is open for one implementation of one published signature standard. Approves nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "suite",
+    "implementation",
+    "requirements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "suite": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "digest",
+        "licence"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "licence": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement",
+          "state",
+          "evidence"
+        ],
+        "properties": {
+          "requirement": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "state": {
+            "enum": [
+              "met",
+              "not_met",
+              "unknown"
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

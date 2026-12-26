@@ -18,7 +18,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:b139050d134c15b2c5f447c96394390de978da40c1e1e59af486c4f416b58a17",
+    "digest": "sha256:dd9169fc597e46830265113781e84364472c3eb3297e7311573bfc89725d5c62",
     "inputs": [],
     "kind": "admission.derivation",
     "policy_epoch": 0,
@@ -26,15 +26,15 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:1ec36dbee3becf44c6c8b5fc76c46a722106a5ec661ffdcc7857a372ed451a80",
-      "id": "memory:derived:0fdb7786d79f71e0f7daa8dd91265dc12ba959eaef9c8f7ba4ecc17350b113c0"
+      "digest": "sha256:b25811de3d7703eefb3648af396b691402140a8bc885ea2d003c17971ff09125",
+      "id": "memory:derived:7b4650df78c28e9085b55225f943e797d26bd4a915d0627dae7d885ca2e1adf2"
     }
   },
   "payload": {
     "content_digest": "sha256:4bc3d97b79e92e83fbe66165f5ed2a7fdca5dc6ad4c0c4c86a6a53ac4a1d1ad1",
     "kind": "embedding",
     "parents": [
-      "memory:item:42d849082c749d4925f6cd41c9d2a9baeb45412f2b99553960195689305b2a09"
+      "memory:item:e384b0bfdf98bab977b17d046dd201d1b602d344a06a92ee8be9af9c9680faf5"
     ],
     "schema_version": "1.0.0",
     "sources": []

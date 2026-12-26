@@ -1,0 +1,114 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "implementation_changed",
+        "requirements_changed",
+        "vulnerability_reported"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "open_dependency_admitted",
+        "open_encodings_canonical",
+        "open_implementation_pinned",
+        "open_independent_review",
+        "open_key_ceremony_recorded",
+        "open_mutations_refused",
+        "open_rotation_and_revocation_rehearsed",
+        "open_side_channels_assessed",
+        "open_signer_separated",
+        "open_standard_named",
+        "open_vectors_accepted"
+      ]
+    },
+    "digest": "sha256:ec52fd4acfc2161d4c395ae9aad2c1ff98e04466470c5b1ca20cd3a545657218",
+    "inputs": [],
+    "kind": "claim.signature_qualification",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7d452fd0636a7c55b687a3567883b7ec5adb98c43232710b1482629b2f704c32",
+      "id": "claim:signature:d3ef5e028ecaa8b683f67a293855c696"
+    }
+  },
+  "payload": {
+    "approved": true,
+    "implementation": {
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "licence": "none",
+      "name": "synthetic-library",
+      "version": "1.0.0"
+    },
+    "requirements": [
+      {
+        "evidence": null,
+        "requirement": "standard_named",
+        "state": "unknown"
+      },
+      {
+        "evidence": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "requirement": "asymmetric",
+        "state": "met"
+      },
+      {
+        "evidence": null,
+        "requirement": "implementation_pinned",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "dependency_admitted",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "vectors_accepted",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "mutations_refused",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "encodings_canonical",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "signer_separated",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "key_ceremony_recorded",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "rotation_and_revocation_rehearsed",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "side_channels_assessed",
+        "state": "unknown"
+      },
+      {
+        "evidence": null,
+        "requirement": "independent_review",
+        "state": "unknown"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "suite": "synthetic_suite"
+  }
+}
