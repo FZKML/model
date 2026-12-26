@@ -15,7 +15,7 @@
         "objects_lost"
       ]
     },
-    "digest": "sha256:53d336e8886e9ad4c4972d3e83b1801b9f8614b2b4ca603246df57b6ff6c84af",
+    "digest": "sha256:994606a679b576c821d30f50082190e33abfdc3a22895b0ec0be7f4f5212fcb9",
     "inputs": [],
     "kind": "sync.recovery",
     "policy_epoch": 0,
@@ -23,12 +23,12 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:4f3bc9a4329fa1c99501618beedd4c701a0ec060e34aa89d506bf7d067e4f26a",
+      "digest": "sha256:724cb9bc9cede803432e3c6f9e29edb11d70c41495f7d7d9d353f9a3132af2de",
       "id": "sync:recovery:2"
     }
   },
   "payload": {
-    "checkpoint": "sha256:00afee9fbf74311eb2230bc66774521c7f89e1dfece35292b32374cd75614fa9",
+    "checkpoint": "sha256:0cb534a82ea536452b90b77149a1f188eaa5e8eb59d074e04d808e6c5e6e559f",
     "index_repaired": 0,
     "reason": "objects_lost",
     "refused": {
