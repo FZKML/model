@@ -9,6 +9,8 @@ re-runs and dispatches are refused with `endpoint_not_allowed`.
 | `ci_receipt.receipt` | What was visible for one attempt, and whether the collection was complete | Whether it is good |
 | `ci_receipt.decision` | `PASS`, `FAIL` or `NO_DECISION` for that attempt, with reasons | Anything about cryptography, privacy, isolation or hardware |
 
+[EVIDENCE.md](EVIDENCE.md) describes code for artifact and log bytes that is switched off and not used here.
+
 ## Decision
 
 Checked from the top.
