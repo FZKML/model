@@ -42,6 +42,46 @@ PYTHONPATH=src python3 -m traceability ../fzkml ../fzkml-os \
 
 Nobody has moved the pin. The second graph is marked `CANDIDATE`.
 
+## One artifact, everything it stands on
+
+`trace(graph, artifact)` seals one record with the OS revision, every Core revision, the specifications,
+fixtures, feature lock, toolchain, build target, configuration and verification scope, each with its
+digest. What the graph does not name is listed in `missing`.
+
+- `standing` is `RELEASED` only through the artifact's own bound release. Merged code is `DEVELOPMENT`.
+- `unreleased_inputs` names the inputs that no release covers, also under a released artifact.
+- `outdated(trace, graph)` says why a trace is no longer current: `specification_changed`,
+  `fixture_changed`, `dependency_changed`, `configuration_changed`, `toolchain_changed`,
+  `build_target_changed`, `verification_scope_changed`, `revision_changed`, `release_changed`.
+  Evidence for a trace counts only while the list is empty.
+
+### On the real repositories
+
+`revision.py` reads two artifacts from Git objects: the kernel source and the imported Core vectors.
+
+```bash
+PYTHONPATH=src python3 -m traceability.revision ../fzkml ../fzkml-os \
+  43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37 d08dab5e2708404483e1245f33223eed7237a7ba \
+  44a322f956139b5df3884e0f11c539305d2ccea2 d08dab5e2708404483e1245f33223eed7237a7ba
+```
+
+The arguments are the two checkouts, the newest known commit of each main branch, and the two OS commits
+to compare.
+
+| | Kernel source | Imported Core vectors (`pilot-a1`) |
+|---|---|---|
+| Standing | `DEVELOPMENT` | `DEVELOPMENT` |
+| Core revision consumed | **None** | `780e723eda17f0198998748f124d0825c4a1d0cd` |
+| Not named | Core revision, fixture, specification | Build target |
+| Outdated at the second commit | `artifact_changed`, `verification_scope_changed`, `revision_changed` | `revision_changed` |
+| Files with other bytes | The source, `os-kernel.sh`, `os-qemu.sh` | None |
+| Trace | `sha256:6f8497d74294304fc7de049b960a782b2d969d53b424bcda0aa92e70ac6e2586` | `sha256:11270e6b428dc4b8fc622a85856b2160cdf9b2d82ff0f443d8135859fab7463e` |
+
+Impact of the move: `sha256:04ab538fb9e791388df0a125c74e6ea46bc13899c289d5112400000ca0d8920b`.
+
+So a result about the Core vectors says nothing about the OS kernel yet: the kernel uses nothing from Core.
+The vectors are checked on a host with Core's own toolchain, and no file states for which target.
+
 ## Replay the tests
 
 ```bash
@@ -52,6 +92,9 @@ python3 tools/run_tests.py test_release_link
 
 - **Neither product has a tag or release**, so release status is unknown and no released graph exists.
 - The graph holds what the caller puts in. It cannot find a dependency nobody declared.
-- The real query covers one pinned import. Feature locks, images and SBOMs are covered by synthetic
-  graphs only.
+- The real queries cover the kernel source and one pinned import. Images, SBOMs, attestations and
+  reviews are covered by synthetic graphs only. A source is not an image: no build was run.
+- `revision.py` lists by hand which files are configuration and which define a check. A new file that
+  nobody adds to the list is not noticed.
+- Reaching main is what makes a commit `MERGED`. Git tags are not read as releases.
 - Repository ids are not in Git objects. Both were read from GitHub's metadata once and are constants.
