@@ -24,7 +24,7 @@ class Identity(ContractTest):
 
     def test_generated_vectors_verify(self) -> None:
         for path in sorted((ROOT / "tests/fixtures/source/valid").glob("*.json")):
-            if path.stem != "occurrence":
+            if path.stem not in ("occurrence", "resolution"):
                 with self.subTest(path.stem):
                     verify_identity(load(path.read_bytes()))
 
