@@ -1,0 +1,104 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:4c069697a7186ee8fd3420e1e14207667623ce50470069cc7254b33cb00914a5",
+    "inputs": [],
+    "kind": "metrics.attempt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:213da91a53fd3f0703cc11d66e271f0a18bcdc1f17c20e346655b6d06a4854a9",
+      "id": "run:2faaab3188b3575f0ef794353ccaccb0/1"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "inference_calls": {
+      "basis": "measured",
+      "value": 1
+    },
+    "run": "run:2faaab3188b3575f0ef794353ccaccb0",
+    "schema_version": "1.1.0",
+    "serving": {
+      "accelerator_memory_bytes": {
+        "basis": "measured",
+        "value": 700
+      },
+      "configuration": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "generation_milliseconds": {
+        "basis": "measured",
+        "value": 1000
+      },
+      "load_milliseconds": {
+        "basis": "measured",
+        "value": 900
+      },
+      "start": "cold"
+    },
+    "stages": {
+      "context": {
+        "basis": "measured",
+        "value": 5
+      },
+      "inference": {
+        "basis": "measured",
+        "value": 5
+      },
+      "queue": {
+        "basis": "measured",
+        "value": 5
+      },
+      "verify": {
+        "basis": "measured",
+        "value": 5
+      },
+      "worker": {
+        "basis": "measured",
+        "value": 5
+      }
+    },
+    "state": "FAILED",
+    "task_class": "patch",
+    "usage": {
+      "cost_microunits": {
+        "basis": "measured",
+        "value": 100
+      },
+      "cpu_milliseconds": {
+        "basis": "measured",
+        "value": 10
+      },
+      "energy_millijoules": {
+        "basis": "measured",
+        "value": 10
+      },
+      "input_tokens": {
+        "basis": "measured",
+        "value": 10
+      },
+      "output_tokens": {
+        "basis": "measured",
+        "value": 10
+      },
+      "peak_memory_bytes": {
+        "basis": "measured",
+        "value": 10
+      }
+    }
+  }
+}

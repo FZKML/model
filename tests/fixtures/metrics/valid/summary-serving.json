@@ -1,0 +1,148 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:metrics",
+      "role": "metrics"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:d6dd17c652a60e6cc73df027fb055585b15c994c4be4a46b3ce8c4290d37bc82",
+    "inputs": [],
+    "kind": "metrics.summary",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:355d7791845967c4d0b86258be64a985e02766b207f1a719fd13efd8f4c1095e",
+      "id": "metrics:summary:serving"
+    }
+  },
+  "payload": {
+    "alerts": [],
+    "cost": {
+      "attempts_microunits": 200,
+      "basis": "measured",
+      "per_accepted_microunits": 240,
+      "reviews_microunits": 40
+    },
+    "counts": {
+      "accepted": 1,
+      "attempts": 2,
+      "conflicts": 0,
+      "lost_reports": 0,
+      "missing_attempts": 0,
+      "missing_reviews": 0,
+      "retries": 1,
+      "reviews": 1,
+      "runs": 1,
+      "unplanned_reports": 0
+    },
+    "missing": {
+      "context": 0,
+      "cost_microunits": 0,
+      "cpu_milliseconds": 0,
+      "energy_millijoules": 0,
+      "inference": 0,
+      "inference_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "peak_memory_bytes": 0,
+      "queue": 0,
+      "review_cost_microunits": 0,
+      "review_seconds": 0,
+      "verify": 0,
+      "worker": 0
+    },
+    "review_seconds": 60,
+    "schema_version": "1.1.0",
+    "serving": {
+      "accepted_basis_points": 10000,
+      "configuration": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "latency": {
+        "cold": {
+          "count": 1,
+          "median": 5,
+          "p95": 5
+        },
+        "warm": {
+          "count": 1,
+          "median": 5,
+          "p95": 5
+        }
+      },
+      "load": {
+        "count": 1,
+        "median": 900,
+        "p95": 900
+      },
+      "missing": {
+        "accelerator_memory_bytes": 0,
+        "generation_milliseconds": 0,
+        "load_milliseconds": 0,
+        "serving": 0
+      },
+      "peak_accelerator_memory_bytes": 700,
+      "peak_memory_bytes": 10,
+      "starts": {
+        "cold": 1,
+        "unknown": 0,
+        "warm": 1
+      },
+      "throughput": {
+        "count": 2,
+        "output_tokens_per_1000_seconds": 10000
+      },
+      "tokens": {
+        "basis": "measured",
+        "input": 20,
+        "output": 20,
+        "per_accepted": 40
+      }
+    },
+    "stages": {
+      "context": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "inference": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "queue": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "verify": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      },
+      "worker": {
+        "count": 2,
+        "median": 5,
+        "p95": 5
+      }
+    },
+    "states": {
+      "CANCELLED": 0,
+      "COMPLETED": 1,
+      "FAILED": 1,
+      "LIMIT_EXCEEDED": 0,
+      "TIMED_OUT": 0
+    },
+    "status": "COMPLETE",
+    "task_class": null
+  }
+}
