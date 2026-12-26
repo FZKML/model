@@ -4,7 +4,7 @@ from typing import Any
 
 from fzkml_common import Record
 from support import NOW, digest, encode
-from traceability import CORE_ID, edge, graph, impact, node
+from traceability import CORE_ID, edge, graph, impact, node, trace
 
 from .machine import tampered
 
@@ -54,12 +54,35 @@ def upgraded() -> tuple[Record, Record]:
     return before, build_graph(nodes, edges, previous=before)
 
 
+def complete() -> tuple[Nodes, Edges]:
+    """The image with everything a trace asks for."""
+    nodes, edges = parts()
+    for name, kind, fill in (("lock", "feature_lock", "c"), ("target", "build_target", "d"),
+                             ("config", "configuration", "e"), ("scope", "verification_scope", "f")):
+        nodes[f"os:{name}"] = os_node(f"os:{name}", kind, fill)
+        edges.append(edge("os:image", f"os:{name}"))
+    return nodes, edges
+
+
+def released() -> tuple[Nodes, Edges]:
+    nodes, edges = complete()
+    nodes["os:v1"] = os_node("os:v1", "release", "9", status="RELEASED")
+    nodes["os:image"].update(status="RELEASED", release="os:v1")
+    return nodes, edges
+
+
 def build() -> dict[str, bytes]:
     before, after = upgraded()
+    whole = build_graph(*complete())
+    found = trace(whole, "os:image", created_at=NOW)
     moving = [{**item, "revision": "main"} for item in before["payload"]["nodes"]]
     return {
         "valid/graph-before.json": encode(before),
         "valid/graph-after.json": encode(after),
         "valid/impact-fixture-change.json": encode(impact(before, after, created_at=NOW)),
+        "valid/graph-with-scope.json": encode(whole),
+        "valid/trace-development.json": encode(found),
+        "valid/trace-released.json": encode(trace(build_graph(*released()), "os:image", created_at=NOW)),
+        "invalid/schema_violation--draft-as-standing.json": encode(tampered(found, standing="DRAFT")),
         "invalid/schema_violation--moving-reference.json": encode(tampered(before, nodes=moving)),
     }

@@ -35,6 +35,7 @@ A failed reply check returns no text, only a reason.
 | `unexpected_tool`, `duplicate_tool_call`, `invalid_tool_arguments` | A tool that was not offered, or arguments outside its shape |
 | `invalid_structured_output` | Not exactly one JSON object of the requested shape. Nothing is repaired |
 | `malformed_reply`, `provider_failed` | Unreadable, or a crash. The provider's own message is dropped, because it can contain the prompt |
+| `redirect_refused`, `unexpected_destination` | A redirect, or another address answered. The gateway does not follow or ask again |
 | `lease_ended`, `revoked`, `stopped`, `time_exceeded` and similar | Cancelled |
 
 A tool call in a result is a proposal. Running it needs its own broker action. Generated text is labelled
@@ -59,10 +60,10 @@ vLLM `cd32c41`. Not tested against a running server.
 
 | Backend | Counts tokens | Structured output | Decision |
 |---|---|---|---|
-| MLX-LM server | No endpoint found | No request field found | Not usable yet: needs a local tokenizer bound to the build. Its documentation says it is not recommended for production |
+| MLX-LM server | No endpoint found | No request field found | Needs a local `TokenCounter`, whose tokenizer and template digests must match the build. Its documentation says it is not recommended for production |
 | llama.cpp server | `/v1/chat/completions/input_tokens` | `response_format` | First candidate for a local trial |
 | vLLM | `/tokenize` | `response_format` | Candidate for a separate Linux inference host |
-| Other compatible endpoint | Not assumed | Not assumed | Not usable until its behaviour is written down |
+| Other compatible endpoint | Not assumed | Not assumed | Needs a local `TokenCounter`, and its behaviour written down |
 | Hosted | Not assumed | `response_format` | Not usable yet: no provider or destination is approved |
 
 Every server must be started by a launcher that has verified the files. A server's own statement about its
@@ -77,6 +78,16 @@ model is a name, not proof, so `HttpProvider` takes its identity from the launch
   `/v1/chat/completions` and `/tokenize`. Never set `VLLM_SERVER_DEV_MODE`. Use `--generation-config vllm`,
   or sampling defaults come from the model's files.
 
+## Testing without a server
+
+`OfflineProvider` sends the exact request bytes of a backend to a `ScriptedTransport`, which returns written
+replies and can reach nothing. `tests/test_gateway_offline.py` runs all four local formats through the whole
+gateway: wrong model, context and token limits, cost, tool calls, structured output, revocation, cancellation,
+timeout, redirects, other addresses, HTTP errors and broken bodies.
+
+The replies are written from the upstream documentation, not recorded from a server. They show how the gateway
+reacts, not how a server behaves.
+
 Before any of these is enabled: authorization, a transport with a fixed address and no redirects, a launcher
 with the checks above, a recorded comparison of counted and used tokens, and a change to `Gateway`.
 
@@ -85,5 +96,6 @@ with the checks above, a recorded comparison of counted and used tokens, and a c
 - Digests of a short prompt or answer can be guessed. Treat receipts as sensitive as the prompt.
 - The gateway trusts the labels it gets. Whoever reads a source must label it correctly.
 - If the process dies during a call, the decision stays spent and there is no receipt.
+- A hanging token count cannot be cancelled: `count` has no step. The transport must have its own time limit.
 - Whole-second clock. Cancellation is as quick as the provider's steps.
 - Tool arguments are flat: text, whole numbers from 0, and yes or no.

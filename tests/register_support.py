@@ -4,7 +4,8 @@ from typing import Any
 
 from support import digest
 
-from register import Register
+from register import Confirmed, Register, SheetPage, layout_digest
+from register import plan as register_plan
 
 NAMESPACE = "SYNTHETIC-LOCAL"
 SIZES = (40, 40, 40, 40, 40, 40, 6, 6, 6)  # nine tables, 258 rows
@@ -42,6 +43,28 @@ def profile(**changes: Any) -> dict[str, Any]:
     }
 
 
+def confirmed(layout: dict[str, Any], version: int = 1) -> Confirmed:
+    """The result of a successful check. test_register.Owner covers the check itself."""
+    return Confirmed(layout["register_id"], version, layout_digest(layout), digest("0"))
+
+
+def plan(layout: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
+    """``register.plan`` with the owner's confirmation, unless the test passes its own."""
+    return register_plan(layout, *args, **{"owner": confirmed(layout), **kwargs})
+
+
+def pages(size: int = 7, **contents: list[tuple[str, ...]]) -> list[SheetPage]:
+    """The synthetic register as a provider would return it. ``contents`` maps a table to its rows."""
+    layout = {table["tab"]: table for table in profile()["tables"]}
+    found = []
+    for tab in profile()["tabs"]:
+        header = tuple(layout[tab]["columns"]) if tab in layout else ("note",)
+        rows = contents.get(layout[tab]["name"], []) if tab in layout else []
+        for start in range(0, max(len(rows), 1), size):
+            found.append(SheetPage(tab, start, header, tuple(rows[start : start + size]), len(rows), 5))
+    return found
+
+
 def staging() -> dict[str, list[dict[str, str]]]:
     out = {}
     for table, size in zip(profile()["tables"], SIZES, strict=True):
@@ -59,5 +82,7 @@ def register(**changes: Any) -> Register:
         "id": "synthetic:register",
         "version": 5,
         "rows": {tab: {} for tab in profile()["tabs"]},
+        "columns": {table["tab"]: table["columns"] for table in profile()["tables"]},
+        "complete": True,
     }
     return Register(**{**options, **changes})

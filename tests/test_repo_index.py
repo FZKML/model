@@ -19,6 +19,10 @@ from repo_index import (
     RefTracker,
     build,
     compare,
+    dangling,
+    drift,
+    explain,
+    history,
     refresh,
     selection,
     stale_keys,
@@ -209,7 +213,7 @@ class Linking(ContractTest):
         self.assertEqual(self.index.symbols[f"{REPO}#doc:docs/adr/0001-scope.md"]["kind"], "adr")
         self.assertEqual(self.index.symbols[f"{REPO}#doc:specs/round.md"]["kind"], "specification")
         self.assertTrue(
-            linked(self.index, f"{REPO}#doc:schemas/b.json", f"{REPO}#doc:schemas/a.json")
+            linked(self.index, f"{REPO}#doc:schemas/b.json", f"{REPO}#def:schemas/a.json#/$defs/n")
         )
         job = f"{REPO}#job:.github/workflows/ci.yml#test"
         self.assertTrue(linked(self.index, job, f"{REPO}#file:tests/test_native.py"))
@@ -243,7 +247,7 @@ class Linking(ContractTest):
         )
 
     def test_documents_match_the_schema_and_seal(self):
-        validate(self.index.document, "symbol/document-1.0.0.json")
+        validate(self.index.document, "symbol/document-1.1.0.json")
         repo = self.index.document["repository"]
         record = seal(
             kind="symbol.index",
@@ -370,6 +374,197 @@ def changes(files, edits):
     result = refresh(base, after, cache)
     assert result.index.document == build(after).document
     return result.changes
+
+
+class Impact(ContractTest):
+    """Renamed, moved, removed and changed symbols, each with the reason a test is affected."""
+
+    HALF = f"{REPO}#item:calc::round::half_even"
+
+    def report(self, edits=None, drop=()):
+        old, new = build(source()), build(source(edits, drop=drop))
+        found = explain(old, new)
+        reached = {row["symbol"]: row for rows in found["affected"].values() for row in rows}
+        graphs = {(e["source"], e["target"], e["kind"], e["confidence"])
+                  for index in (old, new) for e in index.document["edges"]}
+        for row in reached.values():  # Every step is a real edge and the chain is connected.
+            at = row["symbol"]
+            for step in row["chain"]:
+                self.assertEqual(step["source"], at)
+                self.assertIn(tuple(step[k] for k in ("source", "target", "kind", "confidence")), graphs)
+                at = step["target"]
+            self.assertEqual(at, row["cause"])
+        return found, reached, {row["symbol"]: row for row in found["changes"]}
+
+    def test_changed_body_is_not_an_interface_change(self):
+        _, reached, seeds = self.report(swap("crates/calc/src/round.rs", "i64 { x }", "i64 { x & !1 }"))
+        self.assertEqual((seeds[self.HALF]["change"], seeds[self.HALF]["interface"]), ("changed", False))
+        row = reached[TEST]
+        self.assertEqual((row["cause"], row["confidence"], row["asserts"]), (self.HALF, "resolved", True))
+        self.assertIn("binds", {step["kind"] for step in row["chain"]})
+        self.assertIn(TEST, seeds[self.HALF]["reached_by"])
+        self.assertNotIn(OTHER, reached)
+
+    def test_changed_signature_is_an_interface_change(self):
+        _, _, seeds = self.report(swap("crates/calc/src/round.rs", "fn half_even(x: i64)", "fn half_even(x: i32)"))
+        self.assertTrue(seeds[self.HALF]["interface"])
+        python = {"tests/test_native.py": FILES["tests/test_native.py"] + "\n\ndef used(a):\n    return a\n"}
+        more = {"tests/test_native.py": python["tests/test_native.py"].replace("used(a)", "used(a, b=1)")}
+        found = compare(build(source(python)), build(source(more)))
+        self.assertEqual(found["interface_changed"], [])  # Test helpers are not an interface.
+
+    def test_removed_and_renamed(self):
+        edits = {path: str(FILES[path]).replace("half_even", "ties_even")
+                 for path in ("crates/calc/src/round.rs", "crates/calc/src/lib.rs")}
+        _, reached, seeds = self.report(edits)
+        gone = seeds[self.HALF]
+        self.assertEqual((gone["change"], gone["interface"]), ("deleted", True))
+        self.assertEqual(gone["renamed_to"], f"{REPO}#item:calc::round::ties_even")
+        self.assertIn(TEST, reached)
+
+    def test_moved_to_another_module(self):
+        body = "pub fn half_even(x: i64) -> i64 { x }\n"
+        edits = swap("crates/calc/src/round.rs", body, "use crate::other::half_even;\n")
+        edits["crates/calc/src/other.rs"] = body
+        edits["crates/calc/src/lib.rs"] = FILES["crates/calc/src/lib.rs"].replace(
+            "pub use round", "pub mod other;\npub use other")
+        _, reached, seeds = self.report(edits)
+        self.assertEqual(seeds[self.HALF]["renamed_to"], f"{REPO}#item:calc::other::half_even")
+        self.assertIn(TEST, reached)
+
+    def test_specification_change_names_the_citing_documents(self):
+        found, reached, _ = self.report(swap("specs/round.md", "Rounding\n", "Rounding\n\nTies go up.\n"))
+        self.assertIn(f"{REPO}#doc:specs/vectors.json", reached)
+        self.assertEqual({row["symbol"] for row in found["affected"]["tests"]}, set())
+
+    def test_one_schema_definition(self):
+        a = ('{"$schema": "s", "$id": "https://x.invalid/a.json", "$defs": '
+             '{"n": {"type": "%s"}, "m": {"$ref": "#/$defs/n"}, "x/y": {}}}\n')
+        c = '{"$schema": "s", "$id": "https://x.invalid/c.json", "$ref": "https://x.invalid/a.json#/$defs/x~1y"}\n'
+        base = {"schemas/a.json": a % "string", "schemas/c.json": c}
+        old = build(source(base))
+        name = f"{REPO}#def:schemas/a.json#/$defs/"
+        self.assertTrue(linked(old, f"{REPO}#doc:schemas/c.json", name + "x/y"))
+        found = explain(old, build(source({**base, "schemas/a.json": a % "integer"})))
+        rows = {row["symbol"]: row for row in found["changes"]}
+        self.assertTrue(rows[name + "n"]["interface"])
+        self.assertEqual(rows[name + "n"]["reached_by"], [name + "m", f"{REPO}#doc:schemas/b.json"])
+        self.assertNotIn(name + "x/y", rows)
+        self.assertEqual(compare(old, build(source({**base, "schemas/a.json": (a % "string").replace(", ", ",\n")})))
+                         ["interface_changed"], [])  # Layout only.
+        self.assertNotIn(f"{REPO}#doc:schemas/c.json", {r["symbol"] for r in found["affected"]["documents"]})
+
+    def test_a_guess_is_never_presented_as_resolved(self):
+        edits = swap("crates/calc/src/round.rs", "i64 { half_even(x) }", "i64 { half_even(x) + 0 }")
+        edits["tests/test_other.py"] = "def test_nothing(thing):\n    assert thing.apply(1)\n"
+        old = build(source({"tests/test_other.py": edits["tests/test_other.py"]}))
+        found = explain(old, build(source(edits)))
+        rows = {row["symbol"]: row for row in found["affected"]["tests"]}
+        self.assertEqual(rows[OTHER]["confidence"], "name-only")
+
+    def test_reaches_exactly_what_the_comparison_invalidates(self):
+        choose, files = random.Random(7), dict(FILES)
+        for _ in range(25):
+            path = choose.choice([p for p in sorted(files) if isinstance(files[p], str)])
+            after, lines = dict(files), files[path].splitlines(keepends=True)
+            lines.pop(choose.randrange(len(lines)))
+            after[path] = "".join(lines) or "\n"
+            old, new = build(MemorySource(REPO, files)), build(MemorySource(REPO, after))
+            changes = compare(old, new)
+            rows = [row for group in explain(old, new)["affected"].values() for row in group]
+            known = {row["symbol"] for row in rows}
+            self.assertLessEqual({*changes["invalidated"], *changes["possibly_invalidated"]}, known)
+            files = after
+
+    def test_public_symbol_that_no_test_names(self):
+        edits = {"crates/calc/src/round.rs": FILES["crates/calc/src/round.rs"]
+                 + "pub fn lonely() {}\npub(crate) fn inner() {}\nfn hidden() {}\n"}
+        found, _, _ = self.report(edits)
+        self.assertEqual(found["untested"], [f"{REPO}#item:calc::round::lonely"])
+
+
+class Assertions(ContractTest):
+    def test_python(self):
+        def asserts(body):
+            text = "class T:\n    def test_x(self):\n" + "".join(f"        {line}\n" for line in body)
+            return python_items.extract(text)["items"][-1]["asserts"]
+
+        self.assertIn("f", asserts(["assert f(1) == 2"]))
+        self.assertIn("f", asserts(["self.assertEqual(f(1), 2)"]))
+        self.assertIn("f", asserts(["with self.assertRaises(ValueError):", "    f(1)"]))
+        self.assertIn("f", asserts(["with pytest.raises(ValueError):", "    f(1)"]))
+        self.assertIn("f", asserts(["a, b = f(1)", "c = b + 1", "assert c"]))
+        self.assertIn("f", asserts(["self.assertTrue(expr=f())"]))
+        self.assertNotIn("f", asserts(["f(1)", "assert True"]))
+        self.assertNotIn("f", asserts(["a = f(1)", "b = 2", "assert b"]))
+        self.assertEqual(asserts(["x = x + 1", "assert x"]), ["x"])  # terminates
+
+    def test_rust(self):
+        def asserts(body):
+            return rust_items.extract(f"#[test] fn t() {{ {body} }}")["items"][0]["asserts"]
+
+        self.assertIn("f", asserts("assert_eq!(f(1), 2);"))
+        self.assertIn("f", asserts("let (a, mut b) = f(1); let c = b; assert!(c > 0, \"m\");"))
+        self.assertIn("f", asserts("debug_assert!(f());"))
+        self.assertNotIn("f", asserts("f(1); assert!(true);"))
+        self.assertNotIn("f", asserts("let a = f(1); assert!(g());"))
+        self.assertEqual(rust_items.extract("fn t() { assert }")["items"][0]["asserts"], [])
+
+    def test_only_tests_assert(self):
+        index = build(source())
+        self.assertIn(TEST, index.asserted_in(f"{REPO}#binding:native._native.bump_py"))
+        self.assertIn(f"{REPO}#item:calc::tests::bump_adds_one", index.asserted_in(BUMP))
+        self.assertNotIn(TEST, index.asserted_in(BUMP))  # Only through the binding.
+        self.assertIn(TEST, index.tests_for(BUMP))
+
+
+class Drift(ContractTest):
+    def test_text_left_behind(self):
+        before = {"specs/other.md": "# Other\n\nSee `bump_adds_one`.\n"}
+        old = build(source(before))
+        section = f"{REPO}#section:specs/round.md#Rounding"
+        for edits, status in (
+            (swap("crates/calc/src/round.rs", "i64 { x }", "i64 { x & !1 }"), "body"),
+            (swap("crates/calc/src/round.rs", "fn half_even(x: i64)", "fn half_even(x: i32)"), "interface"),
+            ({p: str(FILES[p]).replace("half_even", "ties_even")
+              for p in ("crates/calc/src/round.rs", "crates/calc/src/lib.rs")}, "gone"),
+        ):
+            rows = drift(old, build(source({**before, **edits})))
+            self.assertEqual([(r["section"], r["status"]) for r in rows], [(section, status)])
+        self.assertEqual(rows[0]["renamed_to"], f"{REPO}#item:calc::round::ties_even")
+        self.assertEqual(drift(old, old), [])
+
+    def test_text_edited_with_the_code_is_not_reported(self):
+        edits = {p: str(FILES[p]).replace("half_even", "ties_even")
+                 for p in ("crates/calc/src/round.rs", "crates/calc/src/lib.rs", "specs/round.md")}
+        self.assertEqual(drift(build(source()), build(source(edits))), [])
+
+    def test_missing_paths(self):
+        text = ("# A\n`crates/calc/src/gone.rs` `src/round.rs` `crates/calc/src/round.rs:3`\n"
+                "`specs/round.md` `target/x.rs` `https://x.invalid/a.md` crates/plain.rs `crates/calc`\n")
+        rows = dangling(source({"docs/a.md": text, "src/one.txt": "x\n", "docs/bad.md": b"\xff"}))
+        self.assertEqual([(r["path"], r["line"], r["names"], r["elsewhere"]) for r in rows], [
+            ("docs/a.md", 2, "crates/calc/src/gone.rs", []),
+            ("docs/a.md", 2, "src/round.rs", ["crates/calc/src/round.rs"]),
+        ])
+
+
+class History(ContractTest):
+    def test_a_symbol_through_commits(self):
+        def at(text, path="src/lib.rs"):
+            return build(MemorySource(REPO, {"Cargo.toml": '[package]\nname = "a"\n', path: text}))
+
+        steps = [at("fn z() {}"), at("fn z() {}\npub fn f() { 1 }"), at("\nfn z() {}\npub fn f() { 1 }"),
+                 at("fn z() {}\npub fn f() { 2 }"), at("fn z() {}\npub fn f(a: u8) { 2 }"),
+                 at("fn z() {}\npub fn g(a: u8) { 2 }"), at("fn z() {}"), at("pub fn f() {}")]
+        rows = history(steps, "a::f")
+        self.assertEqual([row["event"] for row in rows], [
+            "added", "changed", "interface_changed", "renamed", "deleted", "added"])
+        self.assertEqual(rows[3]["symbol"], f"{REPO}#item:a::g")
+        self.assertEqual(rows[1]["commit"], steps[3].document["repository"]["commit"])
+        self.assertEqual(history(steps[:1], "missing"), [])
+        self.refused("no_commits", history, [], "f")
+        self.refused("ambiguous_symbol", history, [at("mod x { pub fn f() {} } mod y { pub fn f() {} }")], "f")
 
 
 class OutsideNames(ContractTest):

@@ -3,10 +3,10 @@
 from typing import Any
 
 from claim_support import chain, review, run, sealed
-from support import ACTOR, copy, encode, reseal
-from trust_support import T1, World
+from support import ACTOR, copy, digest, encode, reseal
+from trust_support import T0, T1, World
 
-from claim_graph import Graph, accept, assess, edge
+from claim_graph import Graph, accept, assess, edge, qualification
 
 TOP = "synthetic:claim"
 
@@ -26,7 +26,14 @@ def build() -> dict[str, bytes]:
     inferred["payload"]["nodes"][0]["accepted"] = True
     kind = copy(sealed(graph))
     kind["payload"]["nodes"][0]["kind"] = "independent_review"
+    library = {"name": "synthetic-library", "version": "1.0.0", "digest": digest("b"), "licence": "none"}
+    suite = qualification("synthetic_suite", library, {"asymmetric": ("met", digest("c"))}, actor=ACTOR,
+                          now=T0, policy_epoch=0)
+    approved = copy(suite)
+    approved["payload"]["approved"] = True
     return {
+        "valid/signature-qualification-open.json": encode(suite),
+        "invalid/unknown_field--suite-approves-itself.json": encode(reseal(approved)),
         "valid/graph.json": encode(sealed(graph)),
         "valid/decision-pass.json": decide(graph, review(world, assess(graph, TOP, T1))),
         "valid/decision-no-review.json": decide(graph),

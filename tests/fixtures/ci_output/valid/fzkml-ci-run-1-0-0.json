@@ -1,0 +1,73 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "format_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "producer_output_only"
+      ]
+    },
+    "digest": "sha256:e8245068372a82590aa6c7c5a165aabc52690acc45116c94d75e057b7ec2509c",
+    "inputs": [],
+    "kind": "ci_event.output",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ea659c4f6ae2660b199e42d1f1f4ca35141eebdcdff932e1a53848541f9babcf",
+      "id": "output:fzkml/ci-run-1.0.0:sha256:63ad8ea11b5c92a0ea4a78eef78c6a90918274f08615bcdcf3f6ae11f53af027"
+    }
+  },
+  "payload": {
+    "assertions": [
+      {
+        "id": "contract:repetition-0",
+        "outcome": "PASS"
+      },
+      {
+        "id": "contract:repetition-1",
+        "outcome": "SKIP"
+      }
+    ],
+    "attempt": 1,
+    "binding": "EXACT",
+    "clean_tree": null,
+    "content": "sha256:63ad8ea11b5c92a0ea4a78eef78c6a90918274f08615bcdcf3f6ae11f53af027",
+    "files": [],
+    "format": "fzkml/ci-run-1.0.0",
+    "head_commit": null,
+    "job": null,
+    "missing": [
+      "clean_tree",
+      "files",
+      "head_commit",
+      "job",
+      "repository",
+      "reproduction",
+      "runner_image",
+      "toolchain",
+      "workflow_blob"
+    ],
+    "repository": null,
+    "reproduction": null,
+    "run_id": 101,
+    "runner_image": null,
+    "schema_version": "1.0.0",
+    "scope": "profile:contract",
+    "states": [
+      "computation_completed"
+    ],
+    "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "toolchain": null,
+    "workflow_blob": null
+  }
+}

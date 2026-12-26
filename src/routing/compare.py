@@ -1,6 +1,6 @@
 """Paired comparison of graded trials, exact and in whole numbers."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from math import comb
 from typing import Any
 
@@ -30,6 +30,13 @@ def _aggregate(name: str, trials: Mapping[str, Trial], grades: Mapping[str, Item
     accepted = sum(item["accepted"] is True for item in patches)
     warm = [item.elapsed_ms for item in runs if item.attempts and not item.cold]
     cost = sum(item.cost_micros for item in runs)
+    elapsed = sum(item.elapsed_ms for item in runs)
+    asked = [item for item in runs if item.attempts]
+    replied = [item for item in runs if item.attempts > item.failed_attempts]
+    prompt, output, accelerator = (
+        [getattr(item, field) for item in replied] for field in ("prompt_tokens", "output_tokens", "peak_accelerator_bytes")
+    )
+    made = _known(output, sum)
     return {
         "id": name, "tasks": len(runs),
         "ungraded": sum(trials[task].state == "answered" and item is None for task, item in grades.items()),
@@ -48,7 +55,29 @@ def _aggregate(name: str, trials: Mapping[str, Trial], grades: Mapping[str, Item
         "warm_ms_median": percentile(warm, 50), "warm_ms_p95": percentile(warm, 95),
         "peak_bytes": max(item.peak_bytes for item in runs), "cost_micros": cost,
         "cost_micros_per_verified": -(-cost // verified) if verified else None,
+        "correct": sum(item["result"] == "correct" for item in items),
+        "abstained": sum(item["result"] == "abstained" for item in items),
+        "regression_free": sum(item["accepted"] is True and item["regression"] is False for item in patches),
+        "regression_free_bound": bound(
+            sum(item["regression"] is False for item in patches if item["accepted"]), accepted, confidence,
+        ) if accepted else None,
+        "interventions": sum(item["interventions"] for item in items),
+        "assisted": sum(item["interventions"] > 0 for item in items),
+        "attempts": sum(item.attempts for item in runs),
+        "retries": sum(item.attempts - 1 for item in asked),
+        "failed_attempts": sum(item.failed_attempts for item in runs),
+        "elapsed_ms": elapsed,
+        "prompt_tokens": _known(prompt, sum), "output_tokens": made,
+        "output_tokens_per_second_milli": made * 1_000_000 // elapsed if made is not None and elapsed else None,
+        "verified_per_hour_milli": verified * 3_600_000_000 // elapsed if elapsed else None,
+        "peak_accelerator_bytes": _known(accelerator, max),
     }
+
+
+def _known(values: list[int | None], total: Callable[[list[int]], int]) -> int | None:
+    """Nothing, if even one value is missing: a partial sum would make this arm look cheaper."""
+    found = [value for value in values if value is not None]
+    return total(found) if found and len(found) == len(values) else None
 
 
 def compare(record: Record, trials: Trials, grades: Grades, *, created_at: str) -> Record:
@@ -100,7 +129,7 @@ def compare(record: Record, trials: Trials, grades: Grades, *, created_at: str) 
     return seal(
         kind=RESULT, subject_id=f"routing:{rules['role']}",
         payload={
-            "schema_version": "1.0.0", "plan": record["envelope"]["digest"], "role": rules["role"], "baseline": base,
+            "schema_version": "1.1.0", "plan": record["envelope"]["digest"], "role": rules["role"], "baseline": base,
             "mock": any(arm["mock"] for arm in rules["arms"]), "arms": [stats[name] for name in names],
             "pairs": pairs, "independent_acceptance": "NOT_OBTAINED",
         },

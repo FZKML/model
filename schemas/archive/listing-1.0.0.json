@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/archive/listing-1.0.0.json",
+  "title": "Archive listing receipt payload, version 1.0.0",
+  "description": "PRIVATE: holds provider object ids. Whether each folder listing of one walk ended cleanly.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalogue",
+    "folders",
+    "complete"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "catalogue": {
+      "description": "Digest of the catalogue payload that this walk produced.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "container",
+          "pages",
+          "items",
+          "reason",
+          "complete",
+          "digest"
+        ],
+        "properties": {
+          "container": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "pages": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  }
+}

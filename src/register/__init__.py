@@ -1,6 +1,12 @@
 """Dry-run reconciliation against the authoritative register (#4). Writes nothing outside memory."""
 
-from .plan import Register, check_profile, plan, report
+from .confirmation import Confirmed, confirm, layout_digest
+from .keys import reconcile_keys
+from .plan import check_profile, plan, report
 from .rehearsal import Rehearsal
+from .snapshot import Register, SheetPage, compare_layout, read_register
 
-__all__ = ["Register", "Rehearsal", "check_profile", "plan", "report"]
+__all__ = [
+    "Confirmed", "Register", "Rehearsal", "SheetPage", "check_profile", "compare_layout", "confirm",
+    "layout_digest", "plan", "read_register", "reconcile_keys", "report",
+]

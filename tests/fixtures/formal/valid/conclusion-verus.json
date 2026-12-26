@@ -21,7 +21,7 @@
         "transfer_blocked"
       ]
     },
-    "digest": "sha256:82e68253203522fe0a20ad15e0b87299de46a33af5f79d2ec60ff1ba60c42dc7",
+    "digest": "sha256:93df13db3199b2a3121703e21de6276382a9a69198e2ec1c04b59152905f4ad7",
     "inputs": [
       {
         "digest": "sha256:d7ac5b4c16aaa0c28d7e682c23d9ae2cb14ea3ebf8d9e2f4c693442463c2721e",
@@ -48,7 +48,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:88c28ba42ebaa5f6cb0cb83347d388e496c014f91af88d209432e48beedfbfe2",
+      "digest": "sha256:1f81fa0a16b1540d920a431506080b20cdfe836b6bcb375d3924944b0efe30fc",
       "id": "synthetic:formal:verus#conclusion"
     }
   },
@@ -56,11 +56,14 @@
     "asked": "range",
     "assumptions": [],
     "basis": "solver",
+    "certifies_implementation": false,
     "correspondence": null,
     "correspondence_state": "none",
     "first_gap": "obligation",
     "gaps": [
+      "checker_build_not_recorded",
       "compiled_artifact_not_modeled",
+      "inputs_not_recorded",
       "obligation_open",
       "output_does_not_name_statement",
       "unmodeled_memory_safety",
@@ -159,13 +162,55 @@
       "no_correspondence"
     ],
     "receipt": "sha256:7628e92afa50a3655e332d2b4d7c24b5da783b01c5a812c0833c665130fce36b",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "statement": "sha256:31be8ce3d89c5c64d35cd121404480d7b953a2afb822adcba4cd830d5ea04fde",
     "transfer": "blocked",
     "trusted_base": [
       "rust_semantics_model",
       "smt_solver",
       "verus_vcgen"
+    ],
+    "unresolved": [
+      {
+        "closed_by": "A reproducible build, or a proof about the binary.",
+        "code": "artifact_matches_source",
+        "subject": "host.rs"
+      },
+      {
+        "closed_by": "The same check, or a theorem about the caller.",
+        "code": "caller_establishes_hypothesis",
+        "subject": "hypothesis-1"
+      },
+      {
+        "closed_by": "A check that refuses any other value before this code.",
+        "code": "caller_respects_domain",
+        "subject": "n"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "memory_safety"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "privacy"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "timing"
+      },
+      {
+        "closed_by": "Whatever the specification graph names for it.",
+        "code": "specification_obligation",
+        "subject": "toy:obligation/review"
+      },
+      {
+        "closed_by": "A reviewed correspondence record.",
+        "code": "statement_describes_code",
+        "subject": "host.rs"
+      }
     ]
   }
 }

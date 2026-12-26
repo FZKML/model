@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from fzkml_common import ContractError, canonical, sha256
+from fzkml_common import ContractError, canonical, sha256, verify
 
 # Evaluator material is recognised by name and never opened. Matching is broad on purpose: a file
 # skipped by mistake is reported, an opened answer cannot be closed again. Only the listed
@@ -133,6 +133,34 @@ class History:
         self.rows.update(pending)
         self.batches.add(batch.digest)
         return counts
+
+    def save(self) -> dict[str, Any]:
+        """The whole history as a ``recovery.history`` payload. Private: it holds row keys."""
+        return {
+            "schema_version": "1.0.0",
+            "rows": [
+                {"namespace": at[0], "table": at[1], "key": at[2], "digest": digest}
+                for at, digest in sorted(self.rows.items())
+            ],
+            "batches": sorted(self.batches),
+            "conflicts": sorted(self.conflicts, key=lambda row: sorted(row.items())),
+        }
+
+    @classmethod
+    def load(cls, record: Any) -> "History":
+        """Go on from a sealed history, for example after an interruption."""
+        verify(record)
+        if record["envelope"]["kind"] != "recovery.history":
+            raise ContractError("wrong_record_kind")
+        history, payload = cls(), record["payload"]
+        for row in payload["rows"]:
+            at = (row["namespace"], row["table"], row["key"])
+            if at in history.rows:
+                raise ContractError("row_repeated")
+            history.rows[at] = row["digest"]
+        history.batches = set(payload["batches"])
+        history.conflicts = [dict(row) for row in payload["conflicts"]]
+        return history
 
     def _conflict(self, code: str, at: tuple[str, str, str]) -> None:
         row = {"code": code, "namespace": at[0], "table": at[1], "key": at[2]}

@@ -1,0 +1,71 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-evidence",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "artifact_changed",
+        "redaction_rules_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "content_not_judged"
+      ]
+    },
+    "digest": "sha256:370fba12211fc23c50e8dbb51c66b4b7e49e08a3842dfcfb134686cfd6a1216a",
+    "inputs": [
+      {
+        "digest": "sha256:3c837c5b2ac174f8df4b4fafeef11c88a746438e046d24e9a93642d4228581ea",
+        "id": "github:1:workflow:11:run:101:attempt:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "ci_receipt.processed",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fa65c414177e9313d3c92fc6d3ebb80336ff87fe7d2573c0ed224803bd187295",
+      "id": "processed:sha256:5e60ca125a4244c552815ec58d4881eafa21f2a811b6d74ad69fc30e6af1001a"
+    }
+  },
+  "payload": {
+    "artifact": {
+      "digest": "sha256:5e60ca125a4244c552815ec58d4881eafa21f2a811b6d74ad69fc30e6af1001a",
+      "id": 9,
+      "name": "evidence"
+    },
+    "members": [
+      {
+        "bytes": null,
+        "digest": null,
+        "lines_redacted": 0,
+        "lines_withheld": 0,
+        "path": "image.bin",
+        "status": "WITHHELD"
+      },
+      {
+        "bytes": 30,
+        "digest": "sha256:091123855d889cb98f4ea05926c4525b32cf2fffe92e8807e978cec8075a9a78",
+        "lines_redacted": 1,
+        "lines_withheld": 0,
+        "path": "logs/build.txt",
+        "status": "REDACTED"
+      },
+      {
+        "bytes": 9,
+        "digest": "sha256:7b01e2c3e1d342955503e71c68d062e608aa4d0421a5bccb58f722637cadc75b",
+        "lines_redacted": 0,
+        "lines_withheld": 0,
+        "path": "results.txt",
+        "status": "KEPT"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

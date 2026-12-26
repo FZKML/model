@@ -44,6 +44,48 @@ Read with no claim attached, because Core makes no DP claim for this profile. Re
 - Items seen without protection under both designs: coordinator, authority and auditor see the
   aggregate shares and the clean sum. The operator sees logs, events and submission status.
 
+## Recalculating Core's published numbers
+
+```bash
+PYTHONPATH=src python3 -m privacy --git ../fzkml --commit 43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37 --recalculate
+```
+
+Derives the results again in exact fractions, without Core's code: each noise profile, the charge per
+reservation, the scenario step by step, the row counts, and which groups of roles can compute a private
+value from shares they hold. A decimal in place of a fraction is refused.
+
+| | Core `43ba32a1` | Core `43bece7c` |
+|---|---|---|
+| Published numbers checked | 38 | 42, with the coalitions |
+| Disagreements | 0 | 0 |
+
+What the numbers do not cover:
+
+- **Today the published epsilon covers nobody.** No view is an accounted release, and the runtime adds no
+  noise. Under the target design it covers `public` only.
+- **The accounting is older than the runtime record.** Three of its rows describe views that
+  `observer-runtime-pilot-a1-v2` says have changed: the weighted sum for clients and for the operator, and
+  a recipient's packet share. Three more changed views have no row.
+- The accounting record does not state delta. The text beside it says 0.
+- Coalitions are computed over fractions. The tests compare them with every input of a small field.
+  Core's own list of what is not covered applies: ranges, client inputs and the released model.
+
+These are four separate questions, and this module answers only the first: is the arithmetic right, does
+the code implement it, is a proof valid, and is privacy assured.
+
+## For the privacy reviewer
+
+Input: Core at `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37` and the output of `python3 -m privacy --recalculate`.
+
+1. Do Core's formulas describe what the runtime does? Here they are only recomputed.
+2. Which delta does each profile assume? The published record does not state one.
+3. Is the listed set of observers and coalitions complete? Nobody enumerated the rest.
+4. Are the three rows that are older than the runtime still right, and what belongs in the three views
+   without a row?
+5. Is summing epsilon over all reservations the intended composition? It overstates some observers.
+
+A review names its reviewer, the commit and the rows it covers. It applies to nothing else.
+
 ## Limits
 
 - Views are declarations. Nothing here observes a process, a network or a log.

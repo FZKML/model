@@ -3,13 +3,30 @@
 import subprocess
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from fzkml_common import Record, seal
-from gen.unsafe import ADDED, BASE, CFG, index, maintainer, pair, review
-from os_assurance.unsafe_review import activate, assess, change, evaluate, inventory, lex, rust_files, scan
+from gen.unsafe import ADDED, ALL, BASE, CFG, MANIFEST, built, index, maintainer, pair, review, unscoped
+from os_assurance.unsafe_review import (
+    Appointed,
+    Tree,
+    activate,
+    assess,
+    causes,
+    change,
+    context,
+    evaluate,
+    inventory,
+    lex,
+    rust_files,
+    scan,
+    standing,
+)
+from reviewer_support import EXPIRES, IDS, ReviewWorld
 from support import NOW, ContractTest, note
+from trust_support import T0
 
 
 class Accepts:
@@ -204,7 +221,7 @@ class Assess(ContractTest):
     def assess(self, *reviews: Record, **options: Any) -> tuple[dict[str, Any], str, set[str]]:
         settings: dict[str, Any] = {"created_at": NOW, "authors": ["human:synthetic-author"],
                                     "reviewers": Verified(), "acceptance": Accepts(),
-                                    "maintainers": ["human:synthetic-maintainer"]}
+                                    "maintainers": ["human:synthetic-maintainer"], "context": built(self.head)}
         found = assess(self.base, self.head, reviews=reviews, **{**settings, **options})
         decision = found["envelope"]["decision"]
         return found["payload"], decision["outcome"], set(decision["reasons"])
@@ -298,6 +315,266 @@ class Assess(ContractTest):
         self.refused("unknown_kind", assess, note(), self.head, created_at=NOW,
                      authors=["human:synthetic-author"])
         self.refused("unknown_kind", self.assess, note())
+
+    def test_a_review_names_its_build_and_scope(self) -> None:
+        good = review(self.base, self.head)
+        for statement, options, reason in (
+            (unscoped(self.base, self.head), {}, "scope_not_named"),
+            (good, {"context": None}, "wrong_configuration"),
+            (good, {"context": built(self.head, profile="dev")}, "wrong_configuration"),
+            (good, {"context": built(self.head, features={"synthetic": ["fast"]})}, "wrong_configuration"),
+        ):
+            found, outcome, _ = self.assess(statement, **options)
+            self.assertEqual((found["reviews"][0]["reasons"], outcome), ([reason], "NO_DECISION"))
+        self.refused("context_mismatch", self.assess, good, context=built(self.base))
+        self.refused("unknown_kind", self.assess, good, context=note())
+        # Someone who refuses is heard, whatever format they used.
+        self.assertEqual(self.assess(unscoped(self.base, self.head, verdict="REJECT"))[1], "FAIL")
+
+    def test_every_question_needs_an_answer(self) -> None:
+        def about(*skipped: str) -> Record:
+            return review(self.base, self.head, scope={
+                "name": "part", "obligations": [item for item in ALL if item not in skipped]})
+
+        found, outcome, reasons = self.assess(about("interrupts"))
+        self.assertEqual(outcome, "NO_DECISION")
+        self.assertLess({"review_scope_partial", "independent_review_incomplete"}, reasons | {""})
+        self.assertTrue(found["uncovered"])
+        # Two people may share the questions between them.
+        self.assertEqual(self.assess(about("interrupts"), about("ordering"))[1], "PASS")
+        self.assertEqual(self.assess(about("interrupts"), about("interrupts", "abi"))[1], "NO_DECISION")
+
+
+ASM = 'mod boot { core::arch::global_asm!(include_str!("boot.s"), options(raw)); }\n'
+
+
+class Assembly(ContractTest):
+    """OS boot/bios keeps its assembly in .s files, so the Rust text alone never changes."""
+
+    def test_an_edit_in_an_assembly_file_is_an_unsafe_change(self) -> None:
+        def at(commit: str, text: str) -> Record:
+            return index(commit, {"src/lib.rs": ASM, "src/boot.s": text})
+
+        base, head = at("a", "cli\n"), at("b", "sti\n")
+        found = change(base, head)
+        self.assertEqual((len(found["added"]), len(found["removed"])), (1, 1))
+        same = change(base, at("b", "cli\n"))
+        self.assertEqual((same["added"], same["removed"]), ([], []))
+        self.assertEqual([item["path"] for item in base["payload"]["files"]], ["src/boot.s", "src/lib.rs"])
+
+    def test_what_cannot_be_pinned_is_unreadable(self) -> None:
+        good = {"src/lib.rs": ASM, "src/boot.s": "nop"}
+        self.assertEqual(index("a", good)["payload"]["unreadable"], [])
+        for sources in (
+            {"src/lib.rs": ASM},
+            {**good, "src/lib.rs": ASM.replace("boot.s", "../../boot.s")},
+            {**good, "src/lib.rs": ASM.replace('"boot.s"', 'concat!("boot", ".s")')},
+            {**good, "src/lib.rs": ASM.replace("boot.s", "boot\\x2es")},
+            {**good, "src/boot.s": '.incbin "blob.bin"'},
+            {**good, "src/boot.s": '.INCLUDE "more.s"'},
+            {"src/lib.rs": 'core::arch::global_asm!(".incbin \\"blob.bin\\"");'},
+        ):
+            found = index("a", sources)["payload"]
+            self.assertEqual((found["unreadable"], found["sites"]), (["src/lib.rs"], []), sources)
+        self.assertEqual(index("a", {**good, "src/lib.rs": ASM.replace('.s")', '.s",)')})["payload"]["unreadable"], [])
+
+
+KERNEL = '''
+[package]
+name = "kernel"
+[features]
+qemu = []
+[dependencies]
+memory = { workspace = true }
+'''
+WORKSPACE = '''
+[workspace]
+members = ["kernel", "memory", "tool"]
+[workspace.dependencies]
+memory = { path = "memory" }
+[profile.release]
+panic = "abort"
+'''
+SOURCES: dict[str, str | bytes] = {
+    "Cargo.toml": WORKSPACE, "Cargo.lock": "version = 4", "rust-toolchain.toml": "[toolchain]",
+    ".cargo/config.toml": "[target.x]",
+    "kernel/Cargo.toml": KERNEL, "kernel/build.rs": "fn main() {}", "kernel/linker.ld": "SECTIONS {}",
+    "kernel/src/main.rs": "// SAFETY: synthetic.\nfn f() { unsafe { g() } }", "kernel/src/len.rs": "const N: u8 = 1;",
+    "kernel/src/boot.s": "nop",
+    "memory/Cargo.toml": '[package]\nname = "memory"\n', "memory/src/lib.rs": "pub fn frame() {}",
+    "tool/Cargo.toml": '[package]\nname = "tool"\n', "tool/src/main.rs": "fn main() {}",
+    "README.md": "text",
+}
+
+
+class Standing(ContractTest):
+    """An unsafe block that did not change can still stand on something that did."""
+
+    def pair(self, commit: str, changes: Mapping[str, str | bytes | None] | None = None, **options: Any) -> Any:
+        merged = {**SOURCES, **(changes or {})}
+        cfg = options.pop("cfg", CFG)
+        head = index(commit, {path: text for path, text in merged.items() if text is not None}, cfg)
+        return head, built(head, **{"features": {"kernel": []}, **options})
+
+    def why(self, changes: Mapping[str, str | bytes | None] | None = None, **options: Any) -> set[str]:
+        before = self.pair("a")
+        site = next(item["id"] for item in before[0]["payload"]["sites"] if item["kind"] == "unsafe_block")
+        return set(causes(before, self.pair("b", changes, **options), [site])[site])
+
+    def test_nothing_relevant_changed(self) -> None:
+        for changes in ({}, {"README.md": "other"}, {"tool/src/main.rs": "fn main() { x() }"},
+                        {"tool/Cargo.toml": '[package]\nname = "tool"\nversion = "1.0.0"\n'}):
+            self.assertEqual(self.why(changes), set(), changes)
+
+    def test_each_cause(self) -> None:
+        main = str(SOURCES["kernel/src/main.rs"])
+        cases: tuple[tuple[Mapping[str, str | bytes | None], str], ...] = (
+            ({"kernel/src/main.rs": main + "\nfn h() {}"}, "source_file_changed"),
+            ({"kernel/src/len.rs": "const N: u8 = 200;"}, "package_source_changed"),
+            ({"kernel/src/len.rs": None}, "package_source_changed"),
+            ({"kernel/src/new.rs": ""}, "package_source_changed"),
+            ({"kernel/src/boot.s": "cli"}, "assembly_changed"),
+            ({"kernel/linker.ld": "SECTIONS { }"}, "linker_script_changed"),
+            ({"kernel/build.rs": "fn main() { x() }"}, "build_script_changed"),
+            ({"kernel/Cargo.toml": KERNEL + "# note"}, "manifest_changed"),
+            ({"memory/src/lib.rs": "pub fn other() {}"}, "dependency_changed"),
+            ({"Cargo.toml": WORKSPACE.replace("abort", "unwind")}, "workspace_manifest_changed"),
+            ({"Cargo.lock": "version = 5"}, "lockfile_changed"),
+            ({"Cargo.lock": None}, "lockfile_changed"),
+            ({"rust-toolchain.toml": "[toolchain] #"}, "toolchain_changed"),
+            ({"kernel/.cargo/config.toml": ""}, "cargo_config_changed"),
+            ({".cargo/config.toml": "[target.y]"}, "cargo_config_changed"),
+        )
+        for changes, expected in cases:
+            self.assertEqual(self.why(changes), {expected}, changes)
+        self.assertEqual(self.why({"kernel/src/main.rs": main.replace("g()", "k()")}),
+                         {"site_changed", "source_file_changed"})
+
+    def test_a_site_that_is_compiled_out_is_gone(self) -> None:
+        text = str(SOURCES["kernel/src/main.rs"]).replace("fn f()", '#[cfg(target_os = "linux")]\nfn f()')
+        self.assertEqual(self.why({"kernel/src/main.rs": text}), {"site_changed", "source_file_changed"})
+
+    def test_the_same_source_built_differently(self) -> None:
+        for options, expected in (
+            ({"features": {"kernel": ["qemu"]}}, "features_changed"), ({"profile": "dev"}, "profile_changed"),
+            ({"rustflags": ["-Ctarget-cpu=native"]}, "rustflags_changed"),
+            ({"cfg": [*CFG, 'target_feature="avx"']}, "cfg_changed"),
+            ({"links": ["kernel/src/link.rs"]}, "context_incomplete"),
+        ):
+            self.assertEqual(self.why(**options), {expected}, options)
+        self.assertEqual(self.why(features={}), {"context_incomplete", "features_changed"})
+
+    def test_what_cannot_be_read_leaves_nothing_standing(self) -> None:
+        for changes in ({"memory/Cargo.toml": "not toml ["}, {"memory/Cargo.toml": b"\xff"},
+                        {"memory/Cargo.toml": '[package]\nname = "kernel"\n'}, {"memory/Cargo.toml": None},
+                        {"Cargo.toml": "[workspace]"}, {"tool/src/main.rs": "fn f( {"}):
+            self.assertIn("context_incomplete", self.why(changes), changes)
+        self.refused("unreadable_manifest", self.pair, "b", {"memory/Cargo.toml": "package = 1"})
+        self.refused("unknown_feature", self.pair, "b", features={"kernel": ["nope"]})
+        self.refused("unknown_package", self.pair, "b", features={"nope": []})
+
+    def test_a_context_describes_one_commit(self) -> None:
+        head, _ = self.pair("a")
+        options: Any = {"profile": "release", "features": {}, "created_at": NOW}
+        self.refused("context_mismatch", context, head, {}, **options)
+        self.refused("unknown_kind", context, note(), {}, **options)
+
+    def test_standing_of_a_review(self) -> None:
+        empty = index("a", {})
+        first, same = self.pair("b"), self.pair("c")
+        later = self.pair("d", {"kernel/src/len.rs": "const N: u8 = 200;"})
+        statement = review(empty, first[0], context=first[1]["envelope"]["digest"])
+        kept = standing(statement, first, same, created_at=NOW)
+        self.assertEqual((kept["payload"]["lapsed"], kept["envelope"]["decision"]["reasons"]),
+                         ([], ["review_still_applies"]))
+        found = standing(statement, first, later, created_at=NOW)
+        self.assertEqual(found["payload"]["still_applies"], [])
+        self.assertEqual({tuple(item["causes"]) for item in found["payload"]["lapsed"]},
+                         {("package_source_changed",)})
+        # Comparing inputs approves nothing, even when nothing changed.
+        self.assertEqual({item["envelope"]["decision"]["outcome"] for item in (kept, found)}, {"NO_DECISION"})
+        self.refused("context_mismatch", standing, statement, later, later, created_at=NOW)
+        old = unscoped(empty, index("b", {"src/lib.rs": BASE}))
+        self.refused("scope_not_named", standing, old, first, later, created_at=NOW)
+        self.refused("unknown_kind", standing, note(), first, later, created_at=NOW)
+
+    def test_a_changed_package_root_is_seen_from_both_ends(self) -> None:
+        moved = {**{path: None for path in SOURCES if path.startswith("memory/")},
+                 "memory2/Cargo.toml": SOURCES["memory/Cargo.toml"], "memory2/src/lib.rs": SOURCES["memory/src/lib.rs"],
+                 "Cargo.toml": WORKSPACE.replace('path = "memory"', 'path = "memory2"')}
+        self.assertEqual(self.why(moved), {"dependency_changed", "workspace_manifest_changed"})
+
+    def test_a_tree_names_links(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*arguments: str) -> str:
+                return subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                       "-c", "commit.gpgsign=false", *arguments],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            git("init", "-q")
+            Path(folder, "Cargo.toml").write_text(MANIFEST, encoding="utf-8")
+            Path(folder, "link.rs").symlink_to("lib.rs")
+            git("add", ".")
+            git("commit", "-qm", "synthetic")
+            tree = Tree(folder, "HEAD")
+            self.assertEqual((list(tree.files()), tree.other), (["Cargo.toml"], ["link.rs"]))
+            self.assertIsNone(tree.read("link.rs"))
+
+
+class Authority(ContractTest):
+    """The register of #6 decides who may speak, not the statement."""
+
+    def setUp(self) -> None:
+        self.world = ReviewWorld()
+        self.addCleanup(self.world.close)
+        self.base, self.head = pair()
+
+    def outcome(self, who: str = "reviewer", authors: tuple[str, ...] = ("worker:agent",), now: str = T0,
+                signer: str | None = None) -> tuple[str, list[str]]:
+        body = review(self.base, self.head, reviewer=IDS[who], author="worker:agent")["payload"]
+        statement = seal(kind="unsafe.review", subject_id="synthetic:review", payload=body, purpose="review",
+                         actor={"id": IDS[who], "role": "reviewer"}, policy_epoch=0, created_at=T0)
+        signed = self.world.authority.sign(signer or who, statement)
+        found = assess(self.base, self.head, created_at=NOW, authors=authors, reviews=[statement],
+                       context=built(self.head), acceptance=Accepts(),
+                       reviewers=Appointed(self.world.register, [signed], authors=authors, now=now))
+        return found["envelope"]["decision"]["outcome"], found["payload"]["reviews"][0]["reasons"]
+
+    def test_only_a_current_appointment_for_this_domain_counts(self) -> None:
+        unverified = ("NO_DECISION", ["independence_unverified"])
+        self.assertEqual(self.outcome(), unverified)  # Signed, but nobody appointed this person.
+        self.world.register.appoint(self.world.appointment("reviewer", ("kernel",)), T0)
+        self.assertEqual(self.outcome(), unverified)
+        self.world.register.appoint(self.world.appointment("reviewer", ("rust_unsafe",)), T0)
+        self.assertEqual(self.outcome(), ("PASS", []))
+        self.assertEqual(self.outcome(now=EXPIRES), unverified)
+        self.assertEqual(self.outcome(signer="colleague"),
+                         ("NO_DECISION", ["identity_unverified", "independence_unverified"]))
+        self.world.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
+        self.assertEqual(self.outcome(), unverified)
+
+    def test_a_signature_belongs_to_one_statement_and_one_plane(self) -> None:
+        def signed(who: str, **changes: Any) -> tuple[Record, Any]:
+            body = review(self.base, self.head, reviewer=IDS[who], author="worker:agent", **changes)["payload"]
+            record = seal(kind="unsafe.review", subject_id="synthetic:review", payload=body, purpose="review",
+                          actor={"id": IDS[who], "role": "reviewer"}, policy_epoch=0, created_at=T0)
+            return record, self.world.authority.sign(who, record)
+
+        def verified(record: Record, statement: Any) -> bool:
+            return Appointed(self.world.register, [statement], authors=["worker:agent"], now=T0
+                             ).identity_verified(record)
+
+        approve, own = signed("reviewer")
+        self.assertTrue(verified(approve, own))
+        self.assertFalse(verified(approve, signed("reviewer", verdict="REJECT")[1]))
+        self.assertFalse(verified(*signed("worker_reviewer")))
+
+    def test_revoked_or_same_controller(self) -> None:
+        for who in ("reviewer", "same_author"):
+            self.world.register.appoint(self.world.appointment(who, ("rust_unsafe",)), T0)
+        self.assertEqual(self.outcome("same_author"), ("NO_DECISION", ["independence_unverified"]))
+        self.world.store.revoke(IDS["reviewer"])
+        self.assertEqual(self.outcome()[0], "NO_DECISION")
 
 
 if __name__ == "__main__":

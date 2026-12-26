@@ -1,0 +1,110 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "fixture_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "plan_only"
+      ]
+    },
+    "digest": "sha256:df420790c4b11ac39c5f97f1b1ba5812116ea24a3499fcbd0141f408575e3377",
+    "inputs": [],
+    "kind": "native.plan",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:afe176909f7d2216db55247d3f36dfda4c293eeb18099ab3b989dca081dd5a54",
+      "id": "synthetic:plan"
+    }
+  },
+  "payload": {
+    "artifact": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "cases": [
+      {
+        "case": "good",
+        "code": null,
+        "fixture": "sha256:11cf4beffade87aa62728ca3901f71979dfb329f33cb166c508d7832de13236b",
+        "inputs": [
+          {
+            "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "dtype": "i8",
+            "name": "x",
+            "shape": [
+              2,
+              2
+            ]
+          }
+        ],
+        "note": "Synthetic",
+        "outcome": "COMPUTED"
+      },
+      {
+        "case": "bad-shape",
+        "code": "bad-shape",
+        "fixture": "sha256:4f54a50f53efbf17183b923926649793a5547d6b8bbb6011c734f6bbcb386673",
+        "inputs": [
+          {
+            "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "dtype": "i8",
+            "name": "x",
+            "shape": [
+              2,
+              2
+            ]
+          }
+        ],
+        "note": "Synthetic",
+        "outcome": "REJECTED"
+      },
+      {
+        "case": "no-softmax",
+        "code": null,
+        "fixture": "sha256:023ea9e3a65b2bb1871abd121a46f4c8ba6ef0e80e749f72f180cb0a8ac0bce9",
+        "inputs": [
+          {
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "dtype": "i8",
+            "name": "x",
+            "shape": [
+              2,
+              2
+            ]
+          }
+        ],
+        "note": "Synthetic",
+        "outcome": "UNSUPPORTED"
+      }
+    ],
+    "code_registry": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "codes_without_case": [
+      "never-tried"
+    ],
+    "encoding": {
+      "id": "synthetic-encoding",
+      "specification": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "limitations": [],
+    "limits": {
+      "memory_bytes": 4096,
+      "steps": 100
+    },
+    "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repeats": 1,
+    "schema_version": "1.0.0",
+    "upstream": {
+      "repository": "github.com/fzkml/fzkml",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc"
+    },
+    "workload": "inference"
+  }
+}

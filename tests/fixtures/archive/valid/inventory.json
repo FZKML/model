@@ -1,0 +1,160 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "acquisition:archive",
+      "role": "inventory"
+    },
+    "created_at": "2030-02-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "permission_changed",
+        "provider_revision_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:bd3be2565a29f8bf7ec1d6fffe31c36bce90770bc29a752dbb3b61ce8df504b7",
+    "inputs": [
+      {
+        "digest": "sha256:688d28f0a41073d0a8512aa1c615031b5fee352848dda592787052638a909970",
+        "id": "synthetic:archive.catalogue",
+        "revision": "1",
+        "role": "catalogue"
+      },
+      {
+        "digest": "sha256:c50edd3e78702e7988a9c4e0ef6d5f8dda56ab288714951939259ffd1b8a031a",
+        "id": "archive:inventory:archive",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "archive.inventory",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:fc403fd385fb95be3b98c69eb451d92f8d35bcf1429ebf132dbeeaa3fbdc14bf",
+      "id": "archive:inventory:archive"
+    }
+  },
+  "payload": {
+    "catalogue": "sha256:688d28f0a41073d0a8512aa1c615031b5fee352848dda592787052638a909970",
+    "changes": [
+      {
+        "code": "removed",
+        "place": "place:564e0d97792afca04f9450f265ce0953862853052dccfce1fdea18dc6c7cd744",
+        "was": null
+      }
+    ],
+    "complete": false,
+    "observed_at": "2030-02-01T00:00:00Z",
+    "places": [
+      {
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "id": "place:39b1d75c5d1773595c2c9d186ff2c9ed55c8d727161844c18706985b7bf5eca3",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "pack-1",
+        "parent": "root-os",
+        "place": "link",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "os",
+        "state": "present",
+        "visibility": "unknown"
+      },
+      {
+        "asset": "bytes:ab5aa97074c454a0632057e704220d9a6678fbf773a0a5806fc09b8173b07309",
+        "disposition": "catalogued",
+        "id": "place:564e0d97792afca04f9450f265ce0953862853052dccfce1fdea18dc6c7cd744",
+        "last_seen": "2030-01-02T03:04:05Z",
+        "object": "notes",
+        "parent": "root-os",
+        "place": "notes",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "os",
+        "state": "removed",
+        "visibility": "unknown"
+      },
+      {
+        "asset": "native:cf0cdab4364606bff978657af8e86353eb41047ccfb82d815f6f2392b9692432",
+        "disposition": "catalogued",
+        "id": "place:c67a9fcce8de1e28e778c3351cb2754a4647100b32056e50cf447656a0c8f0bf",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "doc-1",
+        "parent": "root-core",
+        "place": "doc-1",
+        "provider": "memory",
+        "revision": "7",
+        "scope": "core",
+        "state": "present",
+        "visibility": "unknown"
+      },
+      {
+        "asset": "bytes:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
+        "disposition": "catalogued",
+        "id": "place:d54d10625a509ba09271fe4ac0c4da7d960073eb41b42d14b0b87e3641ae18e3",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "pdf-1",
+        "parent": "root-core",
+        "place": "pdf-1",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "state": "present",
+        "visibility": "unknown"
+      },
+      {
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "id": "place:d883151732360bff6779e4fecb92d3ccdf73857d05eacb233e1f40e5f28da0a3",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "pack-2",
+        "parent": "sub",
+        "place": "pack-2",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "state": "present",
+        "visibility": "unknown"
+      },
+      {
+        "asset": null,
+        "disposition": "restricted",
+        "id": "place:e98949566d5fc4dccc8b2d7bbef10300166ddf70a27f745543340d698e49baf5",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "secret",
+        "parent": "sub",
+        "place": "secret",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "state": "present",
+        "visibility": "unknown"
+      },
+      {
+        "asset": "bytes:d6bf293faf1b3a4c07bed5bb55583c3db304e077e762c05ba0057098a052ff01",
+        "disposition": "catalogued",
+        "id": "place:fcd9aa5e25ecb80cbfac72faa665a5199e56704f296b06a8dc8f7eb03e17c38b",
+        "last_seen": "2030-02-01T00:00:00Z",
+        "object": "pack-1",
+        "parent": "root-core",
+        "place": "pack-1",
+        "provider": "memory",
+        "revision": "1",
+        "scope": "core",
+        "state": "present",
+        "visibility": "unknown"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "scopes": [
+      "core",
+      "os"
+    ]
+  }
+}

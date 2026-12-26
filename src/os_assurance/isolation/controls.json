@@ -1,5 +1,5 @@
 {
-  "revision": "44a322f956139b5df3884e0f11c539305d2ccea2",
+  "revision": "d08dab5e2708404483e1245f33223eed7237a7ba",
   "controls": [
     {"control": "wx_exclusive", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "No page is writable and executable"},
     {"control": "cross_domain_access_denied", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "A process that touches another process's or the kernel's memory faults"},
@@ -22,6 +22,15 @@
     {"control": "driver_restart_clean", "boundary": "recovery", "source": "docs/adr/0009-drivers-and-hal.md", "check": "positive", "physical": false, "device": true, "stimulus": "software_fault", "text": "A killed driver restarts and its client sees one restart"},
     {"control": "unstoppable_device_quarantined", "boundary": "recovery", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "A device that will not stop is not restarted"},
     {"control": "teardown_frees_and_zeroes", "boundary": "process_lifecycle", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "text": "A dead process leaves no object, and its frames are zeroed before reuse"},
-    {"control": "fault_reaches_supervisor", "boundary": "process_lifecycle", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "stimulus": "software_fault", "text": "A fault stops only its process and reaches the supervisor"}
+    {"control": "fault_reaches_supervisor", "boundary": "process_lifecycle", "source": "docs/adr/0008-process-and-ipc-abi.md", "check": "positive", "physical": false, "device": false, "stimulus": "software_fault", "text": "A fault stops only its process and reaches the supervisor"},
+    {"control": "kernel_text_protected", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "Kernel text and constants cannot be written, and kernel data cannot be run"},
+    {"control": "kernel_stack_guarded", "boundary": "address_space", "source": "docs/adr/0006-memory.md", "check": "negative", "physical": false, "device": false, "text": "A kernel stack overflow faults on an unmapped page and is reported"},
+    {"control": "badge_fixed", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I2: a badge that was set never changes, and copies keep it"},
+    {"control": "window_never_grows", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I3: a capability's window stays inside its parent's window"},
+    {"control": "other_tables_out_of_reach", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I5: a process changes only its own table, or one it holds CONTROL on"},
+    {"control": "failed_call_changes_nothing", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I6: an operation that fails leaves tables, objects and quotas as they were"},
+    {"control": "no_ambient_authority", "boundary": "capability", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I9: a new process holds exactly what was placed in its table"},
+    {"control": "object_ends_with_its_original", "boundary": "process_lifecycle", "source": "docs/adr/0007-capabilities.md", "check": "negative", "physical": false, "device": false, "text": "I7: an object exists only while its original and its charged process exist"},
+    {"control": "kept_resources_withheld", "boundary": "driver", "source": "docs/adr/0009-drivers-and-hal.md", "check": "negative", "physical": false, "device": true, "text": "No capability covers a resource that the kernel keeps"}
   ]
 }

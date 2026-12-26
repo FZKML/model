@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/unsafe/context-1.0.0.json",
+  "title": "Unsafe review context, version 1.0.0",
+  "description": "What decides how the reviewed code is built, at one commit. Profile, features and extra flags are what the caller states. The rest is read from Git.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "commit",
+    "tree",
+    "inventory",
+    "build",
+    "packages",
+    "inputs",
+    "unresolved"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "commit": {
+      "$ref": "#/$defs/oid"
+    },
+    "tree": {
+      "$ref": "#/$defs/oid"
+    },
+    "inventory": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triple",
+        "profile",
+        "rustflags",
+        "features"
+      ],
+      "properties": {
+        "triple": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "profile": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "rustflags": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "enabled"
+            ],
+            "properties": {
+              "package": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "enabled": {
+                "type": "array",
+                "maxItems": 256,
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "root",
+          "depends_on"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "root": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "depends_on": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          }
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "blob",
+          "role",
+          "package"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/@+-]{0,511}$"
+          },
+          "blob": {
+            "$ref": "#/$defs/oid"
+          },
+          "role": {
+            "enum": [
+              "assembly",
+              "build_script",
+              "cargo_config",
+              "included",
+              "linker_script",
+              "lockfile",
+              "manifest",
+              "rust",
+              "toolchain"
+            ]
+          },
+          "package": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "reason": {
+            "enum": [
+              "link_or_submodule",
+              "unreadable_manifest",
+              "unreadable_source",
+              "unknown_dependency",
+              "duplicate_package",
+              "features_not_stated"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

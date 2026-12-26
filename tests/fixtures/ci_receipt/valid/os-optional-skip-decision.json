@@ -11,7 +11,9 @@
         "contract_changed",
         "input_changed",
         "newer_attempt",
+        "patch_changed",
         "policy_changed",
+        "scope_changed",
         "source_commit_changed"
       ],
       "outcome": "NO_DECISION",
@@ -19,7 +21,7 @@
         "independent_acceptance_missing"
       ]
     },
-    "digest": "sha256:9db2335da17b941bb457064b582b6336d1d4f9e5c1ef2e2d98a2c7298b369980",
+    "digest": "sha256:1af59b1ee44b4e1b5f67404b71ff4193979fc4d164d1e1161f8118deb34404e7",
     "inputs": [
       {
         "digest": "sha256:5bf3b1d0cacf3576a26b1ffa1ca94b22f64547757b5347adece3191148cc2537",
@@ -34,7 +36,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:b1b139d98a0d62b5442d342bd90aeead50c8eb3fde5c05998b76c2503a3d3af7",
+      "digest": "sha256:f6e865defdb504479b4842d7308ee3e281d83c7d77100a84141afdc3ea91b1e5",
       "id": "github:1:workflow:11:run:101:attempt:1"
     }
   },
@@ -143,6 +145,13 @@
       }
     ],
     "receipt": "sha256:5bf3b1d0cacf3576a26b1ffa1ca94b22f64547757b5347adece3191148cc2537",
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0",
+    "subject": {
+      "base": null,
+      "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "patch": null,
+      "repository": "FZKML/fzkml-os",
+      "scope": "sha256:c208ed91303e28d260971b9ac47c477d92c3c2fb096a57419f6957660f4029be"
+    }
   }
 }

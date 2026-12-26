@@ -1,0 +1,72 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "format_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "producer_output_only"
+      ]
+    },
+    "digest": "sha256:0890d29b4508956da54edb9e9d347678c69be7bd3659722126b6b141ddec4087",
+    "inputs": [],
+    "kind": "ci_event.output",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0739eab35ab33030740ed7cfdae8af378501ae8124c0ebfe74bc8e8524003694",
+      "id": "output:fzkml-os/test-matrix-result:sha256:c977a0b3b892e19bf12fa5c56176bb25d3064be64072df128364381b0e6bad67"
+    }
+  },
+  "payload": {
+    "assertions": [
+      {
+        "id": "lane:test-matrix",
+        "outcome": "SKIP"
+      }
+    ],
+    "attempt": null,
+    "binding": "PARTIAL",
+    "clean_tree": null,
+    "content": "sha256:c977a0b3b892e19bf12fa5c56176bb25d3064be64072df128364381b0e6bad67",
+    "files": [],
+    "format": "fzkml-os/test-matrix-result",
+    "head_commit": null,
+    "job": null,
+    "missing": [
+      "attempt",
+      "clean_tree",
+      "files",
+      "head_commit",
+      "job",
+      "repository",
+      "reproduction",
+      "run_id",
+      "runner_image",
+      "tested_commit",
+      "toolchain",
+      "workflow_blob"
+    ],
+    "repository": null,
+    "reproduction": null,
+    "run_id": null,
+    "runner_image": null,
+    "schema_version": "1.0.0",
+    "scope": "lane:test-matrix",
+    "states": [
+      "result_zero_evidence"
+    ],
+    "tested_commit": null,
+    "toolchain": null,
+    "workflow_blob": null
+  }
+}

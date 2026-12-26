@@ -2,7 +2,7 @@
 
 Answers: **what does this checker result establish for this code, and where does the argument stop?**
 
-Nothing here starts a checker. Version 1.0.0 of the receipt schema admits mock receipts only.
+Nothing here starts a checker. Both versions of the receipt schema admit mock receipts only.
 
 ## Four different things
 
@@ -27,6 +27,31 @@ decide. Sealed conclusions are `FAIL` for a usable counterexample, otherwise `NO
   model; a missing, stale, rejected or self-made correspondence. The theorem itself still stands.
 - A counterexample from outside the domain, or to a query that was not negated, refutes nothing.
 
+## What a theorem leaves open
+
+Every conclusion says `certifies_implementation: false` and lists in `unresolved` what still lies between
+the statement and a running program, with what would close each item:
+
+| Obligation | Why it remains |
+|---|---|
+| `caller_respects_domain`, `caller_establishes_hypothesis` | The theorem speaks only about inputs that satisfy these. Something before the code has to refuse the others |
+| `hypothesis_can_hold` | Without one satisfying value, the statement may be about nothing |
+| `statement_describes_code`, later `review_counts` | A person has to argue it, and another has to accept it |
+| `numbers_mean_the_same` | The statement and the code use different kinds of numbers |
+| `specification_obligation`, `not_modeled` | Named by the specification graph or by the statement |
+| `artifact_matches_source` | No checker here reads the compiled program |
+
+`portfolio(conclusions, graph)` puts all conclusions side by side: the best result for each rule of the
+specification, and for each file the properties that nobody has stated anything about. It has no total.
+A result about an older text of a rule counts as `stale`.
+
+## Pinning the checker
+
+Version 1.1.0 of the receipt records the bytes of the checker, its arguments and every file it read, by
+role. A missing or different statement, proof, library lock or target leaves no theorem. A statement of
+version 1.1.0 names the checker's bytes, since two builds can share a version. Older receipts are still
+read, with the gaps `checker_build_not_recorded` and `inputs_not_recorded`.
+
 ## What each adapter reads
 
 | Tool | Text | What the tool does not say |
@@ -44,7 +69,7 @@ list there is no theorem. Text in any other shape is an `error`.
 
 ```bash
 PYTHONPATH=src:adapters python3 -m formal --git ../fzkml \
-  --commit 43ba32a1e23ef7ad7aa336f59d28cf1d8fce1ccf
+  --commit 43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37
 ```
 
 *For all `w` and `x` in [-32, 32], `RNE(w*x/16)` lies in [-64, 64].* The specification, reference,
@@ -58,6 +83,19 @@ Rust and constraint sites are linked. The trace stops here:
 
 The statement uses unbounded integers and the target is a constraint system over a field, so
 wraparound is listed as not modelled.
+
+## For the formal methods reviewer
+
+Input: the statement printed by `python3 -m formal`, the mock outputs in `tests/toy_formal.py` and the
+format sources below.
+
+1. Does the statement say what the specification rule says, over the same domain?
+2. Is each mock output what the named tool really prints? Isabelle's is the least certain.
+3. Which axioms may a proof of this statement use? The allow-list is a proposal by its author.
+4. Is anything missing from `unresolved` that a theorem of this kind would leave open?
+
+Before real receipts: an approved isolated worker, pinned bytes for each checker, one captured real
+output for each tool compared with its adapter, and a new receipt version that admits `mock: false`.
 
 ## Limits
 

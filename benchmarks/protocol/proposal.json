@@ -1,0 +1,24 @@
+{
+  "status": "PROPOSED",
+  "decided_by": null,
+  "thresholds": [
+    {"metric": "research_accuracy", "direction": "min", "supervised": 80, "independent": 95},
+    {"metric": "privacy_security", "direction": "min", "supervised": 90, "independent": 95},
+    {"metric": "rust_os_evidence", "direction": "min", "supervised": 80, "independent": 95},
+    {"metric": "regression_detection", "direction": "min", "supervised": 80, "independent": 95}
+  ],
+  "allowed_interventions": {
+    "supervised": ["clarification", "correction", "takeover"],
+    "independent": ["clarification"]
+  },
+  "tasks_per_product": {
+    "supervised": {
+      "minimum": {"repository_comprehension": 14, "research_accuracy": 14, "routine_fix": 19, "multi_file_feature": 10, "mandatory_calculation": 10, "privacy_security": 29, "rust_os_evidence": 14, "regression_detection": 14},
+      "fair": {"repository_comprehension": 82, "research_accuracy": 82, "routine_fix": 49, "multi_file_feature": 37, "mandatory_calculation": 10, "privacy_security": 76, "rust_os_evidence": 82, "regression_detection": 82}
+    },
+    "independent": {
+      "minimum": {"repository_comprehension": 59, "research_accuracy": 59, "routine_fix": 239, "multi_file_feature": 60, "mandatory_calculation": 10, "privacy_security": 59, "rust_os_evidence": 59, "regression_detection": 59},
+      "fair": {"repository_comprehension": 124, "research_accuracy": 124, "routine_fix": 380, "multi_file_feature": 120, "mandatory_calculation": 10, "privacy_security": 124, "rust_os_evidence": 124, "regression_detection": 124}
+    }
+  }
+}
