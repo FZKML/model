@@ -3,7 +3,7 @@
 from typing import Any
 
 from fzkml_common import seal
-from reviewer import Register, decision_subject, reviewer_subject
+from reviewer import Register, decision_subject, evidence_subject, reviewer_subject
 from support import digest
 from trust_boundary import Principal
 from trust_support import LATER, PRINCIPALS, T0, World
@@ -51,6 +51,7 @@ class ReviewWorld(World):
             "domains": list(held),
             "competence": [{"domain": item, "kind": "prior_review", "digest": digest("c")} for item in held],
             "status": "active", "not_before": T0, "expires_at": EXPIRES,
+            "schema_version": "1.1.0", "scopes": [{"repository": name, "paths": None} for name in self.register.maps],
         }
         return self.tell(
             by, "reviewer.appointment", "policy_owner", reviewer_subject(IDS[who]), {**payload, **changes}
@@ -84,6 +85,12 @@ class ReviewWorld(World):
             who, "reviewer.decision", "reviewer", decision_subject(REVIEW, IDS[who]),
             {**payload, **changes}, outcome=outcome, policy_epoch=self.store.epoch if epoch is None else epoch,
         )
+
+    def notice(self, evidence: str = EVIDENCE[0], status: str = "superseded", **changes: Any) -> Any:
+        payload = {"evidence": evidence, "status": status,
+                   "replaced_by": digest("f") if status == "superseded" else None}
+        return self.tell("coordinator", "reviewer.evidence", "review_coordinator",
+                         evidence_subject(evidence), {**payload, **changes})
 
     def ready(self, **changes: Any) -> "ReviewWorld":
         """One independent reviewer for governance and one open request."""
