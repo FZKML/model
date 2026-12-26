@@ -1,0 +1,97 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-collector",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T04:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "contract_changed",
+        "input_changed",
+        "newer_attempt",
+        "patch_changed",
+        "policy_changed",
+        "scope_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "independent_acceptance_missing"
+      ]
+    },
+    "digest": "sha256:984912485a5f31b4285df382573a9693a6a723340e707970e717722791ab73d1",
+    "inputs": [
+      {
+        "digest": "sha256:56c3c8d8bc62b341a700692379da4e465f05fc677c63375b0495cee005663f44",
+        "id": "github:1:workflow:11:run:101:attempt:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "ci_receipt.decision",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ea1332eca8a7d016b1125707115340fac7774c92c21689baf07c0f52dbff8478",
+      "id": "github:1:workflow:11:run:101:attempt:1"
+    }
+  },
+  "payload": {
+    "collection": "COMPLETE",
+    "contexts": [
+      {
+        "check": 1004,
+        "context": "required-cpu",
+        "state": "SATISFIED"
+      }
+    ],
+    "contract": "sha256:f58b938c7ed641cb42134c8040829f3320f28c2e825b5e96a3d3419866845bf7",
+    "earlier_failures": [],
+    "independent_acceptance": "NOT_OBTAINED",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "conformance",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "proof",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "registry",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "required-cpu",
+        "state": "AS_EXPECTED"
+      },
+      {
+        "conclusion": "success",
+        "expected": "RUNS",
+        "name": "validate",
+        "state": "AS_EXPECTED"
+      }
+    ],
+    "receipt": "sha256:56c3c8d8bc62b341a700692379da4e465f05fc677c63375b0495cee005663f44",
+    "schema_version": "1.1.0",
+    "subject": {
+      "base": "dddddddddddddddddddddddddddddddddddddddd",
+      "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "patch": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "repository": "FZKML/fzkml",
+      "scope": "sha256:19283ea95cb2889c99414514b6579acec829f8c28e243c96da08d176599d1a1b"
+    }
+  }
+}

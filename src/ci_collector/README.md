@@ -21,6 +21,7 @@ Checked from the top.
 | Workflow bytes, head freshness or required checks at run time unknown | `NO_DECISION` |
 | A newer attempt or commit exists, or the pull request's base moved or is not supplied | `NO_DECISION` |
 | The same required check has a later result on this commit that is not a success | `NO_DECISION` |
+| A pull request run without the patch it tested, the patch now or the expected test scope, or any of them differs | `NO_DECISION` |
 | An expected artifact is missing, ambiguous or has another digest | `NO_DECISION` |
 | Everything ran as expected, but no independent acceptance | `NO_DECISION` |
 | The same, independently accepted | `PASS` |
@@ -50,7 +51,7 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 
 - `tests/gen/ci_receipt.py`: `World`, a synthetic GitHub. Change its data to break something.
 - `collect(transport, repository, run_id, observed_at=…, snapshots=…, refuse=…)`: one receipt per attempt.
-- `decide(receipt, created_at=…, contract=…, current_head=…, current_base=…, expected_artifacts=…, lanes=…, other_contracts=…, acceptance=…)`.
+- `decide(receipt, created_at=…, contract=…, current_head=…, current_base=…, expected_artifacts=…, tested_patch=…, current_patch=…, expected_scope=…, lanes=…, other_contracts=…, acceptance=…)`.
 - `Journal(ledger).record(receipts)`: refuses incomplete receipts and any change to a stored attempt or its
   artifacts. Artifacts added by a retry or removed by expiry are not a change.
 - Fixtures: `tests/fixtures/ci_receipt/`.
@@ -69,14 +70,41 @@ Everything is offline through `Transport.get(path, params) -> Response`.
 
 These tests are the producer's own. They are not the independent controls #27 asks for.
 
+## Exact patch
+
+Evidence for a pull request counts for one repository, base commit, head commit, patch digest and test scope.
+The decision (version 1.1.0) names them under `subject`. Version 1.0.0 records still load.
+
+| Supplied by the caller | Made with | Refused or undecided |
+|---|---|---|
+| `tested_patch` | `patch(checkout, repository, base, head)` for the receipt's base and head | `tested_patch_unknown`, `patch_of_another_subject` |
+| `current_patch` | The same for the pull request now | `current_patch_unknown`, `stale_patch` |
+| `expected_scope` | `scope(payload)`: event, workflow blobs and the jobs that were not skipped | `scope_unknown`, `scope_changed` |
+
+`patch` reads Git objects. It starts at the merge base, like a pull request, and hashes every changed path, mode
+and blob, not diff text. A branch name or short id raises `moving_reference`. Two merge bases, a shallow clone and
+a path that is not UTF-8 are refused.
+
+A new head or base voids the evidence even if the diff is the same. A push has no patch: its commit is exact.
+
+```bash
+python3 tools/run_tests.py test_ci_patch
+```
+
 ## Independent acceptance
 
 `decide(..., acceptance=Verdict(verifier, decision, evidence, scope=…, requirement=…, current_commit=…, now=…))`
 connects a verdict of #24. It accepts a receipt only if all of this holds, and denies otherwise:
 
 - `Verifier.require_pass` succeeds now, so the verdict is current, not expired and not revoked.
+- `now` is the decision's own `created_at`, and not before the verdict was made. Otherwise the reason is
+  `verdict_checked_at_another_time`, because an expired verdict looks valid at an earlier time.
 - The verdict has the scope that the caller named, and the repository and commit of the receipt.
 - The receipt's canonical bytes are an artifact of evidence that satisfied the requirement the caller named.
+
+The decision then names the verdict and that evidence in its `inputs`, so a later reader can find and check
+them, and lists `verdict_expired` and `verdict_revoked` under `invalidated_by`. A pass by an acceptance of
+another kind is marked `verdict_not_named`.
 
 The producer of that evidence supplies `canonical(receipt)` as an artifact, so the reviewer and the verifier
 judge the same bytes. Without `acceptance`, nothing is accepted.
@@ -108,7 +136,9 @@ The same command takes `FZKML/fzkml-os 51461571494 44a322f956139b5df3884e0f11c53
 
 ## Limits
 
-- No patch digest is recorded, because the metadata has none. Base and head commits fix the patch.
+- GitHub's metadata has no patch digest, so the receipt has none. The caller computes it from a clone, and the
+  collector cannot check that the clone is the repository it is said to be. Commit ids limit what can be wrong.
+- A pull request run tests a merge commit that the metadata does not name. Base, head and patch fix its inputs.
 - Expected artifact digests are compared with what GitHub reports, not with the bytes.
 - A receipt repeats GitHub's statements. It does not show that a job did what its name says.
 - GitHub shows a skipped lane once, under its caller's name, and lists every called workflow, skipped lanes

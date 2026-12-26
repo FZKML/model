@@ -1,6 +1,7 @@
 """Receipts keep every attempt and never qualify a run by themselves (#26)."""
 
 import unittest
+from datetime import datetime, timedelta
 from typing import Any
 from unittest import mock
 
@@ -430,7 +431,7 @@ class WithTheVerifier(Collected):
                 **changes: Any) -> bool:
         options = {"scope": "unit", "requirement": "tests_pass", "current_commit": COMMIT, "now": T1, **changes}
         acceptance = Verdict(self.world.verifier, decision, evidence, **options)
-        outcome, reasons = self.outcome(World(CPU), receipt or self.receipt, acceptance=acceptance)
+        outcome, reasons = self.outcome(World(CPU), receipt or self.receipt, acceptance=acceptance, created_at=options["now"])
         self.assertEqual(outcome == "PASS", "independent_acceptance_missing" not in reasons)
         return outcome == "PASS"
 
@@ -447,6 +448,39 @@ class WithTheVerifier(Collected):
             self.assertFalse(self.accepts(decision, evidence, **changes), changes)
         self.assertFalse(self.accepts(decision, []))
         self.assertFalse(self.accepts(tampered(decision, scope="unit2"), evidence))
+
+    def decided(self, decision: Record, evidence: list[Record], now: str, created_at: str) -> Record:
+        acceptance = Verdict(self.world.verifier, decision, evidence, scope="unit", requirement="tests_pass",
+                             current_commit=COMMIT, now=now)
+        return World(CPU).decide(self.receipt, acceptance=acceptance, created_at=created_at)
+
+    def test_the_verdict_is_checked_at_the_time_of_the_decision(self) -> None:
+        verdict, evidence = self.judge(self.receipt)
+        for now, created_at in ((T1, LATER), (LATER, T1)):  # The first is an expired verdict, checked at an old time.
+            found = self.decided(verdict, evidence, now, created_at)["envelope"]["decision"]
+            self.assertEqual(found["outcome"], "NO_DECISION")
+            self.assertLessEqual({"independent_acceptance_missing", "verdict_checked_at_another_time"}, set(found["reasons"]))
+        # One second before the verdict was made, when the review behind it was already in force.
+        made = datetime.strptime(verdict["envelope"]["created_at"], "%Y-%m-%dT%H:%M:%SZ")
+        early = (made - timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.assertEqual(self.decided(verdict, evidence, early, early)["envelope"]["decision"]["outcome"], "NO_DECISION")
+
+    def test_a_decision_names_its_verdict(self) -> None:
+        verdict, evidence = self.judge(self.receipt)
+        accepted = self.decided(verdict, evidence, T1, T1)["envelope"]
+        self.assertEqual(accepted["decision"]["outcome"], "PASS")
+        self.assertEqual({item["role"]: item["digest"] for item in accepted["inputs"]}, {
+            "receipt": self.receipt["envelope"]["digest"], "verdict": verdict["envelope"]["digest"],
+            "verdict_evidence": evidence[0]["envelope"]["digest"]})
+        ends = {"verdict_expired", "verdict_revoked"}
+        self.assertLessEqual(ends, set(accepted["decision"]["invalidated_by"]))
+        self.assertNotIn("verdict_not_named", accepted["decision"]["reasons"])
+        # Nothing accepted, nothing named.
+        denied = self.decided(verdict, [], T1, T1)["envelope"]
+        self.assertEqual([item["role"] for item in denied["inputs"]], ["receipt"])
+        self.assertFalse(ends & set(denied["decision"]["invalidated_by"]))
+        other = World(CPU).decide(self.receipt, acceptance=Accepts(self.receipt))["envelope"]["decision"]
+        self.assertIn("verdict_not_named", other["reasons"])
 
     def test_a_verdict_about_something_else(self) -> None:
         self.assertFalse(self.accepts(*self.judge()))
