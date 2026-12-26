@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/isolation/observation-1.1.0.json",
+  "title": "Isolation control observation, version 1.1.0",
+  "description": "Named cases of one control on one kernel, machine and device profile, checked against one text of its specification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "control",
+    "check",
+    "result",
+    "environment",
+    "stimulus",
+    "kernel",
+    "machine",
+    "device_profile",
+    "evidence",
+    "cases",
+    "specification"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "control": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "check": {
+      "enum": [
+        "negative",
+        "positive"
+      ]
+    },
+    "result": {
+      "enum": [
+        "HELD",
+        "VIOLATED"
+      ]
+    },
+    "environment": {
+      "enum": [
+        "host",
+        "emulator",
+        "physical"
+      ]
+    },
+    "stimulus": {
+      "enum": [
+        "none",
+        "software_fault",
+        "emulator_stop",
+        "power_cut"
+      ]
+    },
+    "kernel": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "machine": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "device_profile": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "specification": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}
