@@ -36,7 +36,8 @@
       "NO_DECISION",
       [
         "evidence_absent",
-        "evidence_environment_mismatch"
+        "evidence_environment_mismatch",
+        "inventory_evidence_dropped"
       ]
     ],
     "emulator_named_as_board": "emulator_as_physical",
