@@ -34,11 +34,55 @@ otherwise the reason is `board_not_measured`, or `wrong_machine` if model or fir
 `same_kernel` compares a UEFI with a BIOS run. It returns no answer, not "no", if a loader did not print
 the digest. `applies_to` stops a result from being used for another machine, firmware or kernel.
 
-## State of the OS at `44a322f956139b5df3884e0f11c539305d2ccea2`
+## Eight questions, eight answers
 
-- The milestones and their order follow `tools/ci/milestones.py` and `docs/hardware/acceptance.md`.
-- `from_os_record` reads the OS `evidence-v1` format. **No real record was classified:** they are
-  artifact bodies, which this work does not download.
+`dossier` takes one source commit, kernel digest, target and set of pinned firmware, and answers each question
+apart from the others:
+
+| Question | Answered by |
+|---|---|
+| `compilation` | The kernel compiled or linked from this commit |
+| `hosted_tests` | A host tool's tests passed. Never about the kernel |
+| `emulator_boot` | The kernel's banner in an emulator |
+| `boot_milestones` | All eleven milestones in an emulator, with tests passed and none failed |
+| `firmware_configuration` | Emulator runs on the pinned firmware. A path nobody ran is named |
+| `hardware_identity` | A measured board with provenance |
+| `native_workload` | A native run (#36) inside a machine run that counts |
+| `physical_observation` | The kernel's banner on such a board |
+
+States: `ABSENT`, `STALE` (there are records, about another build), `FAILED`, `CONFLICTING`, `OBSERVED`,
+`ACCEPTED` (by someone else). `require` refuses a claim about another commit, kernel or target, or one
+that was not answered.
+
+A record is left out, with a reason, if it is about something else: `kernel_revision_changed`,
+`kernel_digest_changed`, `target_mismatch`, `firmware_stale`, `firmware_digest_missing`,
+`firmware_not_pinned`, `source_not_clean`, `source_state_unknown`, `negative_test`. One clean commit that
+gave two kernels is `kernel_not_reproduced`.
+
+## Reading OS records
+
+`from_os_run` takes an `evidence-v1` record and its serial log. The log has to match the size and digest in
+the record. Milestones, the loader's kernel digest and test results come from the log, so nobody has to
+be believed about them. A panic or a count that differs is `serial_contradicts_record`. No line is kept.
+
+Evidence format 1.1.0 keeps three things the OS records and 1.0.0 dropped: `source_clean`, `pinned` and
+`expected_failure`. A kernel that rightly stops on a damaged input is a `negative_test`, not a boot.
+
+## State of the OS at `d08dab5e2708404483e1245f33223eed7237a7ba`
+
+The milestones follow `tools/ci/milestones.py` and `docs/hardware/acceptance.md`. The OS keeps seven G1
+records in Git, for commit `7abffc7c655089c39215db20e7afbeebf614d540`. All seven were read:
+
+| Records | Level | Decision |
+|---|---|---|
+| `g1-ovmf-suite`, `g1-seabios-suite` | `FUNCTIONAL_MILESTONES`, 18 tests passed | `NO_DECISION`, not independently accepted |
+| `g1-ovmf-diagnostics`, `g1-seabios-diagnostics` | `KERNEL_ENTRY`, one named test passed | `NO_DECISION` |
+| `g1-reject-magic`, `-overlap`, `-version` | `EMULATOR_BOOT`, `negative_test` | `NO_DECISION` |
+
+The dossier for that commit has `emulator_boot`, `boot_milestones` and `firmware_configuration` `OBSERVED`
+on both firmware paths, and everything else `ABSENT`. **For current main all three are `STALE`**, because
+kernel source changed after the runs. The OS says the same of gate G1: prepared, not signed.
+
 - The reference board has arrived and is not measured, so no physical claim is possible today.
 
 ## Replay
@@ -51,4 +95,7 @@ python3 tools/run_tests.py test_machine
 
 - The emulator and cloud check looks for known names. Someone who lies about the hardware is caught only by
   provenance and independent acceptance.
-- `serial` is a digest. Milestones are what the caller read from it.
+- With `from_os_record` alone, milestones are what the caller says. Use `from_os_run`.
+- A log shows what was printed. It does not show who ran it, or that the machine was real.
+- The kernels in the G1 records are built with the `qemu-test` feature. The OS record does not say so, and a
+  release build is another kernel.
