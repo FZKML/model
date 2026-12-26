@@ -1,5 +1,9 @@
 """Acquisition lifecycle, hostile transports, interruption and withdrawal (#10)."""
 
+import os
+import signal
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -84,7 +88,8 @@ class Lifecycle(Intake):
         transport = MockTransport()
         self.refused("invalid_transition", world.fetch, self.id, transport)
         self.assertEqual(transport.urls, [])
-        self.assertEqual(intake.verify(self.id, T1), intake.verify(self.id, T1))
+        kept = world.rights("storage")
+        self.assertEqual(intake.verify(self.id, kept, T1), intake.verify(self.id, kept, T1))
         self.assertEqual(world.store.records.count("acquisition.transition"), 7)
 
     def test_time_and_expiry(self) -> None:
@@ -342,9 +347,16 @@ class Interruption(Intake):
         path = self.directory / "bytes" / self.files()[0]
         path.unlink()
         self.refused("bytes_missing", self.world.step, "verify", self.id)
-        path.write_bytes(CONTENT + b"!")
-        self.refused("artifact_mismatch", self.world.step, "verify", self.id)
-        self.assertEqual(self.state(), "QUARANTINED")
+        self.assertEqual(self.state(), "APPROVED")
+        for damaged in (CONTENT + b"!", CONTENT[:-1], b"", CONTENT[:-1] + b"!"):
+            self.world.fetch(self.id)
+            path.chmod(0o600)
+            path.write_bytes(damaged)
+            self.refused("artifact_mismatch", self.world.step, "verify", self.id)
+            self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+        self.world.fetch(self.id)
+        self.world.step("verify", self.id)
+        self.assertEqual(self.state(), "VERIFIED")
 
     def test_missing_bytes_cannot_be_published(self) -> None:
         self.world.advance(self.id, "index")
@@ -352,6 +364,169 @@ class Interruption(Intake):
         path.unlink()
         self.refused("bytes_missing", self.world.step, "publish", self.id)
         self.assertEqual(self.state(), "INDEXED")
+
+
+class Damage(Intake):
+    """Bytes that went bad after they were accepted, and rights that did."""
+
+    def spoil(self, content: bytes | None = None) -> None:
+        path = self.directory / "bytes" / self.files()[0]
+        path.unlink()
+        if content is not None:
+            path.write_bytes(content)
+
+    def test_reconcile_sends_damaged_bytes_back_from_every_state(self) -> None:
+        for until in ("fetch", "verify", "index", "publish"):
+            for content, reason in ((None, "bytes_missing"), (CONTENT[:7], "artifact_mismatch")):
+                with self.subTest(until=until, reason=reason):
+                    self.setUp()
+                    self.world.advance(self.id, until)
+                    self.assertEqual(self.world.intake.reconcile(T1), {})
+                    self.spoil(content)
+                    self.assertEqual(self.restart(), [])
+                    self.assertEqual(self.world.intake.reconcile(T1), {self.id: reason})
+                    self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+                    self.assertIsNone(self.world.intake.head(self.id)["payload"]["index_digest"])
+                    self.assertEqual(self.world.intake.reconcile(T1), {})
+
+    def test_used_evidence_does_not_bring_damaged_bytes_back(self) -> None:
+        self.world.advance(self.id, "approve")
+        review = self.world.finding(self.id, "acquire")
+        self.world.fetch(self.id, review=review)
+        self.spoil()
+        self.world.intake.reconcile(T1)
+        transport = MockTransport()
+        self.refused("evidence_already_used", self.world.fetch, self.id, transport, review=review)
+        self.assertEqual(transport.urls, [])
+
+    def test_a_directory_or_link_in_place_of_the_bytes(self) -> None:
+        def folder(path: Path) -> None:
+            (path / "deep").mkdir(parents=True)
+            (path / "deep" / "file").write_bytes(CONTENT)
+
+        def link(path: Path) -> None:
+            elsewhere = Path(self.enterContext(tempfile.TemporaryDirectory())) / "same"
+            elsewhere.write_bytes(CONTENT)
+            path.symlink_to(elsewhere)
+
+        for put, recovers in ((folder, True), (folder, False), (link, True)):
+            with self.subTest(put.__name__, recovers=recovers):
+                self.setUp()
+                self.world.advance(self.id, "verify")
+                self.spoil()
+                put(self.world.intake._path(self.id))
+                if recovers:
+                    self.assertEqual(len(self.restart()), 1)
+                self.assertEqual(self.world.intake.reconcile(T1), {self.id: "bytes_missing"})
+                self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+
+    def test_reconcile_works_while_stopped_and_is_never_undone(self) -> None:
+        self.world.advance(self.id, "publish")
+        self.spoil()
+        self.world.store.stop("synthetic:incident")
+        with self.world.store.transaction():
+            self.refused("inside_transaction", self.world.intake.reconcile, T1)
+        self.assertEqual(self.world.intake.reconcile(T1), {self.id: "bytes_missing"})
+
+    def test_damage_is_not_a_way_past_an_ended_acquisition(self) -> None:
+        self.world.advance(self.id, "verify")
+        self.world.intake.order(self.world.order(self.id, "revoke"), T1)
+        self.assertEqual(self.world.intake.reconcile(T1), {})
+        self.assertEqual(self.state(), "REVOKED")
+
+    def test_quarantine_is_not_released_without_a_live_storage_right(self) -> None:
+        world, intake = self.world, self.world.intake
+        world.advance(self.id, "fetch")
+        early = world.rights("storage")
+        self.refused("rights_missing", intake.verify, self.id, [], T1)
+        self.refused("operation_mismatch", intake.verify, self.id, world.rights("indexing"), T1)
+        self.refused("decision_expired", intake.verify, self.id, early, "2030-01-01T00:16:00Z")
+        grant = world.store.records.head("rights.grant", "rights:grant:bundle")
+        assert grant is not None
+        ended = world.withdraw(self.source, grant)
+        self.refused("rights_withdrawn", intake.verify, self.id, early, T1)
+        # The same right given again does not revive a decision that relied on the old one.
+        world.withdraw(self.source, ended, status="active")
+        self.refused("stale_authorization", intake.verify, self.id, early, T1)
+        self.assertEqual((self.state(), len(self.files())), ("QUARANTINED", 1))
+        world.step("verify", self.id)
+        self.assertEqual(self.state(), "VERIFIED")
+
+    def test_invalid_digests_are_refused(self) -> None:
+        self.world.advance(self.id, "verify")
+        for bad in ("", "0" * 64, "sha256:" + "0" * 63, "sha256:" + "A" * 64, "md5:" + "0" * 32):
+            with self.subTest(bad):
+                self.refused(
+                    "schema_violation", self.world.intake.index, self.id, bad, self.world.rights("indexing"), T1
+                )
+                self.refused("schema_violation", self.world.plan, self.source, artifact_digest=bad)
+        self.assertEqual(self.state(), "VERIFIED")
+
+
+# Runs in a process of its own, which kills itself at the chosen moment.
+_VICTIM = """
+import os, signal, sys
+from pathlib import Path
+from unittest import mock
+import offline
+offline.install()
+from intake import Response, lifecycle
+from intake_support import CONTENT, IntakeWorld, MockTransport
+from trust_support import T1
+
+def die(*_, **__):
+    os.kill(os.getpid(), signal.SIGKILL)
+
+def chunks():
+    yield CONTENT[:100]
+    die()
+
+where, directory, acquisition = sys.argv[1:]
+world = IntakeWorld(Path(directory))
+if where == "download":
+    world.fetch(acquisition, MockTransport(Response(200, chunks())))
+elif where == "moved":
+    with mock.patch.object(lifecycle.Acquisitions, "_advance", die):
+        world.fetch(acquisition)
+elif where == "commit":
+    # Written, but the transaction has not ended.
+    write = lifecycle.Acquisitions._write
+    with mock.patch.object(lifecycle.Acquisitions, "_write", lambda *a, **k: (write(*a, **k), die())):
+        world.fetch(acquisition)
+else:
+    with mock.patch.object(lifecycle.Acquisitions, "_discard", die):
+        world.intake.order(world.order(acquisition, "revoke"), T1)
+"""
+
+
+class Killed(Intake):
+    def kill(self, where: str) -> None:
+        self.world.close()
+        paths = os.pathsep.join(str(ROOT / name) for name in ("src", "tests", "tools"))
+        done = subprocess.run(
+            [sys.executable, "-c", _VICTIM, where, str(self.directory), self.id],
+            env={**os.environ, "PYTHONPATH": paths}, capture_output=True, text=True, timeout=60, check=False,
+        )
+        self.assertEqual(done.returncode, -signal.SIGKILL, done.stderr)
+
+    def test_killed_while_fetching(self) -> None:
+        self.world.advance(self.id, "approve")
+        # Once the file has moved, its empty working directory is left over as well.
+        for where, left_over in (("download", 1), ("moved", 2), ("commit", 2)):
+            with self.subTest(where):
+                self.kill(where)
+                self.assertEqual(len(self.restart()), left_over)
+                self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+                self.assertEqual(self.world.intake.reconcile(T1), {})
+        self.world.fetch(self.id)
+        self.world.step("verify", self.id)
+        self.assertEqual(self.state(), "VERIFIED")
+
+    def test_killed_between_revocation_and_deletion(self) -> None:
+        self.world.advance(self.id, "publish")
+        self.kill("revoke")
+        self.assertEqual(len(self.restart()), 1)
+        self.assertEqual((self.state(), self.files()), ("REVOKED", []))
 
 
 class Backwards(Intake):
