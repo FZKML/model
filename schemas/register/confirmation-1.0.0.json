@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/confirmation-1.0.0.json",
+  "title": "Register confirmation payload, version 1.0.0",
+  "description": "PRIVATE. The register owner confirms one register, the version they looked at, and one exact layout. Void after expires_at or any change to the layout.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "register_id",
+    "version",
+    "layout",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "register_id": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "version": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "layout": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

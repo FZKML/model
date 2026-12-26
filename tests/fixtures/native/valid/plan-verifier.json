@@ -1,0 +1,113 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "fixture_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "plan_only"
+      ]
+    },
+    "digest": "sha256:af0b5f1a19f0292e5bbb6d173ac858763dd99fb265d9f69ce708753ac5465985",
+    "inputs": [],
+    "kind": "native.plan",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f6eb3a756911411bb917d456f0a1e2ee4d0ba6eee22267bcc9a1d6f349a65876",
+      "id": "native:plan:cccccccccccccccccccccccccccccccccccccccc"
+    }
+  },
+  "payload": {
+    "artifact": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "cases": [
+      {
+        "case": "positive-001",
+        "code": null,
+        "fixture": "sha256:1ecce084d62d0c4c84c6058457901c711ae4f5fc6d498f509ab563dc80bf3996",
+        "inputs": [
+          {
+            "digest": "sha256:8a798890fe93817163b10b5f7bd2ca4d25d84c52739a645a889c173eee7d9d3d",
+            "dtype": "bytes",
+            "name": "envelope",
+            "shape": []
+          },
+          {
+            "digest": "sha256:87297b5f56ff1ce14892c83e2aaa650117b5cc1d7359e11a89bc6492ee24c0fc",
+            "dtype": "bytes",
+            "name": "keys",
+            "shape": []
+          },
+          {
+            "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "dtype": "bytes",
+            "name": "round",
+            "shape": []
+          }
+        ],
+        "note": "Synthetic",
+        "outcome": "ACCEPTED"
+      },
+      {
+        "case": "wrong-key-001",
+        "code": "wrong-key",
+        "fixture": "sha256:4d77ed04cdcd9bb47c941f8b96694a1b96d9434c0a9cfc795556f0f63ed208ea",
+        "inputs": [
+          {
+            "digest": "sha256:9390298f3fb0c5b160498935d79cb139aef28e1c47358b4bbba61862b9c26e59",
+            "dtype": "bytes",
+            "name": "envelope",
+            "shape": []
+          },
+          {
+            "digest": "sha256:87297b5f56ff1ce14892c83e2aaa650117b5cc1d7359e11a89bc6492ee24c0fc",
+            "dtype": "bytes",
+            "name": "keys",
+            "shape": []
+          },
+          {
+            "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "dtype": "bytes",
+            "name": "round",
+            "shape": []
+          }
+        ],
+        "note": "Synthetic",
+        "outcome": "REJECTED"
+      }
+    ],
+    "code_registry": "sha256:b462aef0845660f65ee51fbb9d86f4134c388c4d72001cac58ea3490d6e5eaea",
+    "codes_without_case": [
+      "too-large"
+    ],
+    "encoding": {
+      "id": "contribution-envelope-v1",
+      "specification": "sha256:c1c862b7a49cfd9b8b3acf1f5cc52154833c59026a1f78b808f536e6988dc79b"
+    },
+    "limitations": [
+      "No file for the vector oversized, so it is not a case",
+      "No case is refused by: The rest"
+    ],
+    "limits": {
+      "memory_bytes": 4096,
+      "steps": 100
+    },
+    "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repeats": 3,
+    "schema_version": "1.0.0",
+    "upstream": {
+      "repository": "github.com/fzkml/fzkml",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc"
+    },
+    "workload": "verifier"
+  }
+}

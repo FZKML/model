@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:07f63760ab453f63e46ce7c57c49f65298d90414b38a31aeaeb6b05ef7c586b7",
+    "digest": "sha256:386ff00308f85e4e80c2ae9f816ae38f1886126945a9a561af271d29cfbcbb52",
     "inputs": [],
     "kind": "acquisition.order",
     "policy_epoch": 0,
@@ -23,7 +23,7 @@
     "schema_version": "1.0.0",
     "subject": {
       "digest": "sha256:55c6bd3c4ca821297800a98fe2bbd6d8e826907aaf4b34c7d728a4814a5a6529",
-      "id": "synthetic:order:13"
+      "id": "synthetic:order:14"
     }
   },
   "payload": {

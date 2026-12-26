@@ -9,14 +9,15 @@
       "invalidated_by": [
         "device_profile_changed",
         "kernel_changed",
-        "machine_changed"
+        "machine_changed",
+        "specification_changed"
       ],
       "outcome": "NO_DECISION",
       "reasons": [
         "observation_only"
       ]
     },
-    "digest": "sha256:e7b00ff7f92cf98a04903b196e30a6c8c49a77283855fa56f79f066778acc67a",
+    "digest": "sha256:5b8a3e465b832d30706b3c589587016b906de2e6fe86c60e6a1d128fb890f696",
     "inputs": [],
     "kind": "isolation.observation",
     "policy_epoch": 0,
@@ -24,11 +25,16 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:e7c3260dc00e8d7dadc887953de567f3e89fa5d1efc6c836feea257cbe85766e",
+      "digest": "sha256:1f89b41ed3b11b2f3607ab8b793dc6752266d54b964912246d2c6f2d59e2025e",
       "id": "isolation:wx_exclusive:qemu:q35:tcg:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70"
     }
   },
   "payload": {
+    "cases": [
+      "kernel_tables_walked",
+      "user_tables_walked",
+      "writable_and_executable_refused"
+    ],
     "check": "negative",
     "control": "wx_exclusive",
     "device_profile": null,
@@ -37,7 +43,8 @@
     "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
     "machine": "qemu:q35:tcg",
     "result": "HELD",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "specification": "sha256:b463a29a9fbd2cf6f1f1c55499dd8c81badfa810b8911b307deb5a24aceb75da",
     "stimulus": "none"
   }
 }

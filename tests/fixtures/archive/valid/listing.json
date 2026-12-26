@@ -1,0 +1,61 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "permission_changed",
+        "provider_revision_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:6984dda6e1fd691759da67cbfa0dd9dd9dca99d3d775943595b34f4662aeaf8b",
+    "inputs": [],
+    "kind": "archive.listing",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9e42493111bc58e757ef311c05f6a236b83cb3bc9ce4ffe3745b8dcbaf2f3898",
+      "id": "synthetic:archive.listing"
+    }
+  },
+  "payload": {
+    "catalogue": "sha256:49906083338d3a2d1aadbf3755dbed752985843726436ba511e18fdc95bdc640",
+    "complete": true,
+    "folders": [
+      {
+        "complete": true,
+        "container": "root-core",
+        "digest": "sha256:4faba4a9ac6f1173465300a76956287793e0d50b5a4fc990c57d2aeba182baf1",
+        "items": 4,
+        "pages": 2,
+        "reason": "listing_ended"
+      },
+      {
+        "complete": true,
+        "container": "root-os",
+        "digest": "sha256:b41bfacb1ce728a9f56d2b33a8e584127515c1044ced190276a68c92b343497c",
+        "items": 1,
+        "pages": 1,
+        "reason": "listing_ended"
+      },
+      {
+        "complete": true,
+        "container": "sub",
+        "digest": "sha256:95c37bce7de831eb976754e326df4e1b0ecdab6c5f8d7818181c5ea63a723d6d",
+        "items": 3,
+        "pages": 2,
+        "reason": "listing_ended"
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

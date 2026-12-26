@@ -1,0 +1,232 @@
+{
+  "revision": "d08dab5e2708404483e1245f33223eed7237a7ba",
+  "sections": [
+    {"path": "docs/adr/0002-microkernel-and-tcb.md", "heading": "Hardware boundary: interrupts, MMIO and DMA", "digest": "sha256:0ad2be25e417a753de2bc1689ea11925ae1155fa1d6d01b871d711a8c52b0371"},
+    {"path": "docs/adr/0006-memory.md", "heading": "Guard pages", "digest": "sha256:432752adbbea5113182898308f0f5a5603a8058cc30ef941bb797f0c8a575806"},
+    {"path": "docs/adr/0006-memory.md", "heading": "NX, SMEP, SMAP", "digest": "sha256:963565b220f3d9a28de510574939a0add80f4fde7be7151542820cd7b64ebd3f"},
+    {"path": "docs/adr/0006-memory.md", "heading": "Virtual layout", "digest": "sha256:a6eb74828c3d97d69c4ca4493ce59ce686ff8feeccf1edb3950d16f496117b5d"},
+    {"path": "docs/adr/0006-memory.md", "heading": "W^X", "digest": "sha256:3c64c4bc9afcf8b2350b0959c96301494db71ab5d58dbf590b9363abd50becd6"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Badges and windows", "digest": "sha256:24668b14e1fa7d9464e80cc9cde2b73b61cd78e3c4df1a76970b0c1c9fd1f213"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Derivation and object lifetime", "digest": "sha256:e6fe628e09d87a96e6fe6427dccd8181230ffb6b582e7a567a039c6aecf8600e"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Initial authority at boot", "digest": "sha256:0bd8df8232a79821f611da275cfe6f871578f75d83c849bb6743a5ea314b1e53"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Invariants", "digest": "sha256:a5c8ed026d3fa276107ebe8841d99293ec185fbfa8f6671047bded224f7960b0"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "No ambient authority", "digest": "sha256:d01826fac0084e7db6e853bf3bf810ab464bb53d8491bd62d7d5180a9bcd4bef"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Object operations", "digest": "sha256:a52adb05fdd2d6912832b2c1e6de46178b8eeadc7e736a83a2af3bf33a6503ce"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Placement into another table", "digest": "sha256:07dd4f011adddce1827cc9afc73e84619cae787ba3cd50321803342885508a85"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Resource accounting", "digest": "sha256:7d34174c98eff5d88734313baafdb6d059ee26867c60d178c8ddddb2c5fa31a1"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Revocation guarantees", "digest": "sha256:b16b2a49ee463dfa19d2f664a3914cc7c65272b11956dfae80613f7466fd3c71"},
+    {"path": "docs/adr/0007-capabilities.md", "heading": "Rights mask", "digest": "sha256:f111325c38463b9abdc5571a115973adb73fff1103dcd54249748787a6adecd7"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Check order", "digest": "sha256:c3c83a031de58530edafcffc2fa7bfddd47d2fb1390741c3b9b0677264b6a75c"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Endpoints", "digest": "sha256:2962c801a75e72e6eba8a7d10560e870100e11f60965daa136134aec51829a11"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Exit, kill and teardown", "digest": "sha256:d90b3473f691629e1399836e6bb21e6876e7de36df2d9af2c1a7ae0217c12344"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Faults", "digest": "sha256:60004ec3d057a23e26952bde7f2a24aef007c4d38870fb8650aea9d5e1d4f755"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Pointers into user memory", "digest": "sha256:be38827593ab0868395d1236ad24c5c6a28dd0d332e819dfaa617545baec3857"},
+    {"path": "docs/adr/0008-process-and-ipc-abi.md", "heading": "Reports", "digest": "sha256:b9b21b2f145d5bea0344e7e1963ac6054c500f301b8c825123e5b6b7e3297bd8"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "Crash and restart", "digest": "sha256:44b6614e54a8d0ad00b4a403a6791c1d74224ae83620f4846bd978e6e0bb8640"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "DMA", "digest": "sha256:ce68bce6922e2fcecd8ee341c6186efd286194597186dfdc31d9e0a7929498ce"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "Evidence required", "digest": "sha256:70c53479d60c1ba1ee2874ac2c2d8603e19b88eb4df8f0f7b06bc85c218b37a7"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "Interrupts", "digest": "sha256:93b5403de22027c58d20dc8c2bc2c3e3e541e2a91d96fcc56e3b6e36a8e31c78"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "What the kernel keeps", "digest": "sha256:596b60f6a7b1333c8689fb53a65f23d32ed929b38ff35ee5efc18e6dfb2dbfee"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "Who holds what", "digest": "sha256:9e17d8e0d4a22d93342f6618d24d1c1607b5c590a644fd05a62f168faf73f365"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "With the IOMMU", "digest": "sha256:e226e988fd1592d1489da23615f5aaf4d772e0d11a507444a7ed0bcce14d4c1c"},
+    {"path": "docs/adr/0009-drivers-and-hal.md", "heading": "`fzkml-hal`", "digest": "sha256:44aafe710c3b988b15199eba749c84db2e9afdda73b1a371e48b966f600a98a8"}
+  ],
+  "controls": [
+    {"control": "wx_exclusive", "implementation": "partial",
+     "sections": [["docs/adr/0006-memory.md", "W^X"]],
+     "cases": [
+       {"case": "kernel_tables_walked", "os_test": "vm.wx-walk", "text": "A walk of the kernel's tables finds no page that is writable and executable"},
+       {"case": "user_tables_walked", "os_test": null, "text": "The same walk of a user address space"},
+       {"case": "writable_and_executable_refused", "os_test": null, "text": "as_map refuses WRITE with EXECUTE"}
+     ]},
+    {"control": "cross_domain_access_denied", "implementation": "absent",
+     "sections": [["docs/adr/0006-memory.md", "Virtual layout"], ["docs/adr/0008-process-and-ipc-abi.md", "Faults"]],
+     "cases": [
+       {"case": "kernel_read_faults", "os_test": null, "text": "A user read of a kernel address faults"},
+       {"case": "kernel_write_faults", "os_test": null, "text": "A user write to a kernel address faults"},
+       {"case": "peer_memory_faults", "os_test": null, "text": "An address mapped only in a peer faults, and the peer goes on"}
+     ]},
+    {"control": "user_pointer_validated", "implementation": "absent",
+     "sections": [["docs/adr/0008-process-and-ipc-abi.md", "Pointers into user memory"], ["docs/adr/0006-memory.md", "NX, SMEP, SMAP"]],
+     "cases": [
+       {"case": "kernel_pointer_refused", "os_test": null, "text": "A pointer into the kernel half gives InvalidAddress"},
+       {"case": "wrapping_length_refused", "os_test": null, "text": "A length that wraps gives InvalidAddress"},
+       {"case": "unmapped_tail_refused", "os_test": null, "text": "A range that is only partly mapped gives InvalidAddress and writes nothing"},
+       {"case": "input_read_once", "os_test": null, "text": "Changing the buffer during the call cannot change what was checked"}
+     ]},
+    {"control": "rights_never_grow", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Rights mask"]],
+     "cases": [
+       {"case": "copy_refuses_more_rights", "os_test": null, "text": "Copy with a right the source lacks gives RightsNotSubset"},
+       {"case": "mint_refuses_more_rights", "os_test": null, "text": "Mint does the same"},
+       {"case": "transfer_refuses_more_rights", "os_test": null, "text": "A transfer in a message does the same"}
+     ]},
+    {"control": "stale_handle_rejected", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Revocation guarantees"]],
+     "cases": [
+       {"case": "slot_empty_after_revoke", "os_test": null, "text": "A revoked capability gives EmptySlot in every table"},
+       {"case": "mapping_faults_after_revoke", "os_test": null, "text": "The next access through a revoked mapping faults"},
+       {"case": "waiter_woken_by_revoke", "os_test": null, "text": "A call blocked on a revoked capability returns Revoked"}
+     ]},
+    {"control": "quota_enforced", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Resource accounting"]],
+     "cases": [
+       {"case": "charge_beyond_quota_refused", "os_test": null, "text": "Creation beyond the quota gives QuotaExceeded"},
+       {"case": "peer_quota_unchanged", "os_test": null, "text": "A process that runs out leaves its peer's free quota alone"},
+       {"case": "quota_refunded", "os_test": null, "text": "Destroying an object gives its charge back"}
+     ]},
+    {"control": "ipc_rights_checked", "implementation": "absent",
+     "sections": [["docs/adr/0008-process-and-ipc-abi.md", "Endpoints"], ["docs/adr/0007-capabilities.md", "Object operations"]],
+     "cases": [
+       {"case": "send_without_right_refused", "os_test": null, "text": "ep_send without SEND gives InsufficientRights"},
+       {"case": "receive_without_right_refused", "os_test": null, "text": "ep_recv without RECEIVE gives InsufficientRights"},
+       {"case": "empty_slot_refused", "os_test": null, "text": "A call on an empty slot gives EmptySlot"},
+       {"case": "grant_needed_for_transfer", "os_test": null, "text": "Capabilities are not sent without GRANT"}
+     ]},
+    {"control": "ipc_peer_death_reported", "implementation": "absent",
+     "sections": [["docs/adr/0008-process-and-ipc-abi.md", "Endpoints"]],
+     "cases": [
+       {"case": "waiting_client_released", "os_test": null, "text": "A client that waits for a reply gets ObjectDestroyed when the server dies"},
+       {"case": "endpoint_destruction_reported", "os_test": null, "text": "So does a thread that waits on a destroyed endpoint"}
+     ]},
+    {"control": "irq_not_lost", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Interrupts"]],
+     "cases": [
+       {"case": "second_message_signalled", "os_test": null, "text": "Two messages back to back give a signal after the acknowledge"}
+     ]},
+    {"control": "irq_unbound_on_revoke", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Revocation guarantees"], ["docs/adr/0009-drivers-and-hal.md", "Interrupts"]],
+     "cases": [
+       {"case": "no_signal_after_revoke", "os_test": null, "text": "An interrupt after the revoke reaches no notification"},
+       {"case": "line_masked_after_revoke", "os_test": null, "text": "The line reads back as masked"}
+     ]},
+    {"control": "mmio_window_enforced", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Evidence required"], ["docs/adr/0009-drivers-and-hal.md", "Who holds what"]],
+     "cases": [
+       {"case": "access_outside_window_faults", "os_test": null, "text": "An access outside the window faults and the driver is killed"},
+       {"case": "peer_survives", "os_test": null, "text": "The driver's peer goes on"}
+     ]},
+    {"control": "device_page_exclusive", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Evidence required"]],
+     "cases": [
+       {"case": "second_mapping_busy", "os_test": null, "text": "The second attempt to map the page gives Busy"}
+     ]},
+    {"control": "dma_pool_required", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "DMA"], ["docs/adr/0009-drivers-and-hal.md", "Evidence required"]],
+     "cases": [
+       {"case": "create_without_pool_refused", "os_test": null, "text": "dma_create without the pool capability is refused"},
+       {"case": "create_beyond_quota_refused", "os_test": null, "text": "dma_create beyond the quota gives QuotaExceeded"}
+     ]},
+    {"control": "bus_master_off_by_default", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Who holds what"], ["docs/adr/0009-drivers-and-hal.md", "Evidence required"]],
+     "cases": [
+       {"case": "off_after_start", "os_test": null, "text": "Configuration space reads back as off after start"},
+       {"case": "off_after_kill", "os_test": null, "text": "And after a driver was killed"}
+     ]},
+    {"control": "stray_dma_blocked_emulated", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "With the IOMMU"], ["docs/adr/0002-microkernel-and-tcb.md", "Hardware boundary: interrupts, MMIO and DMA"]],
+     "cases": [
+       {"case": "page_outside_domain_unchanged", "os_test": null, "text": "A device told to write outside its domain does not change the page"},
+       {"case": "fault_reported", "os_test": null, "text": "The kernel reports the fault"},
+       {"case": "interrupt_remapping_on", "os_test": null, "text": "Interrupt remapping is on"}
+     ]},
+    {"control": "stray_dma_blocked_physical", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "With the IOMMU"], ["docs/adr/0002-microkernel-and-tcb.md", "Hardware boundary: interrupts, MMIO and DMA"]],
+     "cases": [
+       {"case": "page_outside_domain_unchanged", "os_test": null, "text": "A device told to write outside its domain does not change the page"},
+       {"case": "fault_reported", "os_test": null, "text": "The kernel reports the fault"},
+       {"case": "interrupt_remapping_on", "os_test": null, "text": "Interrupt remapping is on"}
+     ]},
+    {"control": "emulated_stop_consistent", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "`fzkml-hal`"]],
+     "cases": [
+       {"case": "flushed_writes_survive", "os_test": null, "text": "Every write before the last successful flush is there"},
+       {"case": "recovery_completes", "os_test": null, "text": "Recovery ends without a manual step"}
+     ]},
+    {"control": "power_cut_consistent", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "`fzkml-hal`"]],
+     "cases": [
+       {"case": "flushed_writes_survive", "os_test": null, "text": "Every write before the last successful flush is there"},
+       {"case": "recovery_completes", "os_test": null, "text": "Recovery ends without a manual step"}
+     ]},
+    {"control": "driver_restart_clean", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Crash and restart"]],
+     "cases": [
+       {"case": "restarted_seen_once", "os_test": null, "text": "A driver killed during a write restarts, and its client sees Restarted once"},
+       {"case": "peer_keeps_answering", "os_test": null, "text": "A peer keeps answering meanwhile"},
+       {"case": "buffers_cleared", "os_test": null, "text": "The DMA buffers are cleared before the new instance gets them"}
+     ]},
+    {"control": "unstoppable_device_quarantined", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "Crash and restart"]],
+     "cases": [
+       {"case": "not_restarted", "os_test": null, "text": "The driver of a device that never becomes idle is not started again"},
+       {"case": "client_told_gone", "os_test": null, "text": "Its clients get Gone"}
+     ]},
+    {"control": "teardown_frees_and_zeroes", "implementation": "absent",
+     "sections": [["docs/adr/0008-process-and-ipc-abi.md", "Exit, kill and teardown"]],
+     "cases": [
+       {"case": "frames_zeroed", "os_test": null, "text": "Frames of a dead process read as zero before reuse"},
+       {"case": "counters_restored", "os_test": null, "text": "Free memory and quota are back at their starting values"},
+       {"case": "children_torn_down_first", "os_test": null, "text": "Child processes are gone before their parent is"}
+     ]},
+    {"control": "fault_reaches_supervisor", "implementation": "absent",
+     "sections": [["docs/adr/0008-process-and-ipc-abi.md", "Faults"], ["docs/adr/0008-process-and-ipc-abi.md", "Reports"]],
+     "cases": [
+       {"case": "report_names_the_fault", "os_test": null, "text": "The report has the right vector, address and thread"},
+       {"case": "peer_survives", "os_test": null, "text": "The peer and the kernel go on"},
+       {"case": "no_forged_report", "os_test": null, "text": "A message from a child never carries the KERNEL flag"}
+     ]},
+    {"control": "kernel_text_protected", "implementation": "implemented",
+     "sections": [["docs/adr/0006-memory.md", "W^X"]],
+     "cases": [
+       {"case": "write_text_faults", "os_test": "vm.write-text-faults", "text": "A write to kernel text faults"},
+       {"case": "run_data_faults", "os_test": "vm.exec-data-faults", "text": "Running kernel data faults"},
+       {"case": "write_constant_faults", "os_test": "cpu.write-read-only-faults", "text": "A write to a read-only page faults in ring 0"}
+     ]},
+    {"control": "kernel_stack_guarded", "implementation": "implemented",
+     "sections": [["docs/adr/0006-memory.md", "Guard pages"]],
+     "cases": [
+       {"case": "guard_page_faults", "os_test": "vm.guard-page-faults", "text": "A write to the guard page faults"},
+       {"case": "overflow_reported", "os_test": "cpu.stack-overflow-double-fault", "text": "An overflow ends in a double fault report, not a reset"}
+     ]},
+    {"control": "badge_fixed", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Badges and windows"]],
+     "cases": [
+       {"case": "second_badge_refused", "os_test": null, "text": "Mint on a badged capability gives BadgeAlreadySet"},
+       {"case": "copy_keeps_badge", "os_test": null, "text": "A copy delivers the same badge"}
+     ]},
+    {"control": "window_never_grows", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Badges and windows"]],
+     "cases": [
+       {"case": "wider_window_refused", "os_test": null, "text": "Mint outside the source's window gives WindowNotSubset"},
+       {"case": "access_outside_window_refused", "os_test": null, "text": "A narrowed child cannot reach the rest of the object"}
+     ]},
+    {"control": "other_tables_out_of_reach", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Placement into another table"]],
+     "cases": [
+       {"case": "placement_without_control_refused", "os_test": null, "text": "Placement without CONTROL gives InsufficientRights"}
+     ]},
+    {"control": "failed_call_changes_nothing", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0008-process-and-ipc-abi.md", "Check order"]],
+     "cases": [
+       {"case": "state_unchanged_per_error", "os_test": null, "text": "Tables, objects and quotas are the same after each error code"}
+     ]},
+    {"control": "no_ambient_authority", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "No ambient authority"], ["docs/adr/0007-capabilities.md", "Initial authority at boot"]],
+     "cases": [
+       {"case": "new_table_is_empty", "os_test": null, "text": "A new process has an empty table"},
+       {"case": "start_list_is_complete", "os_test": null, "text": "StartInfo lists exactly the slots that are filled"}
+     ]},
+    {"control": "object_ends_with_its_original", "implementation": "absent",
+     "sections": [["docs/adr/0007-capabilities.md", "Invariants"], ["docs/adr/0007-capabilities.md", "Derivation and object lifetime"]],
+     "cases": [
+       {"case": "delete_original_destroys", "os_test": null, "text": "Deleting the original destroys the object for every holder"},
+       {"case": "charged_process_end_destroys", "os_test": null, "text": "So does the end of the charged process"}
+     ]},
+    {"control": "kept_resources_withheld", "implementation": "absent",
+     "sections": [["docs/adr/0009-drivers-and-hal.md", "What the kernel keeps"], ["docs/adr/0009-drivers-and-hal.md", "Evidence required"]],
+     "cases": [
+       {"case": "init_list_has_none", "os_test": null, "text": "Nothing init receives overlaps the list of kept resources"}
+     ]}
+  ]
+}

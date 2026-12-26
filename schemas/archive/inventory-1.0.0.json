@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/archive/inventory-1.0.0.json",
+  "title": "Archive inventory payload, version 1.0.0",
+  "description": "PRIVATE: holds provider object ids. Every place ever seen, its last known content, and what changed since the previous catalogue.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalogue",
+    "observed_at",
+    "scopes",
+    "complete",
+    "places",
+    "changes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "catalogue": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "observed_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "scope",
+          "provider",
+          "parent",
+          "place",
+          "object",
+          "revision",
+          "asset",
+          "disposition",
+          "visibility",
+          "state",
+          "last_seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^place:[0-9a-f]{64}$"
+          },
+          "scope": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "provider": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "parent": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "place": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "object": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "revision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "asset": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^(bytes|native):[0-9a-f]{64}$"
+              }
+            ]
+          },
+          "disposition": {
+            "enum": [
+              "catalogued",
+              "pending",
+              "quarantined",
+              "restricted",
+              "transport"
+            ]
+          },
+          "visibility": {
+            "enum": [
+              "private",
+              "named",
+              "organization",
+              "link",
+              "public",
+              "unknown"
+            ]
+          },
+          "state": {
+            "enum": [
+              "present",
+              "inaccessible",
+              "unknown",
+              "removed"
+            ]
+          },
+          "last_seen": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          }
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "place",
+          "was"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "added",
+              "moved",
+              "removed",
+              "unknown",
+              "returned",
+              "seen_again",
+              "inaccessible",
+              "accessible_again",
+              "retargeted",
+              "revised",
+              "revised_same_content",
+              "changed_without_revision",
+              "visibility_changed",
+              "rerouted"
+            ]
+          },
+          "place": {
+            "type": "string",
+            "pattern": "^place:[0-9a-f]{64}$"
+          },
+          "was": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^place:[0-9a-f]{64}$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

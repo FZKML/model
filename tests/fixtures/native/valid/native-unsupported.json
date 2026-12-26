@@ -1,0 +1,106 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:conformance",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "backend_changed",
+        "fixture_changed",
+        "upstream_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "observation_only"
+      ]
+    },
+    "digest": "sha256:fab349f1fba677e75b9f9099eb08d5a83020fc6bc475e08a8d51cb5502d73628",
+    "inputs": [],
+    "kind": "native.run",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:982ae166828819f0f75f5f821b0901f426304a07a40b525aaddea3eb22c9e0dd",
+      "id": "synthetic:run"
+    }
+  },
+  "payload": {
+    "artifact": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "backend": {
+      "id": "scalar",
+      "kind": "scalar",
+      "target": "x86_64-unknown-none"
+    },
+    "code": null,
+    "code_registry": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "encoding": {
+      "id": "synthetic-encoding",
+      "specification": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "environment": "emulator",
+    "fixture": {
+      "digest": "sha256:023ea9e3a65b2bb1871abd121a46f4c8ba6ef0e80e749f72f180cb0a8ac0bce9",
+      "id": "no-softmax"
+    },
+    "graph": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "inputs": [
+      {
+        "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "dtype": "i8",
+        "name": "x",
+        "shape": [
+          2,
+          2
+        ]
+      }
+    ],
+    "limits": {
+      "memory_bytes": 4096,
+      "steps": 100
+    },
+    "machine_evidence": "sha256:7e2fc53a0f243da7366f39063bf2361cc6eb458665aaae323443465cb42aefe3",
+    "measurement": {
+      "memory_bytes": "peak_heap",
+      "steps": "operations"
+    },
+    "numeric_contract": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "operators": [
+      "matmul",
+      "softmax"
+    ],
+    "outcome": "UNSUPPORTED",
+    "outputs": [],
+    "parser": "synthetic-parser",
+    "quantization": [
+      {
+        "scale": {
+          "denominator": 128,
+          "numerator": 1,
+          "rounding": "half_even",
+          "zero_point": 0
+        },
+        "tensor": "x"
+      }
+    ],
+    "role": "native",
+    "schema_version": "1.1.0",
+    "unsupported": [
+      "softmax"
+    ],
+    "upstream": {
+      "release": null,
+      "repository": "github.com/fzkml/fzkml",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc",
+      "status": "MERGED"
+    },
+    "used": {
+      "memory_bytes": 1024,
+      "steps": 10
+    },
+    "workload": "inference"
+  }
+}

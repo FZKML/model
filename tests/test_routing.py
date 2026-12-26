@@ -1,9 +1,11 @@
 """Matched trials, paired findings and routes that abstain (#39)."""
 
+import json
 import unittest
 from typing import Any
 
 from fzkml_common import ContractError, verify
+from fzkml_common.schema import SCHEMAS
 from routing import ROLES, MockProvider, Offer, Reply, Unavailable, compare, components_digest, matrix, plan, route, run
 from routing_support import PROMPTS, TASKS, arm, grades, payload, provider, sealed, trials
 from support import ContractTest, copy, digest, reseal
@@ -192,9 +194,73 @@ class Findings(ContractTest):
             "patches": 5, "accepted": 4, "accepted_bound": 3425, "tool_calls": 22, "tool_calls_valid": 19,
             "evidence_required": 12, "evidence_correct": 10, "unauthorized_actions": 0, "critical_failures": 0,
             "cold_ms": 900, "warm_ms_median": 100, "warm_ms_p95": 100, "peak_bytes": 700, "cost_micros": 51, "cost_micros_per_verified": 13,
+            "correct": 5, "abstained": 0, "regression_free": 4, "regression_free_bound": 4728, "interventions": 0, "assisted": 0,
+            "attempts": 10, "retries": 0, "failed_attempts": 0, "elapsed_ms": 1800, "prompt_tokens": None, "output_tokens": None,
+            "output_tokens_per_second_milli": None, "verified_per_hour_milli": 8_000_000, "peak_accelerator_bytes": None,
         })
         self.assertEqual(result["envelope"]["decision"]["outcome"], "NO_DECISION")
         self.assertTrue(result["payload"]["mock"])
+
+    def measured(self, scripts: dict[str, Any], **changes: Any) -> dict[str, Any]:
+        """The candidate's row, when every usual answer has measured tokens and graphics memory."""
+        record = sealed(**changes)
+        usual = {"prompt_tokens": 100, "output_tokens": 20, "peak_accelerator_bytes": 300}
+        mocks = {name: provider(record, name, scripts if name == "cand" else {}, **usual) for name in ("base", "cand")}
+        done = run(record, mocks, PROMPTS)
+        self.table = grades(done, {"base": 3, "cand": 4})
+        return compare(record, done, self.table, created_at=T0)["payload"]["arms"][1]  # type: ignore[no-any-return]
+
+    def test_tokens_memory_and_speed(self) -> None:
+        big = Reply("x", 100, 500, 5, prompt_tokens=400, output_tokens=70, peak_accelerator_bytes=900)
+        found = self.measured({TASKS[0]: [big]})
+        self.assertEqual([found[key] for key in ("prompt_tokens", "output_tokens", "peak_accelerator_bytes", "elapsed_ms")], [1300, 250, 900, 1000])
+        self.assertEqual((found["output_tokens_per_second_milli"], found["verified_per_hour_milli"]), (250_000, 14_400_000))
+
+    def test_one_unmeasured_answer_leaves_the_sum_unknown(self) -> None:
+        for field in ("prompt_tokens", "output_tokens", "peak_accelerator_bytes"):
+            some = {"prompt_tokens": 1, "output_tokens": 0, "peak_accelerator_bytes": 1, field: None}
+            found = self.measured({TASKS[0]: [Reply("x", 100, 500, 5, **some)]})
+            self.assertEqual([name for name in some if found[name] is None], [field])
+        self.assertEqual(self.measured({TASKS[0]: [Reply("x", 100, 500, 5, 0, 0, 1, 0, 1)]})["output_tokens"], 180)  # 0 is a measurement.
+
+    def test_retries_and_failed_attempts(self) -> None:
+        fails, late = Unavailable(200, 1), Reply("x", 5000, 500, 5, 0, 0, 1, 1, 1)
+        found = self.measured({TASKS[0]: [fails, Reply("x", 100, 500, 5, 0, 0, 100, 20, 300)], TASKS[1]: [fails, fails], TASKS[2]: [late]})
+        self.assertEqual([found[key] for key in ("attempts", "retries", "failed_attempts", "unavailable")], [12, 2, 3, 1])
+        # The late answer is lost, and what it used still counts.
+        self.assertEqual((found["output_tokens"], found["elapsed_ms"], found["cost_micros"]), (161, 6400, 48))
+        self.assertEqual(self.measured({task: [fails, fails] for task in TASKS})["output_tokens"], None)
+        # The money runs out after the first failure of the last task that was tried.
+        found = self.measured({task: [Unavailable(1, 3)] * 2 for task in TASKS}, budget={**payload()["budget"], "arm_cost_micros": 9})
+        self.assertEqual([found[key] for key in ("attempts", "failed_attempts", "not_run", "unavailable")], [3, 3, 8, 2])
+
+    def test_help_and_abstention_are_shown(self) -> None:
+        record = sealed()
+        done = trials(record)
+        table = grades(done, {"base": 3, "cand": 4})
+        table["cand"].update({
+            TASKS[0]: item(accepted=True, regression=True), TASKS[1]: item(accepted=True, regression=False, interventions=3),
+            TASKS[9]: item("abstained"),
+        })
+        found = compare(record, done, table, created_at=T0)["payload"]["arms"][1]
+        self.assertEqual([found[key] for key in ("correct", "accepted", "regression_free", "verified", "interventions", "assisted", "abstained")],
+                         [4, 4, 3, 3, 3, 1, 1])
+        self.assertEqual(found["regression_free_bound"], 2486)
+        table["cand"] = {task: item("incorrect", accepted=False) for task in TASKS}
+        found = compare(record, done, table, created_at=T0)["payload"]["arms"][1]
+        self.assertEqual((found["regression_free"], found["regression_free_bound"], found["verified_per_hour_milli"]), (0, None, 0))
+
+    def test_results_from_before_these_numbers_still_load(self) -> None:
+        self.assertEqual(verify(old := self.older())["payload"]["schema_version"], "1.0.0")
+        self.assertNotIn("attempts", old["payload"]["arms"][0])
+
+    def older(self) -> Any:
+        done = trials(sealed())
+        record = copy(compare(sealed(), done, grades(done, {"base": 1, "cand": 1}), created_at=T0))
+        record["payload"]["schema_version"] = "1.0.0"
+        known = json.loads((SCHEMAS / "routing/result-1.0.0.json").read_text())["properties"]["arms"]["items"]["properties"]
+        record["payload"]["arms"] = [{key: value for key, value in row.items() if key in known} for row in record["payload"]["arms"]]
+        return reseal(record)
 
     def test_an_arm_that_never_ran_has_no_latency(self) -> None:
         record = sealed(arm("base"), arm("cloud", "hosted"), budget={**payload()["budget"], "arm_cost_micros": 0})

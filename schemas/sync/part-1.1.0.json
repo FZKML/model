@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/sync/part-1.1.0.json",
+  "title": "Sync checkpoint part, version 1.1.0",
+  "description": "What should exist remotely at one moment, what must stay forgotten, and what each object was made from.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "objects",
+    "forgotten"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "objects": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "record",
+          "sealed_digest",
+          "size",
+          "created_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "record": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "sealed_digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2097152
+          },
+          "created_at": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          }
+        }
+      }
+    },
+    "forgotten": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "withdrawn": {
+      "description": "Those of forgotten that take along everything made from them.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "lineage": {
+      "description": "One link each: an item and something it was made from, both as keyed names.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "above"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "above": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

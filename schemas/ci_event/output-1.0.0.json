@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_event/output-1.0.0.json",
+  "title": "One CI output file of a product, version 1.0.0",
+  "description": "What a file that Core or OS CI already writes says, and what it leaves out. Untrusted build output: it decides nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "format",
+    "content",
+    "binding",
+    "repository",
+    "run_id",
+    "attempt",
+    "job",
+    "tested_commit",
+    "head_commit",
+    "workflow_blob",
+    "clean_tree",
+    "toolchain",
+    "runner_image",
+    "scope",
+    "reproduction",
+    "assertions",
+    "files",
+    "states",
+    "missing"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "format": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "content": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "binding": {
+      "description": "Whether the file itself names the run's id, attempt and commit. Nothing is filled in from the run.",
+      "enum": [
+        "EXACT",
+        "PARTIAL",
+        "UNCHECKED"
+      ]
+    },
+    "repository": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "attempt": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "job": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tested_commit": {
+      "description": "The commit the job had checked out. On a pull request this is a merge commit.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/oid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "head_commit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/oid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "workflow_blob": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/oid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clean_tree": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "toolchain": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runner_image": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scope": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reproduction": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertions": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "outcome": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "SKIP",
+              "UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "digest",
+          "bytes"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    }
+  },
+  "$defs": {
+    "oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}

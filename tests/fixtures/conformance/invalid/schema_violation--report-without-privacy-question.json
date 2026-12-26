@@ -1,0 +1,122 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "contract_changed",
+        "implementation_changed",
+        "input_changed",
+        "suite_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "arithmetic_agrees",
+        "independent_review_not_obtained",
+        "proof_verification_no_evidence",
+        "protocol_security_not_assessed",
+        "serialization_agrees"
+      ]
+    },
+    "digest": "sha256:e05276eb07223f6f71d81a86dc9a909468ac19dc06df5cd29d0643ac2e46a06d",
+    "inputs": [
+      {
+        "digest": "sha256:2db099a9801b2e2c21083272c44639b1e2681735231bfdd675bac0348541274b",
+        "id": "synthetic:conformance:run",
+        "revision": "1",
+        "role": "run"
+      },
+      {
+        "digest": "sha256:3ea534a193ad771e8a6f0a7ec9c0482142ab4a4fd3fd7c958e38b5756be0f056",
+        "id": "synthetic:conformance:suite",
+        "revision": "1",
+        "role": "suite"
+      }
+    ],
+    "kind": "conformance.report",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f17026d637d8ef5a38bb75b47b45adacc7052433fce2bc016f7f5960ff35a7c3",
+      "id": "synthetic:conformance:run#report"
+    }
+  },
+  "payload": {
+    "assessments": [
+      {
+        "not_shown": "That the contract asks for the right mathematics, or that an unlisted input is right.",
+        "question": "mathematical_correctness",
+        "rests_on": "0 of 32 expected answers have more than one supplier.",
+        "status": "single_source"
+      },
+      {
+        "not_shown": "Any other implementation, build, configuration or input.",
+        "question": "implementation_conformance",
+        "rests_on": "31 cases answered as expected by synthetic:implementation at r1.",
+        "status": "agrees_on_cases"
+      },
+      {
+        "not_shown": "That the setup was honest, the relation says what is meant, or the proof system is sound.",
+        "question": "proof_validity",
+        "rests_on": "0 receipts from a verifier that did not run here.",
+        "status": "no_evidence"
+      }
+    ],
+    "axes": [
+      {
+        "agreed": 17,
+        "axis": "arithmetic",
+        "cases": 17,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "agrees"
+      },
+      {
+        "agreed": 14,
+        "axis": "serialization",
+        "cases": 14,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "agrees"
+      },
+      {
+        "agreed": 0,
+        "axis": "proof_verification",
+        "cases": 1,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 1,
+        "status": "no_evidence"
+      },
+      {
+        "agreed": 0,
+        "axis": "protocol_security",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_assessed"
+      },
+      {
+        "agreed": 0,
+        "axis": "independent_review",
+        "cases": 0,
+        "disagreed": 0,
+        "excluded": 0,
+        "not_run": 0,
+        "status": "not_obtained"
+      }
+    ],
+    "problems": [],
+    "run": "sha256:88a9fdfa81f9c2076b30dd6789f7143a2b18c5978572d456d83662f45d479205",
+    "schema_version": "1.1.0",
+    "suite": "sha256:83497333fc1be62012acab85efac798ffac95e71e54cefcbe834ae1c69487081"
+  }
+}

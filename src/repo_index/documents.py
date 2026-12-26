@@ -81,6 +81,24 @@ def _names(value) -> list[str]:
     return sorted(_name(name) for name in value)
 
 
+def _definition(name: str, body: object) -> dict:
+    """One entry of ``$defs``. Its digest ignores layout and key order, not values."""
+    refs, stack = set(), [body]
+    while stack:
+        value = stack.pop()
+        if isinstance(value, dict):
+            if isinstance(value.get("$ref"), str):
+                refs.add(value["$ref"])
+            stack.extend(value.values())
+        elif isinstance(value, list):
+            stack.extend(value)
+    try:
+        content = json.dumps(body, sort_keys=True).encode()
+    except (ValueError, RecursionError) as error:
+        raise DocumentError(type(error).__name__) from None
+    return {"name": name, "digest": sha256(content), "refs": sorted(refs)}
+
+
 def json_document(text: str) -> dict:
     try:
         data = json.loads(text, object_pairs_hook=_no_duplicates)
@@ -110,7 +128,9 @@ def json_document(text: str) -> dict:
     return {
         "schema": schema,
         "id": _name(top.get("$id")) if schema else None,
-        "defs": _names(top.get("$defs", {})) if schema else [],
+        "defs": [_definition(name, top["$defs"][name]) for name in _names(top.get("$defs", {}))]
+        if schema
+        else [],
         "refs": sorted(refs),
         "keys": sorted(top),
         "lines": text.count("\n") + 1,

@@ -30,6 +30,13 @@ def attempt(task: str = "one", number: int = 1, cost: Any = None, stages: Any = 
     }
 
 
+def serving(start: str = "warm", mark: str | None = "a", **cells: Any) -> dict[str, Any]:
+    return {
+        "configuration": digest(mark) if mark else None, "start": start, "accelerator_memory_bytes": measured(700),
+        "load_milliseconds": measured(900 if start == "cold" else 0), "generation_milliseconds": measured(1000), **cells,
+    }
+
+
 def review(task: str = "one", mark: str = "a", decision: str | None = "d", **changes: Any) -> dict[str, Any]:
     return {
         "run": run_key(SECRET, task), "review": digest(mark), "seconds": measured(60),

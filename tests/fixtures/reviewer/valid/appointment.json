@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:1df561b08e32bc92bbac413263e0336df3af5d2c80bd3bf967a5665e8f25c2cf",
+    "digest": "sha256:a9fcc320f2639c815e69eaaadba9c90d7784535fcfd3fd65228f554dfb24e479",
     "inputs": [],
     "kind": "reviewer.appointment",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:deeef53daa055aa8c7f47c746a9f2d273c6760865a378f78c46e089d08f73f87",
+      "digest": "sha256:b8fc4eea0bbd1b37a5c76b4a55eea98758959686d019eb5eed6f8d41351e2993",
       "id": "reviewer:appointment:reviewer:rights"
     }
   },
@@ -42,7 +42,13 @@
     "nature": "human",
     "not_before": "2030-01-01T00:00:00Z",
     "reviewer": "reviewer:rights",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "scopes": [
+      {
+        "paths": null,
+        "repository": "github.com/fzkml/model"
+      }
+    ],
     "status": "active"
   }
 }

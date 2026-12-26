@@ -9,14 +9,15 @@
       "invalidated_by": [
         "device_profile_changed",
         "kernel_changed",
-        "machine_changed"
+        "machine_changed",
+        "specification_changed"
       ],
       "outcome": "NO_DECISION",
       "reasons": [
         "observation_only"
       ]
     },
-    "digest": "sha256:900bcf3641ee72802c7b0f461e5e399e7c9a2384a836f9d6041cf7e229a9541e",
+    "digest": "sha256:06a3a19e554baa854f81e86fcfda8603283e4c370ead2404bc09ad5d8fc8135b",
     "inputs": [],
     "kind": "isolation.observation",
     "policy_epoch": 0,
@@ -24,11 +25,17 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:81ed0e4a732f19b87b8f55218801b434ace5f2b99999f39a11b3c0765779aedd",
+      "digest": "sha256:c7a3c168967a297e6a942a87b5290f0e8292d338617bba3dc6e2e7ea3398debe",
       "id": "isolation:ipc_rights_checked:qemu:q35:tcg:abe1315bdaa0179bd5fa10d0ddf02b715f8a10f40fa76a7968fd9dced6152c70"
     }
   },
   "payload": {
+    "cases": [
+      "empty_slot_refused",
+      "grant_needed_for_transfer",
+      "receive_without_right_refused",
+      "send_without_right_refused"
+    ],
     "check": "negative",
     "control": "ipc_rights_checked",
     "device_profile": null,
@@ -37,7 +44,8 @@
     "kernel": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
     "machine": "qemu:q35:tcg",
     "result": "VIOLATED",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "specification": "sha256:594334faef7924ef9206635366c692c3ee1d4911f31a155e0e65680e7cd15f64",
     "stimulus": "none"
   }
 }
