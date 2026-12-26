@@ -15,10 +15,10 @@
         "content_not_judged"
       ]
     },
-    "digest": "sha256:370fba12211fc23c50e8dbb51c66b4b7e49e08a3842dfcfb134686cfd6a1216a",
+    "digest": "sha256:4c95338698d70d167e3df6a62ab5638316fc7bc59179d442fe25d7bb60f0080c",
     "inputs": [
       {
-        "digest": "sha256:3c837c5b2ac174f8df4b4fafeef11c88a746438e046d24e9a93642d4228581ea",
+        "digest": "sha256:5b95fa711c916d0cc96272be12da2e1af9647162d617c9fa5c5d4eaa4c975262",
         "id": "github:1:workflow:11:run:101:attempt:1",
         "revision": "1",
         "role": "receipt"
