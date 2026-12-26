@@ -52,6 +52,45 @@ costs, imputes nothing and uses a paired bootstrap. This module does not replace
 covers one contrast of two arms per registration, so Core's four arms need several. Censored time and
 exact byte agreement are not endpoints here.
 
+## Synthetic experiments that really run
+
+```bash
+PYTHONPATH=src python3 -m experiments.synthetic --check
+```
+
+Four invented sites fit one slope by gradient descent, with 12 paired seeds in each of eleven scenarios.
+All arithmetic is exact, so every machine must reproduce `expected.json`. Differences are in thousandths
+of the endpoint; positive means that the treatment is better.
+
+| Scenario | Finding | Difference, 95 % interval | Pairs | Failed runs |
+|---|---|---|---|---|
+| Averaging, few noisy records, 1/8 dropout | `supported` | 251 (100 to 422) | 12 of 12 | 0 |
+| Averaging, few exact records | `supported` | 87 (4 to 225) | 12 | 0 |
+| Averaging, many good records, margin 50 | `not_shown` | 0.4 (0.2 to 0.7) | 12 | 0 |
+| Averaging, each site has another rule | `worse` | -7745 (-7982 to -7496) | 12 | 0 |
+| Averaging, one site of four differs | `not_shown` | 472 (-196 to 1189) | 12 | 0 |
+| A missing site ends the run, 1/60 dropout | `incomplete` | 232 (84 to 421) | 11 | 3 |
+| The same, 1/20 dropout | `not_estimable` | none | 3 | 19 |
+| Updates sent in steps of 1/256, margin 10 | `supported` as not worse | -0.3 (-1.0 to 0.4) | 12 | 0 |
+| Updates sent in steps of 1/2, margin 10 | `worse` | -1363 (-1577 to -1067) | 12 | 0 |
+| Recomputation refuses wrong updates, 1/10 faults | `supported` | 36049 (3334 to 72864) | 12 | 0 |
+| Work added by recomputation, margin 250 | `worse` | -1000 (-1000 to -1000) | 12 | 0 |
+
+Two predictions failed while these were built. Averaging was expected to give nothing on exact records,
+but it converges faster there. On many good records a margin of zero made a gain of 0.0004 `supported`;
+the margin of 50 was set after seeing that. So **the scenarios were chosen for their outcome** and show
+that the analysis works. They are no evidence about a method.
+
+- **Data:** drawn by `synthetic.py` from the seed. Its digest is a setting of every registration.
+- **Participation:** `verified` counts updates that passed the checks an arm has. An arm without a check
+  passes every completed one.
+- **Verification** here means recomputing with the site's own records. That is an oracle of the toy. It
+  is no proof system, and its cost says nothing about proving or verifying in Core.
+- **Resources:** bytes and work are counted. Seconds are fixed at 60 per run and were not measured.
+
+An experiment with a real model, dataset or proof needs its own registration, a real approver, an
+environment manifest (#31) and an approved isolated worker. None of these exists yet.
+
 ## For the learning-validity reviewer
 
 1. Does each registered setting really describe what the arm did? Only names are compared.
@@ -65,8 +104,8 @@ exact byte agreement are not endpoints here.
 
 ## Limits
 
-- No dataset was used and no model was trained. All values in the tests are invented by a formula,
-  including those that support the hypothesis. They say nothing about federated learning.
+- No real dataset was used and no real model was trained. Values in the tests come from a formula or from
+  the synthetic experiments above, including those that support the hypothesis. They say nothing about federated learning.
 - Times and attempts are the producer's statements. An attempt that is hidden *and* renumbered cannot
   be seen here.
 - Predecessor #15 (literature) is not linked yet, because its branch is not in this stack.

@@ -1,0 +1,632 @@
+{
+  "federation-scarce": {
+    "finding": "supported",
+    "difference": {
+      "num": 3013,
+      "den": 12
+    },
+    "low": {
+      "num": 599,
+      "den": 6
+    },
+    "high": {
+      "num": 422,
+      "den": 1
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 258,
+        "verified": 258,
+        "accepted": 258,
+        "released": 258
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2064
+      }
+    ],
+    "problems": [],
+    "failures": 0
+  },
+  "federation-noiseless": {
+    "finding": "supported",
+    "difference": {
+      "num": 1049,
+      "den": 12
+    },
+    "low": {
+      "num": 11,
+      "den": 3
+    },
+    "high": {
+      "num": 676,
+      "den": 3
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [],
+    "failures": 0
+  },
+  "federation-plentiful": {
+    "finding": "not_shown",
+    "difference": {
+      "num": 5,
+      "den": 12
+    },
+    "low": {
+      "num": 1,
+      "den": 6
+    },
+    "high": {
+      "num": 2,
+      "den": 3
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [],
+    "failures": 0
+  },
+  "federation-shifted": {
+    "finding": "worse",
+    "difference": {
+      "num": -46469,
+      "den": 6
+    },
+    "low": {
+      "num": -95785,
+      "den": 12
+    },
+    "high": {
+      "num": -29985,
+      "den": 4
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [
+      "subgroup_loss_shown"
+    ],
+    "failures": 0
+  },
+  "federation-one-site-differs": {
+    "finding": "not_shown",
+    "difference": {
+      "num": 5665,
+      "den": 12
+    },
+    "low": {
+      "num": -785,
+      "den": 4
+    },
+    "high": {
+      "num": 7135,
+      "den": 6
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [
+      "subgroup_loss_not_ruled_out"
+    ],
+    "failures": 0
+  },
+  "federation-some-runs-abort": {
+    "finding": "incomplete",
+    "difference": {
+      "num": 2547,
+      "den": 11
+    },
+    "low": {
+      "num": 927,
+      "den": 11
+    },
+    "high": {
+      "num": 4629,
+      "den": 11
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 11,
+      "missing": 1,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 310,
+        "invited": 310,
+        "completed": 307,
+        "verified": 307,
+        "accepted": 307,
+        "released": 307
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 14,
+        "seconds": 840,
+        "bytes": 2456
+      }
+    ],
+    "problems": [
+      "pairs_missing"
+    ],
+    "failures": 3
+  },
+  "federation-most-runs-abort": {
+    "finding": "not_estimable",
+    "difference": null,
+    "low": null,
+    "high": null,
+    "pairs": {
+      "planned": 12,
+      "complete": 3,
+      "missing": 9,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "local",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "mean",
+        "eligible": 292,
+        "invited": 292,
+        "completed": 273,
+        "verified": 273,
+        "accepted": 273,
+        "released": 273
+      }
+    ],
+    "cost": [
+      {
+        "arm": "local",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 0
+      },
+      {
+        "arm": "mean",
+        "runs": 22,
+        "seconds": 1320,
+        "bytes": 2184
+      }
+    ],
+    "problems": [
+      "pairs_missing"
+    ],
+    "failures": 19
+  },
+  "precision-fine": {
+    "finding": "supported",
+    "difference": {
+      "num": -1,
+      "den": 3
+    },
+    "low": {
+      "num": -1,
+      "den": 1
+    },
+    "high": {
+      "num": 5,
+      "den": 12
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "65536",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "256",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "65536",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      },
+      {
+        "arm": "256",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [],
+    "failures": 0
+  },
+  "precision-coarse": {
+    "finding": "worse",
+    "difference": {
+      "num": -16357,
+      "den": 12
+    },
+    "low": {
+      "num": -18919,
+      "den": 12
+    },
+    "high": {
+      "num": -3202,
+      "den": 3
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "65536",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "2",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "65536",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      },
+      {
+        "arm": "2",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [
+      "subgroup_loss_shown"
+    ],
+    "failures": 0
+  },
+  "verification-with-faults": {
+    "finding": "supported",
+    "difference": {
+      "num": 432583,
+      "den": 12
+    },
+    "low": {
+      "num": 20003,
+      "den": 6
+    },
+    "high": {
+      "num": 145727,
+      "den": 2
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "none",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "recompute",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 265,
+        "accepted": 265,
+        "released": 265
+      }
+    ],
+    "cost": [
+      {
+        "arm": "none",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      },
+      {
+        "arm": "recompute",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [],
+    "failures": 0
+  },
+  "verification-work": {
+    "finding": "worse",
+    "difference": {
+      "num": -1000,
+      "den": 1
+    },
+    "low": {
+      "num": -1000,
+      "den": 1
+    },
+    "high": {
+      "num": -1000,
+      "den": 1
+    },
+    "pairs": {
+      "planned": 12,
+      "complete": 12,
+      "missing": 0,
+      "excluded": 0
+    },
+    "clients": [
+      {
+        "arm": "none",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      },
+      {
+        "arm": "recompute",
+        "eligible": 288,
+        "invited": 288,
+        "completed": 288,
+        "verified": 288,
+        "accepted": 288,
+        "released": 288
+      }
+    ],
+    "cost": [
+      {
+        "arm": "none",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      },
+      {
+        "arm": "recompute",
+        "runs": 12,
+        "seconds": 720,
+        "bytes": 2304
+      }
+    ],
+    "problems": [
+      "subgroup_loss_shown"
+    ],
+    "failures": 0
+  }
+}
