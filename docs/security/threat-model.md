@@ -48,6 +48,8 @@ One review can support several capabilities for the same action and resource unt
 | `e08` | execution | external_provider | external_inference | public | 300 | yes | rights_owner |
 | `e09` | governance | external_recipient | release | public | 300 | yes | policy_owner |
 
+Which module checks each crossing, and which do not yet, is in the [authority matrix](authority-matrix.md).
+
 ## Data classes
 
 | Class | Examples | Crosses a boundary |
