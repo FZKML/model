@@ -10,24 +10,11 @@ from typing import Any
 
 from fzkml_common import ContractError, sha256
 from recovery import screen
+from source_identity import check_members
 
 MAX_MEMBERS = 10_000
 MAX_TOTAL = 512 << 20
 MAX_RATIO = 200
-
-
-def _unsafe(names: list[str]) -> bool:
-    # A minimal local rule. source_identity.check_members (#8) is stricter and
-    # should replace it when both are merged.
-    folded = [name.casefold() for name in names]
-    return len(set(folded)) != len(folded) or any(
-        name.startswith("/")
-        or "\\" in name
-        or "\0" in name
-        or ":" in name
-        or any(part in ("", ".", "..") for part in name.split("/"))
-        for name in names
-    )
 
 
 def read_members(content: bytes) -> list[dict[str, Any]]:
@@ -40,8 +27,7 @@ def read_members(content: bytes) -> list[dict[str, Any]]:
         entries = [info for info in archive.infolist() if not info.is_dir()]
         if len(entries) > MAX_MEMBERS:
             raise ContractError("archive_limit", "members")
-        if _unsafe([info.filename for info in entries]):
-            raise ContractError("ambiguous_path")
+        check_members(info.filename for info in entries)
         rows, total = [], 0
         for info in sorted(entries, key=lambda item: item.filename):
             row = {"path": info.filename, "digest": None, "size": None, "status": "restricted"}
