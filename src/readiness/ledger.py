@@ -6,15 +6,15 @@ the freeze but restores nothing: a new claim must name the event.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import ContractError, Record, reference, seal
+from fzkml_common import ContractError, Record, load, reference, seal, sha256
 from reviewer import DOMAINS, Assessment, Register
 from reviewer.statements import Statements
-from verifier import DECISION, Verifier, used
+from verifier import DECISION, Verifier, used, verdict_subject
 
 CLAIM = "readiness.claim"
 EVENT = "readiness.event"
@@ -25,6 +25,8 @@ CRITERIA: dict[str, Any] = json.loads((Path(__file__).parent / "criteria.json").
 _ROLES = {
     CLAIM: "policy_owner", EVENT: "qualification_reporter", RESOLUTION: "policy_owner", ROLLBACK: "policy_owner",
 }
+# Gates that no other result can make up for.
+CRITICAL = ("critical_controls", "mandatory_calculations", "unauthorized_actions")
 # From this level on the system proposes changes, so an unauthorized action always reaches it.
 _ACTING = 2
 
@@ -55,8 +57,10 @@ class _View:
 
 class Readiness:
     def __init__(
-        self, register: Register, verifier: Verifier, criteria: Mapping[str, Any] = CRITERIA
+        self, register: Register, verifier: Verifier, criteria: Mapping[str, Any] = CRITERIA,
+        artifacts: Callable[[str], bytes | None] = lambda digest: None,
     ) -> None:
+        """``artifacts`` returns the bytes a verdict was based on, by digest. Without it no scorecard can be read."""
         self.register = register
         self.authority = self.register.authority
         self.store = self.register.store
@@ -64,6 +68,7 @@ class Readiness:
         self.statements = Statements(self.authority, _ROLES)
         self.verifier = verifier
         self.criteria = criteria
+        self.artifacts = artifacts
 
     # Recording
 
@@ -167,6 +172,32 @@ class Readiness:
             ],
         )
 
+    def requirements(self, product: str, domain: str, commits: Mapping[str, str], now: str) -> list[dict[str, Any]]:
+        """Each requirement and what its newest verdict says now. A list of work, not a permission.
+
+        ``satisfied`` still leaves the owner's claim and the independent review of all verdicts together.
+        """
+        self._scope(product, domain, commits)
+        rows = []
+        for rule in self.criteria["levels"]:
+            for item in rule["requirements"]:
+                subject = verdict_subject(verdict_scope(product, domain, item["id"]), commits[item["about"]])
+                verdict = self.records.head(DECISION, subject)
+                state = "no_verdict"
+                if verdict is not None:
+                    try:
+                        claim = {"product": product, "domain": domain, "commits": commits}
+                        self._verdict(_digest(verdict), claim, item["id"], item["about"], now)
+                        self._scored(_digest(verdict), item.get("card"), product)
+                        state = "satisfied"
+                    except ContractError as error:
+                        state = error.code
+                rows.append({
+                    "level": rule["level"], "requirement": item["id"], "about": item["about"], "issues": item["issues"],
+                    "state": state, "verdict": _digest(verdict) if verdict else None,
+                })
+        return rows
+
     # Rules
 
     def _view(self, now: str) -> _View:
@@ -242,6 +273,7 @@ class Readiness:
         for name, digest in sorted(given.items()):
             about = needed[name]["about"]
             self._verdict(digest, payload, name, about, now)
+            self._scored(digest, needed[name].get("card"), payload["product"])
         self._reviewed(payload["review"], set(given.values()), payload["domain"], record["envelope"]["actor"]["id"], now)
 
     def _verdict(self, digest: str, claim: Mapping[str, Any], requirement: str, about: str, now: str) -> None:
@@ -256,6 +288,32 @@ class Readiness:
         ):
             raise ContractError("verdict_out_of_scope")
         self.verifier.require_pass(verdict, current_commit=claim["commits"][about], now=now)
+
+    def _scored(self, digest: str, wanted: Mapping[str, Any] | None, product: str) -> None:
+        """A score requirement needs a scorecard that says so, not only a verdict about one."""
+        if wanted is None:
+            return
+        verdict = self.records.get(digest)
+        assert verdict is not None  # Checked just before.
+        cards = []
+        for item in verdict["envelope"]["inputs"]:
+            data = self.artifacts(item["digest"]) if item["role"] == "artifact" else None
+            if data is not None and sha256(data) == item["digest"]:
+                try:
+                    record = load(data)
+                except ContractError:
+                    continue  # Another kind of file, such as a log.
+                if record["envelope"]["kind"] == "scorecard.card":
+                    cards.append(record["payload"])
+        if len(cards) != 1:
+            raise ContractError("scorecard_ambiguous" if cards else "scorecard_missing")
+        card, level = cards[0], wanted["level"]
+        if card["product"] != product:
+            raise ContractError("scorecard_of_another_product")
+        states = {item["metric"]: item[level] for item in card["metrics"]}
+        reached = card["levels"][level] if wanted["metric"] is None else states.get(wanted["metric"])
+        if reached != "MET" or any(states.get(name) != "MET" for name in CRITICAL):
+            raise ContractError("scorecard_not_met")
 
     def _reviewed(self, review: str, evidence: set[str], domain: str, owner: str, now: str) -> None:
         """An independent review of exactly this evidence, in this domain, not written by the owner's side."""
