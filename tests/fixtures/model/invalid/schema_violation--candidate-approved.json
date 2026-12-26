@@ -1,0 +1,123 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:candidate",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "license_changed",
+        "revision_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "publisher_claims_only"
+      ]
+    },
+    "digest": "sha256:eb6598e3b6cf0b8e3b9df1c0dac4547a89b7b8fb134ea03597882e241e8acef9",
+    "inputs": [],
+    "kind": "model.candidate",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3c5c91d89bc66ffb20006d54d0045f0d0bf467bdfccbf19c89dab289eaa1ce94",
+      "id": "candidate:huggingface.co/synthetic/tiny@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "payload": {
+    "base_models": [],
+    "depends_on": [],
+    "files": [
+      {
+        "format": null,
+        "git_blob": "c1b0730e0133447badcfd47fd144e254807b06e1",
+        "path": ".gitattributes",
+        "role": null,
+        "sha256": null,
+        "size": 1
+      },
+      {
+        "format": "json",
+        "git_blob": "760d584ae28e94998532502f8f492776271fcfc7",
+        "path": "1_Pooling/config.json",
+        "role": "module_config",
+        "sha256": null,
+        "size": 19
+      },
+      {
+        "format": "text",
+        "git_blob": "26b239c2dd955886c1b91dc666eefa12027210e3",
+        "path": "LICENSE",
+        "role": "license",
+        "sha256": null,
+        "size": 17
+      },
+      {
+        "format": "markdown",
+        "git_blob": "a1875098e6e5667196623bad29cf003590ae86ce",
+        "path": "README.md",
+        "role": "model_card",
+        "sha256": null,
+        "size": 6
+      },
+      {
+        "format": "json",
+        "git_blob": "9e26dfeeb6e641a33dae4961196235bdb965b21b",
+        "path": "config.json",
+        "role": "config",
+        "sha256": null,
+        "size": 2
+      },
+      {
+        "format": "safetensors",
+        "git_blob": null,
+        "path": "model.safetensors",
+        "role": "weights",
+        "sha256": "sha256:9a129038d9a00aed0cf6a7ea059ca50a813449061ab87848cf1a13eafdf33b2c",
+        "size": 7
+      },
+      {
+        "format": null,
+        "git_blob": "a2193d25bbe80db9db4f0f6975ba7124f77bbd44",
+        "path": "parser.py",
+        "role": null,
+        "sha256": null,
+        "size": 7
+      },
+      {
+        "format": "json",
+        "git_blob": null,
+        "path": "tokenizer.json",
+        "role": "tokenizer",
+        "sha256": "sha256:7022624830f97ca59938648d716d30aa98c509116a011b84bb6d65788b3dc7b5",
+        "size": 8
+      },
+      {
+        "format": "json",
+        "git_blob": "c99d1f2691cfa6d7a05646186148a6edc24e5a83",
+        "path": "tokenizer_config.json",
+        "role": "tokenizer_config",
+        "sha256": null,
+        "size": 18
+      }
+    ],
+    "gated": false,
+    "license": "apache-2.0",
+    "metadata_digest": "sha256:c8942ada00a7356df1a5f48f408c3d2ba0dea17ce11af9a61d4c9a5ed52bf18d",
+    "needs_own_code": false,
+    "parameters": 12,
+    "schema_version": "1.0.0",
+    "source": {
+      "host": "huggingface.co",
+      "repository": "synthetic/tiny",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "status": "APPROVED",
+    "stored_as": [
+      "BF16"
+    ]
+  }
+}

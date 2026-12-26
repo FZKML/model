@@ -1,6 +1,8 @@
 """Manifest, dataset, attestation and qualification fixtures. Metadata only."""
 
-from model_support import ModelWorld
+from candidate_support import SEEN, hub, index
+from model_manifest import model_candidate, package_candidate
+from model_support import ROLES, ModelWorld
 from support import copy, encode, reseal
 
 
@@ -14,9 +16,21 @@ def build() -> dict[str, bytes]:
         change(record["payload"])
         return encode(reseal(record))
 
+    found, package = model_candidate(hub(), observed_at=SEEN), package_candidate(index(), observed_at=SEEN)
+    approved = copy(found)
+    approved["payload"]["status"] = "APPROVED"
+    settled = {**copy(world.payload()), "schema_version": "1.1.0"}
+    ROLES["tokenizer_config.json"] = ("tokenizer_config", "json")
+    settled["components"] = sorted(
+        [*settled["components"], world.component("tokenizer_config.json", b"{}")], key=lambda item: item["name"])
+    del ROLES["tokenizer_config.json"]
     bad = "invalid/schema_violation--"
     return {
         "valid/manifest.json": encode(manifest),
+        "valid/manifest-tokenizer-settings.json": encode(world.manifest(settled)),
+        "valid/candidate-model.json": encode(found),
+        "valid/candidate-package.json": encode(package),
+        bad + "candidate-approved.json": encode(reseal(approved)),
         "valid/dataset.json": encode(evaluation),
         "valid/attestation.json": encode(world.attest(manifest)["record"]),
         "valid/qualification.json": encode(world.qualify(manifest, evaluation)["record"]),

@@ -6,7 +6,7 @@ from fzkml_common import ContractError, canonical, sha256
 
 _DOMAIN = b"fzkml.model.v1\n"
 _TOKENIZER = ("merges", "tokenizer", "vocabulary")
-_SETTINGS = ("chat_template", "generation_config")
+_SETTINGS = ("chat_template", "generation_config", "tokenizer_config")
 
 Manifest = dict[str, Any]
 
@@ -56,7 +56,13 @@ def tokenizer_digest(manifest: Manifest) -> str:
 def _parts(manifest: Manifest) -> dict[str, Any]:
     """Every part that can change what the model outputs."""
     quantization = manifest["quantization"]
+    # Which module a file configures is told by its name, so here names count.
+    modules = sorted(
+        [item["name"], item["artifact_digest"]] for item in manifest["components"] if item["role"] == "module_config"
+    )
     return {
+        # Left out when empty, so that builds without such files keep their digest.
+        **({"modules": modules} if modules else {}),
         "weights": weights_digest(manifest),
         "config": component_digest(manifest, ("config",)),
         "tokenizer": tokenizer_digest(manifest),
@@ -82,4 +88,4 @@ def build_digest(manifest: Manifest) -> str:
 def differences(left: Manifest, right: Manifest) -> list[str]:
     """Names of the parts that differ between two builds."""
     first, second = _parts(left), _parts(right)
-    return sorted(name for name in first if first[name] != second[name])
+    return sorted(name for name in first | second if first.get(name) != second.get(name))

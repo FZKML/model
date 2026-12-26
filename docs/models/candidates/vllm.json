@@ -1,0 +1,153 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-25T21:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:039097a5f102147a2022b62c8a1f4985f0bc1619710685ea653d6ad9440c236d",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:e37b08e541d18bfefd83043c4553f69f7544151d8ab7d05f0858058d1fad3213",
+   "id": "candidate:pypi.org/vllm@0.36.0"
+  }
+ },
+ "payload": {
+  "base_models": [],
+  "depends_on": [
+   "PyNvVideoCodec>=3.0.0",
+   "aiohttp>=3.14.4",
+   "anthropic>=0.71.0",
+   "apache-tvm-ffi==0.1.11",
+   "blake3",
+   "cachetools",
+   "cbor2",
+   "certifi>=2026.10.19",
+   "cloudpickle",
+   "compressed-tensors==0.20.1",
+   "depyf==0.20.0",
+   "einops",
+   "fastapi[standard]<0.137.0,>=0.133.0",
+   "fastsafetensors>=0.3.3",
+   "filelock>=4.2.4",
+   "flashinfer-python==0.7.6.post1",
+   "huggingface_hub>=2.6.0",
+   "humming-kernels[cu13]==0.1.20",
+   "ijson",
+   "instanttensor>=0.2.2",
+   "jsonschema>=4.23.0",
+   "lark==1.2.2",
+   "llguidance<1.8.0,>=1.7.0; platform_machine == \"x86_64\" or platform_machine == \"arm64\" or platform_machine == \"aarch64\" or platform_machine == \"ppc64le\" or platform_machine == \"s390x\"",
+   "mcp<3.0.0,>=2.2.0",
+   "meteorjson<4,>=3.13.0",
+   "mistral_common[image]>=1.13.0",
+   "model-hosting-container-standards<1.0.0,>=0.1.14",
+   "msgspec",
+   "multidict>=6.9.1",
+   "ninja",
+   "numba==0.65.0",
+   "numpy",
+   "nvidia-cudnn-frontend>=1.33.0",
+   "nvidia-cutlass-dsl[cu13]==4.8.0",
+   "nvtx==0.2.15",
+   "openai>=2.25.0",
+   "opencv-python-headless>=4.13.0",
+   "opentelemetry-api>=1.45.1",
+   "opentelemetry-exporter-otlp>=1.45.1",
+   "opentelemetry-sdk>=1.45.1",
+   "opentelemetry-semantic-conventions-ai>=0.4.1",
+   "oss-harmony>=0.0.11",
+   "outlines_core==0.2.14",
+   "partial-json-parser",
+   "pillow>=13.0.0",
+   "prometheus-fastapi-instrumentator>=8.0.0",
+   "prometheus_client>=0.18.0",
+   "protobuf!=6.30.*,!=6.31.*,!=6.32.*,!=6.33.0.*,!=6.33.1.*,!=6.33.2.*,!=6.33.3.*,!=6.33.4.*,>=5.29.6; platform_machine != \"s390x\"",
+   "protobuf==7.36.1; platform_machine == \"s390x\"",
+   "psutil",
+   "py-cpuinfo",
+   "pybase64",
+   "pydantic>=2.12.0",
+   "python-json-logger",
+   "pyyaml",
+   "pyzmq>=25.0.0",
+   "quack-kernels==0.6.5",
+   "regex",
+   "requests>=2.33.0",
+   "safetensors>=0.6.2",
+   "sentencepiece",
+   "setproctitle",
+   "setuptools<81.0.0,>=78.1.1; python_version > \"3.11\"",
+   "six>=1.16.0; python_version > \"3.11\"",
+   "starlette>=1.0.1",
+   "tiktoken>=0.6.0",
+   "tilelang==0.1.12",
+   "tokenizers>=0.23.3",
+   "tokenspeed-mla==2.0.3; platform_system == \"Linux\"",
+   "torch==2.14.0",
+   "torchaudio==2.11.1",
+   "torchcodec>=0.16",
+   "torchvision==0.29.2",
+   "tqdm",
+   "transformers<5.28.0,>=5.18.0",
+   "typing_extensions>=4.10",
+   "urllib3>=2.0.0",
+   "watchfiles",
+   "xgrammar==0.2.9; platform_machine == \"x86_64\" or platform_machine == \"aarch64\" or platform_machine == \"arm64\" or platform_machine == \"s390x\" or platform_machine == \"ppc64le\""
+  ],
+  "files": [
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "vllm-0.36.0-cp311-abi3-manylinux_2_28_aarch64.whl",
+    "role": "runtime",
+    "sha256": "sha256:e85d962c84a5b1187ff8521b716669be83b97e2d667bf01a5219c6e9b8559c45",
+    "size": 217917700
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "vllm-0.36.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+    "role": "runtime",
+    "sha256": "sha256:5c3646be753395bb16f0f393ff9d9c4b2200037fa76ecf3438d0cbc8d08ca675",
+    "size": 217277719
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "vllm-0.36.0.tar.gz",
+    "role": "runtime",
+    "sha256": "sha256:bed160ade6d9683b1001be352e5c8f23a32173185044aca96a8d0f23223f369a",
+    "size": 58081054
+   }
+  ],
+  "gated": false,
+  "license": "Apache-2.0",
+  "metadata_digest": "sha256:23c0bb5962be857294a8902e866a2aa28656051263f884027e0be2145c344224",
+  "needs_own_code": true,
+  "parameters": null,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "pypi.org",
+   "repository": "vllm",
+   "revision": "0.36.0"
+  },
+  "status": "CANDIDATE",
+  "stored_as": []
+ }
+}

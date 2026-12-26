@@ -1,0 +1,73 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-25T21:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:72ecac5ba73365813f5beef5c7ce366b275388273f313eed73709bacc8e63c94",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:f8e056fc3a0f62accebf7d7023cae9bd27f1c3261ef1f85811288b3a99e84329",
+   "id": "candidate:pypi.org/mlx-lm@0.32.2"
+  }
+ },
+ "payload": {
+  "base_models": [],
+  "depends_on": [
+   "jinja2",
+   "mlx>=0.32.2; platform_system == \"Darwin\"",
+   "numpy",
+   "protobuf",
+   "pyyaml",
+   "sentencepiece",
+   "transformers>=5.7.0"
+  ],
+  "files": [
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "mlx_lm-0.32.2-py3-none-any.whl",
+    "role": "runtime",
+    "sha256": "sha256:5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04",
+    "size": 546040
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "mlx_lm-0.32.2.tar.gz",
+    "role": "runtime",
+    "sha256": "sha256:1af8a92f6a141c3e2bf5b0369ac4464203a8e2189c47b9e40d3e921e5b3a1fe9",
+    "size": 449827
+   }
+  ],
+  "gated": false,
+  "license": "MIT",
+  "metadata_digest": "sha256:76adbbf38f29edeb1089a2b03a488d2ceb952909c55cbc6dabf5856ca4ea1e02",
+  "needs_own_code": true,
+  "parameters": null,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "pypi.org",
+   "repository": "mlx-lm",
+   "revision": "0.32.2"
+  },
+  "status": "CANDIDATE",
+  "stored_as": []
+ }
+}

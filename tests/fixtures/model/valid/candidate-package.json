@@ -1,0 +1,59 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:candidate",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "license_changed",
+        "revision_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "publisher_claims_only"
+      ]
+    },
+    "digest": "sha256:cd6cbc7bc23b1ce11ac1daee4ef5f8ac991390ed2ccb31129d1d4e80bf8f82e6",
+    "inputs": [],
+    "kind": "model.candidate",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6f03b804f430ca6e4aba4aaacb4c521c8aab5b7ce03852fdee8fca693227bdad",
+      "id": "candidate:pypi.org/tinyserve@1.2.0"
+    }
+  },
+  "payload": {
+    "base_models": [],
+    "depends_on": [
+      "numpy>=1.0"
+    ],
+    "files": [
+      {
+        "format": null,
+        "git_blob": null,
+        "path": "tinyserve-1.2.0.tar.gz",
+        "role": "runtime",
+        "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 5
+      }
+    ],
+    "gated": false,
+    "license": "MIT",
+    "metadata_digest": "sha256:4d7dc7d8129bd7f7d324edb6ef637f514530e37d6f67708b2c53b9aa182651e4",
+    "needs_own_code": true,
+    "parameters": null,
+    "schema_version": "1.0.0",
+    "source": {
+      "host": "pypi.org",
+      "repository": "tinyserve",
+      "revision": "1.2.0"
+    },
+    "status": "CANDIDATE",
+    "stored_as": []
+  }
+}

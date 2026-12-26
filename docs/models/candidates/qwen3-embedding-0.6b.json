@@ -1,0 +1,149 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-25T21:22:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:6512896231b9c08ec6eab59f5a65e1052b96ba23ad8ecf1c3c9377a536712d61",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:84912fbd54a9e2a270f6639c1219a0e9122a9e11e5585db34ba5e471c1adfc5e",
+   "id": "candidate:huggingface.co/Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+  }
+ },
+ "payload": {
+  "base_models": [
+   "Qwen/Qwen3-0.6B-Base"
+  ],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 1570
+   },
+   {
+    "format": "json",
+    "git_blob": "b6291baabbc39f9792d6759883a47d7d5bd0fbcf",
+    "path": "1_Pooling/config.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 313
+   },
+   {
+    "format": "markdown",
+    "git_blob": "00a82ea60dfb1d8aed899c16e2b4f12673cd2f79",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 17237
+   },
+   {
+    "format": "json",
+    "git_blob": "cef2749ee93607b8f9a58ec72f4f6bfaf874e71d",
+    "path": "config.json",
+    "role": "config",
+    "sha256": null,
+    "size": 727
+   },
+   {
+    "format": "json",
+    "git_blob": "76aef3ade63553ebb698fe3c2a3264040ed093f8",
+    "path": "config_sentence_transformers.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 215
+   },
+   {
+    "format": "json",
+    "git_blob": "d46f1983345269c582611bbedb3ca0a13f8e5f7b",
+    "path": "generation_config.json",
+    "role": "generation_config",
+    "sha256": null,
+    "size": 117
+   },
+   {
+    "format": "text",
+    "git_blob": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "path": "merges.txt",
+    "role": "merges",
+    "sha256": null,
+    "size": 1671853
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model.safetensors",
+    "role": "weights",
+    "sha256": "sha256:0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+    "size": 1191586416
+   },
+   {
+    "format": "json",
+    "git_blob": "952a9b81c0bfd99800fabf352f69c7ccd46c5e43",
+    "path": "modules.json",
+    "role": "module_config",
+    "sha256": null,
+    "size": 349
+   },
+   {
+    "format": "json",
+    "git_blob": null,
+    "path": "tokenizer.json",
+    "role": "tokenizer",
+    "sha256": "sha256:def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+    "size": 11423705
+   },
+   {
+    "format": "json",
+    "git_blob": "7345216a0785dc7086e8c245b2a9d3896ce2b756",
+    "path": "tokenizer_config.json",
+    "role": "tokenizer_config",
+    "sha256": null,
+    "size": 9706
+   },
+   {
+    "format": "json",
+    "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "path": "vocab.json",
+    "role": "vocabulary",
+    "sha256": null,
+    "size": 2776833
+   }
+  ],
+  "gated": false,
+  "license": "apache-2.0",
+  "metadata_digest": "sha256:cde57cb22718e37c2174ad5516e2794a9dbb1ff534d7e27bf5eb0b50bb14495a",
+  "needs_own_code": false,
+  "parameters": 595776512,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "Qwen/Qwen3-Embedding-0.6B",
+   "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+  },
+  "status": "CANDIDATE",
+  "stored_as": [
+   "BF16"
+  ]
+ }
+}

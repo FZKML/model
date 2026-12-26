@@ -15,11 +15,12 @@ from .containers import check_name
 from .digests import build_digest, component, component_digest, tokenizer_digest, weights_digest
 
 _ONE = ("config", "model_card", "license", "sbom", "provenance", "runtime", "tokenizer")
-_AT_MOST_ONE = ("weights_index", "generation_config", "chat_template", "vocabulary", "merges", "quantizer")
+_AT_MOST_ONE = ("weights_index", "generation_config", "chat_template", "tokenizer_config", "vocabulary", "merges",
+    "quantizer")
 _FORMATS = {
     "weights": {"safetensors", "gguf"}, "adapter_weights": {"safetensors", "gguf"},
     "weights_index": {"json"}, "config": {"json"}, "adapter_config": {"json"},
-    "generation_config": {"json"}, "chat_template": {"text"}, "vocabulary": {"json", "text"},
+    "generation_config": {"json"}, "tokenizer_config": {"json"}, "module_config": {"json"}, "chat_template": {"text"}, "vocabulary": {"json", "text"},
     "merges": {"text"}, "tokenizer": {"json", "sentencepiece"}, "model_card": {"markdown", "text"},
     "license": {"text", "markdown"}, "sbom": {"spdx_json", "cyclonedx_json"},
     "provenance": {"in_toto_json"}, "quantizer": {"source_archive"}, "training_code": {"source_archive"},

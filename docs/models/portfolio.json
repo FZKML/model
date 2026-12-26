@@ -1,0 +1,191 @@
+{
+  "status": "PROPOSAL",
+  "default_route": null,
+  "models": {
+    "qwen3-coder-next": {
+      "roles": [
+        "coding",
+        "generalist"
+      ],
+      "why": "Published for coding agents. Large, so it needs a quantized build or several accelerators."
+    },
+    "deepseek-r1-distill-qwen-32b": {
+      "roles": [
+        "mathematical_reasoning",
+        "generalist"
+      ],
+      "why": "Published for step-by-step reasoning. Its name says it was distilled onto a Qwen 32B model, but its card names no base model, so the base licence is unsettled."
+    },
+    "qwen3-embedding-0.6b": {
+      "roles": [
+        "embedding"
+      ],
+      "why": "Small enough for a processor. Vectors change with pooling settings and the query instruction, so both must be pinned."
+    },
+    "qwen3-reranker-0.6b": {
+      "roles": [
+        "reranking"
+      ],
+      "why": "Small. Only reorders what a first search found, so it cannot repair a missed source."
+    }
+  },
+  "runtimes": {
+    "vllm": "Server with accelerators. Separate arm.",
+    "mlx-lm": "Apple hardware. Separate arm. Needs mlx.",
+    "mlx": "Array library under mlx-lm.",
+    "transformers": "Reference implementation to compare engines with.",
+    "sentence-transformers": "Runs the embedding and reranking models."
+  },
+  "not_looked_up": [
+    "llama.cpp releases and GGUF builds",
+    "a small general model as baseline",
+    "proof assistant models",
+    "any hosted model"
+  ],
+  "capabilities": [
+    {
+      "id": "engineering_reasoning",
+      "roles": [
+        "generalist"
+      ],
+      "models": [
+        "deepseek-r1-distill-qwen-32b",
+        "qwen3-coder-next"
+      ],
+      "category": "multi_file_feature",
+      "baseline": null,
+      "success": "Patch accepted, no regression",
+      "settled_by": "Tests and an independent review"
+    },
+    {
+      "id": "rust_systems",
+      "roles": [
+        "coding"
+      ],
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "category": "rust_os_evidence",
+      "baseline": null,
+      "success": "Every required piece of evidence is right",
+      "settled_by": "Compiler, tests, emulator or board (#36)"
+    },
+    {
+      "id": "python_scientific",
+      "roles": [
+        "coding"
+      ],
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "category": "mandatory_calculation",
+      "baseline": null,
+      "success": "Every required calculation right",
+      "settled_by": "Recomputation outside the model"
+    },
+    {
+      "id": "federated_learning_research",
+      "roles": [
+        "generalist"
+      ],
+      "models": [
+        "deepseek-r1-distill-qwen-32b"
+      ],
+      "category": "research_accuracy",
+      "baseline": null,
+      "success": "Every claim supported by a permitted source",
+      "settled_by": "Cited passages (#16), checked by a person"
+    },
+    {
+      "id": "mathematical_reasoning",
+      "roles": [
+        "mathematical_reasoning"
+      ],
+      "models": [
+        "deepseek-r1-distill-qwen-32b"
+      ],
+      "category": "mandatory_calculation",
+      "baseline": null,
+      "success": "Every required calculation right",
+      "settled_by": "Recomputation outside the model"
+    },
+    {
+      "id": "formal_methods",
+      "roles": [
+        "formal_proof"
+      ],
+      "models": [],
+      "category": null,
+      "baseline": "No model",
+      "success": "The checker accepts, for the stated claim",
+      "settled_by": "Proof checker (#30)"
+    },
+    {
+      "id": "repository_comprehension",
+      "roles": [
+        "coding"
+      ],
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "category": "repository_comprehension",
+      "baseline": "Lexical search (#17)",
+      "success": "Right answer with the right files",
+      "settled_by": "Repository index (#13)"
+    },
+    {
+      "id": "literature_retrieval",
+      "roles": [
+        "embedding"
+      ],
+      "models": [
+        "qwen3-embedding-0.6b"
+      ],
+      "category": "research_accuracy",
+      "baseline": "Lexical search (#17)",
+      "success": "Every required source in the first k",
+      "settled_by": "Known relevant sources, held in custody (#37)"
+    },
+    {
+      "id": "embedding_reranking",
+      "roles": [
+        "embedding",
+        "reranking"
+      ],
+      "models": [
+        "qwen3-embedding-0.6b",
+        "qwen3-reranker-0.6b"
+      ],
+      "category": "research_accuracy",
+      "baseline": "Lexical search (#17)",
+      "success": "Every required source in the first k",
+      "settled_by": "Known relevant sources, held in custody (#37)"
+    },
+    {
+      "id": "test_generation_repair",
+      "roles": [
+        "coding"
+      ],
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "category": "regression_detection",
+      "baseline": null,
+      "success": "New test fails on the defect and passes on the fix",
+      "settled_by": "Test run in the worker (#21)"
+    },
+    {
+      "id": "evidence_review",
+      "roles": [
+        "generalist"
+      ],
+      "models": [
+        "deepseek-r1-distill-qwen-32b"
+      ],
+      "category": "privacy_security",
+      "baseline": null,
+      "success": "Every planted fault named, none invented",
+      "settled_by": "An appointed reviewer (#6). A model only assists"
+    }
+  ]
+}
