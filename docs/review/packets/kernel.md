@@ -66,4 +66,5 @@ If any of these cannot be shown, the decision is `FAIL` or `NO_DECISION`.
 - The kernel has no scheduler, processes, system calls, IPC or user space. Most controls are `UNKNOWN` for that reason.
 - ADRs 0002 and 0006 to 0009 were accepted by the maintainer's own merge.
 - `docs/adr/0005-testing-and-evidence.md` is still proposed.
-- An open pull request for #35 adds controls and exact cases. This packet covers the commit above only.
+- #102, merged after this commit, adds controls and exact cases. This packet does not cover it: ask for a request on a
+  later commit to include it.

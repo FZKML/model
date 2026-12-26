@@ -1,7 +1,7 @@
 # Decisions only the owner can make
 
 Each stops work that code cannot finish. Written by an engineering session: the recommendations are advice,
-and nothing here has been decided. State: 2026-12-25.
+and nothing here has been decided. State: 2026-12-25; section 5 was read again on 2026-12-26.
 
 ## 1. Appoint the first independent reviewers
 
@@ -45,7 +45,7 @@ and nothing here has been decided. State: 2026-12-25.
 ## 5. Make the trusted unsafe review start, then list a signing key
 
 - **Blocks:** any enforced review of unsafe code in fzkml-os.
-- **State, read from GitHub on 2026-12-25:** the trusted `unsafe-review` check has never run. Every one of its 181
+- **State, read from GitHub on 2026-12-26:** the trusted `unsafe-review` check has never run. Every one of its 194
   `pull_request_target` runs since it reached `main` on 2026-12-23 ended as `startup_failure`, without a job.
 - **Effect:** #168 of fzkml-os added 14 entries to the unsafe inventory and was merged without a label, review or
   signature. The advisory check said "not met", but it only reports, so it was green. The only required check is

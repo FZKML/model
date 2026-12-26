@@ -84,4 +84,5 @@ If any of these cannot be shown, the decision is `FAIL` or `NO_DECISION`.
 - The code cannot tell that two names are one person.
 - The time comes from the caller.
 - All of this code was written by sessions of one person.
-- Open pull requests for #6 and #24 tighten scope, coverage and separation. This packet covers the commit above only.
+- #117 and #122, merged after this commit, tighten scope, coverage and separation. This packet does not cover them:
+  ask for a request on a later commit to include them.
