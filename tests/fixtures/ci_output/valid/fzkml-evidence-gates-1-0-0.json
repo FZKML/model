@@ -1,0 +1,90 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:ci-adapter",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "format_changed",
+        "source_commit_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "producer_output_only"
+      ]
+    },
+    "digest": "sha256:b2e196a73f032496786361484cec9e0e7613d476364111d921bbf2a0ec44b1fe",
+    "inputs": [],
+    "kind": "ci_event.output",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:50e004815ca207437480aa70f8018362a735a31d81da8ad805d08a0e35bc49db",
+      "id": "output:fzkml/evidence-gates-1.0.0:sha256:6ba3451c586721ec1823a83081312e9132e2294a4f8e9c5be9ff4de6a0e6e99b"
+    }
+  },
+  "payload": {
+    "assertions": [
+      {
+        "id": "gate:116:synthetic-pass",
+        "outcome": "PASS"
+      },
+      {
+        "id": "gate:117:synthetic-rejection",
+        "outcome": "PASS"
+      }
+    ],
+    "attempt": 1,
+    "binding": "EXACT",
+    "clean_tree": true,
+    "content": "sha256:6ba3451c586721ec1823a83081312e9132e2294a4f8e9c5be9ff4de6a0e6e99b",
+    "files": [
+      {
+        "bytes": null,
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "role": "cargo-lock"
+      },
+      {
+        "bytes": null,
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "role": "fixture"
+      },
+      {
+        "bytes": null,
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "role": "native-binary"
+      },
+      {
+        "bytes": null,
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "role": "source:src/synthetic.py"
+      }
+    ],
+    "format": "fzkml/evidence-gates-1.0.0",
+    "head_commit": null,
+    "job": null,
+    "missing": [
+      "head_commit",
+      "job",
+      "repository",
+      "reproduction",
+      "runner_image",
+      "toolchain",
+      "workflow_blob"
+    ],
+    "repository": null,
+    "reproduction": null,
+    "run_id": 101,
+    "runner_image": null,
+    "schema_version": "1.0.0",
+    "scope": "fixture:ci-evidence-fixture-v1",
+    "states": [],
+    "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "toolchain": null,
+    "workflow_blob": null
+  }
+}
