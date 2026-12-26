@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/candidate-1.0.0.json",
+  "title": "Model or runtime candidate payload, version 1.0.0",
+  "description": "One exact revision as its publisher describes it. Approves nothing, and no file was fetched.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "metadata_digest",
+    "source",
+    "license",
+    "gated",
+    "parameters",
+    "stored_as",
+    "base_models",
+    "needs_own_code",
+    "depends_on",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "const": "CANDIDATE"
+    },
+    "metadata_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "repository",
+        "revision"
+      ],
+      "properties": {
+        "host": {
+          "enum": [
+            "huggingface.co",
+            "pypi.org"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}(/[A-Za-z0-9][A-Za-z0-9._-]{0,95})?$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z.+!-]{0,63}$"
+        }
+      }
+    },
+    "license": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The publisher's label. Not a legal review."
+    },
+    "gated": {
+      "type": "boolean"
+    },
+    "parameters": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stored_as": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_]{1,16}$"
+      }
+    },
+    "base_models": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "needs_own_code": {
+      "type": "boolean"
+    },
+    "depends_on": {
+      "type": "array",
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "size",
+          "sha256",
+          "git_blob",
+          "role",
+          "format"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._/+-]{0,255}$"
+          },
+          "size": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "git_blob": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-1, so it finds mistakes and not forgeries."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "weights",
+                  "weights_index",
+                  "config",
+                  "generation_config",
+                  "chat_template",
+                  "tokenizer",
+                  "tokenizer_config",
+                  "module_config",
+                  "vocabulary",
+                  "merges",
+                  "model_card",
+                  "license",
+                  "runtime"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: must be left out of a build."
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "safetensors",
+                  "json",
+                  "text",
+                  "markdown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
