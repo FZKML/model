@@ -20,7 +20,7 @@
         "transfer_awaiting_review_confirmation"
       ]
     },
-    "digest": "sha256:cf81ddc0124bc5f4f25b48d99311a843e91b3251080371badd6e8feff07c4711",
+    "digest": "sha256:8bbf67093037affccc3a6201d0cdf076972a4cc702becce23d92f69b393b23d1",
     "inputs": [
       {
         "digest": "sha256:1294da0a16b978f96e79af5664bc058528dbdbe24b27cbf8530da564dae149be",
@@ -53,7 +53,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:194ac45ef4bdca8fe4700446a49e7543d1d35f73f7ba4c80afc43cbf78369208",
+      "digest": "sha256:a713950a28fb0bb3a1a37a98ca82e622486ff6e1d8bb2a280ded6664bcf7d8c9",
       "id": "synthetic:formal:lean#conclusion"
     }
   },
@@ -70,11 +70,14 @@
       }
     ],
     "basis": "kernel",
+    "certifies_implementation": false,
     "correspondence": "sha256:1b63243e3cdb4d217f15b401c15a166c43781919cf90aa024c538cb7a0d2fbef",
     "correspondence_state": "review_cited",
     "first_gap": "obligation",
     "gaps": [
+      "checker_build_not_recorded",
       "compiled_artifact_not_modeled",
+      "inputs_not_recorded",
       "obligation_open",
       "semantic_differences_listed",
       "semantics_differ",
@@ -172,11 +175,58 @@
     ],
     "problems": [],
     "receipt": "sha256:1b6bdcce8f7c3d5ce77cb6e0fdd583d185ebf3c599a4ac2667b7d3b7d62802ef",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "statement": "sha256:fe20da196f5086c9405f532be11c99b863a5f8c6569a74ff0e465cd405b7937e",
     "transfer": "awaiting_review_confirmation",
     "trusted_base": [
       "lean_kernel"
+    ],
+    "unresolved": [
+      {
+        "closed_by": "A reproducible build, or a proof about the binary.",
+        "code": "artifact_matches_source",
+        "subject": "host.rs"
+      },
+      {
+        "closed_by": "The same check, or a theorem about the caller.",
+        "code": "caller_establishes_hypothesis",
+        "subject": "hypothesis-1"
+      },
+      {
+        "closed_by": "A check that refuses any other value before this code.",
+        "code": "caller_respects_domain",
+        "subject": "n"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "memory_safety"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "privacy"
+      },
+      {
+        "closed_by": "A separate statement about it.",
+        "code": "not_modeled",
+        "subject": "timing"
+      },
+      {
+        "closed_by": "An argument that no value in the domain behaves differently.",
+        "code": "numbers_mean_the_same",
+        "subject": "mathematical_integers/rust"
+      },
+      {
+        "closed_by": "Confirmation of the cited review by #6 and #24.",
+        "code": "review_counts",
+        "subject": "host.rs"
+      },
+      {
+        "closed_by": "Whatever the specification graph names for it.",
+        "code": "specification_obligation",
+        "subject": "toy:obligation/review"
+      }
     ]
   }
 }
