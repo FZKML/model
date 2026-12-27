@@ -7,8 +7,9 @@ import zipfile
 import zlib
 from typing import Any
 
-from fzkml_common import Record, seal
-from parsing import CEILINGS, Outcome, Parsing
+from fzkml_common import Record, canonical, load, seal
+from parsing import CEILINGS, IMPLEMENTATION, PARSERS, Meter, Outcome, Parsing, Placement, worker_job
+from parsing.output import hidden_characters
 from source_support import subject
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
@@ -109,6 +110,35 @@ class ParsingWorld(WorkerWorld):
     def document(self, data: bytes, **more: Any) -> Record:
         self.documents += 1
         return self.source(data, name=f"document-{self.documents}", artifact_class="other", **more)
+
+    def place(self, request: Record, act: Any = None) -> Placement:
+        """A mock worker that really parses, but in this test. ``act`` replaces or follows that."""
+        image = self.image()
+        job = worker_job(request, image["record"]["payload"]["digest"])
+
+        def script(workspace: Any, step: Any) -> None:
+            step()
+            asked = load((workspace / "input" / "request.json").read_bytes())
+            wanted = asked["payload"]
+            _, parse = PARSERS[wanted["parser"]["name"], wanted["parser"]["version"]]
+            data = (workspace / "input" / "source").read_bytes()
+            parts = parse(data, wanted["limits"], Meter(wanted["limits"]["seconds"]))
+            document = seal(
+                kind="parser.document", subject_id="synthetic:from:worker", purpose="indexing",
+                payload={
+                    "schema_version": "1.0.0", "source": wanted["source"], "format": wanted["format"],
+                    "parser": {**wanted["parser"], "implementation": IMPLEMENTATION}, **parts,
+                    "hidden_characters": hidden_characters(data.decode()), "trusted": False,
+                },
+                actor={"id": "worker:mock", "role": "parser"}, policy_epoch=0, created_at=T0,
+            )
+            path = workspace / "output" / "document.json"
+            path.write_bytes(canonical(document))
+            if act:
+                act(path, step)
+
+        self.backend.script = script
+        return Placement(self.runner, image, self.decide(job, output_bytes=1 << 20))
 
     def parse(self, data: bytes, format: str = "text", **limits: int) -> Outcome:
         source = self.document(data)
