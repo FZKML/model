@@ -323,6 +323,7 @@ class Planning(Lifecycle):
 
     def test_planning_only_reads(self) -> None:
         self.refused("operation_not_allowed", self.plan, lease=self.world.write_lease("src"))
+        self.refused("operation_not_allowed", self.plan, operations=["search_index"])
         self.refused("path_escape", self.plan, "repair", ("other/a.py", "added"))
         for path in ("../a", "/etc/passwd", "src/../a"):
             with self.assertRaises(ContractError):
