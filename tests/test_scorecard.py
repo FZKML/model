@@ -296,6 +296,30 @@ class MissingThresholds(ContractTest):
         self.assertEqual(score(tasks, PLANNED)["levels"], {"supervised": "NOT_MET", "independent": "NOT_MET"})
 
 
+class UnequalWorkloads(ContractTest):
+    """A thousand easy tasks must not stand in for the ones that were left out."""
+
+    def test_every_category_is_needed(self) -> None:
+        for name in CATEGORIES:
+            found = score([entry for entry in perfect(160) if entry[0] != name], RULES)
+            self.assertEqual(found["levels"], {"supervised": "UNASSESSED", "independent": "UNASSESSED"}, name)
+            self.assertEqual([row["category"] for row in found["categories"] if not row["assessed"]], [name])
+
+    def test_volume_in_one_category_decides_nothing_in_another(self) -> None:
+        for name in CATEGORIES:
+            mix = dict.fromkeys(CATEGORIES, RULES["min_tasks_per_category"]) | {name: 1000}
+            found = faultless(mix, RULES)
+            self.assertNotEqual(found["levels"]["independent"], "MET", name)
+            for other in set(CATEGORIES) - {name, "mandatory_calculation"}:
+                self.assertEqual(levels(found, other)[1], "UNDECIDED", (name, other))
+
+    def test_volume_does_not_dilute_a_failure(self) -> None:
+        for name in ("routine_fix", "repository_comprehension", "research_accuracy", "regression_detection"):
+            wrong = [(category, item("incorrect") if category == name else value) for category, value in perfect(5)]
+            easy = "multi_file_feature" if name == "routine_fix" else "routine_fix"
+            self.assertEqual(score([*wrong, *[(easy, patch())] * 1000], RULES)["levels"], {"supervised": "NOT_MET", "independent": "NOT_MET"}, name)
+
+
 class Supervision(ContractTest):
     def test_work_that_a_person_could_correct_never_shows_independence(self) -> None:
         self.assertEqual(score(perfect(160), RULES)["levels"], {"supervised": "MET", "independent": "MET"})
