@@ -23,8 +23,10 @@ example, needs both `rag` and `external_inference`.
 | `rights.request` | Authenticated requester | One operation, declared purpose, audience, accepted conditions, exact sources |
 | `rights.decision` | This engine | The request, the grants relied on, conditions, policy epoch, expiry of 15 minutes at most |
 
-A change or withdrawal is a new revision of the same grant. A permit needs a reviewer whose controller
-is not behind any grantee, and every grantee must be enrolled.
+A change or withdrawal is a new revision of the same grant. Every grantee of a permit must be enrolled, and
+none may ever have shared a controller with its reviewer. Changing employer does not make a reviewer independent.
+This is asked again at every decision and use: if the requester comes under the reviewer's controller later, the
+permit stops counting.
 
 Grants and source identities live in the governance store. Restoring an old product ledger does not bring
 back a withdrawn right.
@@ -40,7 +42,7 @@ reported. The caller is not told which source caused it.
 | 2 | `rights_conflicting` | A permit and a prohibition coexist, a grant is disputed, or the source itself is in conflict |
 | 3 | `rights_prohibited` | A prohibition is active, or data limited to local processing would leave: external inference, redistribution or a public audience |
 | 4 | `rights_unknown` | No grant, unknown object, or a different revision or digest |
-| 5 | `rights_not_verified` | Not verified, or its reviewer has been revoked |
+| 5 | `rights_not_verified` | Not verified, its reviewer has been revoked, or reviewer and requester have shared a controller |
 | 6 | `rights_expired` | Past its end |
 | 7 | `rights_not_yet_valid` | Before its start |
 | 8 | `principal_not_covered` | The principal is not listed |
@@ -77,6 +79,8 @@ lands first and stops the use, or waits until the body ends.
 
 ## Limits
 
+- Lifting a prohibition is not checked for a shared controller, because a prohibition names nobody in particular. It
+  allows nothing by itself: a permit from an independent reviewer is still needed.
 - A use that has finished is not undone. Removing derived copies after a withdrawal is #18.
 - `using` holds the only write lock, so a long body blocks other writers.
 - Grants survive a new policy epoch, because they record facts. Decisions do not. If reviewing itself

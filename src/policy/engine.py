@@ -62,8 +62,9 @@ class RightsEngine:
         grant = record["payload"]
         if grant["effect"] == "permit" and grant["status"] == "active":
             # An unenrolled grantee has no known controller, so independence cannot be shown.
-            grantees = [self.authority.principal(item) for item in grant["principals"]]
-            if reviewer.controller in {item.controller for item in grantees}:
+            for grantee in grant["principals"]:
+                self.authority.principal(grantee)
+            if self._related(reviewer.id, grant["principals"]):
                 raise ContractError("reviewer_not_independent")
         if grant["verification"] == "VERIFIED" and grant["proof_digest"] is None:
             raise ContractError("proof_missing")
@@ -304,6 +305,11 @@ class RightsEngine:
             and _AUDIENCES.index(request["audience"]) <= _AUDIENCES.index(payload["audience"])
         )
 
+    def _related(self, reviewer: str, grantees: list[str]) -> bool:
+        """Did reviewer and any grantee ever share a controller?"""
+        controllers = self.authority.controllers
+        return bool(controllers([reviewer]) & controllers(grantees))
+
     def _disowned(self, grant: Record) -> bool:
         envelope = grant["envelope"]
         return self.store.is_revoked(envelope["actor"]["id"]) or self.store.is_revoked(envelope["digest"])
@@ -351,7 +357,8 @@ class RightsEngine:
         payload = grant["payload"]
         checks = (
             ("rights_unknown", request["operation"] in payload["operations"]),
-            ("rights_not_verified", payload["verification"] == "VERIFIED" and not self._disowned(grant)),
+            ("rights_not_verified", payload["verification"] == "VERIFIED" and not self._disowned(grant)
+                and not self._related(grant["envelope"]["actor"]["id"], [principal])),
             ("rights_expired", now < payload["expires_at"]),
             ("rights_not_yet_valid", now >= payload["not_before"]),
             ("principal_not_covered", principal in payload["principals"]),

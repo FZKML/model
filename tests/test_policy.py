@@ -241,6 +241,28 @@ class Admission(Rights):
         self.refused("unknown_principal", engine.record_grant, stranger, T1)
         self.assertEqual(self.world.store.records.count("rights.grant"), 0)
 
+    def test_a_reviewer_who_changed_controller_is_not_independent(self) -> None:
+        self.world.store.remember_controller("governance:rights", "org-w")  # Once run by the reader's controller.
+        self.refused("reviewer_not_independent", self.world.grant, self.source)
+        self.world.grant(self.source, by="rights_two")
+        self.expect("rights_verified")
+
+    def test_a_requester_who_changed_controller(self) -> None:
+        self.world.store.remember_controller(READER, "org-d")
+        self.refused("reviewer_not_independent", self.world.grant, self.source)
+
+    def test_a_controller_shared_later_voids_the_permit(self) -> None:
+        self.world.grant(self.source, principals=[READER, "worker:other"])
+        decision = self.decide()
+        self.world.store.remember_controller(READER, "org-d")
+        self.expect("rights_not_verified")
+        self.expect("rights_verified", by="other")
+        with self.assertRaises(ContractError) as caught, self.world.engine.using(
+            decision, principal=READER, operation="retrieval", identity=subject(self.source), now=T1
+        ):
+            self.fail("must not run")
+        self.assertEqual(caught.exception.code, "rights_not_verified")
+
     def test_an_outer_transaction_cannot_undo_a_withdrawal(self) -> None:
         with self.world.store.transaction():
             self.refused("inside_transaction", self.world.grant, self.source)
@@ -280,6 +302,38 @@ class Use(Rights):
         self.refused("decision_expired", self.use, now=HOUR_LATER)
         self.refused("decision_expired", self.use, now=T0)
         self.refused("decision_denied", self.use, self.decide(operation="training"))
+
+    def test_a_decision_for_one_operation_serves_no_other(self) -> None:
+        self.world.grant(self.source, "all", operations=OPERATIONS)
+        for allowed in OPERATIONS:
+            decision = self.decide(operation=allowed)
+            for wanted in OPERATIONS:
+                with self.subTest(allowed=allowed, wanted=wanted):
+                    if wanted == allowed:
+                        self.use(decision, operation=wanted)
+                    else:
+                        self.refused("operation_mismatch", self.use, decision, operation=wanted)
+
+    def test_withdrawing_one_operation_leaves_the_others(self) -> None:
+        separate = ["storage", "retrieval", "training", "redistribution"]
+        grants = {item: self.world.grant(self.source, item, operations=[item]) for item in separate[:1] + separate[2:]}
+        decisions = {item: self.decide(operation=item) for item in grants}
+        self.world.withdraw(self.source, grants["training"])
+        self.refused("rights_withdrawn", self.use, decisions["training"], operation="training")
+        for item in ("storage", "redistribution"):
+            self.use(decisions[item], operation=item)
+
+    def test_refusals_quote_nothing(self) -> None:
+        canary = "zebrafinch-canary-7731"
+        source = self.world.source(b"secret", name=canary)
+        for sources in ((source,), (artifact(b"new", name=canary),), (self.source, source)):
+            self.assertNotIn(canary, str(self.decide(*sources)))
+        statement = self.world.grant_statement(source)
+        statement["record"]["payload"]["rights_holder"] = canary
+        for call, given in ((self.world.engine.record_grant, statement), (self.world.engine.decide, statement)):
+            with self.assertRaises(ContractError) as caught:
+                call(given, T1)
+            self.assertNotIn(canary, f"{caught.exception!r} {caught.exception} {caught.exception.__dict__}")
 
     def test_edited_or_foreign_decision(self) -> None:
         edited = copy(self.decision)
