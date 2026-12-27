@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/task/settlement-1.0.0.json",
+  "title": "Task settlement payload, version 1.0.0",
+  "description": "An executor stopped working on one redeemed decision. Its own report, not a measurement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision",
+    "lease",
+    "outcome",
+    "permission",
+    "reserved",
+    "used",
+    "within_ceiling"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "decision": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "failed",
+        "cancelled",
+        "interrupted"
+      ]
+    },
+    "permission": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code",
+      "description": "in_force, or why the lease gave nothing any more at that moment."
+    },
+    "reserved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actions",
+        "cpu_seconds",
+        "tokens",
+        "output_bytes",
+        "cost_microunits"
+      ],
+      "properties": {
+        "actions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cpu_seconds": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "tokens": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "output_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_microunits": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "used": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actions",
+            "cpu_seconds",
+            "tokens",
+            "output_bytes",
+            "cost_microunits"
+          ],
+          "properties": {
+            "actions": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cpu_seconds": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "output_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cost_microunits": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null if the executor does not know."
+    },
+    "within_ceiling": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  }
+}

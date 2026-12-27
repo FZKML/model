@@ -53,6 +53,8 @@ def check(scope: dict[str, Any]) -> None:
         raise ContractError("operation_not_allowed")
     if ("run_worker" in scope["operations"]) != (scope["worker_profile"] is not None):
         raise ContractError("worker_profile_mismatch")
+    if "per_run" in scope and "run_worker" not in scope["operations"]:
+        raise ContractError("worker_profile_mismatch")
     for path in scope["paths"]:
         if path != WHOLE:
             normal(path)
@@ -69,8 +71,16 @@ def check_child(child: dict[str, Any], parent: dict[str, Any]) -> None:
         and (child["mode"] == "read" or parent["mode"] == "write")
         and set(child["operations"]) <= set(parent["operations"])
         and child["worker_profile"] in (None, parent["worker_profile"])
+        and _per_run_inside(child, parent)
         and child["expires_at"] <= parent["expires_at"]
         and all(any(covers(scope, path) for scope in parent["paths"]) for path in child["paths"])
     )
     if not inside:
         raise ContractError("exceeds_parent")
+
+
+def _per_run_inside(child: dict[str, Any], parent: dict[str, Any]) -> bool:
+    if "per_run" not in parent or "run_worker" not in child["operations"]:
+        return True
+    limits = child.get("per_run")
+    return limits is not None and all(limits[name] <= value for name, value in parent["per_run"].items())

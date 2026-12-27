@@ -290,10 +290,12 @@ class Ending(Leases):
         self.assertEqual(states, ["CANCELLED", "REVOKED", "REVOKED"])
 
     def test_child_is_never_wider(self) -> None:
+        self.world.heads["git.invalid/alpha/os"] = BASE
         parent = self.world.lease(paths=["src/broker"], expires_at="2030-01-01T00:10:00Z")
         narrow = {"parent": parent, "budget": {**LIMITS, "actions": 1}, "expires_at": "2030-01-01T00:10:00Z"}
         for changes in (
             {"paths": ["src"]}, {"paths": ["src/gateway"]}, {"write": True},
+            {"write": True, "operations": ["read_files"]}, {"repository": "git.invalid/alpha/os"},
             {"operations": ["read_files", "search_index"]}, {"expires_at": SOON}, {"task": "synthetic:task:9"},
             {"operations": ["run_worker"], "worker_profile": "testing"}, {"base_sha": NEXT},
             {"budget": {**LIMITS, "tokens": LIMITS["tokens"] + 1}},
@@ -463,6 +465,22 @@ class Ending(Leases):
             self.refused("inside_transaction", self.world.act, lease)
             self.refused("inside_transaction", self.world.end, lease)
             self.refused("inside_transaction", self.broker.sweep, T1)
+
+    def test_documented_codes_exist(self) -> None:
+        text = (ROOT / "src/broker/README.md").read_text()
+        source = "".join(path.read_text() for path in (ROOT / "src/broker").glob("*.py"))
+        section = text.split("## Main refusals")[1].split("##")[0]
+        for code in re.findall(r"`([a-z_]+)`", section):
+            if code not in ("resource_mismatch", "capability_replayed", "stopped"):
+                self.assertIn(f'"{code}"', source, code)
+
+    def test_the_review_packet_names_real_tests(self) -> None:
+        text = (ROOT / "src/broker/review-packet.md").read_text().split("## Try to break it")[0]
+        source = "".join(path.read_text() for path in (ROOT / "tests").glob("test_broker*.py"))
+        named = set(re.findall(r"`(test_[a-z_]+)`", text))
+        self.assertGreater(len(named), 10)
+        for name in named:
+            self.assertIn(f"def {name}(", source)
 
     def test_transition_table_matches_the_code(self) -> None:
         text = (ROOT / "src/broker/README.md").read_text()

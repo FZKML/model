@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/task/audit-1.0.0.json",
+  "title": "Task audit payload, version 1.0.0",
+  "description": "Everything the broker did for one task, without paths or subjects. A request refused before a lease existed names no task, so it is not here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task",
+    "status",
+    "leases",
+    "decisions",
+    "executors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "task": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "status": {
+      "enum": [
+        "task_open",
+        "task_ended",
+        "receipt_missing"
+      ]
+    },
+    "leases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lease",
+          "agent",
+          "role",
+          "mode",
+          "base_sha",
+          "parent",
+          "state",
+          "reason",
+          "ended_by",
+          "budget",
+          "used",
+          "accounted"
+        ],
+        "properties": {
+          "lease": {
+            "type": "string",
+            "pattern": "^lease:[0-9a-f]{64}$"
+          },
+          "agent": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+          },
+          "role": {
+            "enum": [
+              "specialist",
+              "review_agent",
+              "evaluation_agent"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "read",
+              "write"
+            ]
+          },
+          "base_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^lease:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "RELEASED",
+              "CANCELLED",
+              "EXPIRED",
+              "EXHAUSTED",
+              "REVOKED"
+            ]
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code",
+            "description": "in_force, or why it gives nothing at this moment."
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "actions",
+              "cpu_seconds",
+              "tokens",
+              "output_bytes",
+              "cost_microunits"
+            ],
+            "properties": {
+              "actions": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "cpu_seconds": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "tokens": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "output_bytes": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "cost_microunits": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "used": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "actions",
+              "cpu_seconds",
+              "tokens",
+              "output_bytes",
+              "cost_microunits"
+            ],
+            "properties": {
+              "actions": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "cpu_seconds": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "tokens": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "output_bytes": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "cost_microunits": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "accounted": {
+            "type": "boolean",
+            "description": "Every amount used has a receipt or a child lease."
+          }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "reason",
+          "allowed",
+          "count"
+        ],
+        "properties": {
+          "operation": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "executors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "running",
+        "completed",
+        "failed",
+        "cancelled",
+        "interrupted"
+      ],
+      "properties": {
+        "running": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "completed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "failed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cancelled": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "interrupted": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    }
+  }
+}

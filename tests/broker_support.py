@@ -102,6 +102,14 @@ class BrokerWorld(RightsWorld):
     def patch(self, lease: str, who: str = "writer", now: str = T1, **changes: Any) -> Decision:
         return self.act(lease, who, now, **{"operation": "propose_patch", "subject": digest("d"), **changes})
 
+    def start(self, lease: str, who: str = "writer", now: str = T1, **changes: Any) -> str:
+        """Have a write allowed and picked up by a tracked executor. Returns the decision it works on."""
+        receipt = self.patch(lease, who, now, **changes).receipt
+        subject = receipt["payload"]["subject"]
+        return self.broker.redeem(
+            receipt, operation="propose_patch", subject=subject, now=now, tracked=True
+        ).decision
+
     def end(self, lease: str, who: str = "security", action: str = "cancel", now: str = T1, **more: Any) -> Record:
         role = "capability_holder" if who in AGENTS and who != "security" else "security_owner"
         return self.broker.order(self.speak(who, "task.order", {"lease": lease, "action": action}, role, **more), now)
