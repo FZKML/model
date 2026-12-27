@@ -58,11 +58,14 @@ def head(ledger: Ledger, key: str) -> Record:
 
 def trace(
     ledger: Ledger, roots: Iterable[str], *, depth: int | None = None, records: int | None = None,
+    known: dict[str, Entry] | None = None,
 ) -> Lineage:
     """Visit every item above ``roots`` once. Refuse a cycle, a gap, or more than the limits allow.
 
-    Without limits the walk still ends, because no item is visited twice.
+    Without limits the walk still ends, because no item is visited twice. ``known`` keeps checked
+    entries between walks, for a caller that looks at many items at one moment.
     """
+    known = {} if known is None else known
     entries: dict[str, Entry] = {}
     height: dict[str, int] = {}
     open_: dict[str, Entry] = {}
@@ -83,14 +86,16 @@ def trace(
             raise ContractError("lineage_cycle")
         if records is not None and len(entries) + len(open_) >= records:
             raise ContractError("lineage_too_large")
-        entry = open_[key] = _entry(ledger, key)
+        entry = open_[key] = known.get(key) or _entry(ledger, key)
         if key not in asked and not entry.admitted:
             raise ContractError("parent_not_admitted")
         todo.append((key, True))
         todo += [(parent, False) for parent in entry.parents if parent not in entries]
     authors: dict[str, frozenset[str]] = {}
     for key, entry in entries.items():
-        _consistent(entry)
+        if key not in known:
+            _consistent(entry)
+            known[key] = entry
         own = {entry.record["payload"]["author"]} if entry.candidate else set()
         authors[key] = frozenset(own.union(*(authors[parent] for parent in entry.parents)))
     return Lineage(entries, authors)

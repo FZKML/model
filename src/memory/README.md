@@ -105,6 +105,26 @@ The item is kept, because the branch may return to that code. The comparison use
 commits, so a squash merge counts. It is coarse: any edit to the file blocks the lesson until it is
 proposed again. The caller vouches that the commit is the branch head.
 
+## Lessons that contradict or replace each other
+
+| Case | What to do | Effect |
+|---|---|---|
+| Two admitted lessons cannot both be right | `dispute(one, other, now)` | Both, and everything above them, are refused with `lesson_disputed`. Nothing is deleted |
+| One of them was wrong | Withdraw that one | The other is readable again |
+| The dispute was a mistake | Withdraw the digest of its record | Both are readable again |
+| A decision was replaced by a newer one | Admit the new lesson, withdraw the old one as `superseded` | The old one and its summaries are gone |
+
+A dispute only takes away, so it needs no signature, and only a policy owner can end it. It is kept with the
+withdrawals, so restoring an old product ledger does not end it. **Nothing finds contradictions by itself.**
+
+**Writing a summary again.** `survivors(key, now)` lists the original lessons of a fallen summary that can still
+be read. A summary from them is a new candidate with its own review.
+
+**The same words cannot come back without their origin.** A text is refused with `withdrawn` if an earlier item
+with exactly that text rested on a source, or on an item, that was withdrawn and is no longer named. Only
+an item retired because its claim was decided again may return, under the new claim. A reworded copy gets through,
+so the reviewer must look for one.
+
 ## What brings an item down for good
 
 | Event | Read | Purge |
@@ -134,7 +154,33 @@ current, and the governance store does not.
 | Ledger and content rolled back to before a claim was replaced, after a purge | Still denied, and deleted again |
 | Old database copied in by hand | Denied. The next purge removes the items |
 
+`test_memory_lifecycle` also ends a real process with `SIGKILL` at eight moments: while a candidate, its text, an
+admission or a copy is written, after the gate, after a tombstone, during a purge and during a restore.
+Each is afterwards either whole or absent, or completed by repeating the step. Power loss is not tested.
+
 **The author ran this drill. The independently witnessed drill that #18 asks for has not happened.**
+
+## Cost
+
+`PYTHONPATH=src:.:tests python3 tests/memory_measure.py 10 100 1000 10000`, seconds, one run on a shared 4-core
+container with Python 3.13. Half of the lessons lose their source. Compare the growth, not the numbers.
+
+| Lessons | 10 | 100 | 1 000 | 10 000 |
+|---|---|---|---|---|
+| Lessons in the wide summary | 6 | 51 | 255 | 255 |
+| Record the state of a repository (`observe`) | 0.038 | 0.24 | 2.28 | 22.80 |
+| Admit one lesson | 0.15 | 0.15 | 0.16 | 0.16 |
+| Read one lesson | 0.073 | 0.073 | 0.074 | 0.075 |
+| Admit a wide summary | 0.21 | 0.62 | 2.62 | 2.52 |
+| Read it | 0.11 | 0.31 | 1.39 | 1.26 |
+| Purge, nothing withdrawn | 0.13 | 0.56 | 4.91 | 48.53 |
+| Withdraw a source that half rest on | 0.006 | 0.006 | 0.007 | 0.007 |
+| Is the summary gone? | 0.034 | 0.24 | 1.19 | 1.18 |
+| Purge that half | 0.11 | 0.53 | 4.82 | 48.40 |
+
+**Withdrawing takes the same few milliseconds however many lessons there are**, and admitting or reading one lesson does not slow down either.
+A purge and `observe` look at every lesson, so they grow in proportion. Reading a summary checks every lesson above
+it, so a wide one is slow to read.
 
 ## Limits
 

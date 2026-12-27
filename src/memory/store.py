@@ -26,6 +26,7 @@ from fzkml_common import (
     sha256,
     verify,
 )
+from fzkml_common.ledger import transaction
 from policy import RightsEngine
 from trust_boundary import Authority, Gate
 from trust_boundary.gate import Decision as Crossing
@@ -40,7 +41,7 @@ if TYPE_CHECKING:
 
 ADMIT = "admit_memory"
 WITHDRAWAL, PURGE = "admission.withdrawal", "admission.purge"
-STATE = "admission.repository_state"
+STATE, DISPUTE = "admission.repository_state", "admission.dispute"
 OBSERVED_FOR = timedelta(days=1)
 """How long one look at a repository counts. After that its lessons wait for the next look."""
 INVALIDATED_BY = (
@@ -51,6 +52,7 @@ INVALIDATED_BY = (
     "rights_withdrawn",
     "source_withdrawn",
 )
+_BATCH = 256
 _SCHEMA = """
 PRAGMA secure_delete = ON;
 CREATE TABLE IF NOT EXISTS items (
@@ -225,6 +227,8 @@ class Memory:
         }
         key = f"memory:item:{sha256(canonical(payload))[7:]}"
         needed = {item["identity"] for item in sources} | above.sources
+        if self._relabelled(key, payload["content_digest"]):
+            raise ContractError("withdrawn")
         with self._rights(needed, author, "storage", decision, now):
             return self._record_candidate(key, payload, proposal.text, inputs, now)
 
@@ -254,6 +258,26 @@ class Memory:
         if self._row(key) is None:
             self._put(key, "candidate", payload["author"], [], text)
         return record
+
+    def _relabelled(self, key: str, content: str) -> bool:
+        """Is this the text of an earlier item that was withdrawn, or that rested on something withdrawn?
+
+        A proposal that still names the withdrawn thing is refused in any case.
+        """
+        for earlier in self.ledger.find(CANDIDATE, "content_digest", content):
+            old = earlier["envelope"]["subject"]["id"]
+            if old == key:
+                continue
+            before = lineage.trace(self.ledger, [old])
+            if any(self.dead(source) for source in before.sources):
+                return True
+            for entry in before:
+                # An item retired because its claim was decided again may return under the new claim.
+                if entry.candidate is None or self._replaced(entry):
+                    continue
+                if any(map(self.store.is_revoked, (entry.key, entry.candidate["envelope"]["digest"]))):
+                    return True
+        return False
 
     def _claim(self, claim: Record, change: Change | None, now: str) -> None:
         """The claim graph accepted this claim, about the changed code, and still does."""
@@ -318,14 +342,13 @@ class Memory:
         return self._outdated(self._trace([key]), now)
 
     def _outdated(self, above: Lineage, now: str) -> list[str]:
-        found = set()
-        for entry in above:
-            if entry.candidate and entry.candidate["payload"]["change"]:
-                found |= self._difference(entry.candidate["payload"]["change"], now)
+        changes = [entry.candidate["payload"]["change"] for entry in above if entry.candidate]
+        states = {name: self.ledger.head(STATE, name) for name in {item["repository"] for item in changes if item}}
+        found = set().union(*(self._difference(item, states[item["repository"]], now) for item in changes if item))
         return sorted(found)
 
-    def _difference(self, change: dict[str, Any], now: str) -> set[str]:
-        state = self.ledger.head(STATE, change["repository"])
+    @staticmethod
+    def _difference(change: dict[str, Any], state: Record | None, now: str) -> set[str]:
         if state is None:
             return {"repository_not_observed"}
         age = parse_time(now) - parse_time(state["envelope"]["created_at"])
@@ -341,6 +364,68 @@ class Memory:
                 undone = held[file["path"]] == file["before"]
                 found.add("change_not_in_place" if undone else "file_changed")
         return found
+
+    # Lessons that contradict each other
+
+    def dispute(self, one: str, other: str, now: str) -> Record:
+        """Say that two admitted items cannot both be right. Nobody reads either from now on.
+
+        It ends when a policy owner withdraws the wrong item, or the dispute itself by its digest.
+        This only takes away, so it needs no signature. It is kept with the withdrawals.
+        """
+        first, second = sorted((one, other))
+        if first == second:
+            raise ContractError("nothing_to_dispute")
+        self.store.refuse_nested()  # A caller's rollback must not be able to undo it.
+        with self.store.transaction():
+            for key in (first, second):
+                if not key.startswith("memory:item:") or not self._admitted(key):
+                    raise ContractError("not_admitted")
+            subject = f"admission:dispute:{sha256(canonical([first, second]))[7:]}"
+            earlier: Record | None = self.store.records.head(DISPUTE, subject)
+            if earlier is not None and not self.store.is_revoked(earlier["envelope"]["digest"]):
+                return earlier
+            record = seal(
+                kind=DISPUTE,
+                subject_id=subject,
+                payload={"schema_version": "1.0.0", "first": first, "second": second},
+                purpose="evidence",
+                actor=self.actor,
+                policy_epoch=self.store.epoch,
+                created_at=now,
+                invalidated_by=["dispute_withdrawn", "item_withdrawn"],
+                previous=earlier,
+            )
+            self.store.records.append(record)
+        return record
+
+    def _disputed(self, key: str) -> bool:
+        for side, opposite in (("first", "second"), ("second", "first")):
+            for record in self.store.records.find(DISPUTE, side, key):
+                if not self.store.is_revoked(record["envelope"]["digest"]) \
+                        and not self.dead(record["payload"][opposite]):
+                    return True
+        return False
+
+    def survivors(self, key: str, now: str) -> list[str]:
+        """The original lessons above an item that still stand, to write a new summary from.
+
+        The new summary is a new candidate with its own review. Nothing is rebuilt by itself.
+        """
+        parse_time(now)
+        found = []
+        with self.store.transaction():
+            for entry in lineage.trace(self.ledger, [key]):
+                if entry.candidate and not entry.parents and entry.admitted and self._readable(entry.key, now):
+                    found.append(entry.key)
+        return sorted(found)
+
+    def _readable(self, key: str, now: str) -> bool:
+        try:
+            self._require(key, now)
+        except ContractError:
+            return False
+        return True
 
     # Admission
 
@@ -455,13 +540,15 @@ class Memory:
         )
 
     def _supported(self, above: Lineage, now: str, new: str | None = None) -> None:
-        """Refuse a claim that is no longer accepted, or a summary whose review does not stand."""
+        """Refuse a claim no longer accepted, a summary whose review does not stand, and a disputed item."""
+        claims = {entry.record["payload"].get("claim") for entry in above} - {None}
+        for claim in sorted(claims):
+            self._claim(self.ledger.get(claim), None, now)
         for entry in above:
-            claim = entry.record["payload"].get("claim")
-            if claim:
-                self._claim(self.ledger.get(claim), None, now)
             if entry.key != new and not self._stands(above, entry, now):
                 raise ContractError("reviewer_not_independent")
+            if entry.candidate and self._disputed(entry.key):
+                raise ContractError("lesson_disputed")
 
     def unsupported(self, now: str) -> list[str]:
         """Admitted summaries that nobody can read until ``admit`` is repeated with another reviewer."""
@@ -569,16 +656,21 @@ class Memory:
         """Hold an item's standing and the reader's rights steady while the body runs."""
         parse_time(now)
         with self.store.transaction():
-            if not self._admitted(key):
-                raise ContractError("not_admitted")
-            above = self._trace([key])
-            if self._fallen(above):
-                raise ContractError("withdrawn")
-            self._supported(above, now)
-            for reason in self._outdated(above, now):
-                raise ContractError(reason)
+            above = self._require(key, now)
             with self._rights(above.sources, principal, "retrieval", decision, now):
                 yield
+
+    def _require(self, key: str, now: str) -> Lineage:
+        """Everything a reader needs except rights."""
+        if not self._admitted(key):
+            raise ContractError("not_admitted")
+        above = self._trace([key])
+        if self._fallen(above):
+            raise ContractError("withdrawn")
+        self._supported(above, now)
+        for reason in self._outdated(above, now):
+            raise ContractError(reason)
+        return above
 
     @contextmanager
     def _rights(
@@ -609,34 +701,11 @@ class Memory:
 
     def dead(self, ref: str) -> bool:
         """Is this item or source gone? Anything unknown counts as gone."""
-        if ref.startswith("source:"):
-            return bool(self.store.is_revoked(ref)) or self._permit_withdrawn(ref)
-        if ref.startswith("memory:scratch:"):
-            row = self._row(ref)
-            return row is None or any(self.dead(item) for item in json.loads(row["sources"]))
-        try:
-            # No limits: what must be forgotten may not depend on how much hangs above it.
-            return self._fallen(lineage.trace(self.ledger, [ref]))
-        except ContractError:
-            return True
+        return _Look(self)(ref)
 
     def _fallen(self, above: Lineage) -> bool:
         """Was anything in this lineage, or anything it rests on, withdrawn?"""
-        for entry in above:
-            record, candidate = entry.record, entry.candidate
-            payload, envelope = record["payload"], record["envelope"]
-            named = [envelope["subject"]["id"], envelope["digest"]] + [
-                payload.get(field)
-                for field in ("candidate", "claim", "review", "reviewer", "author")
-            ]
-            # The test receipts are named only by the candidate behind a decision.
-            for item in (record, *([candidate] if candidate else [])):
-                named += [one["digest"] for one in item["envelope"]["inputs"]]
-            if any(item and self.store.is_revoked(item) for item in named):
-                return True
-            if payload.get("claim") and self._claim_undone(payload["claim"]):
-                return True
-        return any(self.dead(source) for source in above.sources)
+        return _Look(self).fallen(above)
 
     def _claim_undone(self, digest: str) -> bool:
         """Was anything the accepted claim rests on withdrawn: a run, its author, a review?"""
@@ -674,14 +743,15 @@ class Memory:
 
     def purge(self, now: str) -> Record:
         """Delete every copy that no longer stands. Safe to repeat after a crash."""
-        self._retire()
-        removed = self._sweep(self.db)
+        known: dict[str, Entry] = {}
+        self._retire(known)
+        removed = self._sweep(self.db, _Look(self, known))
         places = []
         for holder in self.holders:
             self.watch("holder")
             try:
-                count = holder.purge(self.dead)
-                left = holder.residual(self.dead)
+                count = holder.purge(_Look(self, known))
+                left = holder.residual(_Look(self, known))
                 state = "clean" if left == 0 else "copies_remain"
             except ConnectionError:
                 count, left, state = 0, None, "unreachable"
@@ -693,7 +763,8 @@ class Memory:
                     "residual": left,
                 }
             )
-        left = sum(self.dead(key) for key in self._keys(self.db))
+        look = _Look(self, known)
+        left = sum(look(key) for key in self._keys(self.db))
         complete = left == 0 and all(place["state"] == "clean" for place in places)
         with self.store.transaction():
             self.store.synchronize(self.ledger, "memory_withdrawal")
@@ -718,42 +789,49 @@ class Memory:
             self.ledger.append(record)
         return record
 
-    def _retire(self) -> None:
+    def _retire(self, known: dict[str, Entry]) -> None:
         """Withdraw for good what rests on a replaced claim.
 
         Reading it is refused already, but only the ledger says so. An older copy of the ledger
         would bring it back, and a tombstone in the governance store does not go back.
         """
-        replaced = []
-        for key in self._keys(self.db):
-            if key.startswith("memory:scratch:") or self.dead(key):
-                continue
-            claim = lineage.head(self.ledger, key)["payload"].get("claim")
-            known = self.ledger.get(claim) if claim else None
-            if known is not None:
-                head = self.ledger.head("claim.decision", known["envelope"]["subject"]["id"])
-                if head["envelope"]["digest"] != claim:
-                    replaced.append(key)
+        look = _Look(self, known)
+        items = [key for key in self._keys(self.db) if not key.startswith("memory:scratch:")]
+        standing = [known[key] for key in items if not look(key)]
+        gone = {entry.record["payload"].get("claim"): self._replaced(entry) for entry in {
+            item.record["payload"].get("claim"): item for item in standing}.values()}
+        replaced = [entry.key for entry in standing if gone[entry.record["payload"].get("claim")]]
         if replaced:  # First, so that a crash below leaves it to the next purge to raise again.
             self.store.advance_epoch(self.ledger, "memory_claim_replaced")
         for key in replaced:
             self.store.revoke(key)
             self.watch("retired")
 
-    def _sweep(self, db: sqlite3.Connection) -> list[str]:
-        gone = [key for key in self._keys(db) if self._gone(db, key)]
-        for key in gone:
-            self.watch("delete")
-            db.execute("DELETE FROM items WHERE key = ?", (key,))
+    def _replaced(self, entry: Entry) -> bool:
+        """Was the claim of this very item decided again?"""
+        claim = entry.record["payload"].get("claim")
+        known = self.ledger.get(claim) if claim else None
+        if known is None:
+            return False
+        head = self.ledger.head("claim.decision", known["envelope"]["subject"]["id"])
+        return bool(head["envelope"]["digest"] != claim)
+
+    def _sweep(self, db: sqlite3.Connection, look: "_Look") -> list[str]:
+        gone = [key for key in self._keys(db) if self._gone(db, key, look)]
+        for start in range(0, len(gone), _BATCH):  # Each batch is synced to disk once.
+            with transaction(db):
+                for key in gone[start : start + _BATCH]:
+                    self.watch("delete")
+                    db.execute("DELETE FROM items WHERE key = ?", (key,))
         if gone:
             db.execute("VACUUM")
         return gone
 
-    def _gone(self, db: sqlite3.Connection, key: str) -> bool:
+    def _gone(self, db: sqlite3.Connection, key: str, look: "_Look") -> bool:
         if not key.startswith("memory:scratch:"):
-            return self.dead(key)
+            return look(key)
         row = db.execute("SELECT sources FROM items WHERE key = ?", (key,)).fetchone()
-        return any(self.dead(item) for item in json.loads(row[0]))
+        return any(look(item) for item in json.loads(row[0]))
 
     def backup(self, target: str | Path) -> None:
         """The name appears only once the copy is whole."""
@@ -774,7 +852,7 @@ class Memory:
         copy = self._open(self._pending)
         try:
             self.watch("restoring")
-            removed = self._sweep(copy)
+            removed = self._sweep(copy, _Look(self))
         finally:
             copy.close()
         self.db.close()
@@ -803,6 +881,55 @@ class Memory:
         self.db.execute(
             "INSERT OR IGNORE INTO items VALUES (?, ?, ?, ?, ?)",
             (key, state, owner, json.dumps(sources), body),
+        )
+
+
+class _Look:
+    """One look at what was withdrawn. Asking twice about the same thing costs nothing.
+
+    Use a new one for every decision: it does not see a withdrawal that comes after its first answer.
+    ``known`` may be shared between looks. It holds records, which do not change, and no answers.
+    """
+
+    def __init__(self, memory: Memory, known: dict[str, Entry] | None = None) -> None:
+        self.memory, self.revoked = memory, memory.store.is_revoked
+        self.known = {} if known is None else known
+        self.answers: dict[str, bool] = {}
+
+    def _once(self, key: str, ask: Callable[[], bool]) -> bool:
+        if key not in self.answers:
+            self.answers[key] = ask()
+        return self.answers[key]
+
+    def __call__(self, ref: str) -> bool:
+        memory = self.memory
+        if ref.startswith("source:"):
+            return self._once(ref, lambda: self.revoked(ref) or memory._permit_withdrawn(ref))
+        if ref.startswith("memory:scratch:"):
+            row = memory._row(ref)
+            return row is None or any(self(item) for item in json.loads(row["sources"]))
+        try:
+            # No limits: what must be forgotten may not depend on how much hangs above it.
+            return self.fallen(lineage.trace(memory.ledger, [ref], known=self.known))
+        except ContractError:
+            return True
+
+    def fallen(self, above: Lineage) -> bool:
+        return any(self._once(entry.key, lambda entry=entry: self._entry(entry)) for entry in above)
+
+    def _entry(self, entry: Entry) -> bool:
+        """This item alone, without its parents."""
+        payload, envelope = entry.record["payload"], entry.record["envelope"]
+        named = [envelope["subject"]["id"], envelope["digest"]]
+        named += [payload.get(field) for field in ("candidate", "claim", "review", "reviewer", "author")]
+        # The test receipts are named only by the candidate behind a decision.
+        for record in (entry.record, *([entry.candidate] if entry.candidate else [])):
+            named += [item["digest"] for item in record["envelope"]["inputs"]]
+        claim = payload.get("claim")
+        return (
+            any(item and self.revoked(item) for item in named)
+            or bool(claim and self._once(claim, lambda: self.memory._claim_undone(claim)))
+            or any(self(source["identity"]) for source in payload["sources"])
         )
 
 
