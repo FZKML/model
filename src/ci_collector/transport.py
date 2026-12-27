@@ -2,11 +2,13 @@
 
 import json
 import re
-import subprocess
 from collections.abc import Mapping
 from typing import Any, NamedTuple, Protocol
+from urllib.parse import urlencode
 
 from fzkml_common import ContractError
+
+from .download import Exchange, HttpsExchange, fetch
 
 API_VERSION = "2022-11-28"
 
@@ -38,27 +40,36 @@ def require_metadata(path: str) -> None:
         raise ContractError("endpoint_not_allowed")
 
 
-class GhTransport:
-    """GitHub through the ``gh`` command line, GET only. Credentials stay in ``gh``."""
+class HttpsTransport:
+    """GitHub's REST API over HTTPS, GET only.
 
-    def __init__(self, timeout: int = 60) -> None:
-        self.timeout = timeout
+    Never follows a redirect: a receipt must be about the repository that was asked for, and a
+    renamed one answers with a redirect. An answer above ``limit`` bytes is refused, not cut.
+    """
+
+    origin = "https://api.github.com"
+
+    def __init__(
+        self, token: str | None = None, *, exchange: Exchange | None = None, limit: int = 8 << 20,
+        seconds: float = 60,
+    ) -> None:
+        self._token = token
+        self.exchange, self.limit, self.seconds = exchange or HttpsExchange(), limit, seconds
 
     def get(self, path: str, params: Mapping[str, str]) -> Response:
         require_metadata(path)
-        command = ["gh", "api", "--method", "GET", "--include",
-                   "-H", f"X-GitHub-Api-Version: {API_VERSION}", path]
-        for key, value in sorted(params.items()):
-            command += ["-f", f"{key}={value}"]
+        query = f"?{urlencode(sorted(params.items()))}" if params else ""
         try:
-            done = subprocess.run(command, capture_output=True, timeout=self.timeout, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            return Response(0, None)
-        head, _, body = done.stdout.replace(b"\r\n", b"\n").partition(b"\n\n")
-        status = re.match(rb"HTTP/[0-9.]+ (\d{3})", head)
-        if not status:
-            return Response(0, None)
+            status, body = fetch(
+                self.exchange, f"{self.origin}/{path}{query}", token=self._token, limit=self.limit,
+                destinations=[self.origin], redirects=0, seconds=self.seconds,
+                headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": API_VERSION},
+            )
+        except ContractError as error:
+            if error.code in ("download_interrupted", "download_timeout"):
+                return Response(0, None)
+            raise
         try:
-            return Response(int(status[1]), json.loads(body))
-        except ValueError:
+            return Response(status, json.loads(body))
+        except (RecursionError, ValueError):
             return Response(0, None)
