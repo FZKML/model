@@ -17,7 +17,7 @@
         "repair_shown"
       ]
     },
-    "digest": "sha256:1b46587046664183099f0623f9c86ea9c4f781e3eba81338894714526f3f8065",
+    "digest": "sha256:279a886dfdfa55f1ebbc5e601d489db495cae070e05f4c5a860d89d416fa9c15",
     "inputs": [
       {
         "digest": "sha256:dc58624256a33b6078a76ea88efe521726a91662719d66358fcd300f41096b4c",
@@ -44,7 +44,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:5a995870b0cd61429e2551d2f514b0d54eff6b31dc7bd357a437a8324920b03a",
+      "digest": "sha256:b32e80f4a8e161a3f59344589ecb5e0eb481ecebdb745c35fa4ef7ae135f3625",
       "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6"
     }
   },
@@ -91,6 +91,7 @@
     ],
     "merged": true,
     "new_tree": "82bb6d048c52fe825327e67aa018995ac58ca003",
+    "plan": null,
     "policy_review": null,
     "reason": "repair_shown",
     "repository": "git.invalid/alpha/core",
@@ -109,7 +110,7 @@
         "value": "8eab9544e491177ac523efab3c89d981bb56c719"
       }
     ],
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "status": "PROPOSED",
     "task": "synthetic:task:1",
     "test_map": [
@@ -119,6 +120,10 @@
           "test_add"
         ]
       }
-    ]
+    ],
+    "tests": {
+      "findings": [],
+      "original": null
+    }
   }
 }

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/repair/plan-1.0.0.json",
+  "title": "Change plan payload, version 1.0.0",
+  "description": "What an agent that may only read intends to change. It permits nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task",
+    "lease",
+    "agent",
+    "repository",
+    "base_sha",
+    "kind",
+    "goal",
+    "steps",
+    "validation",
+    "needs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "task": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "agent": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "repository": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "kind": {
+      "enum": [
+        "repair",
+        "feature",
+        "refactor",
+        "documentation",
+        "dependency_update"
+      ]
+    },
+    "goal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/text"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "change",
+          "why"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "change": {
+            "enum": [
+              "added",
+              "modified",
+              "deleted"
+            ]
+          },
+          "why": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "validation": {
+      "description": "What has to be shown. Follows from the kind.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "failure_reproduced",
+          "failure_gone",
+          "no_regression",
+          "new_tests_pass",
+          "same_tests_unchanged",
+          "no_code_changed",
+          "source_identified",
+          "licence_reviewed"
+        ]
+      }
+    },
+    "needs": {
+      "description": "Independent reviews this plan will need.",
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "protected_path_review",
+          "test_change_review",
+          "dependency_review"
+        ]
+      }
+    }
+  }
+}

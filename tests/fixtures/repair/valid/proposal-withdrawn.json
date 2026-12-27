@@ -1,0 +1,113 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:patches",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "abandoned"
+      ]
+    },
+    "digest": "sha256:f1699ec36f9f0c490d8db18ccae651a5fbcc51844b37bdd9cabc666e0068d65b",
+    "inputs": [
+      {
+        "digest": "sha256:4d1f02bd7abda2bc49e0c65c3fe23652b2fd6937ec2d5145a2d53f7ce9e86cf0",
+        "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6",
+        "revision": "1",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "repair.proposal",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 2,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b3d370126ce5a3cc426267e2428840f065927dbaf777572956ed47ad7650a289",
+      "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6"
+    }
+  },
+  "payload": {
+    "agent": "agent:writer",
+    "attempt": 1,
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "base_tree": "8eab9544e491177ac523efab3c89d981bb56c719",
+    "decision": "sha256:dc58624256a33b6078a76ea88efe521726a91662719d66358fcd300f41096b4c",
+    "dependencies": {
+      "after": "sha256:b31239d03af7ca8eb712cb7febff1dcfb3455ba1ac3d18685c6fe0195b50ec94",
+      "before": "sha256:b31239d03af7ca8eb712cb7febff1dcfb3455ba1ac3d18685c6fe0195b50ec94"
+    },
+    "diff": {
+      "digest": "sha256:f1122e37aec126fcac7d90436af142f3ce084c477d0ade29273a0d853bc8f188",
+      "size": 235
+    },
+    "evidence": {
+      "after": "sha256:178cdf2dbe59a96ac817ad5db30d9020f504026775baeb5b4ca4662596cb5712",
+      "before": "sha256:3522e3ee24223b6d31bd6f210c3c6dbe8b7e7fe390c579375df816ff300e055c",
+      "boundary": "mock",
+      "runs": [
+        "sha256:9e09f6dab62400eb397d150a5e959ad84b4f7d7e375effeafd30959fd23bed50",
+        "sha256:b32cdeab68ad6e13d8b6bdb5801431a962b44905d464bb89bb8396a3d8aada73"
+      ]
+    },
+    "failure": {
+      "signature": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "tests": [
+        "test_add"
+      ]
+    },
+    "files": [
+      {
+        "change": "modified",
+        "new_blob": "4693ad3cf8b0903b98497fb89b8b524fbf1b93f4",
+        "old_blob": "12ee7431b8e0e3e366c904c33ef3dee767b1bc20",
+        "path": "src/sum.py"
+      }
+    ],
+    "lease": "lease:403c80fd4648cc57138e5a3f6ed4cd1bfe15a2289303e67f1e83e640f223849d",
+    "limitations": [
+      "Synthetic run on a mock worker"
+    ],
+    "new_tree": "82bb6d048c52fe825327e67aa018995ac58ca003",
+    "plan": null,
+    "policy_review": null,
+    "reason": "abandoned",
+    "repository": "git.invalid/alpha/core",
+    "residual_risks": [],
+    "rollback": [
+      {
+        "step": "discard_proposal",
+        "value": null
+      },
+      {
+        "step": "apply_reverse_diff",
+        "value": "sha256:f1122e37aec126fcac7d90436af142f3ce084c477d0ade29273a0d853bc8f188"
+      },
+      {
+        "step": "confirm_tree",
+        "value": "8eab9544e491177ac523efab3c89d981bb56c719"
+      }
+    ],
+    "schema_version": "1.1.0",
+    "status": "WITHDRAWN",
+    "task": "synthetic:task:1",
+    "test_map": [
+      {
+        "path": "src/sum.py",
+        "tests": [
+          "test_add"
+        ]
+      }
+    ],
+    "tests": {
+      "findings": [],
+      "original": null
+    }
+  }
+}
