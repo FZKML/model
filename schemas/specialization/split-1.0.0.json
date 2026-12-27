@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/split-1.0.0.json",
+  "title": "Specialization split payload, version 1.0.0",
+  "description": "Which items may train, validate or test, and why others are left out. No text, sketch or answer has a field here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "items_sha256",
+    "cutoff",
+    "decided_at",
+    "until",
+    "seed",
+    "train",
+    "validation",
+    "test",
+    "excluded",
+    "custody_check"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "items_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "cutoff": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "decided_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "until": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "train": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "test": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "excluded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reasons"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "ancestor_unknown",
+                "ancestor_withdrawn",
+                "exposed_task",
+                "from_the_future",
+                "provenance_unknown",
+                "reviewer_missing",
+                "rights_missing",
+                "rights_too_short",
+                "spans_the_cutoff",
+                "too_short_to_compare",
+                "withdrawn"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "custody_check": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

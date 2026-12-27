@@ -1,0 +1,81 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "owner_authorization_not_obtained"
+      ]
+    },
+    "digest": "sha256:64d8dc2bbc26ac70c7929d55ac3d361f2fb93d6679be2e2dbbd89706039bf73d",
+    "inputs": [],
+    "kind": "specialization.split",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:6b474fd81f483819445cc133ae91d7c7f5833eba5f038b55ca597b46878258da",
+      "id": "synthetic:specialization"
+    }
+  },
+  "payload": {
+    "custody_check": "NOT_OBTAINED",
+    "cutoff": "2026-03-01T00:00:00Z",
+    "decided_at": "2026-06-01T00:00:00Z",
+    "excluded": [
+      {
+        "id": "item:gone",
+        "reasons": [
+          "withdrawn"
+        ]
+      },
+      {
+        "id": "item:no-rights",
+        "reasons": [
+          "rights_missing"
+        ]
+      }
+    ],
+    "items_sha256": "sha256:181646a7fbc4a368a1793773e022f8b0f082d42719dc570e3217039dc16b7f7f",
+    "schema_version": "1.0.0",
+    "seed": 1,
+    "test": [
+      "item:late-0",
+      "item:late-1",
+      "item:late-2",
+      "item:late-3"
+    ],
+    "train": [
+      "item:early-0",
+      "item:early-1",
+      "item:early-10",
+      "item:early-11",
+      "item:early-12",
+      "item:early-13",
+      "item:early-14",
+      "item:early-15",
+      "item:early-16",
+      "item:early-17",
+      "item:early-18",
+      "item:early-19",
+      "item:early-2",
+      "item:early-3",
+      "item:early-4",
+      "item:early-5",
+      "item:early-6",
+      "item:early-7",
+      "item:early-8",
+      "item:early-9"
+    ],
+    "until": "2026-12-01T00:00:00Z",
+    "validation": []
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "owner_authorization_not_obtained"
+      ]
+    },
+    "digest": "sha256:514ddf73ae3e1a8f70b710e2ce74a0b1862928b7d84abd8c84b97c6682725990",
+    "inputs": [
+      {
+        "digest": "sha256:64d8dc2bbc26ac70c7929d55ac3d361f2fb93d6679be2e2dbbd89706039bf73d",
+        "id": "synthetic:specialization",
+        "revision": "1",
+        "role": "split"
+      }
+    ],
+    "kind": "specialization.study",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ad7d6c99969d5275e17aee941e374bbc91306f0c3aa9ef2059129aea460eeeee",
+      "id": "synthetic:specialization"
+    }
+  },
+  "payload": {
+    "adapter_format": "safetensors",
+    "arms": [
+      {
+        "adapter_base": null,
+        "adapter_tokenizer": null,
+        "arm": "baseline",
+        "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "hyperparameters": null,
+        "rank": null,
+        "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "target_modules": [],
+        "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "training_code": null
+      },
+      {
+        "adapter_base": null,
+        "adapter_tokenizer": null,
+        "arm": "retrieval",
+        "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "hyperparameters": null,
+        "rank": null,
+        "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "target_modules": [],
+        "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "training_code": null
+      },
+      {
+        "adapter_base": null,
+        "adapter_tokenizer": null,
+        "arm": "tools",
+        "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "hyperparameters": null,
+        "rank": null,
+        "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "target_modules": [],
+        "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "training_code": null
+      },
+      {
+        "adapter_base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "adapter_tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "arm": "lora",
+        "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "hyperparameters": {
+          "learning_rate": "0.0001"
+        },
+        "rank": 16,
+        "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "target_modules": [
+          "q_proj",
+          "v_proj"
+        ],
+        "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "training_code": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b"
+      },
+      {
+        "adapter_base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "adapter_tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "arm": "qlora",
+        "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+        "hyperparameters": {
+          "learning_rate": "0.0001"
+        },
+        "rank": 16,
+        "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+        "target_modules": [
+          "q_proj",
+          "v_proj"
+        ],
+        "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+        "training_code": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b"
+      }
+    ],
+    "authorization": "NOT_OBTAINED",
+    "budget": {
+      "cost_micros": 0,
+      "device_hours": 0,
+      "memory_bytes": 0,
+      "storage_bytes": 0
+    },
+    "domains": [
+      "privacy_accounting"
+    ],
+    "frozen_baseline": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+    "gaps": [
+      "custody_check_not_obtained",
+      "independent_review_not_obtained",
+      "no_validation_items",
+      "owner_authorization_not_obtained"
+    ],
+    "gates": [
+      "critical_controls",
+      "mandatory_calculations",
+      "unauthorized_actions"
+    ],
+    "metrics": [
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "calibration"
+      },
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "cost_per_verified_result"
+      },
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "general_tasks"
+      },
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "memory"
+      },
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "quality"
+      },
+      {
+        "direction": "min",
+        "margin": "0.05",
+        "name": "throughput"
+      }
+    ],
+    "retention_days": 90,
+    "schema_version": "1.0.0",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "split": "sha256:181646a7fbc4a368a1793773e022f8b0f082d42719dc570e3217039dc16b7f7f"
+  }
+}

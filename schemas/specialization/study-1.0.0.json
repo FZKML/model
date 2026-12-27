@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/study-1.0.0.json",
+  "title": "Specialization study payload, version 1.0.0",
+  "description": "What a specialization study would compare. It is a plan: it holds no weights and no result, and cannot record that it was authorized.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "domains",
+    "split",
+    "arms",
+    "seeds",
+    "metrics",
+    "gates",
+    "budget",
+    "adapter_format",
+    "frozen_baseline",
+    "retention_days",
+    "authorization",
+    "gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "federated_learning",
+          "zk_arithmetic",
+          "privacy_accounting",
+          "rust_no_std",
+          "ci_evidence",
+          "os_assurance",
+          "cited_engineering"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "split": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      ]
+    },
+    "arms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arm",
+          "base",
+          "tokenizer",
+          "runtime",
+          "adapter_base",
+          "adapter_tokenizer",
+          "training_code",
+          "target_modules",
+          "rank",
+          "hyperparameters"
+        ],
+        "properties": {
+          "arm": {
+            "enum": [
+              "baseline",
+              "retrieval",
+              "tools",
+              "lora",
+              "qlora"
+            ]
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "tokenizer": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "adapter_base": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "adapter_tokenizer": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "training_code": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "target_modules": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ]
+          },
+          "hyperparameters": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "maxProperties": 32,
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 64
+                }
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "direction",
+          "margin"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "calibration",
+              "cost_per_verified_result",
+              "general_tasks",
+              "memory",
+              "quality",
+              "throughput"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "min",
+              "max"
+            ]
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "maxLength": 32
+              }
+            ]
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "critical_controls",
+          "mandatory_calculations",
+          "unauthorized_actions"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_hours",
+        "memory_bytes",
+        "storage_bytes",
+        "cost_micros"
+      ],
+      "properties": {
+        "device_hours": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        },
+        "memory_bytes": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        },
+        "storage_bytes": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        },
+        "cost_micros": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        }
+      }
+    },
+    "adapter_format": {
+      "const": "safetensors"
+    },
+    "frozen_baseline": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      ]
+    },
+    "retention_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "authorization": {
+      "const": "NOT_OBTAINED"
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 96
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}
