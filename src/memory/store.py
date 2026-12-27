@@ -31,18 +31,15 @@ from trust_boundary import Authority, Gate
 from trust_boundary.gate import Decision as Crossing
 from trust_boundary.review import verify_review
 
+from . import lineage
+from .lineage import CANDIDATE, DECISION, DERIVATION, Entry, Lineage
 from .screen import screen
 
 if TYPE_CHECKING:
     from .holders import Holder
 
 ADMIT = "admit_memory"
-CANDIDATE, DECISION = "admission.candidate", "admission.decision"
-DERIVATION, WITHDRAWAL, PURGE = (
-    "admission.derivation",
-    "admission.withdrawal",
-    "admission.purge",
-)
+WITHDRAWAL, PURGE = "admission.withdrawal", "admission.purge"
 STATE = "admission.repository_state"
 OBSERVED_FOR = timedelta(days=1)
 """How long one look at a repository counts. After that its lessons wait for the next look."""
@@ -100,7 +97,7 @@ class Memory:
     ) -> None:
         """``qualified_for(reviewer, domain, authors, now)`` is the reviewer register (#6).
 
-        By default nobody qualifies.
+        By default nobody qualifies. It is asked again whenever a summary is read.
         """
         self.path = Path(path)
         self.engine, self.gate = engine, gate
@@ -185,9 +182,11 @@ class Memory:
             )
             if known["artifact"]["digest"] in self.held_out:
                 raise ContractError("held_out_task")
-        for parent in proposal.parents:
-            if self._lineage(parent)["envelope"]["kind"] != DECISION or self.dead(parent):
-                raise ContractError("parent_not_admitted")
+        above = self._trace(proposal.parents, below=1)
+        if any(above.entries[parent].record["envelope"]["kind"] != DECISION for parent in proposal.parents) \
+                or self._fallen(above):
+            raise ContractError("parent_not_admitted")
+        self._supported(above, now)
         change, inputs = proposal.change, []
         if change is None:
             if not proposal.parents or claim is not None or regression is not None:
@@ -225,9 +224,7 @@ class Memory:
             "regression": tested,
         }
         key = f"memory:item:{sha256(canonical(payload))[7:]}"
-        needed = {item["identity"] for item in sources}
-        for parent in payload["parents"]:
-            needed |= self._sources(parent)
+        needed = {item["identity"] for item in sources} | above.sources
         with self._rights(needed, author, "storage", decision, now):
             return self._record_candidate(key, payload, proposal.text, inputs, now)
 
@@ -318,12 +315,13 @@ class Memory:
 
         The item is kept, since the branch may return to that code. Until then nobody reads it.
         """
+        return self._outdated(self._trace([key]), now)
+
+    def _outdated(self, above: Lineage, now: str) -> list[str]:
         found = set()
-        for record in self._ancestry(key):
-            candidate = record["payload"].get("candidate")
-            body = (self.ledger.get(candidate) if candidate else record)["payload"]
-            if body.get("change"):
-                found |= self._difference(body["change"], now)
+        for entry in above:
+            if entry.candidate and entry.candidate["payload"]["change"]:
+                found |= self._difference(entry.candidate["payload"]["change"], now)
         return sorted(found)
 
     def _difference(self, change: dict[str, Any], now: str) -> set[str]:
@@ -369,56 +367,112 @@ class Memory:
         # the capability is spent, and again in the transaction that admits. If something changed in
         # between, the capability is lost and nothing is admitted.
         with self.store.transaction():
-            self._reviewer(candidate, review, request, now)
-            with self._rights(self._sources(key), holder, "storage", decision, now):
+            _, needed = self._reviewer(candidate, review, request, now)
+            with self._rights(needed, holder, "storage", decision, now):
                 pass
         crossing = self.gate.check(request, capability, review=review, now=now)
         if not crossing.allowed:
             raise ContractError("admission_denied", crossing.reason)
         self.watch("crossed")
         with self.store.transaction():
-            reviewer = self._reviewer(candidate, review, request, now)
-            with self._rights(self._sources(key), holder, "storage", decision, now):
+            reviewer, needed = self._reviewer(candidate, review, request, now)
+            with self._rights(needed, holder, "storage", decision, now):
                 record = self._decision(candidate, reviewer, review, decision, crossing, now)
                 self.ledger.append(record)
         # A label only. Whether an item is admitted is read from the ledger.
         self.db.execute("UPDATE items SET state = 'admitted' WHERE key = ?", (key,))
         return record
 
-    def _reviewer(self, candidate: Record, review: Any, request: Any, now: str) -> str:
-        """Everything admission needs except rights and the gate. Returns the reviewer."""
+    def _reviewer(self, candidate: Record, review: Any, request: Any, now: str) -> tuple[str, set[str]]:
+        """Everything admission needs except rights and the gate. Returns the reviewer and the sources."""
         key, payload = candidate["envelope"]["subject"]["id"], candidate["payload"]
         row = self._row(key)
         if self.ledger.head(CANDIDATE, key) != candidate or row is None:
             raise ContractError("unknown_candidate")
-        if self._admitted(key):
+        above = self._trace([key])
+        if above.entries[key].admitted and self._stands(above, above.entries[key], now):
             raise ContractError("already_admitted")
         if sha256(row["content"]) != payload["content_digest"]:
             raise ContractError("content_mismatch")
         screen(row["content"].decode(), self.held_out)
-        if self.dead(key):
+        if self._fallen(above):
             raise ContractError("withdrawn")
-        if payload["claim"]:
-            self._claim(self.ledger.get(payload["claim"]), None, now)
-        for reason in self.outdated(key, now):
+        self._supported(above, now, new=key)
+        for reason in self._outdated(above, now):
             raise ContractError(reason)
+        self._texts(above)
         resource = {"id": key, "digest": candidate["envelope"]["digest"]}
-        # The gate keeps the reviewer apart from the issuer and the worker. The author is known
-        # only here.
+        authors = sorted(above.authors[key])
+        # The gate keeps the reviewer apart from the issuer and the worker. The authors, of this
+        # item and of every lesson above it, are known only here.
         reviewer = verify_review(
             self.authority,
             review,
             action=ADMIT,
             resource=resource,
-            apart_from=(self.authority.principal(payload["author"]),),
+            apart_from=tuple(self.authority.principal(author) for author in authors),
             now=now,
         )
-        if not self.qualified_for(reviewer.id, payload["domain"], [payload["author"]], now):
+        if not self._apart(reviewer.id, authors):
+            raise ContractError("reviewer_not_independent")
+        if not self.qualified_for(reviewer.id, payload["domain"], authors, now):
             raise ContractError("reviewer_not_qualified")
         wanted = request["record"]["payload"]
         if (wanted["action"], wanted["resource"]) != (ADMIT, resource):
             raise ContractError("request_mismatch")
-        return reviewer.id
+        return reviewer.id, above.sources
+
+    def _texts(self, above: Lineage) -> None:
+        """Nobody can have checked a summary against a text that is missing or was edited."""
+        for entry in above:
+            row = self._row(entry.key)
+            if row is None:
+                raise ContractError("parent_missing")
+            if sha256(row["content"]) != entry.record["payload"]["content_digest"]:
+                raise ContractError("content_mismatch")
+
+    # Independence, for as long as an item is used
+
+    def _apart(self, reviewer: str, authors: Iterable[str]) -> bool:
+        """Did reviewer and authors never share a controller? Unknown people were never shown to be apart."""
+        names, known = list(authors), self.authority.controllers
+        return all(known([name]) for name in (reviewer, *names)) and not known(names) & known([reviewer])
+
+    def _stands(self, above: Lineage, entry: Entry, now: str) -> bool:
+        """Is the review of a summary still one by an outsider to every lesson in it?
+
+        The register is asked about the moment of admission, so that an appointment may simply end.
+        If it was renewed since, with a later start, it has to be current. A revoked appointment
+        and a conflict recorded since count at any moment.
+        """
+        if entry.candidate is None or not entry.parents:
+            return True  # A lesson has one author, who was checked when it was admitted.
+        reviewer, authors = entry.record["payload"]["reviewer"], sorted(above.authors[entry.key])
+        moments = (entry.record["envelope"]["created_at"], now)
+        return self._apart(reviewer, authors) and any(
+            self.qualified_for(reviewer, entry.candidate["payload"]["domain"], authors, moment)
+            for moment in moments
+        )
+
+    def _supported(self, above: Lineage, now: str, new: str | None = None) -> None:
+        """Refuse a claim that is no longer accepted, or a summary whose review does not stand."""
+        for entry in above:
+            claim = entry.record["payload"].get("claim")
+            if claim:
+                self._claim(self.ledger.get(claim), None, now)
+            if entry.key != new and not self._stands(above, entry, now):
+                raise ContractError("reviewer_not_independent")
+
+    def unsupported(self, now: str) -> list[str]:
+        """Admitted summaries that nobody can read until ``admit`` is repeated with another reviewer."""
+        found = []
+        with self.store.transaction():
+            for key in self._keys(self.db):
+                if key.startswith("memory:item:") and self._admitted(key) and not self.dead(key):
+                    above = lineage.trace(self.ledger, [key])
+                    if not self._stands(above, above.entries[key], now):
+                        found.append(key)
+        return found
 
     def _decision(
         self,
@@ -458,6 +512,7 @@ class Memory:
             outcome="ALLOW",
             reasons=["independently_verified"],
             invalidated_by=INVALIDATED_BY,
+            previous=self.ledger.head(DECISION, candidate["envelope"]["subject"]["id"]),
         )
 
     def derive(self, kind: str, parents: Iterable[str], content: bytes, now: str) -> str:
@@ -467,8 +522,12 @@ class Memory:
         """
         held = sorted(set(parents))
         with self.store.transaction():
-            if not held or any(self.dead(parent) or not self._admitted(parent) for parent in held):
+            if not held or any(not self._admitted(parent) for parent in held):
                 raise ContractError("parent_not_admitted")
+            above = self._trace(held, below=1)
+            if self._fallen(above):
+                raise ContractError("parent_not_admitted")
+            self._supported(above, now)
             payload = {
                 "schema_version": "1.0.0",
                 "kind": kind,
@@ -490,7 +549,8 @@ class Memory:
                         invalidated_by=INVALIDATED_BY,
                     )
                 )
-        self._put(key, "derived", self.actor["id"], [], content)
+            # Under the lock, so that no purge can finish between the check and the copy.
+            self._put(key, "derived", self.actor["id"], [], content)
         return key
 
     # Reading
@@ -500,7 +560,7 @@ class Memory:
             row = self._row(key)
             if row is None:
                 raise ContractError("unknown_item")
-            if sha256(row["content"]) != self._lineage(key)["payload"]["content_digest"]:
+            if sha256(row["content"]) != lineage.head(self.ledger, key)["payload"]["content_digest"]:
                 raise ContractError("content_mismatch")
             return bytes(row["content"])
 
@@ -511,15 +571,13 @@ class Memory:
         with self.store.transaction():
             if not self._admitted(key):
                 raise ContractError("not_admitted")
-            if self.dead(key):
+            above = self._trace([key])
+            if self._fallen(above):
                 raise ContractError("withdrawn")
-            for record in self._ancestry(key):
-                claim = record["payload"].get("claim")
-                if claim:
-                    self._claim(self.ledger.get(claim), None, now)
-            for reason in self.outdated(key, now):
+            self._supported(above, now)
+            for reason in self._outdated(above, now):
                 raise ContractError(reason)
-            with self._rights(self._sources(key), principal, "retrieval", decision, now):
+            with self._rights(above.sources, principal, "retrieval", decision, now):
                 yield
 
     @contextmanager
@@ -535,37 +593,19 @@ class Memory:
         ):
             yield
 
-    # Lineage, read from the ledger so that an edited database cannot shorten it
+    # Lineage
 
-    def _lineage(self, key: str) -> Record:
-        for kind in (DECISION, DERIVATION, CANDIDATE):
-            record: Record | None = self.ledger.head(kind, key)
-            if record is not None:
-                return record
-        raise ContractError("unknown_item")
+    def _trace(self, keys: Iterable[str], below: int = 0) -> Lineage:
+        """``below`` leaves room for an item that is about to be added under these."""
+        return lineage.trace(
+            self.ledger, keys, depth=lineage.MAX_DEPTH - below, records=lineage.MAX_RECORDS - below
+        )
 
     def _admitted(self, key: str) -> bool:
         try:
-            return self._lineage(key)["envelope"]["kind"] in (DECISION, DERIVATION)
+            return bool(lineage.head(self.ledger, key)["envelope"]["kind"] in (DECISION, DERIVATION))
         except ContractError:
             return False
-
-    def _ancestry(self, key: str) -> list[Record]:
-        found: dict[str, Record] = {}
-        todo = [key]
-        while todo:
-            current = todo.pop()
-            if current not in found:
-                found[current] = self._lineage(current)
-                todo += found[current]["payload"]["parents"]
-        return list(found.values())
-
-    def _sources(self, key: str) -> set[str]:
-        return {
-            source["identity"]
-            for record in self._ancestry(key)
-            for source in record["payload"]["sources"]
-        }
 
     def dead(self, ref: str) -> bool:
         """Is this item or source gone? Anything unknown counts as gone."""
@@ -575,26 +615,28 @@ class Memory:
             row = self._row(ref)
             return row is None or any(self.dead(item) for item in json.loads(row["sources"]))
         try:
-            records = self._ancestry(ref)
+            # No limits: what must be forgotten may not depend on how much hangs above it.
+            return self._fallen(lineage.trace(self.ledger, [ref]))
         except ContractError:
             return True
-        for record in records:
+
+    def _fallen(self, above: Lineage) -> bool:
+        """Was anything in this lineage, or anything it rests on, withdrawn?"""
+        for entry in above:
+            record, candidate = entry.record, entry.candidate
             payload, envelope = record["payload"], record["envelope"]
             named = [envelope["subject"]["id"], envelope["digest"]] + [
                 payload.get(field)
                 for field in ("candidate", "claim", "review", "reviewer", "author")
             ]
             # The test receipts are named only by the candidate behind a decision.
-            candidate = payload.get("candidate") and self.ledger.get(payload["candidate"])
             for item in (record, *([candidate] if candidate else [])):
                 named += [one["digest"] for one in item["envelope"]["inputs"]]
             if any(item and self.store.is_revoked(item) for item in named):
                 return True
             if payload.get("claim") and self._claim_undone(payload["claim"]):
                 return True
-            if any(self.dead(source["identity"]) for source in payload["sources"]):
-                return True
-        return False
+        return any(self.dead(source) for source in above.sources)
 
     def _claim_undone(self, digest: str) -> bool:
         """Was anything the accepted claim rests on withdrawn: a run, its author, a review?"""
@@ -686,7 +728,7 @@ class Memory:
         for key in self._keys(self.db):
             if key.startswith("memory:scratch:") or self.dead(key):
                 continue
-            claim = self._lineage(key)["payload"].get("claim")
+            claim = lineage.head(self.ledger, key)["payload"].get("claim")
             known = self.ledger.get(claim) if claim else None
             if known is not None:
                 head = self.ledger.head("claim.decision", known["envelope"]["subject"]["id"])
