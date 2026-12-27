@@ -7,19 +7,19 @@ nothing about isolation.
 import socket
 import tempfile
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
 from broker_support import NEXT, REPOSITORY, ceiling
 from fzkml_common import ContractError
-from parsing import PARSERS
-from parsing_support import TEXT, zipped
+from parsing_support import TEXT, ParsingWorld, zipped
 from patch_support import FIXED
 from patches import pull_request, replay
 from pipeline_support import EDIT, PipelineWorld, Prepared, states
 from source_support import identity
-from support import ContractTest, digest, note
+from support import ContractTest, copy, digest, note
 from task_pipeline import Pipeline, Task
 from trust_support import T1
 
@@ -170,6 +170,11 @@ class Refused(Tasks):
         self.refused("holder_mismatch", grant, prepared.task, ask(elsewhere, "second", wanted))
         self.refused("decision_denied", grant, prepared.task, ask(prepared.lease, "second", wanted))
         first, second = (ask(prepared.lease, "writer", wanted) for _ in range(2))
+        changed = copy(first)
+        changed["payload"]["reserved"]["tokens"] = 1
+        self.refused("unknown_decision", grant, prepared.task, changed)
+        world.broker.ledger.append(note())
+        self.refused("unknown_decision", grant, prepared.task, note())
         grant(prepared.task, first)
         self.refused("already_granted", grant, prepared.task, second)
         prepared.decision = second
@@ -194,6 +199,7 @@ class Refused(Tasks):
         self.addCleanup(other.close)
         self.refused("different_stores", Pipeline, self.world.parsing, other.runner, other.repairs)
         self.refused("different_stores", Pipeline, other.parsing, self.world.runner, self.world.repairs)
+        self.refused("different_stores", Pipeline, self.world.parsing, self.world.runner, other.repairs)
 
 
 class Failing(Tasks):
@@ -232,7 +238,7 @@ class Failing(Tasks):
             ("path_escape", {"src/../docs/a.md": b"x"}), ("path_escape", {"/etc/passwd": b"x"}),
             ("empty_patch", {"src/sum.py": b"def add(a, b):\n    return a - b\n"}),
             ("edit_does_not_fit", {"src/sum.py/inner": b"x"}), ("edit_does_not_fit", {"src/missing.py": None}),
-            ("implicit_change", {"src/noise.log": b"ignored by git"}),
+            ("implicit_change", {"src/noise.log": b"ignored by git"}), ("path_escape", {"docs/noise.log": b"never written"}),
         )):
             with self.subTest(edit):
                 payload = self.failed(reason, Prepared(self.world, b"Text %d.\n" % number, edit).grant().run())
@@ -282,31 +288,43 @@ class Failing(Tasks):
         self.assertEqual(self.world.store.records.get(payload["worker_run"])["payload"]["state"], "CANCELLED")
 
     def test_evidence_that_belongs_to_another_task(self) -> None:
-        parse = self.world.parsing.parse
-        for field in ("decision", "job", "settings"):
-            with self.subTest(field):
-                prepared = Prepared(self.world, field.encode()).grant()
-                get = self.world.store.records.get
+        world = self.world
+        parse, get = world.parsing.parse, world.store.records.get
+        other = world.document(b"Another document.\n")
+        elsewhere = world.parsing.parse(
+            world.request(other), b"Another document.\n", crossing=ParsingWorld.permit(world, world.request(other), 59),
+            rights=world.rights(other), now=T1)
 
-                def other(name: str, field: str = field, get: Any = get) -> Any:
-                    found = get(name)
-                    if found and found["envelope"]["kind"] == "worker.run":
-                        found = {**found, "payload": {**found["payload"], field: digest("9")}}
-                    return found
+        def about_the_worker(**changes: Any) -> Any:
+            def found(name: str) -> Any:
+                record = get(name)
+                if record and record["envelope"]["kind"] == "worker.run":
+                    return {**record, "payload": {**record["payload"], **changes}} if changes else None
+                return record
+            return lambda outcome: (outcome, found)
 
-                def swapped(*given: Any, other: Any = other, **options: Any) -> Any:
-                    outcome = parse(*given, **options)
-                    patched = mock.patch.object(self.world.store.records, "get", other)
-                    patched.start()
-                    self.addCleanup(patched.stop)
-                    self.stop = patched.stop
+        def another_boundary(outcome: Any) -> Any:
+            run = copy(outcome.run)
+            run["payload"]["worker"]["boundary"] = "microvm"
+            return replace(outcome, run=run), get
+
+        for number, change in enumerate((
+            about_the_worker(decision=digest("9")), about_the_worker(job=digest("9")), about_the_worker(settings=digest("9")),
+            about_the_worker(), another_boundary, lambda outcome: (replace(outcome, document=elsewhere.document), get),
+        )):
+            with self.subTest(number):
+                lookup = get
+
+                def swapped(*given: Any, change: Any = change, **options: Any) -> Any:
+                    nonlocal lookup
+                    outcome, lookup = change(parse(*given, **options))
                     return outcome
 
-                with mock.patch.object(self.world.parsing, "parse", swapped):
+                prepared = Prepared(world, b"Text %d.\n" % number).grant()
+                with mock.patch.object(world.parsing, "parse", swapped), \
+                        mock.patch.object(world.store.records, "get", lambda name: lookup(name)):
                     result = prepared.run()
-                self.stop()
                 self.failed("evidence_mismatch", result)
-
 
     def test_a_worker_that_does_not_go_away(self) -> None:
         """The task stays open and its lease is over, until someone has cleaned up."""
