@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/routing/selection-1.0.0.json",
+  "title": "Candidate selection payload, version 1.0.0",
+  "description": "Which recorded candidates could be compared for each specialist, and what blocks each. It selects nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "selected",
+    "book",
+    "portfolio",
+    "specialists"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "selected": {
+      "type": "null",
+      "description": "Selection needs a trial with real models and an independent verdict."
+    },
+    "book": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "portfolio": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "specialists": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "candidates",
+          "missing"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "rust_engineering",
+              "cryptographic_engineering",
+              "zero_knowledge_research",
+              "federated_learning_research",
+              "secure_aggregation",
+              "privacy_security_review",
+              "formal_methods",
+              "systems_engineering",
+              "documentation_retrieval",
+              "regression_diagnosis"
+            ]
+          },
+          "role": {
+            "enum": [
+              "generalist",
+              "coding",
+              "mathematical_reasoning",
+              "formal_proof",
+              "embedding",
+              "reranking",
+              "hosted_escalation"
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "record",
+                "revision",
+                "weights_bytes",
+                "blocked"
+              ],
+              "properties": {
+                "model": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "record": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "revision": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "weights_bytes": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bits_4",
+                    "bits_8",
+                    "bits_16"
+                  ],
+                  "properties": {
+                    "bits_4": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "bits_8": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "bits_16": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "description": "Estimated from the parameter count. Never measured."
+                },
+                "blocked": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 64,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                  }
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          }
+        }
+      }
+    }
+  }
+}

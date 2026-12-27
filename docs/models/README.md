@@ -40,6 +40,33 @@ blocks each one. It has no state for "ready".
 Seven capabilities have no baseline, because no small general model has been chosen. No benchmark category measures
 formal methods. No model was tested for any row: "candidate" means only that its publisher describes such a use.
 
+## Specialists
+
+[`specialists.json`](specialists.json) proposes, for ten kinds of engineering work, which parts to combine, with a reason for each.
+Deterministic tools come first everywhere: they are the baseline, and they or a person settle the result. `later` means there is a
+condition to meet first. **No model is selected, and none was tuned, fetched or run.**
+
+| Specialist | Declared work | Role | Search | Foundation model | Classifier | Fine-tuning | What settles a result | Person decides |
+|---|---|---|---|---|---|---|---|---|
+| `rust_engineering` | `rust_analysis`, `rust_patch` | `coding` | compare | compare | no | later | Compiler, tests, emulator or board (#36) | No |
+| `cryptographic_engineering` | `assumption_review`, `cryptographic_code_change` | `mathematical_reasoning` | compare | compare | later | no | An appointed cryptography reviewer (#6) and published test vectors | Yes |
+| `zero_knowledge_research` | `proof_system_claim` | `mathematical_reasoning` | compare | compare | no | later | Proof checker (#30) for the exact claim, then a person | Yes |
+| `federated_learning_research` | `federated_claim`, `aggregation_calculation` | `generalist` | compare | compare | no | later | Recomputation, and cited passages (#16) checked by a person | Yes |
+| `secure_aggregation` | `aggregation_protocol_review` | `mathematical_reasoning` | compare | compare | no | no | Conformance suite (#29) and an appointed cryptography reviewer (#6) | Yes |
+| `privacy_security_review` | `privacy_accounting`, `access_review` | `generalist` | compare | compare | later | no | Rules for what they cover. An appointed reviewer (#6) for the rest | Yes |
+| `formal_methods` | `checker_result`, `proof_search` | `formal_proof` | compare | compare | no | later | Proof checker (#30) | No |
+| `systems_engineering` | `os_evidence`, `low_level_patch` | `coding` | compare | compare | no | later | Emulator for emulated claims, board for physical claims (#36) | No |
+| `documentation_retrieval` | `source_question`, `document_draft` | `embedding` | compare | later | no | no | Known relevant sources, held in custody (#37) | No |
+| `regression_diagnosis` | `test_comparison`, `fault_localization` | `coding` | compare | compare | later | later | A test that fails on the defect and passes on the fix (#21) | No |
+
+- `routing.specialists.dispatch()` takes a declared kind of work to its specialist and asks the routing matrix for a model. Today it
+  always gets none, so tools and lexical search do the work. The kind is a field, never read out of a prompt.
+- [`manifests/selection.json`](manifests/selection.json) lists the recorded candidates per specialist, their estimated size and what blocks each.
+  Formal methods still has no candidate.
+- [`manifests/evaluation.json`](manifests/evaluation.json) lists the arms to compare. Each adds one part to the one before, and all get the
+  same public practice tasks (#38). No protected benchmark exists for any specialist, so no result can qualify one.
+- `not_covered` in the same file says what the practice tasks leave out.
+
 ## What the publishers say
 
 [`candidates/`](candidates/) holds one record per exact revision, made on 2026-12-25 from public metadata (#11). No
