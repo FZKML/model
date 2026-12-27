@@ -36,6 +36,22 @@ def compare(
     return "repair_shown"
 
 
+def compare_old_tests(
+    before: dict[str, Any], original: dict[str, Any], *, base_tree: str, tree: str, targets: list[str]
+) -> str:
+    """How the tests as they were do on the proposed code: ``held``, or what they still show."""
+    if before["tree"] != base_tree or original["tree"] != tree:
+        return "evidence_for_another_tree"
+    if any(before[name] != original[name] for name in _SAME):
+        return "evidence_not_comparable"
+    old, new = outcomes(before), outcomes(original)
+    if any(new.get(test) != "passed" for test, outcome in old.items() if outcome == "passed"):
+        return "regression"
+    if any(new.get(test) != "passed" for test in targets):
+        return "failure_remains"
+    return "held"
+
+
 def from_worker(output: bytes, evidence: Record, run: Record | None) -> str:
     """Tie evidence to the worker run that returned it, and say how isolated that run was."""
     if run is None or run["envelope"]["kind"] != "worker.run":

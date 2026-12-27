@@ -13,7 +13,9 @@ repository, and nothing here runs code from one.
 4. The agent asks the broker for `propose_patch` on exactly these paths and this digest.
 5. Workers (#21) run the same tests on the old tree and on the new one.
 6. `Repairs.submit` checks all of it and records the attempt as `PROPOSED` or `REJECTED`.
-7. `Repairs.close` deletes the copy and returns the cleanup receipt.
+   A change to existing tests also needs a run of the old tests on the new code.
+7. `Repairs.close` deletes the copy and returns the cleanup receipt. `Repairs.abandon` also ends the lease and
+   withdraws the proposal, so that nobody can approve it and someone else can take the paths.
 8. Someone independent runs `replay` with the source, the proposal and the diff, and reviews it.
    `Repairs.approved` accepts their review only for the current attempt, its exact digest and an
    unmoved base.
@@ -35,6 +37,38 @@ repository, and nothing here runs code from one.
 Editing a protected path needs an independent `trust.review` for `edit_protected_path` on this exact
 diff. The general list is in [`protected.py`](protected.py). `Repairs(protected=…)` adds paths for a
 repository, and nothing removes one.
+
+## Changed tests
+
+New tests are free. If a change touches a test that existed before, two things are checked:
+
+- **Text.** Every line that was changed, removed, moved, shadowed or switched off is a finding, by file. This
+  reads lines and never runs or parses the code. It is careful on purpose: renaming a variable is a finding too.
+- **The old tests on the new code.** `Repairs.old_tests_tree` names the tree with the new code and the tests as
+  they were. Pass its run as `original`. It shows what the new tests may hide.
+
+| Reason for `REJECTED` | Cause |
+|---|---|
+| `old_tests_not_run` | An existing test changed, and `original` is missing |
+| `tests_weakened` | There is a finding, or an old test fails on the new code, and nobody reviewed it |
+
+If the change is right, for example because the old test was wrong, an independent review for
+`edit_protected_path` on this exact diff allows it. The findings stay in the record.
+
+## Plans
+
+`make_plan` records what an agent with a read-only lease intends: a repair, feature, refactoring, documentation or
+dependency update. It permits nothing. The kind decides what must be shown, and a plan that does not fit its
+kind is refused, such as a feature without a test or a refactoring that touches tests. `needs` lists the reviews
+that will be required. Pass the plan to `submit`, and any other change is refused as `outside_plan` or
+`plan_incomplete`.
+
+Only a repair can become a proposal today, because `submit` needs a test that failed before.
+
+## Pull request text
+
+`pull_request` writes a title and a body from a proposal that was shown to work. It opens nothing. Text from the
+record is shown as code, so it cannot close issues, mention people or add headings.
 
 ## When evidence counts
 
@@ -61,8 +95,11 @@ approval. So does a withdrawn lease.
 
 ## Limits
 
-- `tests/` of this repository is not protected, because most repairs must add tests. A removed or newly failing
-  test rejects the attempt, but a test that was made weaker does not: the reviewer must look.
+- `tests/` of this repository is not protected, because most repairs must add tests. A new test
+  that checks nothing is not noticed.
+- The text check can be fooled, for example by a new helper that replaces an old one, a settings file that deselects
+  tests, or `if (x) {` around an assertion in a language without meaningful indentation. The old tests on the
+  new code catch most of this, but only as far as those tests go.
 - The source must be a local copy that agents cannot write to. Its settings are checked, not confined.
 - The person or worker editing the files must be stopped before `capture`. Changes made during it are not
   detected.

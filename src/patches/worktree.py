@@ -166,12 +166,16 @@ def _prefixes(path: str) -> list[str]:
     return ["/".join(parts[:end]) for end in range(1, len(parts) + 1)]
 
 
+def is_dependency(path: str) -> bool:
+    return path.rsplit("/", 1)[-1].lower() in _LOCKS | _MANIFESTS
+
+
 def dependency_digest(workspace: Path, tree: str) -> str:
     """Digest over every dependency manifest and lock file in a tree."""
     listing = git(workspace / "git", "ls-tree", "-r", "-z", "--full-tree", tree)
     chosen = [
         entry for entry in listing.split(b"\0")
-        if os.fsdecode(entry.rsplit(b"/", 1)[-1].rsplit(b"\t", 1)[-1]).lower() in _LOCKS | _MANIFESTS
+        if is_dependency(os.fsdecode(entry.rsplit(b"\t", 1)[-1]))
     ]
     return sha256(b"\0".join(chosen))
 
