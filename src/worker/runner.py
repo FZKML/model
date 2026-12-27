@@ -4,7 +4,9 @@ Only a mock backend is accepted. Running real input needs an independently revie
 containment boundary and a change to this file.
 """
 
+import contextlib
 import os
+import re
 import stat
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -26,8 +28,13 @@ _USAGE = ("cpu_seconds", "memory_bytes", "pids", "scratch_bytes", "wall_seconds"
 _ENDED_AS = {
     "lease_ended": "CANCELLED", "revoked": "CANCELLED", "stopped": "CANCELLED",
     "stale_policy_epoch": "CANCELLED", "lease_expired": "TIMED_OUT", "time_exceeded": "TIMED_OUT",
-    "limit_exceeded": "LIMIT_EXCEEDED",
+    "executor_stalled": "TIMED_OUT", "limit_exceeded": "LIMIT_EXCEEDED",
 }
+_SETTLED_AS = {
+    "SUCCEEDED": "completed", "CANCELLED": "cancelled", "TIMED_OUT": "cancelled", "INTERRUPTED": "interrupted",
+}
+_RESIDUE = ("processes", "mounts", "devices", "disks")
+_INSTANCE = re.compile(r"[0-9a-f]{32}\Z")
 _LARGEST = (1 << 53) - 1
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS worker_home (
@@ -44,17 +51,35 @@ class Exit:
     usage: dict[str, int] = field(default_factory=lambda: dict.fromkeys(_USAGE, 0))
 
 
+@dataclass(frozen=True)
+class Started:
+    """A new worker: 32 hexadecimal characters no other worker ever had, and its real settings."""
+
+    instance: str
+    settings: Any
+
+
+@dataclass(frozen=True)
+class Destroyed:
+    """What is left of the workers over one workspace, counted from outside. Clean means four zeros."""
+
+    processes: int
+    mounts: int
+    devices: int
+    disks: int
+
+
 class Backend(Protocol):
     boundary: str
 
-    def start(self, settings: Settings, workspace: Path) -> Any:
-        """Start an idle worker over ``workspace`` and report its real settings."""
+    def start(self, settings: Settings, workspace: Path) -> Started:
+        """Start an idle worker over ``workspace`` and report what it really is."""
 
     def run(self, settings: Settings, workspace: Path, step: Callable[[], None]) -> Exit:
         """Run the command. Call ``step`` often; if it raises, kill the command and let it pass."""
 
-    def destroy(self, workspace: Path) -> bool:
-        """Stop everything. True only if no process, mount or device is left. Safe to repeat."""
+    def destroy(self, workspace: Path) -> Destroyed:
+        """Stop everything, then count what is left. Safe to repeat, and raise if in doubt."""
 
 
 @dataclass(frozen=True)
@@ -107,7 +132,8 @@ class Runner:
         self._check_inputs(job["payload"], inputs)
         wanted = job["payload"]
         grant = self.broker.redeem(
-            decision, operation="run_worker", subject=job["envelope"]["digest"], now=now
+            decision, operation="run_worker", subject=job["envelope"]["digest"], now=now,
+            tracked=True,
         )
         with self.store.transaction():
             # Again, because a runner with another directory does not see our lock.
@@ -144,11 +170,13 @@ class Runner:
         try:
             self._within(wanted, grant, now)
             self._prepare(workspace, inputs)
-            observed = ask(self.backend.start)
+            started = ask(self.backend.start)
+            found = {"worker": self._new_instance(started)}
+            observed = started.settings
             verify_started(settings, observed)
             if observed["boundary"] != "mock":
                 raise ContractError("execution_disabled")
-            found = {"boundary": observed["boundary"], "settings": settings_digest(observed)}
+            found |= {"boundary": observed["boundary"], "settings": settings_digest(observed)}
             run = self._write(run, "RUNNING", "worker_verified", found)
             ended = ask(self.backend.run, step)
             if refused:
@@ -163,19 +191,22 @@ class Runner:
             state, reason = "SUCCEEDED", "output_accepted"
         except ContractError as error:
             reason = error.code
-            started = run["payload"]["state"] == "RUNNING"
-            state = _ENDED_AS.get(reason, "FAILED" if started else "REFUSED")
+            running = run["payload"]["state"] == "RUNNING"
+            state = _ENDED_AS.get(reason, "FAILED" if running else "REFUSED")
         except Exception:  # a backend may fail in any way, and none of them is a success
             state, reason = "FAILED", "backend_failed"
         finally:
             # Also reached when the process is being interrupted, which then continues.
-            clean = self._destroy(workspace)
+            clean, residue = self._destroy(workspace)
             if not clean:
                 state, reason = "FAILED", "teardown_failed"
             run = self._write(run, state, reason, {
-                **found, "teardown": "CLEAN" if clean else "UNCLEAN",
+                **found, "teardown": "CLEAN" if clean else "UNCLEAN", "residue": residue,
                 "outputs": self._listed(wanted, outputs) if state == "SUCCEEDED" else [],
             })
+            # Not after a failed teardown: something may still run, so nobody may take over yet.
+            if clean:
+                self._settle(run)
         return Outcome(run, outputs if state == "SUCCEEDED" else {})
 
     def recover(self) -> list[str]:
@@ -193,17 +224,23 @@ class Runner:
         open_runs = self._open_runs()
         # Also ask about runs whose directory is gone: the worker itself may still be there.
         paths = {self.workspaces.directory / _directory(run) for run in open_runs}
+        residue: dict[str, Any] = {}
         for path in sorted(paths.union(self.workspaces.leftovers())):
-            if not self._destroy(path):
+            clean, residue[path.name] = self._destroy(path)
+            if not clean:
                 raise ContractError("teardown_failed")
         closed = []
         for run in open_runs:
             pending = run["payload"]["state"] in ("STARTING", "RUNNING")
             self._write(
                 run, "INTERRUPTED" if pending else run["payload"]["state"],
-                "interrupted" if pending else "recovered", {"teardown": "CLEAN"},
+                "interrupted" if pending else "recovered",
+                {"teardown": "CLEAN", "residue": residue[_directory(run)]},
             )
             closed.append(run["envelope"]["subject"]["id"])
+        # Also those that were closed just before a crash.
+        for run in self._latest_runs():
+            self._settle(run)
         return closed
 
     # Checks
@@ -240,12 +277,40 @@ class Runner:
             raise ContractError("worker_profile_mismatch")
         if any(limits[unit] > grant.ceiling[unit] for unit in ("cpu_seconds", "output_bytes")):
             raise ContractError("exceeds_grant")
+        per_run = grant.lease.get("per_run", {})
+        if any(limits[name] > value for name, value in per_run.items()):
+            raise ContractError("exceeds_grant", "per_run")
         end = parse_time(now) + timedelta(seconds=limits["wall_seconds"])
         if end > parse_time(grant.lease["expires_at"]):
             raise ContractError("exceeds_grant", "wall_seconds")
 
     def _step(self, grant: Grant) -> None:
-        self.broker.require_live(grant.lease_id, self.clock())
+        self.broker.alive(grant.decision, self.clock())
+
+    def _new_instance(self, started: Any) -> str:
+        """One worker does one job. An identity seen before means that a worker was used again."""
+        if not isinstance(started, Started) or not isinstance(started.instance, str) or (
+            not _INSTANCE.match(started.instance)
+        ):
+            raise ContractError("worker_unidentified")
+        if any(run["payload"].get("worker") == started.instance for run in self.records.history(RUN)):
+            raise ContractError("worker_reused")
+        return started.instance
+
+    def _settle(self, run: Record) -> None:
+        """Tell the broker that this run is over. If that fails, its paths stay closed until the lease ends."""
+        payload = run["payload"]
+        usage = payload["usage"]
+        with contextlib.suppress(ContractError):
+            if self.broker.unsettled(payload["decision"]):
+                self.broker.settle(
+                    payload["decision"], outcome=_SETTLED_AS.get(payload["state"], "failed"),
+                    used=None if usage is None else {
+                        "actions": 1, "cpu_seconds": usage["cpu_seconds"], "tokens": 0,
+                        "output_bytes": sum(item["size"] for item in payload["outputs"]), "cost_microunits": 0,
+                    },
+                    now=self.clock(),
+                )
 
     @staticmethod
     def _check_usage(limits: dict[str, int], usage: dict[str, int]) -> None:
@@ -295,15 +360,24 @@ class Runner:
             ):
                 raise ContractError("source_modified")
 
-    def _destroy(self, workspace: Path) -> bool:
+    def _destroy(self, workspace: Path) -> tuple[bool, dict[str, int] | None]:
+        """Whether nothing is left, and the backend's count if it gave a usable one."""
+        residue = None
         try:
-            stopped = self.backend.destroy(workspace) is True
+            left = self.backend.destroy(workspace)
+            if not isinstance(left, Destroyed):
+                return False, None
+            counts = {name: getattr(left, name) for name in _RESIDUE}
+            if any(type(value) is not int or not 0 <= value <= _LARGEST for value in counts.values()):
+                return False, None
+            residue = counts
             # While something may still run, deleting under it proves nothing.
-            if stopped:
-                self.workspaces.remove(workspace)
-            return stopped and not os.path.lexists(workspace)
+            if any(counts.values()):
+                return False, residue
+            self.workspaces.remove(workspace)
+            return not os.path.lexists(workspace), residue
         except Exception:  # any doubt about teardown must block the runner
-            return False
+            return False, residue
 
     # Records
 
@@ -311,9 +385,11 @@ class Runner:
         row = self.store.db.execute("SELECT directory FROM worker_home").fetchone()
         return str(row[0]) if row else None
 
+    def _latest_runs(self) -> list[Record]:
+        return list({run["envelope"]["subject"]["id"]: run for run in self.records.history(RUN)}.values())
+
     def _open_runs(self) -> list[Record]:
-        latest = {run["envelope"]["subject"]["id"]: run for run in self.records.history(RUN)}
-        return [run for run in latest.values() if run["payload"]["teardown"] != "CLEAN"]
+        return [run for run in self._latest_runs() if run["payload"]["teardown"] != "CLEAN"]
 
     @staticmethod
     def _listed(job: dict[str, Any], outputs: Mapping[str, bytes]) -> list[dict[str, Any]]:
@@ -327,8 +403,8 @@ class Runner:
         self, previous: Record | None, state: str, reason: str, changes: dict[str, Any], *inputs: Record
     ) -> Record:
         base = previous["payload"] if previous else {
-            "schema_version": "1.0.0", "boundary": None, "settings": None, "usage": None,
-            "outputs": [], "teardown": "PENDING",
+            "schema_version": "1.1.0", "worker": None, "boundary": None, "settings": None, "usage": None,
+            "outputs": [], "teardown": "PENDING", "residue": None,
         }
         # One decision allows one run, so its digest names the run.
         subject = previous["envelope"]["subject"]["id"] if previous else (

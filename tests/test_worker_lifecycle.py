@@ -1,0 +1,270 @@
+"""Identity, teardown report, handing back to the broker, and a kill at every step (#21)."""
+
+import os
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+from support import copy, digest, reseal
+from trust_support import LATER, T1
+from worker import Destroyed, Runner, Started, check_containment
+from worker_support import IMAGE, SMALL, MockBackend, WorkerWorld, report
+
+from test_worker import Worker
+
+
+class Identity(Worker):
+    def test_every_run_names_its_own_worker(self) -> None:
+        first, second = (self.world.go().record["payload"]["worker"] for _ in range(2))
+        self.assertRegex(first, r"\A[0-9a-f]{32}\Z")
+        self.assertNotEqual(first, second)
+
+    def test_a_used_worker_is_refused_even_after_a_failure(self) -> None:
+        same = "a" * 32
+        make = self.backend.start
+        with mock.patch.object(self.backend, "start", lambda *args: Started(same, make(*args).settings)):
+            self.backend.code = 1
+            self.ends("FAILED", "nonzero_exit")
+            self.backend.code = 0
+            self.ends("REFUSED", "worker_reused")
+
+    def test_an_unidentified_worker_never_runs(self) -> None:
+        settings: dict[str, Any] = {}
+        for answer in (Started("", settings), Started("A" * 32, settings), Started("a" * 32 + "\n", settings),
+                       Started(None, settings), {"boundary": "mock"}, None):  # type: ignore[arg-type]
+            with self.subTest(answer), mock.patch.object(self.backend, "start", lambda *_, answer=answer: answer):
+                self.ends("REFUSED", "worker_unidentified")
+        self.assertNotIn("run", self.backend.calls)
+
+
+class Residue(Worker):
+    def test_clean_means_four_zeros(self) -> None:
+        self.assertEqual(
+            self.world.go().record["payload"]["residue"], {"processes": 0, "mounts": 0, "devices": 0, "disks": 0}
+        )
+
+    def test_anything_else_blocks_the_runner(self) -> None:
+        one = [Destroyed(*(int(place == number) for place in range(4))) for number in range(4)]
+        vague = [True, None, Destroyed(False, 0, 0, 0), Destroyed(-1, 0, 0, 0), Destroyed(0, 0, 0, None)]  # type: ignore[arg-type]
+        for answer in (*one, *vague):
+            with self.subTest(answer):
+                world = WorkerWorld()
+                self.addCleanup(world.close)
+                with mock.patch.object(world.backend, "destroy", lambda _, answer=answer: answer):
+                    outcome = world.go()
+                    self.assertEqual((outcome.reason, dict(outcome.outputs)), ("teardown_failed", {}))
+                    self.assertEqual(outcome.record["payload"]["residue"] is None, answer in vague)
+                    self.refused("teardown_failed", world.runner.recover)
+                self.assertEqual(len(world.runner.recover()), 1)
+                self.assertEqual(world.go().state, "SUCCEEDED")
+
+
+class HandingBack(Worker):
+    """The broker hears that a run is over, and only then lets someone else write to its paths."""
+
+    def writer(self) -> str:
+        return self.world.lease(write=True, operations=["run_worker", "propose_patch"], worker_profile="testing")
+
+    def settlements(self) -> list[dict[str, Any]]:
+        return [item["payload"] for item in self.world.store.records.history("task.settlement")]
+
+    def test_each_ending_is_reported_with_its_use(self) -> None:
+        def stop(change: Callable[[], object]) -> Callable[..., None]:
+            def script(workspace: Path, step: Callable[[], None]) -> None:
+                report(workspace, step)
+                change()
+                step()
+            return script
+
+        def fail(*_: object) -> None:
+            raise OSError
+
+        for outcome, script, used in (
+            ("completed", report, True), ("failed", fail, False),
+            ("cancelled", stop(lambda: self.world.pass_time(SMALL["wall_seconds"] + 1)), False),
+        ):
+            with self.subTest(outcome):
+                self.world.time = T1
+                self.backend.script = script
+                self.world.go()
+                last = self.settlements()[-1]
+                self.assertEqual((last["outcome"], last["used"] is not None, last["permission"]), (outcome, used, "in_force"))
+        self.assertGreater(self.settlements()[0]["used"]["output_bytes"], 0)
+
+    def test_a_failed_teardown_keeps_the_paths_closed(self) -> None:
+        lease = self.writer()
+        self.backend.clean = False
+        job = self.world.job()
+        self.world.go(job, decision=self.world.decide(job, lease))
+        self.world.end(lease)
+        self.assertEqual(self.world.acquire("second", write=True).reason, "writer_draining")
+        self.backend.clean = True
+        self.world.runner.recover()
+        self.assertEqual(self.settlements()[-1]["outcome"], "failed")
+        self.assertTrue(self.world.acquire("second", write=True).allowed)
+
+    def test_a_silent_backend_is_stopped_at_its_next_step(self) -> None:
+        job = self.world.job(limits={**SMALL, "wall_seconds": 300})
+
+        def script(workspace: Path, step: Callable[[], None]) -> None:
+            report(workspace, step)
+            self.world.pass_time(121)
+            step()
+
+        self.backend.script = script
+        self.ends("TIMED_OUT", "executor_stalled", job=job)
+
+    def test_limits_of_one_run(self) -> None:
+        for limits, reason in (
+            ({"memory_bytes": SMALL["memory_bytes"], "wall_seconds": SMALL["wall_seconds"]}, "output_accepted"),
+            ({"memory_bytes": SMALL["memory_bytes"] - 1, "wall_seconds": 60}, "exceeds_grant"),
+            ({"memory_bytes": SMALL["memory_bytes"], "wall_seconds": 59}, "exceeds_grant"),
+        ):
+            with self.subTest(limits):
+                lease = self.world.lease(
+                    operations=["run_worker"], worker_profile="testing", schema_version="1.1.0", per_run=limits)
+                job = self.world.job()
+                self.assertEqual(self.world.go(job, decision=self.world.decide(job, lease)).reason, reason)
+
+
+def _points() -> list[tuple[str, str, int]]:
+    """Every place where the process can die: before and after each lasting step."""
+    steps = [
+        ("runner", "_write", 0), ("runner", "_prepare", 0), ("backend", "start", 0), ("runner", "_write", 1),
+        ("backend", "run", 0), ("runner", "_collect", 0), ("backend", "destroy", 0), ("workspaces", "remove", 0),
+        ("runner", "_write", 2), ("runner", "_settle", 0),
+    ]
+    return [(owner, name, 2 * call + after) for owner, name, call in steps for after in (0, 1)]
+
+
+class KilledAnywhere(Worker):
+    def test_recovery_after_a_kill_at_every_step(self) -> None:
+        """A real process ends without any clean-up, and a new one takes over its files."""
+        for owner, name, moment in _points():
+            with self.subTest((owner, name, moment)), tempfile.TemporaryDirectory() as directory:
+                paths = (f"{directory}/store", f"{directory}/ledger", directory)
+                child = os.fork()
+                if child == 0:
+                    try:
+                        self.die_at(WorkerWorld(*paths), owner, name, moment)
+                    finally:
+                        os._exit(1)
+                self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), 7)
+                world = WorkerWorld(*paths)
+                try:
+                    self.after(world)
+                finally:
+                    world.close()
+
+    @staticmethod
+    def die_at(world: WorkerWorld, owner: str, name: str, moment: int) -> None:
+        target: Any = {"runner": world.runner, "backend": world.backend, "workspaces": world.runner.workspaces}[owner]
+        original, passed = getattr(target, name), []
+
+        def wrapped(*args: Any) -> Any:
+            def here() -> None:
+                passed.append(1)
+                if len(passed) == moment + 1:
+                    os._exit(7)
+
+            here()
+            value = original(*args)
+            here()
+            return value
+
+        setattr(target, name, wrapped)
+        lease = world.lease(write=True, operations=["run_worker"], worker_profile="testing")
+        job = world.job()
+        world.go(job, decision=world.decide(job, lease))
+
+    def after(self, world: WorkerWorld) -> None:
+        world.serial = 100
+        lease = world.store.records.history("task.lease")[0]["envelope"]["subject"]["id"]
+        world.end(lease)
+        started = bool(world.store.records.history("worker.run"))
+        finished = bool(world.store.records.history("task.settlement"))
+        # Until someone made sure that the worker is gone, nobody else may write.
+        self.assertEqual(world.acquire("second", write=True).reason, "lease_granted" if finished else "writer_draining")
+        world.runner.recover()
+        self.assertEqual(world.runner.recover(), [])
+        self.assertEqual(world.runner.workspaces.leftovers(), [])
+        self.assertTrue(all(run["payload"]["teardown"] == "CLEAN" for run in world.runner._latest_runs()))
+        if not finished:
+            # Killed between the broker's decision and our first record: only time can free the paths.
+            reason = world.acquire("second", write=True).reason
+            self.assertEqual(reason, "lease_granted" if started else "writer_draining")
+        self.assertEqual(world.go().state, "SUCCEEDED")
+
+
+class Containment(Worker):
+    """The form of the decision. No such decision exists, and the runner would ignore it."""
+
+    def check(self, host: Any = None, review: Any = "default", **changes: Any) -> Any:
+        host = host or self.world.host()
+        if review == "default":
+            review = self.world.review(action="accept_containment", resource={
+                "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
+        observed = {item["name"]: item["digest"] for item in host["payload"]["components"]}
+        builders = (self.world.authority.principal("agent:writer"),)
+        return check_containment(self.world.broker, host, review, **{
+            "observed": observed, "profile": "testing", "image": IMAGE, "apart_from": builders, "now": T1, **changes})
+
+    def test_accepted_only_for_exactly_this(self) -> None:
+        self.assertEqual(self.check().id, "reviewer:one")
+        host = self.world.host()
+        observed = {item["name"]: item["digest"] for item in host["payload"]["components"]}
+        without = {name: value for name, value in observed.items() if name != "firmware"}
+        for code, options in (
+            ("host_changed", {"observed": {**observed, "kernel": digest("f")}}),
+            ("host_changed", {"observed": without}),
+            ("host_changed", {"observed": {**observed, "extra": digest("f")}}),
+            ("unknown_profile", {"profile": "compilation"}), ("image_mismatch", {"image": digest("8")}),
+            ("unknown_profile", {"profile": "nothing"}), ("review_missing", {"review": None}),
+            ("reviewer_not_independent", {"apart_from": ()}),
+            ("reviewer_not_independent", {"apart_from": (self.world.authority.principal("reviewer:one"),)}),
+            ("review_expired", {"now": LATER}),
+            ("boundary_too_weak", {"host": self.world.host(boundary="container")}),
+            ("boundary_too_weak", {"host": self.world.host(boundary="mock")}),
+            ("wrong_record_kind", {"host": self.world.job(), "review": None, "observed": {}}),
+        ):
+            with self.subTest((code, sorted(options))):
+                if "host" in options and code == "wrong_record_kind":
+                    self.refused(code, check_containment, self.world.broker, options["host"], None, observed={},
+                                 profile="testing", image=IMAGE, apart_from=(), now=T1)
+                elif code == "review_expired":
+                    late = self.world.review(action="accept_containment", expires_at=T1, resource={
+                        "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
+                    self.refused(code, self.check, host, late)
+                else:
+                    self.refused(code, self.check, **options)
+
+    def test_the_review_is_for_one_host_revision(self) -> None:
+        host = self.world.host()
+        review = self.world.review(action="accept_containment", resource={
+            "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
+        self.refused("review_mismatch", self.check, self.world.host(measurements=digest("d")), review)
+        failed = self.world.review(action="accept_containment", outcome="NO_DECISION", resource={
+            "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
+        self.refused("review_not_passed", self.check, host, failed)
+
+    def test_components_are_complete_and_named_once(self) -> None:
+        host = copy(self.world.host())
+        host["payload"]["components"][1]["name"] = "firmware"
+        self.refused("duplicate_name", self.check, reseal(host))
+        self.refused("schema_violation", self.world.host, components=host["payload"]["components"][:5])
+
+    def test_revoking_any_part_ends_it(self) -> None:
+        for item in (IMAGE, digest("3"), digest("e"), "synthetic:host"):
+            with self.subTest(item):
+                self.world = WorkerWorld()
+                self.addCleanup(self.world.close)
+                self.world.store.revoke(item)
+                self.refused("revoked", self.check)
+
+    def test_an_accepted_host_still_enables_nothing(self) -> None:
+        self.check()
+        backend = MockBackend()
+        backend.boundary = "microvm"
+        self.refused("execution_disabled", Runner, self.world.broker, backend, self.world.directory, lambda: T1)

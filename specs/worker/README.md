@@ -44,14 +44,17 @@ lease, which is 30 minutes at the longest.
 
 1. **Plan.** Check the image signature, the job and the exact inputs. Derive complete settings. Exchange
    the broker's decision (#20), which names this job's digest and works once. One runner per store.
-2. **Start and verify.** The backend starts an idle worker and reports its real settings. Any difference
-   ends the run before the command starts.
-3. **Run.** The backend calls `step` often. If the lease, agent, policy epoch or system is no longer in
+2. **Start and verify.** The backend starts an idle worker and reports its identity and real settings. An
+   identity used before, or any difference in the settings, ends the run before the command starts.
+3. **Run.** The backend calls `step` often, at least every 120 seconds. If the lease, agent, policy epoch or system is no longer in
    force, the image is revoked or our clock says time is up, the command is killed. The backend works on
    copies, and its error codes are not recorded.
 4. **Collect.** Read only declared files: plain, unlinked elsewhere, within their size. A file with a
    declared kind must be a valid record of that kind. One surprise refuses the whole run.
-5. **Destroy.** Stop everything, delete the workspace, confirm. Output is returned only after that.
+5. **Destroy.** Stop everything, count what is left, delete the workspace. Output is returned only if the
+   count is zero processes, mounts, devices and disks. The count is recorded as `residue`.
+6. **Hand back.** Tell the broker that the run is over and what it used. Only then may another agent write to
+   the same paths. After a failed teardown this waits for `recover`.
 
 | State | Meaning |
 |---|---|
@@ -65,6 +68,11 @@ lease, which is 30 minutes at the longest.
 | `LIMIT_EXCEEDED` | Used more than a limit |
 | `INTERRUPTED` | The runner itself stopped |
 
+**Killed at any point.** `test_recovery_after_a_kill_at_every_step` ends a real process before and after each
+lasting step, 20 places in all. Each time a new runner cleans up, nothing of the old run is returned and the
+next run succeeds. In one gap only time helps: between the broker's decision and the first run record, the
+paths stay closed until the lease expires.
+
 A failed teardown, or a run without an ending, blocks the runner until `recover` has destroyed what is
 left. The backend must confirm it, even if the directory is already gone. A test that fails is a result: the command must report it in its output and still end with 0.
 
@@ -76,7 +84,8 @@ Implement `start`, `run` and `destroy` in [`runner.py`](../../src/worker/runner.
 - Build `/input` as a read-only image or device. File permissions, as the mock uses, are not enough.
 - Enforce limits while running. Checking afterwards only catches a backend that failed to.
 - Give each run a fresh guest and never resume a snapshot that has seen input.
-- `destroy` must be safe to repeat, and return true only if nothing is left.
+- `start` must give each worker a new random identity of 32 hexadecimal characters.
+- `destroy` must be safe to repeat and count from outside the guest. If it cannot count, it must raise.
 
 ## Threats and tests
 
@@ -90,6 +99,8 @@ Implement `start`, `run` and `destroy` in [`runner.py`](../../src/worker/runner.
 | Output flood | File count and size limits before reading | `test_unexpected_output` |
 | Residue reaches the next run | Fresh workspace, blocked runner | `test_killed_process_leaves_nothing_reusable` |
 | Agent widens its job | Job digest bound to the broker's decision | `test_decision_is_for_this_job_and_used_once` |
+| A used worker is used again | Identity never seen before | `test_a_used_worker_is_refused_even_after_a_failure` |
+| Work goes on after its permission ended | Broker asked at each step, paths closed until teardown | `test_a_failed_teardown_keeps_the_paths_closed` |
 | Escape from the guest | **None here.** Needs a real boundary | Not tested |
 
 ## Before real input is allowed
@@ -105,3 +116,8 @@ All of these, each accepted by someone who did not build it:
 - [ ] A containment decision naming exact host, hypervisor, image and profile revisions
 
 Any change to those revisions voids the decision.
+
+`check_containment` in [`containment.py`](../../src/worker/containment.py) fixes what such a decision must say:
+six components by digest (firmware, kernel, hypervisor, VMM, backend, guest image), the profiles, the raw
+measurements, and a review by someone who built none of it. **Nothing calls it.** The runner refuses a real
+backend whatever it returns, and connecting the two is a separate, reviewed change.

@@ -1,0 +1,70 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e11c8ab032096664879a7c86343d30260827121b44678a1a10d3f7ff5907da68",
+    "inputs": [],
+    "kind": "worker.host",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7b920f768590a2f9cd9688614ebb6000964b53d45a1ad0cbf4de4945f7e8b8ea",
+      "id": "synthetic:host"
+    }
+  },
+  "payload": {
+    "boundary": "microvm",
+    "candidate": "kvm_microvm_bare_metal",
+    "components": [
+      {
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "name": "firmware",
+        "version": "synthetic-1"
+      },
+      {
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "name": "kernel",
+        "version": "synthetic-1"
+      },
+      {
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "name": "hypervisor",
+        "version": "synthetic-1"
+      },
+      {
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "name": "vmm",
+        "version": "synthetic-1"
+      },
+      {
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "name": "backend",
+        "version": "synthetic-1"
+      },
+      {
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "name": "guest_image",
+        "version": "synthetic-1"
+      }
+    ],
+    "measurements": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "profiles": [
+      "testing"
+    ],
+    "schema_version": "1.0.0"
+  }
+}

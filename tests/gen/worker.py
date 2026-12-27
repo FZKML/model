@@ -10,7 +10,10 @@ def build() -> dict[str, bytes]:
     succeeded = world.go(job).record
     world.backend.observed = {"network": "present"}
     refused = world.go().record
+    host = world.host()
     world.close()
+    nameless = copy(succeeded)
+    del nameless["payload"]["worker"]
 
     def broken(**changes: object) -> bytes:
         changed = copy(job)
@@ -23,6 +26,8 @@ def build() -> dict[str, bytes]:
         "valid/image-without-authentication.json": encode(image),
         "valid/run-succeeded-on-mock.json": encode(succeeded),
         "valid/run-refused-network.json": encode(refused),
+        "valid/host.json": encode(host),
+        "invalid/schema_violation--run-without-worker-identity.json": encode(reseal(nameless)),
         "invalid/unknown_field--network.json": broken(network="egress"),
         "invalid/unknown_field--writable-input.json": broken(inputs=[{**source, "access": "read_write"}]),
         "invalid/schema_violation--image-tag.json": broken(image="synthetic/worker:latest"),

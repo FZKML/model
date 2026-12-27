@@ -1,0 +1,72 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:runner",
+      "role": "runner"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "image_revoked",
+        "input_changed",
+        "profile_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "output_accepted"
+      ]
+    },
+    "digest": "sha256:36b7e6fe7513872af1b55623ca3b71065871662dfdf6346a58b322178cb61647",
+    "inputs": [
+      {
+        "digest": "sha256:65e130f34867a881a45d95d30b51e62d09027492af6e4c9a92b0c2517adffdd1",
+        "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
+        "revision": "2",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "worker.run",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 3,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:23f1bdea8fea227f42269dbabe3fa170e995fc4b7f54c48f5038d89ab15a35f6",
+      "id": "worker:run:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e"
+    }
+  },
+  "payload": {
+    "boundary": "mock",
+    "decision": "sha256:e2394b88efb8108de6853bcf91cbd66e6c488d8857892e68c027a4d3d322f65e",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "job": "sha256:c95ebbadf22f7376aa546dcf3cd0660024b585aa7ad05895637c656c84b30b6a",
+    "lease": "lease:69c4699d4851f1c85b891a996f442e2386814219e2e248b59d0fb3c4a3112fda",
+    "outputs": [
+      {
+        "digest": "sha256:ee359826697d0c7de6fcf01dd0c6f12948c7cb58d0762054b9223f36ba2de0ce",
+        "kind": "common.note",
+        "name": "report.json",
+        "size": 785
+      }
+    ],
+    "profile": "testing",
+    "reason": "output_accepted",
+    "residue": {
+      "devices": 0,
+      "disks": 0,
+      "mounts": 0,
+      "processes": 0
+    },
+    "schema_version": "1.1.0",
+    "settings": "sha256:a0644b3b395b4a2620dc642eeb54791cf8f602fb5d1ed5d6fde9278ce311e040",
+    "state": "SUCCEEDED",
+    "teardown": "CLEAN",
+    "usage": {
+      "cpu_seconds": 1,
+      "memory_bytes": 1048576,
+      "pids": 1,
+      "scratch_bytes": 0,
+      "wall_seconds": 1
+    }
+  }
+}
