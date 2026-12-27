@@ -201,6 +201,22 @@ class StillClosed(ThroughWorker):
         self.refused("rights_withdrawn", self.parse, source=source, act=withdraw)
         self.assertEqual(self.world.store.records.history("parser.run"), [])
 
+    def test_rights_that_expire_while_the_worker_ran(self) -> None:
+        world = self.world
+        source = world.document(TEXT)
+        request = world.request(source)
+
+        def wait(path: Path, step: Any) -> None:
+            world.pass_time(20)
+            step()
+
+        place = world.place(request, wait)
+        rights = world.rights(source, expires_at="2030-01-01T00:01:10Z")
+        world.time = "2030-01-01T00:01:00Z"
+        self.refused("decision_expired", world.parsing.parse, request, TEXT, crossing=world.permit(request), rights=rights,
+                     now=world.time, worker=place)
+        self.assertEqual(world.store.records.history("parser.run"), [])
+
     def test_the_job_fits_its_profile_at_every_limit(self) -> None:
         self.assertIsNotNone(self.parse(seconds=CEILINGS["seconds"]).document)
         self.assertIsNotNone(self.parse(MARKDOWN, "markdown", seconds=1).document)
