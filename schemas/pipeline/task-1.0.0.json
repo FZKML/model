@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/pipeline/task-1.0.0.json",
+  "title": "Pipeline task payload, version 1.0.0",
+  "description": "One rehearsed task and where it stands. Revisions keep every step. DESTROYED means that the worker, the copy and the lease are gone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request",
+    "edit",
+    "source",
+    "job",
+    "image",
+    "settings",
+    "lease",
+    "repository",
+    "base_sha",
+    "expires_at",
+    "state",
+    "reason",
+    "outcome",
+    "decision",
+    "worker_run",
+    "parser_run",
+    "document",
+    "change"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "request": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "edit": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "digest"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "job": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "image": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "settings": {
+      "description": "Digest of the settings the worker must be observed with.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "repository": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "expires_at": {
+      "description": "End of the lease.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "state": {
+      "enum": [
+        "REQUESTED",
+        "GRANTED",
+        "STARTED",
+        "COLLECTED",
+        "DESTROYED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "outcome": {
+      "description": "Null until DESTROYED. succeeded means that the rehearsal went through, not that the result is right.",
+      "enum": [
+        "succeeded",
+        "failed",
+        null
+      ]
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "worker_run": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parser_run": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "document": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "change": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "base_tree",
+            "new_tree",
+            "files"
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "base_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            "new_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            "files": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

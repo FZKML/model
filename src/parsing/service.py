@@ -6,9 +6,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from fzkml_common import ContractError, Record, canonical, reference, seal, sha256, verify
+from fzkml_common import ContractError, Record, canonical, load, reference, seal, sha256, verify
 from policy import RightsEngine
 from trust_boundary import Gate
+from worker import Runner
 
 from .limits import CEILINGS, Meter
 from .output import ARCHIVES, check_document, hidden_characters
@@ -19,6 +20,9 @@ REQUEST = "parser.request"
 DOCUMENT = "parser.document"
 # Trying again can only help when the machine, not the input, was the reason.
 _RETRY = ("time_exceeded",)
+# Endings of a worker that say nothing about the document. Any other ending counts against it.
+_MACHINE_STATES = ("REFUSED", "CANCELLED", "TIMED_OUT", "INTERRUPTED")
+_MACHINE_REASONS = ("backend_failed", "teardown_failed")
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS parser_quarantine (
   source_digest TEXT NOT NULL, implementation TEXT NOT NULL, PRIMARY KEY (source_digest, implementation)
@@ -35,6 +39,19 @@ class Outcome:
     run: Record
     document: Record | None
     """None whenever the run is quarantined, so there is nothing an index could store."""
+
+
+@dataclass(frozen=True)
+class Placement:
+    """Where to parse outside this process: a runner, its signed image, and the broker's decision."""
+
+    runner: Runner
+    image: Any
+    decision: Record
+
+
+class _NotRun(Exception):
+    """The worker was refused before it got the document, so nothing was learned about it."""
 
 
 def _check_request(request: Record) -> dict[str, Any]:
@@ -75,9 +92,14 @@ class Parsing:
         return {"id": request["payload"]["source"]["identity"], "digest": request["envelope"]["digest"]}
 
     def parse(
-        self, request: Record, data: bytes, *, crossing: tuple[Any, Any], rights: Record, now: str
+        self, request: Record, data: bytes, *, crossing: tuple[Any, Any], rights: Record, now: str,
+        worker: Placement | None = None,
     ) -> Outcome:
-        """Raise if the parse is not permitted. Quarantine it if the input or output is unsafe."""
+        """Raise if the parse is not permitted. Quarantine it if the input or output is unsafe.
+
+        With ``worker``, no parser runs in this process. The runner accepts only a mock today, so
+        that changes nothing about which sources are allowed.
+        """
         wanted = _check_request(request)
         source = self.engine.registry.require(wanted["source"]["identity"])
         if (len(data), sha256(data)) != (wanted["source"]["size"], wanted["source"]["digest"]) or (
@@ -87,6 +109,7 @@ class Parsing:
             raise ContractError("input_mismatch")
         if source["payload"]["ecosystem"] != "synthetic":
             raise ContractError("isolation_required")
+        job = worker_job(request, _image_digest(worker.image)) if worker else None
         subject = f"parser:run:{_key(wanted)}"
         previous = self.records.head(RUN, subject)
         # By content, so that another name, format or limit does not get around it.
@@ -115,8 +138,19 @@ class Parsing:
         if not crossed.allowed:
             raise ContractError(crossed.reason)
         payload: dict[str, Any] | None = None
+        placed: Record | None = None
+        retry = False
         try:
-            payload = self._execute(wanted, data)
+            if worker is None or job is None:
+                payload = self._execute(wanted, data)
+            else:
+                placed, output = self._in_worker(worker, job, request, data)
+                if output is None:
+                    ended = placed["payload"]
+                    retry = ended["state"] in _MACHINE_STATES or ended["reason"] in _MACHINE_REASONS
+                    raise ContractError(ended["reason"])
+                # Only the payload counts. The worker's own envelope says nothing we rely on.
+                payload = load(output)["payload"]
             check_document(payload, wanted, data, IMPLEMENTATION)
             document = self._seal_document(payload, request, now)
             reason = "output_verified"
@@ -126,15 +160,29 @@ class Parsing:
                 raise ContractError("not_reproducible")
         except ContractError as error:
             document, reason = None, "output_too_large" if error.code == "too_large" else error.code
+        except _NotRun as error:
+            raise error.args[0] from None
         except Exception:  # hostile input may break a parser in any way; none of them is a result
             document, reason = None, "parser_failed"
-        if document is None and reason not in _RETRY:
+        if document is None and not retry and reason not in _RETRY:
             with self.engine.store.transaction():
                 self.engine.store.db.execute("INSERT OR IGNORE INTO parser_quarantine VALUES (?, ?)", held)
+        if worker is not None:
+            now = use["now"] = max(now, worker.runner.clock())
         # Rights may have been withdrawn while the parser ran.
         with self.engine.using(rights, **use):
-            run = self._record(subject, request, wanted, document, reason, rights, capability, now)
+            run = self._record(subject, request, wanted, document, reason, rights, capability, now, placed)
         return Outcome(run, document)
+
+    @staticmethod
+    def _in_worker(worker: Placement, job: Record, request: Record, data: bytes) -> tuple[Record, bytes | None]:
+        """The record of the worker run, and its output file unless the run was refused."""
+        inputs = {"request.json": canonical(request), "source": data}
+        try:
+            outcome = worker.runner.run(job, worker.image, inputs, worker.decision)
+        except ContractError as error:
+            raise _NotRun(error) from None
+        return outcome.record, outcome.outputs.get("document.json")
 
     def _execute(self, wanted: dict[str, Any], data: bytes) -> dict[str, Any]:
         _, parse = PARSERS[wanted["parser"]["name"], wanted["parser"]["version"]]
@@ -158,16 +206,16 @@ class Parsing:
 
     def _record(
         self, subject: str, request: Record, wanted: dict[str, Any], document: Record | None, reason: str,
-        rights: Record, capability: Any, now: str,
+        rights: Record, capability: Any, now: str, placed: Record | None = None,
     ) -> Record:
         previous = self.records.head(RUN, subject)
         run = seal(
             kind=RUN, subject_id=subject,
             payload={
-                "schema_version": "1.0.0", "request": request["envelope"]["digest"],
+                "schema_version": "1.1.0" if placed else "1.0.0", "request": request["envelope"]["digest"],
                 "source": wanted["source"], "format": wanted["format"],
                 "parser": {**wanted["parser"], "implementation": IMPLEMENTATION},
-                "limits": wanted["limits"], "isolation": "in_process_synthetic",
+                "limits": wanted["limits"], "isolation": "worker" if placed else "in_process_synthetic",
                 "rights": rights["envelope"]["digest"],
                 "capability": capability["record"]["envelope"]["digest"],
                 "status": "ACCEPTED" if document else "QUARANTINED", "reason": reason,
@@ -176,6 +224,10 @@ class Parsing:
                     "digest": document["envelope"]["subject"]["digest"],
                 } if document else None,
                 "attempt": previous["payload"]["attempt"] + 1 if previous else 1,
+                **({"worker": {
+                    "run": placed["envelope"]["digest"], "state": placed["payload"]["state"],
+                    "boundary": placed["payload"]["boundary"],
+                }} if placed else {}),
             },
             purpose="indexing", actor={"id": "worker:parser", "role": "parser"},
             policy_epoch=self.records.epoch, created_at=now,
@@ -185,6 +237,14 @@ class Parsing:
         )
         self.records.append(run)
         return run
+
+
+def _image_digest(image: Any) -> str:
+    """Only to name the image in the job. The runner checks who signed it."""
+    try:
+        return str(image["record"]["payload"]["digest"])
+    except (KeyError, TypeError):
+        raise ContractError("schema_violation") from None
 
 
 def worker_job(request: Record, image: str) -> Record:

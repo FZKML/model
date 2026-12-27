@@ -85,6 +85,7 @@
       "src/scorecard/": ["evaluation"],
       "src/source_identity/": ["provenance"],
       "src/spec_graph/": ["provenance"],
+      "src/task_pipeline/": ["ci_security", "governance"],
       "src/traceability/": ["provenance"],
       "src/trust_boundary/": ["governance"],
       "src/verifier/": ["governance"],

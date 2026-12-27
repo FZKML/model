@@ -12,7 +12,7 @@ from typing import Any
 from unittest import mock
 
 import parsing.service
-from fzkml_common import canonical
+from fzkml_common import canonical, sha256
 from fzkml_common.schema import ROOT
 from parsing import CEILINGS, IMPLEMENTATION, PARSERS, check_document, worker_job
 from parsing_support import HOLDER, JSON, MARKDOWN, MEMBERS, TEXT, ParsingWorld, raw_zip, tarred, zipped
@@ -410,6 +410,12 @@ class Permission(Documents):
 
     def test_exact_bytes(self) -> None:
         self.refused("input_mismatch", self.parse, data=TEXT + b" ")
+        # A request that agrees with the bytes, but not with the registered source it names.
+        other = b"Not what was registered."
+        request = copy(self.request)
+        request["payload"]["source"].update(digest=sha256(other), size=len(other))
+        request = reseal(request)
+        self.refused("input_mismatch", self.parse, request=request, data=other, crossing=self.world.permit(request))
         changed = copy(self.request)
         changed["payload"]["source"]["identity"] = "source:acquired_artifact:" + "0" * 64
         self.refused("unknown_identity", self.parse, request=reseal(changed))

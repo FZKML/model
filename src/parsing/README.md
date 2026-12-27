@@ -6,7 +6,25 @@ quarantined source returns no document, so no index can store part of it.
 
 **Synthetic sources only.** Parsing here runs in the calling process, which contains nothing. A source
 from any other ecosystem is refused with `isolation_required` until a worker (#21) with an accepted
-containment boundary exists. `worker_job` already describes the same parse as a job for that worker.
+containment boundary exists.
+
+## Through the worker
+
+`Parsing.parse(…, worker=Placement(runner, image, decision))` sends the same request to the runner of #21. No
+parser runs in the calling process then. **This does not open anything:** the runner accepts only a mock, and
+sources that are not synthetic are refused before that.
+
+| Ending of the worker run | What happens to the source |
+|---|---|
+| Succeeded, and the document matches the source | Accepted. The receipt names the worker run and its boundary |
+| Succeeded, but the document is wrong | Quarantined, and not tried again |
+| Limit exceeded, bad exit code, unexpected or missing output, changed input | Quarantined, and not tried again |
+| Cancelled, timed out, refused at start, interrupted, backend or teardown failed | No document. May be tried again, because it says nothing about the source |
+| Refused before the run began | Nothing recorded. The error is raised |
+
+The calling process still compares the result with the source. For that it reads the bytes as text, line by
+line. It never opens an archive or reads JSON from the source, so two things rest on the worker alone:
+whether a JSON text is one unambiguous value, and what is in an archive. That is why archives are refused here.
 
 ## Formats
 
@@ -77,4 +95,5 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 - Time is checked between steps. One long step, such as reading a large JSON value, is not interrupted.
 - Hidden characters are kept and counted. Whoever shows or uses the text must handle them.
 - Parsed text is data. An instruction in it has no effect here, and must have none later.
+- For JSON through a worker, a dishonest worker could accept a text that is not valid JSON.
 - A withdrawal after the receipt is written does not delete the document. That is #18.

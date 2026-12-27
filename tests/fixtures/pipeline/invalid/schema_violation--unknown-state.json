@@ -1,0 +1,67 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:pipeline",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "decision_revoked",
+        "source_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "all_checks_passed"
+      ]
+    },
+    "digest": "sha256:8cdc81f12873acfde0413a8b46c8bd56ed37837bfa828c7b87861233e68398db",
+    "inputs": [
+      {
+        "digest": "sha256:175f2fd4d293afb3d5bb4a7056cf5d1bf5299d1d6bed3faf18de15033651c96b",
+        "id": "pipeline:task:bf025859dee9632dea08ad05567ae228ceb21c2fc2902b8d6898e0c3fb92a3dc",
+        "revision": "5",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "pipeline.task",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 6,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:952fd3e903b4473cdd9da2ba08aafba3e59a19f09ae09878fce0c375de00a6b7",
+      "id": "pipeline:task:bf025859dee9632dea08ad05567ae228ceb21c2fc2902b8d6898e0c3fb92a3dc"
+    }
+  },
+  "payload": {
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "change": {
+      "base_tree": "8eab9544e491177ac523efab3c89d981bb56c719",
+      "digest": "sha256:f1122e37aec126fcac7d90436af142f3ce084c477d0ade29273a0d853bc8f188",
+      "files": 1,
+      "new_tree": "82bb6d048c52fe825327e67aa018995ac58ca003"
+    },
+    "decision": "sha256:50bd5ad2377755633491533d72f2866e3aa082a6ec220ea1831899ef5b6c874d",
+    "document": "sha256:29ccf3df9eedab94ec6cab3d015ddb03855bd9a1c047626cdf22de7749805196",
+    "edit": "sha256:dffe572c638e866a886b950737727a4543f511a12d0e55307f40b720c0b9c6ba",
+    "expires_at": "2030-01-01T00:20:00Z",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "job": "sha256:82dee3e74253d0f28961eae73a3f8df7571306bff4b87327f7944da80e9002fa",
+    "lease": "lease:fb99b7d665a69a3b950eb6d65dd40df5c9bdf8bb28a58c5fd2fdb85657f95883",
+    "outcome": "succeeded",
+    "parser_run": "sha256:5dc1baab5136e1e7de55943a5326080c3b5863da379fa204f6941e631b9af96f",
+    "reason": "all_checks_passed",
+    "repository": "git.invalid/alpha/core",
+    "request": "sha256:c5361fa32304ae244e6af02ff987b543f79fcab5ead2eb8e5da88fe5816b35d4",
+    "schema_version": "1.0.0",
+    "settings": "sha256:977e2be54f299daaa8fc69376f96dd63c70a1b512242ede73a00e9687f37f328",
+    "source": {
+      "digest": "sha256:5531965e288f7eee59225b5ac96d78f3145912a456bd3c4895fbd8924ea5ba7f",
+      "identity": "source:acquired_artifact:53c459d203abfd4c743c752a477679ae6463a6a9ac95e4c9fb69f2cba51bfe71"
+    },
+    "state": "MERGED",
+    "worker_run": "sha256:7df7dde6c8133817644e7e4998f019754b21ba1cf65c2c590ce10869a89d3c65"
+  }
+}

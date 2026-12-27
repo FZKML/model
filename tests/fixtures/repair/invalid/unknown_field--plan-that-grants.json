@@ -1,0 +1,52 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:patches",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:4f65024fc60371fa3d542f67ec4f5963e91626ee5d3616c7ce161d7428c3684c",
+    "inputs": [],
+    "kind": "repair.plan",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:db334645601895905489ffe063d6dcfcfe104cbef295a3ad28b365477fd904a0",
+      "id": "repair:plan:dc2e7fb50f6d91910db67d19cd2f2533a7bab7e02924d0ad7743f337bb4a4040"
+    }
+  },
+  "payload": {
+    "agent": "agent:second",
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "goal": "Synthetic goal",
+    "granted": true,
+    "kind": "refactor",
+    "lease": "lease:dc2e7fb50f6d91910db67d19cd2f2533a7bab7e02924d0ad7743f337bb4a4040",
+    "needs": [],
+    "repository": "git.invalid/alpha/core",
+    "schema_version": "1.0.0",
+    "steps": [
+      {
+        "change": "modified",
+        "path": "src/sum.py",
+        "why": "Synthetic reason"
+      }
+    ],
+    "task": "synthetic:task:1",
+    "validation": [
+      "same_tests_unchanged",
+      "no_regression"
+    ]
+  }
+}

@@ -16,10 +16,10 @@
         "network_present"
       ]
     },
-    "digest": "sha256:62716a81030a4079a8a45db5861442fedf616355874c618987a2b5c933c3e3e4",
+    "digest": "sha256:9c669f1087d8292b87deba73d62d0701d4c208e59a013ea7c5d7e89704658632",
     "inputs": [
       {
-        "digest": "sha256:3284b9e4522163142d89fc5b8a8fc3add97a34819df0d93457e5a10aa518c0bb",
+        "digest": "sha256:4b006ec95bdc16f0f9b3fc928e5eaaccf1fb17fccc072c1b1ff25489644fa8c5",
         "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f",
         "revision": "1",
         "role": "supersedes"
@@ -31,7 +31,7 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:3972cdc00ea4fd8b5a1d9d5f6799317ae365dd84172b4c97fd7e7c24e68e072a",
+      "digest": "sha256:c4ce5dae65864f610e33c5ecef3a91d672eb2e1eb9afc33f43cb8c4d811605c1",
       "id": "worker:run:19d8d71c683d33fe58695258ddfacbd0e83f7a3ac586739ae512507a0f7a4c3f"
     }
   },
@@ -44,10 +44,17 @@
     "outputs": [],
     "profile": "testing",
     "reason": "network_present",
-    "schema_version": "1.0.0",
+    "residue": {
+      "devices": 0,
+      "disks": 0,
+      "mounts": 0,
+      "processes": 0
+    },
+    "schema_version": "1.1.0",
     "settings": null,
     "state": "REFUSED",
     "teardown": "CLEAN",
-    "usage": null
+    "usage": null,
+    "worker": "748941ac452c69d99826337a478693a5"
   }
 }

@@ -46,6 +46,10 @@ class Checkout(Patches):
         self.refused("stale_base", self.repairs.open, lease, T1)
         self.assertEqual(self.repairs.workspaces.leftovers(), [])
 
+    def test_the_lease_must_allow_patches(self) -> None:
+        lease = self.world.write_lease(operations=["run_worker"], worker_profile="testing")
+        self.refused("operation_not_allowed", self.world.repairs.open, lease, T1)
+
     def test_one_worktree_per_lease(self) -> None:
         worktree = self.world.worktree()
         self.refused("workspace_reused", self.repairs.open, worktree.lease_id, T1)
@@ -407,6 +411,11 @@ class Approving(Patches):
                     self.assertEqual(world.repairs.approved(record, approval, T1).id, "reviewer:one")
                     world.store.revoke(named(world)[name])
                     self.refused("revoked", world.repairs.approved, record, approval, T1)
+
+    def test_only_a_proposal_can_be_approved(self) -> None:
+        self.world.worktree()
+        opened = self.world.store.records.history("repair.worktree")[-1]
+        self.refused("not_proposed", self.world.repairs.approved, opened, None, T1)
 
     def test_a_revoked_proposal_cannot_be_approved(self) -> None:
         _, record, _ = self.world.repaired()

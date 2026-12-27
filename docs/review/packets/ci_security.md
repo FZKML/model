@@ -25,6 +25,7 @@ A review covers these commits only.
 - `requirements.txt`
 - `src/ci_collector/`
 - `src/parsing/`
+- `src/task_pipeline/`
 - `src/worker/`
 - `tests/ci_controls/`
 - `tools/`

@@ -1,5 +1,6 @@
 """A scripted backend. It never executes a command: a test function writes the output."""
 
+import hashlib
 import tempfile
 from collections.abc import Callable
 from datetime import timedelta
@@ -11,7 +12,7 @@ from fzkml_common import Record, parse_time, seal, sha256
 from support import copy, digest, encode, note
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
-from worker import Exit, Outcome, Runner, profiles
+from worker import Destroyed, Exit, Outcome, Runner, Started, profiles
 
 IMAGE = digest("9")
 SOURCE = b"synthetic source\n"
@@ -36,15 +37,19 @@ class MockBackend:
         self.script = script
         self.observed = observed
         self.clean = True
+        self.instances = 0
         self.code = 0
         self.usage = dict(USAGE)
         self.calls: list[str] = []
         self.meddle: Callable[[dict[str, Any]], object] = lambda settings: None
 
-    def start(self, settings: dict[str, Any], workspace: Path) -> Any:
+    def start(self, settings: dict[str, Any], workspace: Path) -> Started:
         self.calls.append("start")
         self.meddle(settings)
-        return {**copy(settings), "boundary": "mock", **self.observed}
+        self.instances += 1
+        # The workspace is new for every run, so its name makes the identity new as well.
+        name = hashlib.sha256(f"{workspace.name}:{self.instances}".encode()).hexdigest()[:32]
+        return Started(name, {**copy(settings), "boundary": "mock", **self.observed})
 
     def run(self, settings: dict[str, Any], workspace: Path, step: Callable[[], None]) -> Exit:
         self.calls.append("run")
@@ -52,9 +57,9 @@ class MockBackend:
         self.meddle(settings)
         return Exit(self.code, self.usage)
 
-    def destroy(self, workspace: Path) -> bool:
+    def destroy(self, workspace: Path) -> Destroyed:
         self.calls.append("destroy")
-        return self.clean
+        return Destroyed(0 if self.clean else 1, 0, 0, 0)
 
 
 class WorkerWorld(BrokerWorld):
@@ -86,6 +91,22 @@ class WorkerWorld(BrokerWorld):
             "name": "synthetic/worker", "digest": IMAGE, "profiles": sorted(profiles()),
             "sbom_digest": digest("1"), "provenance_digest": digest("2"), "expires_at": LATER, **changes,
         }, role)
+
+    def host(self, **changes: Any) -> Record:
+        """A made-up host. No such machine exists."""
+        names = ("firmware", "kernel", "hypervisor", "vmm", "backend", "guest_image")
+        payload = {
+            "schema_version": "1.0.0", "candidate": "kvm_microvm_bare_metal", "boundary": "microvm",
+            "components": [
+                {"name": name, "version": "synthetic-1", "digest": IMAGE if name == "guest_image" else digest(str(number))}
+                for number, name in enumerate(names)
+            ],
+            "profiles": ["testing"], "measurements": digest("e"), **changes,
+        }
+        return seal(
+            kind="worker.host", subject_id="synthetic:host", payload=payload, purpose="evidence",
+            actor={"id": "test:producer", "role": "producer"}, policy_epoch=self.store.epoch, created_at=T0,
+        )
 
     def job(self, files: dict[str, bytes] | None = None, **changes: Any) -> Record:
         profile = changes.get("profile", "testing")
