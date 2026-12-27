@@ -5,14 +5,13 @@ from typing import Any
 from fzkml_common import loads, sha256, verify
 from gen.scorecard import build
 from readiness import CRITERIA, EVENT, Readiness, regressions, verdict_scope
-from readiness_support import COMMITS, DOMAIN, UNBLOCKED, ReadinessWorld, climbed
+from readiness_support import COMMITS, DOMAIN, PLATFORM, RAW, UNBLOCKED, ReadinessWorld, climbed
 from reviewer import DOMAINS
 from reviewer_support import EXPIRES, HEAD, IDS
 from routing import REVERT_WHEN
 from support import ContractTest, copy, digest, reseal
 from trust_boundary import Principal
 from trust_support import LATER, T1
-from verdict_support import LOG
 
 
 class WithWorld(ContractTest):
@@ -43,7 +42,7 @@ class Today(ContractTest):
         self.assertEqual(found["levels"][0]["reasons"], ["authoritative_register_unresolved"])
         self.refused("level_blocked", world.readiness.claim, world.ask(0), T1)
         self.refused("lower_level_not_qualified", world.readiness.claim, world.ask(1), T1)
-        self.refused("not_qualified", world.readiness.require, "core", DOMAIN, 0, COMMITS, T1)
+        self.refused("not_qualified", world.readiness.require, "core", DOMAIN, 0, COMMITS, T1, PLATFORM)
 
     def test_criteria_name_six_levels_and_fit_verdict_scopes(self) -> None:
         self.assertEqual([item["level"] for item in CRITERIA["levels"]], list(range(6)))
@@ -63,17 +62,17 @@ class Climbing(WithWorld):
         self.refused("lower_level_not_qualified", self.claim, 1)
         for level in range(6):
             self.claim(level)
-            self.readiness.require("core", DOMAIN, level, COMMITS, T1)
+            self.readiness.require("core", DOMAIN, level, COMMITS, T1, PLATFORM)
             if level < 5:
-                self.refused("not_qualified", self.readiness.require, "core", DOMAIN, level + 1, COMMITS, T1)
+                self.refused("not_qualified", self.readiness.require, "core", DOMAIN, level + 1, COMMITS, T1, PLATFORM)
         found = self.world.look()
         self.assertEqual((found["effective_level"], found["advancement"]), (5, "OPEN"))
-        self.readiness.require("core", DOMAIN, 5, COMMITS, T1)
+        self.readiness.require("core", DOMAIN, 5, COMMITS, T1, PLATFORM)
 
     def test_products_and_domains_stay_apart(self) -> None:
         self.world.climb(1)
         self.assertEqual((self.world.states("os"), self.world.states("core", "privacy")), ("UUUUUU", "UUUUUU"))
-        self.refused("not_qualified", self.readiness.require, "os", DOMAIN, 0, COMMITS, T1)
+        self.refused("not_qualified", self.readiness.require, "os", DOMAIN, 0, COMMITS, T1, PLATFORM)
         self.refused("lower_level_not_qualified", self.claim, 1, "os")
 
     def test_evidence_for_another_scope_does_not_count(self) -> None:
@@ -105,7 +104,7 @@ class Climbing(WithWorld):
         self.refused("requirements_not_covered", self.claim, 0, given=given, evidence=rows)
 
     def test_a_scorecard_or_status_is_not_a_verdict(self) -> None:
-        status = self.readiness.status("core", DOMAIN, COMMITS, T1)
+        status = self.readiness.status("core", DOMAIN, COMMITS, T1, PLATFORM)
         self.world.store.records.append(status)
         given = {**self.world.verdicts(0), "rights_decided": status["envelope"]["digest"]}
         self.refused("unknown_verdict", self.claim, 0, given=given)
@@ -131,10 +130,10 @@ class Climbing(WithWorld):
 
     def test_questions_outside_the_ledger(self) -> None:
         for product, domain, level in (("model", DOMAIN, 0), ("core", "poetry", 0), ("core", DOMAIN, 6), ("core", DOMAIN, -1)):
-            self.refused("unknown_scope", self.readiness.require, product, domain, level, COMMITS, T1)
+            self.refused("unknown_scope", self.readiness.require, product, domain, level, COMMITS, T1, PLATFORM)
         for scope in (("core", "poetry", COMMITS), ("core", [], COMMITS), ("core", DOMAIN, None), ([], DOMAIN, COMMITS)):
             self.refused("unknown_scope", self.readiness.status, *scope, T1)
-        self.refused("unknown_scope", self.readiness.require, "core", DOMAIN, "0", COMMITS, T1)
+        self.refused("unknown_scope", self.readiness.require, "core", DOMAIN, "0", COMMITS, T1, PLATFORM)
 
 
 class RealVerdicts(WithWorld):
@@ -145,7 +144,7 @@ class RealVerdicts(WithWorld):
         given = self.world.decided(0, HEAD)
         self.world.readiness.claim(self.world.ask(0, given=given, commits=commits), T1)
         self.assertEqual(self.world.states(commits=commits), "QUUUUU")
-        self.world.store.revoke(sha256(LOG))
+        self.world.store.revoke(sha256(RAW))
         self.assertEqual(self.world.states(commits=commits), "LUUUUU")
 
 
@@ -187,8 +186,8 @@ class Lapsing(WithWorld):
         self.assertEqual(self.world.states(), "QLLUUU")
         self.assertEqual(self.reasons(2), ["lower_level_not_qualified"])
         self.assertEqual(self.world.look()["effective_level"], 0)
-        self.readiness.require("core", DOMAIN, 0, COMMITS, T1)
-        self.refused("not_qualified", self.readiness.require, "core", DOMAIN, 2, COMMITS, T1)
+        self.readiness.require("core", DOMAIN, 0, COMMITS, T1, PLATFORM)
+        self.refused("not_qualified", self.readiness.require, "core", DOMAIN, 2, COMMITS, T1, PLATFORM)
 
     def test_a_new_policy_epoch(self) -> None:
         self.world.store.advance_epoch(self.world.ledger, "rule_changed")
@@ -349,7 +348,7 @@ class RollingBack(WithWorld):
 
     def test_replaying_a_prior_checkpoint_after_a_withdrawal(self) -> None:
         """The acceptance test in #43, with every record an old copy could contain."""
-        checkpoint = self.readiness.status("core", DOMAIN, COMMITS, T1)
+        checkpoint = self.readiness.status("core", DOMAIN, COMMITS, T1, PLATFORM)
         self.assertEqual(checkpoint["payload"]["effective_level"], 3)
         old = [self.world.store.records.head("readiness.claim", f"readiness:core:{DOMAIN}:l{level}") for level in range(4)]
         self.world.happens("evidence_withdrawn", product=None, domain=None, level=5, withdrawn=digest("a"))
@@ -357,15 +356,15 @@ class RollingBack(WithWorld):
         for record in old:
             self.assertFalse(self.world.store.records.append(record))
         self.assertEqual(self.world.states(), "FFFFUF")
-        self.refused("not_qualified", self.readiness.require, "core", DOMAIN, 0, COMMITS, T1)
+        self.refused("not_qualified", self.readiness.require, "core", DOMAIN, 0, COMMITS, T1, PLATFORM)
         fresh = Readiness(self.world.register, self.world.verifier, UNBLOCKED)
-        self.refused("not_qualified", fresh.require, "core", DOMAIN, 0, COMMITS, T1)
+        self.refused("not_qualified", fresh.require, "core", DOMAIN, 0, COMMITS, T1, PLATFORM)
 
 
 class Records(WithWorld):
     def test_a_status_grants_nothing(self) -> None:
         self.world.climb(0)
-        record = verify(self.readiness.status("core", DOMAIN, COMMITS, T1))
+        record = verify(self.readiness.status("core", DOMAIN, COMMITS, T1, PLATFORM))
         self.assertEqual(record["envelope"]["decision"], {
             "outcome": "NO_DECISION", "reasons": ["status_only"], "invalidated_by": record["envelope"]["decision"]["invalidated_by"]})
         self.assertEqual(record["payload"]["authority"], "NONE")

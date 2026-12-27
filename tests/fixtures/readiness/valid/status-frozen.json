@@ -11,6 +11,8 @@
         "critical_regression",
         "evidence_withdrawn",
         "expired",
+        "hardware_changed",
+        "model_changed",
         "source_commit_changed",
         "unauthorized_action"
       ],
@@ -19,22 +21,22 @@
         "status_only"
       ]
     },
-    "digest": "sha256:b57537d0887ec907e9491d170674e110d9b22cec311a1db517bf5998d14bb8c6",
+    "digest": "sha256:ca3d4dcf95680a21c4996716402c6656a8a34f22ff22fb2162ff8ff8e5095356",
     "inputs": [
       {
-        "digest": "sha256:0b5c179c6551184ef5050942a2d8c956d222772a8b29aa3973fbbdf2b3ab3aea",
+        "digest": "sha256:bab5c5b6bbcec947593c440d96e0d68d5ee741f67141dc48b2f219d827068339",
         "id": "readiness:core:kernel:l0",
         "revision": "1",
         "role": "l0"
       },
       {
-        "digest": "sha256:5eea3c22683771f9cd905532213e308a8b93892c0b4dec0edc40e2adfb343e9c",
+        "digest": "sha256:e975019e63da00e834c76456359d7dfb952fddc429103c6d1cd6b56e2471dab1",
         "id": "readiness:core:kernel:l1",
         "revision": "1",
         "role": "l1"
       },
       {
-        "digest": "sha256:aeabf5067551435773ec6b31050cbad027adf8743b75b0ae326f213b8a9fdf9f",
+        "digest": "sha256:2d382886f945e739ce7ce7aab37ab1f3bf65ce6f93b544f30dfd92693cb7c432",
         "id": "readiness:core:kernel:l2",
         "revision": "1",
         "role": "l2"
@@ -46,7 +48,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:73cd58b86d97525881ee52837da4c41a2a90b8f8bc360b5033bc593c84cd6162",
+      "digest": "sha256:18b9fb17beb300116dbc3c4a1b1b26da8c8c6c70bad76bd60f83c68909c29943",
       "id": "readiness:core:kernel"
     }
   },
@@ -62,19 +64,19 @@
     "effective_level": 1,
     "levels": [
       {
-        "claim": "sha256:0b5c179c6551184ef5050942a2d8c956d222772a8b29aa3973fbbdf2b3ab3aea",
+        "claim": "sha256:bab5c5b6bbcec947593c440d96e0d68d5ee741f67141dc48b2f219d827068339",
         "level": 0,
         "reasons": [],
         "state": "QUALIFIED"
       },
       {
-        "claim": "sha256:5eea3c22683771f9cd905532213e308a8b93892c0b4dec0edc40e2adfb343e9c",
+        "claim": "sha256:e975019e63da00e834c76456359d7dfb952fddc429103c6d1cd6b56e2471dab1",
         "level": 1,
         "reasons": [],
         "state": "QUALIFIED"
       },
       {
-        "claim": "sha256:aeabf5067551435773ec6b31050cbad027adf8743b75b0ae326f213b8a9fdf9f",
+        "claim": "sha256:2d382886f945e739ce7ce7aab37ab1f3bf65ce6f93b544f30dfd92693cb7c432",
         "level": 2,
         "reasons": [
           "critical_regression"
@@ -109,7 +111,11 @@
     "open_events": [
       "sha256:6af79570c21fe636df62ea2c6f6d97a5bc5d5373823694c7247190064efdf237"
     ],
+    "platform": {
+      "hardware": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "model": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    },
     "product": "core",
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0"
   }
 }
