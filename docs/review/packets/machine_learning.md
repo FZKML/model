@@ -20,6 +20,7 @@ A review covers these commits only.
 
 - `src/gateway/`
 - `src/model_manifest/`
+- `src/trial_replay/`
 
 ## Expertise needed
 
