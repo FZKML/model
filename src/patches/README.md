@@ -63,7 +63,20 @@ kind is refused, such as a feature without a test or a refactoring that touches 
 that will be required. Pass the plan to `submit`, and any other change is refused as `outside_plan` or
 `plan_incomplete`.
 
-Only a repair can become a proposal today, because `submit` needs a test that failed before.
+## What each kind must show
+
+The plan decides the kind. Without a plan it is a repair, so work cannot skip its tests by not having one.
+
+| Kind | `before` runs on | `after` must show | Also |
+|---|---|---|---|
+| `repair` | The old tree. The named tests fail | They pass, and nothing else breaks | |
+| `feature` | `Repairs.new_tests_tree`: old code, new tests. The new tests fail | They pass, and nothing else breaks | A test that already passes on the old code shows nothing |
+| `refactor` | The old tree | Exactly the same tests with the same outcomes | No test and no dependency file may change |
+| `dependency_update` | The old tree | Nothing breaks | An independent review |
+| `documentation` | No run | No run | Only text files outside tests and dependencies |
+
+**Any** change to a dependency file, also inside a repair, needs an independent review for `edit_protected_path` on
+this exact diff. Tests cannot say where a package comes from or what its licence allows.
 
 ## Pull request text
 
@@ -73,7 +86,7 @@ record is shown as code, so it cannot close issues, mention people or add headin
 ## When evidence counts
 
 Both runs must use the same fixture, toolchain, environment and command. The first must be on the base
-tree, the second on the proposed tree. Otherwise the attempt is `REJECTED`:
+tree, or for a feature on the old code with the new tests, the second on the proposed tree. Otherwise the attempt is `REJECTED`:
 
 | Reason | Cause |
 |---|---|
@@ -82,6 +95,9 @@ tree, the second on the proposed tree. Otherwise the attempt is `REJECTED`:
 | `failure_not_reproduced` | The named tests did not fail before |
 | `failure_remains` | They do not pass afterwards. Skipped is not passed |
 | `test_removed`, `regression` | A test disappeared, or one that passed no longer does |
+| `behaviour_changed` | A refactoring changed the outcome of a test, or added one |
+| `nothing_tested` | No test passed before, so nothing can show that nothing broke |
+| `dependency_not_reviewed` | A dependency file changed, and nobody independent reviewed it |
 
 `evidence.boundary` says how isolated the runs were. **`mock` means nothing was executed.** All evidence
 in this repository is `mock`.
@@ -95,8 +111,11 @@ approval. So does a withdrawn lease.
 
 ## Limits
 
-- `tests/` of this repository is not protected, because most repairs must add tests. A new test
-  that checks nothing is not noticed.
+- `tests/` of this repository is not protected, because most repairs must add tests. A new test that checks
+  nothing is noticed only for a feature, and only if it passes on the old code.
+- A refactoring is as well shown as its tests are good. Files without a test are listed as a risk.
+- A feature that extends an existing test file needs a review if its other new tests already pass on the old code.
+- `documentation` goes by the name of a file. Some project could run a text file.
 - The text check can be fooled, for example by a new helper that replaces an old one, a settings file that deselects
   tests, or `if (x) {` around an assertion in a language without meaningful indentation. The old tests on the
   new code catch most of this, but only as far as those tests go.

@@ -36,6 +36,27 @@ def compare(
     return "repair_shown"
 
 
+def compare_unchanged(
+    before: dict[str, Any], after: dict[str, Any], *, base_tree: str, new_tree: str, exactly: bool
+) -> str:
+    """Return ``no_regression`` if the same tests do the same on both trees, or the reason why not.
+
+    ``exactly`` also refuses a test that failed before and passes now, because a refactoring changes nothing.
+    """
+    if before["tree"] != base_tree or after["tree"] != new_tree:
+        return "evidence_for_another_tree"
+    if any(before[name] != after[name] for name in _SAME):
+        return "evidence_not_comparable"
+    old, new = outcomes(before), outcomes(after)
+    if "passed" not in old.values():
+        return "nothing_tested"
+    if not old.keys() <= new.keys():
+        return "test_removed"
+    if any(new[test] != "passed" for test, outcome in old.items() if outcome == "passed"):
+        return "regression"
+    return "behaviour_changed" if exactly and old != new else "no_regression"
+
+
 def compare_old_tests(
     before: dict[str, Any], original: dict[str, Any], *, base_tree: str, tree: str, targets: list[str]
 ) -> str:
