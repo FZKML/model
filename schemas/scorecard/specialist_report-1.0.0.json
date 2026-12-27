@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/specialist_report-1.0.0.json",
+  "title": "Specialist practice report payload, version 1.0.0",
+  "description": "Counts for each arm and slice on public practice cases. It is never evidence about a model and promotes nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "development",
+    "promotes",
+    "cases",
+    "cases_sha256",
+    "limits",
+    "arms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "development": {
+      "const": true
+    },
+    "promotes": {
+      "const": "nothing"
+    },
+    "cases": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "cases_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_bytes",
+        "max_ms"
+      ],
+      "properties": {
+        "max_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "max_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arm",
+          "slices"
+        ],
+        "properties": {
+          "arm": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "slices": {
+            "type": "array",
+            "minItems": 6,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "slice",
+                "cases",
+                "answered",
+                "abstained",
+                "errors",
+                "latency_ms_median",
+                "latency_ms_most",
+                "identity",
+                "missing",
+                "citations",
+                "abstention",
+                "supported",
+                "delta"
+              ],
+              "properties": {
+                "slice": {
+                  "enum": [
+                    "rust_features",
+                    "change_impact",
+                    "experiment_provenance",
+                    "privacy_evidence",
+                    "checker_scope",
+                    "citation_abstention"
+                  ]
+                },
+                "cases": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "answered": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "abstained": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "errors": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "latency_ms_median": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "latency_ms_most": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "identity": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "met",
+                    "of"
+                  ],
+                  "properties": {
+                    "met": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    },
+                    "of": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    }
+                  }
+                },
+                "missing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "met",
+                    "of"
+                  ],
+                  "properties": {
+                    "met": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    },
+                    "of": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    }
+                  }
+                },
+                "citations": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "met",
+                    "of"
+                  ],
+                  "properties": {
+                    "met": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    },
+                    "of": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    }
+                  }
+                },
+                "abstention": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "met",
+                    "of"
+                  ],
+                  "properties": {
+                    "met": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    },
+                    "of": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    }
+                  }
+                },
+                "supported": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "met",
+                    "of"
+                  ],
+                  "properties": {
+                    "met": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    },
+                    "of": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                    }
+                  }
+                },
+                "delta": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "identity",
+                    "missing",
+                    "citations",
+                    "abstention",
+                    "supported"
+                  ],
+                  "properties": {
+                    "identity": {
+                      "type": "integer"
+                    },
+                    "missing": {
+                      "type": "integer"
+                    },
+                    "citations": {
+                      "type": "integer"
+                    },
+                    "abstention": {
+                      "type": "integer"
+                    },
+                    "supported": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

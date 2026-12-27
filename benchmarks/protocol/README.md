@@ -142,6 +142,42 @@ scores them. Use it to test an adapter, the graders and the scoring before any r
   give another result.
 - The tasks are small and regular. They do not show how hard a real task is, so do not set thresholds with them.
 
+## Specialist practice cases
+
+`scorecard.specialist` (#163) makes 120 public cases, 20 for each of six questions. They show where a deterministic check is
+enough. **A result is never evidence about a model**, and custody refuses the cases.
+
+| Slice | Question | Reference |
+|---|---|---|
+| `rust_features` | Which features are on in this build? | Follows the manifests |
+| `change_impact` | Which Core and OS components can change? | Follows the imports |
+| `experiment_provenance` | Which runs used this code and data? | Compares both identities |
+| `privacy_evidence` | Is a claim calculated, measured or unsupported? | Reads basis and mechanism |
+| `checker_scope` | Which claims passed for this statement and build? | Compares all three fields |
+| `citation_abstention` | Which value does the document give? | Reads the field |
+
+- Cases come in pairs. The second one changes the revision, the authority or the evidence, and the answer changes with it.
+- Five measures stay separate: names, missing evidence, exact citations, correct abstention, and no unsupported statement.
+- A citation names the exact content. If the content changes, the old citation is stale. A quoted record proves nothing.
+
+```python
+from scorecard.specialist import abstaining_arm, compare, reference_arm, stale_arm, suite
+
+report = compare(suite(seed=1), {"baseline": reference_arm, "stale": stale_arm, "abstaining": abstaining_arm})
+```
+
+An arm is a function from a prompt to a `Reply`. All arms get the same cases and limits. The report has counts for each slice and the
+difference to `baseline`, but no prompt or reply. `listing(seed)` names the cases for another module, such as the trial replay of #146.
+
+| Refused as | Reason |
+|---|---|
+| `slice_missing`, `case_repeated` | The suite is not complete, or has a case twice |
+| `case_contaminated` | A case is not exactly what the generator makes |
+| `baseline_missing`, `pairs_incomplete` | No arm to compare with, or half a pair |
+
+**Limits.** The reference reads tidy records and gets every case right. Real files are not tidy, so this says nothing about how hard the
+real question is. A model can only show here that it does not fall behind.
+
 ## Running it
 
 1. Fill in `baseline`, `hardware` and `cost_limit_micros` in [`protocol.json`](protocol.json). They are

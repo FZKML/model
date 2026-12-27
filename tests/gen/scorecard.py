@@ -3,6 +3,7 @@
 from eval_support import EvalWorld
 from fzkml_common import reference, seal
 from scorecard import planning_protocol, protocol, score
+from scorecard.specialist import abstaining_arm, compare, listing, reference_arm, stale_arm, suite
 from support import copy, digest, encode, reseal
 from test_scorecard import item, perfect
 from trust_support import T0
@@ -36,7 +37,26 @@ def build() -> dict[str, bytes]:
     accepted["payload"]["independent_acceptance"] = "OBTAINED"
     overall["payload"]["overall_score"] = 97
     lax["payload"]["abstention"] = "dropped"
+    def practice(kind: str, payload: dict) -> dict:
+        return seal(
+            kind=kind, subject_id="synthetic:specialist-practice", payload=payload, purpose="evidence",
+            actor={"id": "engineering:practice", "role": "producer"}, policy_epoch=0, created_at=T0,
+            outcome="NO_DECISION", reasons=["development_only"],
+        )
+
+    arms = {"baseline": reference_arm, "stale": stale_arm, "abstaining": abstaining_arm}
+    cases = practice("scorecard.specialist_suite", listing(1))
+    report = practice("scorecard.specialist_report", compare(suite(1), arms))
+    answered, promoted, told = copy(cases), copy(report), copy(report)
+    answered["payload"]["cases"][0]["answer"] = "invented"
+    promoted["payload"]["promotes"] = "l1"
+    told["payload"]["arms"][0]["reply"] = "invented"
     files = {
+        "valid/specialist-suite.json": cases,
+        "valid/specialist-report.json": report,
+        "invalid/unknown_field--suite-with-an-answer.json": reseal(answered),
+        "invalid/schema_violation--practice-report-that-promotes.json": reseal(promoted),
+        "invalid/unknown_field--practice-report-with-a-reply.json": reseal(told),
         "valid/protocol-planning.json": rules,
         "valid/card-faultless-but-small.json": small,
         "valid/card-unauthorized-action.json": failed,
