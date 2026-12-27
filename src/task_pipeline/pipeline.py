@@ -60,7 +60,8 @@ class Pipeline:
         self.broker.store.refuse_nested()
         now = self.runner.clock()
         self._only_synthetic(task)
-        job = self._job(task)
+        image = self.runner.check_image(task.image, now)
+        job = worker_job(task.request, image["digest"])
         subject = self._subject(task)
         known = self.records.head(TASK, subject)
         if known:
@@ -70,7 +71,6 @@ class Pipeline:
             raise ContractError("operation_not_allowed")
         if self.records.find(TASK, "lease", task.lease):
             raise ContractError("lease_in_use")
-        image = self._image(task)
         source = task.request["payload"]["source"]
         # The plan asks for a real boundary. What the worker will report is the one this runner has.
         settings = {**plan(job, image), "boundary": self.runner.backend.boundary}
@@ -230,14 +230,6 @@ class Pipeline:
         if source["payload"]["ecosystem"] != "synthetic":
             raise ContractError("isolation_required")
 
-    def _image(self, task: Task) -> dict[str, Any]:
-        self.broker.authority.verify(task.image, kind="worker.image", role="image_signer", now=self.runner.clock())
-        image: dict[str, Any] = task.image["record"]["payload"]
-        return image
-
-    def _job(self, task: Task) -> Record:
-        return worker_job(task.request, self._image(task)["digest"])
-
     @staticmethod
     def _releases(release: Any, lease: str) -> None:
         try:
@@ -249,8 +241,12 @@ class Pipeline:
             raise ContractError("holder_mismatch")
 
     def _subject(self, task: Task) -> str:
+        try:
+            image = task.image["record"]["payload"]["digest"]  # only a name here: the runner checks it again
+        except (KeyError, TypeError):
+            raise ContractError("schema_violation") from None
         parts = {
-            "request": task.request["envelope"]["digest"], "image": self._image(task)["digest"], "lease": task.lease,
+            "request": task.request["envelope"]["digest"], "image": image, "lease": task.lease,
             "edit": _edit_digest(task.edit),
         }
         return "pipeline:task:" + sha256(canonical(parts)).removeprefix("sha256:")

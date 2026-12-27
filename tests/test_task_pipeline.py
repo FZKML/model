@@ -137,6 +137,28 @@ class Refused(Tasks):
         self.refused("execution_disabled", world.pipeline.request, fine.task)
         self.assertEqual((prepared.reads, fine.reads, world.backend.calls), (0, 0, []))
 
+    def test_an_image_that_may_not_run(self) -> None:
+        world = self.world
+        prepared = Prepared(world)
+        for code, image in (
+            ("image_expired", world.image(expires_at=T1)), ("image_negative", world.speak(
+                "images", "worker.image", world.image()["record"]["payload"], "image_signer", outcome="DENY")),
+            ("schema_violation", {}),
+        ):
+            with self.subTest(code):
+                self.refused(code, world.pipeline.request, replace(prepared.task, image=image))
+        self.assertEqual(states(world), [])
+
+    def test_an_image_that_ran_out_after_the_grant(self) -> None:
+        world = self.world
+        prepared = Prepared(world)
+        prepared.task = replace(prepared.task, image=world.image(expires_at="2030-01-01T00:01:10Z"))
+        prepared.grant()
+        world.pass_time(20)
+        result = prepared.run()
+        self.assertEqual((result.succeeded, result.record["payload"]["reason"]), (False, "image_expired"))
+        self.assertEqual(world.left_over(), [])
+
     def test_the_lease_must_allow_both_parts(self) -> None:
         for options in ({"operations": ["run_worker"]}, {"operations": ["propose_patch"], "worker_profile": None}):
             prepared = Prepared(self.world, **options)

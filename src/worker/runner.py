@@ -135,7 +135,7 @@ class Runner:
         if self.workspaces.leftovers() or self._open_runs():
             raise ContractError("slot_unclean")
         now = self.clock()
-        approved = self._image(image, now)
+        approved = self.check_image(image, now)
         settings = plan(job, approved)
         self._check_inputs(job["payload"], inputs)
         wanted = job["payload"]
@@ -253,7 +253,8 @@ class Runner:
 
     # Checks
 
-    def _image(self, statement: Any, now: str) -> dict[str, Any]:
+    def check_image(self, statement: Any, now: str) -> dict[str, Any]:
+        """The image that ``statement`` allows now. Starts nothing."""
         signer = self.broker.authority.verify(statement, kind=IMAGE, role="image_signer", now=now)
         if signer.plane != "governance":
             raise ContractError("issuer_outside_governance")
