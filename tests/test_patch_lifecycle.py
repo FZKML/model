@@ -9,7 +9,7 @@ from fzkml_common import ContractError
 from patch_support import FIXED, PatchWorld, run_git
 from patches import make_plan, pull_request
 from patches.tests_changed import findings, is_test, with_old_tests
-from support import ContractTest, copy, reseal
+from support import ContractTest, copy, note, reseal
 from trust_support import T1
 
 BASE_TEST = (
@@ -401,8 +401,21 @@ class Metadata(Lifecycle):
         changed["payload"]["status"] = "REJECTED"
         self.refused("not_proposed", pull_request, reseal(changed), 23)
         changed["payload"]["status"] = "PROPOSED"
+        self.refused("not_proposed", pull_request, note(), 23)
         changed["payload"]["attempt"] = 9
         self.refused("digest_mismatch", pull_request, changed, 23)
+
+    def test_what_is_missing_is_said(self) -> None:
+        record, _ = self.world.submit(self.edited({"src/sum.py": FIXED}))
+        body = pull_request(record, 23)["body"]
+        self.assertIn("existing tests were not changed", body)
+        self.assertIn("- None recorded", body)
+        # A proposal from before test changes were recorded.
+        older = copy(record)
+        older["payload"]["schema_version"] = "1.0.0"
+        for name in ("plan", "tests"):
+            del older["payload"][name]
+        self.assertIn("not recorded", pull_request(reseal(older), 23)["body"])
 
     def test_a_long_title_is_shortened(self) -> None:
         worktree = self.edited({"src/sum.py": FIXED})
