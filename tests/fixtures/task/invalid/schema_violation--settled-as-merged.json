@@ -14,7 +14,7 @@
         "completed"
       ]
     },
-    "digest": "sha256:9b39deb69f46f7b3f69b664d108e888b127e2720b4c926a021664bd70a3bd0ea",
+    "digest": "sha256:61f88f414f333cd750d56942965ccf356573a29b86cbb049af4cb17fa13edf88",
     "inputs": [],
     "kind": "task.settlement",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:cfe07be54615f38e31559b2fbb58d443169db83291695ef6c2bd3b7d62021fbd",
+      "digest": "sha256:ecf37ec100445ffa99b63ab5967312dc9498162e0e1edc04ca2ee62866281ca6",
       "id": "task:settlement:82505b9ec5b40e116145ac98c9375079cb3942f5240e4de60d22e15895c940ec"
     }
   },
@@ -38,7 +38,8 @@
       "output_bytes": 0,
       "tokens": 0
     },
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
+    "stated_by": "executor",
     "used": {
       "actions": 1,
       "cost_microunits": 0,

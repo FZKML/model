@@ -42,6 +42,7 @@ class Story:
         self.head = 1
         self.writes: list[tuple[str, list[str]]] = []
         self.seen: Counter[str] = Counter()
+        self.lost: list[str] = []
 
     def later(self, seconds: int) -> str:
         return (parse_time(self.now) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -62,8 +63,16 @@ class Story:
             self.seen["restarted"] += 1
         elif roll < 0.10:
             self.world.broker.sweep(self.now)
+        elif roll < 0.15 and self.lost:
+            self.confirm(self.lost.pop(0))
         else:
             self.step(self.random.choice(self.agents))
+
+    def confirm(self, lease: str) -> None:
+        """Someone looked: the machine is gone. A lease may still be in force, so it is cancelled first."""
+        self.world.end(lease, now=self.now)
+        self.world.end(lease, action="confirm_stopped", now=self.now, schema_version="1.1.0")
+        self.seen["confirmed"] += 1
 
     def step(self, agent: Agent) -> None:
         if self.now < agent.silent_until:
@@ -106,6 +115,7 @@ class Story:
             agent.silent_until = self.later(self.random.randrange(30, 1200))
             self.seen["silent"] += 1
         elif roll < 0.15:  # gone for good: a new agent takes the seat and nobody reports back
+            self.lost.append(agent.lease)
             agent.lease = agent.decision = None
             self.seen["vanished"] += 1
         elif roll < 0.25:
@@ -159,7 +169,7 @@ class Stories(ContractTest):
                         story.event()
                         if len(story.writes) > before:
                             self.one_writer_at_a_time(story)
-                    # Everyone is gone. Time alone must clear up, without help.
+                    # Everyone is gone. Time ends every lease, but it does not say that an executor stopped.
                     story.now = story.later(1801)
                     story.world.broker.sweep(story.now)
                     for agent in story.agents:
@@ -177,6 +187,12 @@ class Stories(ContractTest):
                         base_sha=story.world.heads[REPOSITORY], expires_at=story.later(60),
                     )
                     crossing = story.world.crossing("writer", free, not_before=story.now, expires_at=story.later(60))
+                    left = [*story.lost, *(str(agent.lease) for agent in story.agents if agent.decision)]
+                    if left:
+                        self.assertEqual(story.world.broker.acquire(free, *crossing, story.now).reason, "writer_draining")
+                        seen["held_at_the_end"] += 1
+                    for lease in left:
+                        story.confirm(lease)
                     self.assertEqual(story.world.broker.acquire(free, *crossing, story.now).reason, "lease_granted")
                     seen += story.seen
                 finally:
@@ -184,7 +200,8 @@ class Stories(ContractTest):
         # The stories are only worth something if the difficult things really happened in them.
         for name in (
             "lease_granted", "writer_conflict", "writer_draining", "stale_base", "base_moved", "restarted",
-            "silent", "vanished", "cancelled", "budget_exhausted", "stopped:executor_stalled", "stopped:lease_ended",
+            "silent", "vanished", "cancelled", "budget_exhausted", "confirmed", "held_at_the_end",
+            "stopped:executor_stalled", "stopped:lease_ended",
         ):
             self.assertGreater(seen[name], 0, name)
 
