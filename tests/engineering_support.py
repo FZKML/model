@@ -2,12 +2,13 @@
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from engineering_query import World
 from engineering_query.demo import CORE, OS, WORLD, request
-from fzkml_common import Record
+from fzkml_common import ContractError, Record, sha256
 from retrieval import Access
 
 CANARY = "zebrafinch"
@@ -36,11 +37,57 @@ def lines_of(world: Any, path: str, revision: str = "r1", repository: str = CORE
     return list(found or [])
 
 
+class _Listed(Access):
+    """Reads the grants of the world as they are, without the signed records behind them."""
+
+    grants: dict[str, list[Record]]
+
+    def permitted(self, operation: str, identities: Iterable[str], now: str) -> dict[str, str]:
+        found = {}
+        for key in sorted(set(identities)):
+            rows = [grant["payload"] for grant in self.grants.get(key, [])]
+            if any(row["effect"] == "prohibit" or row["status"] != "active" for row in rows):
+                continue
+            if any(
+                operation in row["operations"] and self.principal in row["principals"]
+                and self.purpose in row["purposes"] and row["not_before"] <= now < row["expires_at"]
+                for row in rows
+            ):
+                found[key] = sha256(key.encode())
+        return found
+
+    @contextmanager
+    def hold(self, operations: Iterable[str], identities: Iterable[str], now: str) -> Iterator[None]:
+        wanted = set(identities)
+        if any(set(self.permitted(name, wanted, now)) != wanted for name in operations):
+            raise ContractError("context_not_permitted")
+        yield
+
+
+class ListedWorld(World):
+    """The world without the rights engine (#9), which takes most of the time of a question.
+
+    Only for tests of what an answer contains. Whoever may read what, and when that ends, is
+    tested with the real engine, and so is every question of the demonstration.
+    """
+
+    def _record(self, payload: dict[str, Any], name: str, previous: Record | None) -> Record:
+        return {"payload": payload, "envelope": {"subject": {"id": name}}}
+
+    def access(self, destination: str = "reader", now: str | None = None) -> Access:
+        session = self.data["session"]
+        access = _Listed(self.rights, session["principal"], session["purpose"], session["audience"], ())
+        access.grants = self.grants
+        return access
+
+
 class Asker:
+    kind: type[World] = World
+
     def __init__(self, change: Callable[[Any], None] = lambda world: None) -> None:
         content = data()
         change(content)
-        self.world = World(content)
+        self.world = self.kind(content)
         self.access = self.world.access()
 
     def ask(
@@ -53,6 +100,12 @@ class Asker:
     def alone(self, core: str = "r1", base: str | None = None) -> list[dict[str, Any]]:
         """Core without the operating system."""
         return request(self.world, "definition", "x", core, base)["repositories"][:1]
+
+
+class Quick(Asker):
+    """See ``ListedWorld`` for when this is allowed."""
+
+    kind = ListedWorld
 
 
 def outcome(answer: Record) -> tuple[str, str]:
@@ -95,5 +148,5 @@ def misquoted(answer: Record, world: Any) -> list[str]:
     return wrong
 
 
-__all__ = ["CANARY", "CORE", "OS", "SUM", "TOTAL", "Asker", "data", "findings", "items", "lines_of",
+__all__ = ["CANARY", "CORE", "OS", "SUM", "TOTAL", "Asker", "Quick", "data", "findings", "items", "lines_of",
            "misquoted", "outcome", "put", "request"]

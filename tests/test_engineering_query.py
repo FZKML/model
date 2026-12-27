@@ -19,6 +19,7 @@ from engineering_support import (
     SUM,
     TOTAL,
     Asker,
+    Quick,
     data,
     findings,
     items,
@@ -50,6 +51,16 @@ class Case(ContractTest):
     @classmethod
     def setUpClass(cls) -> None:
         cls.desk = Asker()
+
+
+class QuickCase(ContractTest):
+    """What an answer contains, without the rights engine. See ``ListedWorld``."""
+
+    desk: Asker
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.desk = Quick()
 
 
 class Definitions(Case):
@@ -93,7 +104,7 @@ class Definitions(Case):
         self.assertEqual(reasons, {("abstained", "no_readable_answer")})
 
 
-class Relations(Case):
+class Relations(QuickCase):
     def test_callers_and_tests_with_their_reasons(self) -> None:
         answer = self.desk.ask("affected", SUM)
         self.assertEqual(set(items(answer, "test")), {
@@ -139,7 +150,7 @@ class Relations(Case):
             put(world, "Cargo.toml", [line.split(", rev")[0] + ', branch = "main" }' if "rev" in line else line
                                       for line in lines], repository=OS)
 
-        answer = Asker(loosen).ask("dependencies", "frames_needed")
+        answer = Quick(loosen).ask("dependencies", "frames_needed")
         self.assertEqual(items(answer, "dependency")["calc"]["status"], "not_pinned")
 
     def test_method_matched_by_name_is_counted_not_cited(self) -> None:
@@ -148,7 +159,7 @@ class Relations(Case):
             put(world, "src/lib.rs", ["pub mod user;", *lines_of(world, "src/lib.rs")])
             world["grants"][0]["paths"].append("src/user.rs")
 
-        desk = Asker(call)
+        desk = Quick(call)
         answer = desk.ask("affected", f"{CORE}#item:calc::round::Rounds::apply")
         self.assertNotIn("item:calc::user::user", items(answer, "caller"))
         self.assertIn("matched_by_name_only", findings(answer))
@@ -223,7 +234,7 @@ class Evidence(Case):
         self.assertNotIn(b"private", canonical(answer))
 
 
-class Changes(Case):
+class Changes(QuickCase):
     def test_rename_is_followed(self) -> None:
         for name in ("half_even", "ties_even"):
             with self.subTest(name):
@@ -243,7 +254,7 @@ class Changes(Case):
             put(world, "tests/sum.rs", None, "r2")
             world["grants"][0]["paths"].append("src/mode.rs")
 
-        desk = Asker(move)
+        desk = Quick(move)
         moved = items(desk.ask("changes", "half_even", "r2", "r1"), "after")["item:calc::mode::ties_even"]
         self.assertEqual((moved["status"], moved["citation"]["path"]), ("renamed", "src/mode.rs"))
         self.assertIn("file_moved", moved["notes"])
@@ -256,7 +267,7 @@ class Changes(Case):
             lines = lines_of(world, "src/round.rs", "r2")
             put(world, "src/round.rs", lines + [line.replace("ties_even", "ties_again") for line in lines[14:]], "r2")
 
-        answer = Asker(twice).ask("changes", "half_even", "r2", "r1")
+        answer = Quick(twice).ask("changes", "half_even", "r2", "r1")
         self.assertEqual(outcome(answer), ("abstained", "ambiguous_rename"))
         self.assertEqual(len(items(answer, "candidate")), 2)
 
@@ -280,7 +291,7 @@ class Changes(Case):
             lines = lines_of(world, "src/round.rs", "r2")
             put(world, "src/round.rs", [line.replace("(-8, 7)", "(-8, 8)") for line in lines], "r2")
 
-        answer = Asker(undo).ask("regression", "RANGE", "r2", "r1")
+        answer = Quick(undo).ask("regression", "RANGE", "r2", "r1")
         self.assertEqual(items(answer, "rule")["numeric:spec/range"]["status"], "contradicted")
 
     def test_no_base(self) -> None:
@@ -288,7 +299,7 @@ class Changes(Case):
         self.assertEqual(outcome(self.desk.ask("regression", None, "r2")), ("abstained", "no_base_revision"))
 
 
-class Regression(Case):
+class Regression(QuickCase):
     def test_changed_body(self) -> None:
         answer = self.desk.ask("regression", SUM, "r2", "r1")
         self.assertIn("item:calc[test sum]::total_adds_all", items(answer, "test"))
@@ -501,6 +512,18 @@ class Grants(ContractTest):
         shown = items(Asker(allowed).ask("specifications", "half_even"), "rule")["numeric:spec/rounding"]
         self.assertEqual(shown["status"], "contradicted")
 
+    def test_the_quick_world_gives_the_same_answers(self) -> None:
+        """Other classes use it, so it has to agree with the engine, also about barred files."""
+        def bar(world: Any) -> None:
+            world["grants"][0]["paths"].remove("src/round.rs")
+
+        for change in (lambda world: None, bar):
+            real, quick = Asker(change), Quick(change)
+            for question, symbol in (("regression", "half_even"), ("evidence", CLAIM), ("gaps", SUM)):
+                with self.subTest(question):
+                    first, second = (desk.ask(question, symbol, "r1") for desk in (real, quick))
+                    self.assertEqual(first["payload"], second["payload"])
+
 
 class Staleness(Case):
     def test_same_question_same_bytes(self) -> None:
@@ -559,7 +582,7 @@ class Details(ContractTest):
             put(world, "tools/src/lib.rs", ["pub fn run() {}"], repository=OS)
             put(world, "requirements.txt", ["calc==9"], repository=OS)
 
-        desk = Asker(crates)
+        desk = Quick(crates)
         kernel = items(desk.ask("dependencies", "frames_needed"), "dependency")
         self.assertEqual({k: (v["status"], v["citation"]["span"]) for k, v in kernel.items()},
                          {"calc": ("declared", [6, 6]), "calc-extra": ("declared", [5, 5])})
@@ -570,12 +593,12 @@ class Details(ContractTest):
             put(world, "Cargo.toml", ["[package]", 'name = "kernel"', "[dependencies]",
                                       '"\\u0063alc" = "=1.0.0"'], repository=OS)
 
-        answer = Asker(table).ask("dependencies", "frames_needed")
+        answer = Quick(table).ask("dependencies", "frames_needed")
         self.assertEqual(outcome(answer), ("abstained", "no_evidence_found"))
         self.assertIn("declaration_not_located", findings(answer))
 
     def test_references(self) -> None:
-        desk = Asker()
+        desk = Quick()
         self.assertIn("cross_repository_use_not_resolved", findings(desk.ask("dependencies", "frames_needed")))
         inside = items(desk.ask("dependencies", TOTAL), "dependency")
         self.assertEqual((inside["item:calc::checked_sum"]["status"], inside["item:calc::checked_sum"]["notes"]),
@@ -584,14 +607,14 @@ class Details(ContractTest):
         self.assertEqual(outcome(desk.ask("dependencies", f"{CORE}#module:calc::round")), ("abstained", "no_evidence_found"))
 
     def test_other_repository_without_a_dependency_or_with_another_pin(self) -> None:
-        desk = Asker()
+        desk = Quick()
         mine = desk.ask("affected", f"{OS}#item:kernel::frames::frames_needed")
         self.assertNotIn("cross_repository_use_not_resolved", findings(mine))
         self.assertNotIn("cross_repository_version_mismatch", findings(desk.ask("affected", SUM)))
         self.assertIn("cross_repository_version_mismatch", findings(desk.ask("affected", SUM, "r2")))
 
     def test_document_that_reaches_a_caller(self) -> None:
-        answer = Asker().ask("affected", SUM)
+        answer = Quick().ask("affected", SUM)
         self.assertEqual(items(answer, "document")["Overflow"]["about"], SUM)
 
     def test_a_rule_that_is_linked_and_then_loses_a_place(self) -> None:
@@ -604,7 +627,7 @@ class Details(ContractTest):
                     "name": name, "path": f"src/{name}.txt", "role": role, "pattern": r"ties to (\w+)"})
                 world["grants"][0]["paths"].append(f"src/{name}.txt")
 
-        desk = Asker(whole)
+        desk = Quick(whole)
         rule = "numeric:spec/rounding"
         answer = desk.ask("specifications", "half_even")
         self.assertEqual(items(answer, "rule")[rule]["status"], "linked")
@@ -624,13 +647,13 @@ class Details(ContractTest):
             beside(world)
             world["grants"][0]["paths"].remove("src/circuit.txt")
 
-        shown = Asker(beside).ask("regression", "half_even", "r2", "r1")
-        barred = Asker(hide).ask("regression", "half_even", "r2", "r1")
+        shown = Quick(beside).ask("regression", "half_even", "r2", "r1")
+        barred = Quick(hide).ask("regression", "half_even", "r2", "r1")
         self.assertNotIn("contract_edited_in_place", findings(shown))
         self.assertNotEqual(items(barred, "rule").get(rule, {}).get("status"), "linked")
 
     def test_a_comment_above_a_symbol_belongs_to_it_and_code_does_not(self) -> None:
-        desk = Asker()
+        desk = Quick()
         self.assertEqual(set(items(desk.ask("specifications", "half_even"), "rule")), {"numeric:spec/rounding"})
         self.assertEqual(set(items(desk.ask("specifications", "RANGE"), "rule")), {"numeric:spec/range"})
         self.assertEqual(outcome(desk.ask("specifications", "Rounds")), ("abstained", "no_evidence_found"))
@@ -640,7 +663,7 @@ class Details(ContractTest):
             lines = lines_of(world, "specs/numeric.json")
             put(world, "specs/numeric.json", [line.replace("version", "edition") for line in lines], "r2")
 
-        desk = Asker(vague)
+        desk = Quick(vague)
         self.assertIn("specification_not_read", findings(desk.ask("gaps", "ties_even", "r2")))
         self.assertIn("specification_not_read", findings(desk.ask("regression", "ties_even", "r2", "r1")))
         self.assertNotIn("specification_not_read", findings(desk.ask("gaps", "half_even")))
@@ -649,12 +672,12 @@ class Details(ContractTest):
         def later(world: Any) -> None:
             put(world, "specs/numeric.json", None, "r2")
 
-        answer = Asker(later).ask("regression", "ties_even", "r2", "r1")
+        answer = Quick(later).ask("regression", "ties_even", "r2", "r1")
         self.assertEqual(outcome(answer)[0], "answered")
         self.assertEqual(items(answer, "rule"), {})
 
     def test_moved_file_and_changed_interface_are_noted_only_then(self) -> None:
-        desk = Asker()
+        desk = Quick()
         for name in (SUM, "half_even"):
             self.assertNotIn("file_moved", next(iter(items(desk.ask("changes", name, "r2", "r1"), "after").values()))["notes"])
         self.assertEqual(items(desk.ask("changes", SUM, "r2", "r1"), "after")["item:calc::checked_sum"]["notes"], [])
@@ -663,7 +686,7 @@ class Details(ContractTest):
             put(world, "src/lib.rs", [line.replace("b: u64)", "b: u128)") for line in lines_of(world, "src/lib.rs", "r2")],
                 "r2")
 
-        wide = Asker(widen)
+        wide = Quick(widen)
         self.assertEqual(items(wide.ask("changes", SUM, "r2", "r1"), "after")["item:calc::checked_sum"]["notes"],
                          ["interface_changed"])
         everything = wide.ask("changes", None, "r2", "r1")
@@ -671,7 +694,7 @@ class Details(ContractTest):
         self.assertNotIn("something_it_uses_changed", findings(wide.ask("changes", SUM, "r2", "r1")))
 
     def test_whole_revision_pairs_renames_and_leaves_out_files(self) -> None:
-        answer = Asker().ask("changes", None, "r2", "r1")
+        answer = Quick().ask("changes", None, "r2", "r1")
         after = items(answer, "after")
         self.assertEqual((after["item:calc::round::ties_even"]["status"], after["item:calc::round::ties_even"]["about"]),
                          ("renamed", f"{CORE}#item:calc::round::half_even"))
@@ -685,7 +708,7 @@ class Details(ContractTest):
             put(world, "tests/sum.rs", [*lines_of(world, "tests/sum.rs"), "struct Helper;"])
             put(world, "tests/sum.rs", lines_of(data(), "tests/sum.rs"), "r2")
 
-        answer = Asker(helper).ask("regression", None, "r2", "r1")
+        answer = Quick(helper).ask("regression", None, "r2", "r1")
         self.assertEqual({k for k, v in items(answer, "test").items() if v["status"] == "deleted"},
                          {"item:calc[test round]::half_goes_to_even"})
 
@@ -695,13 +718,13 @@ class Details(ContractTest):
                      for line in lines_of(world, "tests/sum.rs")]
             put(world, "tests/sum.rs", lines)
 
-        self.assertIn("no_assertion_found", findings(Asker(weak).ask("gaps", SUM)))
-        found = findings(Asker().ask("gaps", SUM))
+        self.assertIn("no_assertion_found", findings(Quick(weak).ask("gaps", SUM)))
+        found = findings(Quick().ask("gaps", SUM))
         self.assertFalse({"no_assertion_found", "no_test_found", "no_specification_found", "no_claim_found"} & found)
 
     def test_gaps_of_claims(self) -> None:
         """Supported claims are no gap. The others are."""
-        claims = items(Asker().ask("gaps", SUM), "claim")
+        claims = items(Quick().ask("gaps", SUM), "claim")
         self.assertEqual({k: v["status"] for k, v in claims.items()}, {"claim:sum-hides-inputs": "insufficient"})
 
     def test_files_that_were_not_parsed(self) -> None:
@@ -709,8 +732,8 @@ class Details(ContractTest):
             put(world, "src/broken.rs", ["fn open( {"])
             world["grants"][0]["paths"].append("src/broken.rs")
 
-        self.assertIn("file_not_parsed", findings(Asker(broken).ask("gaps", SUM)))
-        self.assertNotIn("file_not_parsed", findings(Asker().ask("gaps", SUM)))
+        self.assertIn("file_not_parsed", findings(Quick(broken).ask("gaps", SUM)))
+        self.assertNotIn("file_not_parsed", findings(Quick().ask("gaps", SUM)))
 
     def test_claims_in_two_repositories_and_on_two_names(self) -> None:
         def both(world: Any) -> None:
@@ -718,21 +741,21 @@ class Details(ContractTest):
             other["place"]["path"] = "docs/boot.md"
             world["repositories"][1]["claims"] = {"nodes": [other], "edges": []}
 
-        self.assertEqual(outcome(Asker(both).ask("evidence", CLAIM)), ("abstained", "ambiguous_symbol"))
+        self.assertEqual(outcome(Quick(both).ask("evidence", CLAIM)), ("abstained", "ambiguous_symbol"))
         # A node that is not a claim is not a claim's name.
-        self.assertEqual(outcome(Asker().ask("evidence", "run:sum-cases")), ("abstained", "no_readable_answer"))
+        self.assertEqual(outcome(Quick().ask("evidence", "run:sum-cases")), ("abstained", "no_readable_answer"))
 
     def test_how_each_piece_of_evidence_is_described(self) -> None:
         def pending(world: Any) -> None:
             nodes = world["repositories"][0]["claims"]["nodes"]
             next(row for row in nodes if row["id"] == "run:sum-cases")["outcome"] = None
 
-        shown = items(Asker().ask("evidence", CLAIM), "evidence")
+        shown = items(Quick().ask("evidence", CLAIM), "evidence")
         self.assertEqual(shown["run:sum-cases"]["notes"], ["property_arithmetic", "run_passed", "test"])
-        waiting = Asker(pending).ask("evidence", CLAIM)
+        waiting = Quick(pending).ask("evidence", CLAIM)
         self.assertEqual(items(waiting, "evidence")["run:sum-cases"]["notes"], ["not_run", "property_arithmetic", "test"])
         self.assertEqual(outcome(waiting), ("abstained", "claim_not_supported"))
-        code = items(Asker().ask("evidence", CLAIM), "dependency")["code:checked-sum"]
+        code = items(Quick().ask("evidence", CLAIM), "dependency")["code:checked-sum"]
         self.assertEqual((code["citation"]["path"], code["citation"]["span"], code["notes"]), ("src/lib.rs", [5, 7], []))
 
     def test_implementation_recorded_for_a_whole_file(self) -> None:
@@ -740,7 +763,7 @@ class Details(ContractTest):
             node = next(row for row in world["repositories"][0]["claims"]["nodes"] if row["id"] == "code:checked-sum")
             node["place"]["symbol"] = None
 
-        desk = Asker(file)
+        desk = Quick(file)
         self.assertEqual(set(items(desk.ask("evidence", TOTAL), "claim")), {CLAIM, "claim:sum-hides-inputs"})
         self.assertEqual(outcome(desk.ask("evidence", "RANGE")), ("abstained", "no_evidence_found"))
 
@@ -750,7 +773,7 @@ class Details(ContractTest):
             next(row for row in world["repositories"][0]["claims"]["nodes"]
                  if row["id"] == "source:adder-note")["place"]["path"] = "claims/private.json"
 
-        self.assertEqual(outcome(Asker(aside).ask("evidence", CLAIM))[0], "answered")
+        self.assertEqual(outcome(Quick(aside).ask("evidence", CLAIM))[0], "answered")
 
     def test_empty_file(self) -> None:
         def empty(world: Any) -> None:
@@ -758,7 +781,7 @@ class Details(ContractTest):
             put(world, "src/round.rs", ["pub mod nothing;", *lines_of(world, "src/round.rs")])
             world["grants"][0]["paths"].append("src/round/nothing.rs")
 
-        answer = Asker(empty).ask("definition", "calc::round::nothing")
+        answer = Quick(empty).ask("definition", "calc::round::nothing")
         self.assertEqual((outcome(answer), findings(answer)), (("abstained", "no_evidence_found"), {"nothing_to_cite"}))
 
     def test_base_is_readable_and_head_is_not(self) -> None:
@@ -766,10 +789,10 @@ class Details(ContractTest):
             for path in ("src/lib.rs", "src/round.rs", "tests/sum.rs"):
                 put(world, path, None, "r2")
 
-        self.assertEqual(outcome(Asker(gone).ask("definition", SUM, "r2", "r1")), ("abstained", "only_in_base_revision"))
+        self.assertEqual(outcome(Quick(gone).ask("definition", SUM, "r2", "r1")), ("abstained", "only_in_base_revision"))
 
     def test_older_views_are_dropped_and_built_again(self) -> None:
-        desk = Asker()
+        desk = Quick()
         workspace = desk.world.workspace
         revision = workspace.get(CORE, desk.world.commits[CORE, "r1"])
         assert revision is not None
@@ -784,7 +807,7 @@ class Details(ContractTest):
         self.refused("citation_mismatch", first.lines, "src/none.rs")
 
     def test_faults_of_the_program_are_not_hidden_as_abstentions(self) -> None:
-        desk = Asker()
+        desk = Quick()
         with patch.dict(answers.QUESTIONS, definition=lambda case: self.fail_with("broken_here")):
             self.refused("broken_here", desk.ask, "definition", SUM)
 
@@ -797,7 +820,7 @@ class Details(ContractTest):
             raise ContractError("broken_here")
 
         with patch("engineering_query.workspace.build_spec", broken):
-            self.refused("broken_here", Asker().ask, "definition", SUM)
+            self.refused("broken_here", Quick().ask, "definition", SUM)
 
     def test_a_linked_change_with_a_hidden_place_is_unknown(self) -> None:
         def world(shown: bool) -> Any:
@@ -815,12 +838,12 @@ class Details(ContractTest):
 
         for shown, status in ((True, "linked"), (False, "unknown")):
             with self.subTest(shown):
-                answer = Asker(world(shown)).ask("regression", "half_even", "r2", "r1")
+                answer = Quick(world(shown)).ask("regression", "half_even", "r2", "r1")
                 self.assertEqual(items(answer, "rule")["numeric:spec/rounding"]["status"], status)
                 self.assertNotIn(b"other.txt" if not shown else b"nothing", canonical(answer))
 
     def test_one_revoked_piece_of_evidence(self) -> None:
-        desk = Asker()
+        desk = Quick()
         revision = desk.world.workspace.get(CORE, desk.world.commits[CORE, "r1"])
         assert revision is not None and revision.claims is not None
         desk.world.store.revoke(revision.claims.graph.nodes["run:sum-cases"]["digest"])
@@ -838,7 +861,7 @@ class Details(ContractTest):
             put(world, "Cargo.lock", ["[[package]]", 'name = "calc"', 'version = "0.1.0"',
                                       f'source = "git+https://{CORE}#{"a" * 40}"'], repository=OS)
 
-        desk = Asker(lock)
+        desk = Quick(lock)
         system = request(desk.world, "definition", "x", "r1", None)["repositories"][1:]
         alone = items(desk.ask("dependencies", "frames_needed", repositories=system), "dependency")
         self.assertEqual({v["status"] for v in alone.values()}, {"declared"})
@@ -854,13 +877,13 @@ class Details(ContractTest):
             lines = lines_of(world, "src/round.rs", "r2")
             put(world, "src/round.rs", lines + [line.replace("ties_even", "ties_again") for line in lines[14:]], "r2")
 
-        self.assertEqual(outcome(Asker(twice).ask("changes", "ties_again", "r2", "r1")), ("abstained", "ambiguous_rename"))
+        self.assertEqual(outcome(Quick(twice).ask("changes", "ties_again", "r2", "r1")), ("abstained", "ambiguous_rename"))
 
     def test_deleted_symbol_has_no_missing_test(self) -> None:
         def drop(world: Any) -> None:
             put(world, "src/lib.rs", lines_of(world, "src/lib.rs", "r2")[:12], "r2")
 
-        rows = Asker(drop).ask("regression", "quick_total", "r2", "r1")["payload"]["findings"]
+        rows = Quick(drop).ask("regression", "quick_total", "r2", "r1")["payload"]["findings"]
         self.assertNotIn("no_test_found", {row["code"] for row in rows})
 
     def test_base_whose_contract_cannot_be_read(self) -> None:
@@ -868,18 +891,18 @@ class Details(ContractTest):
             lines = lines_of(world, "specs/numeric.json")
             put(world, "specs/numeric.json", [line.replace("version", "edition") for line in lines])
 
-        desk = Asker(vague)
+        desk = Quick(vague)
         for question in ("gaps", "regression"):
             self.assertIn("specification_not_read", findings(desk.ask(question, "ties_even", "r2", "r1")))
 
     def test_met_obligations_are_no_gap(self) -> None:
-        self.assertFalse([code for code in findings(Asker().ask("gaps", "half_even")) if code.startswith("obligation_")])
+        self.assertFalse([code for code in findings(Quick().ask("gaps", "half_even")) if code.startswith("obligation_")])
 
     def test_a_section_is_cited_instead_of_its_document(self) -> None:
         def preamble(world: Any) -> None:
             put(world, "specs/overflow.md", ["See `checked_sum`.", "", *lines_of(world, "specs/overflow.md")])
 
-        found = items(Asker(preamble).ask("specifications", SUM), "specification")
+        found = items(Quick(preamble).ask("specifications", SUM), "specification")
         self.assertEqual({row["kind"] for row in found.values()}, {"section"})
 
     def test_claims_need_a_place(self) -> None:
