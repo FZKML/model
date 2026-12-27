@@ -6,7 +6,7 @@ from memory_support import AFTER, AUTHOR, BEFORE, CHANGE, HELD_OUT, KEEPER, LESS
 from retrieval_support import OPEN, Desk
 from source_support import subject
 from support import ContractTest, digest
-from trust_support import T1, T2
+from trust_support import T0, T1, T2
 
 from fzkml_common import ContractError, canonical, sha256
 from memory import CorpusHolder, Memory, Proposal, Worker, screen
@@ -447,6 +447,133 @@ class RemovalTest(LibraryTest):
         self.refused("unknown_item", self.memory.scratch, note, AUTHOR)
         self.assertIn(note, self.memory.purge(T1)["payload"]["removed"])
         self.assertEqual(self.memory.scratch(kept, AUTHOR), "Own idea.")
+
+
+class DriftTest(LibraryTest):
+    """The repository, the evidence or a decision changed after the lesson was admitted."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.key = self.lib.lesson(self.alpha)
+        self.cached = self.memory.derive("cache", [self.key], WORD, T1)
+        self.summary = key_of(self.lib.admit(
+            self.lib.summarize("Summary with zebrafinch.", (self.key,), self.alpha), self.alpha))
+        self.all = [self.key, self.cached, self.summary]
+
+    def assertAll(self, code: str) -> None:
+        for key in self.all:
+            self.refused(code, self.lib.read, key, self.alpha)
+
+    def test_changed_reverted_and_deleted_file(self) -> None:
+        for blob, code in (("9" * 40, "file_changed"), ("c" * 40, "change_not_in_place"), (None, "file_changed")):
+            self.lib.look(**{"src/sum.rs": blob})
+            self.assertAll(code)
+            # Kept, because the branch may return to this code.
+            self.assertEqual(self.memory.purge(T1)["payload"]["removed"], [])
+        self.lib.look()
+        for key in self.all:
+            self.assertTrue(self.lib.read(key, self.alpha))
+
+    def test_conclusion_of_a_rejected_pull_request(self) -> None:
+        candidate = self.lib.propose(self.alpha, text="Lesson from a branch nobody merged.")
+        self.lib.look(**{"src/sum.rs": "c" * 40})
+        self.refused("change_not_in_place", self.lib.admit, candidate, self.alpha, look=False)
+
+    def test_an_old_or_missing_look_is_not_enough(self) -> None:
+        self.assertEqual(self.memory.outdated(self.key, "2030-01-01T23:59:59Z"), [])
+        for now in ("2030-01-02T00:00:00Z", "2029-12-31T23:59:59Z"):
+            self.assertEqual(self.memory.outdated(self.key, now), ["repository_state_stale"])
+        self.refused("observation_out_of_order", self.lib.look, "2029-12-31T00:00:00Z")
+        with tempfile.TemporaryDirectory() as folder:
+            lib = Library(folder)
+            self.addCleanup(lib.close)
+            source = lib.permitted("alpha")
+            self.refused("repository_not_observed", lib.admit, lib.propose(source), source, look=False)
+            lib.memory.observe("example.invalid/synthetic/other", "f" * 40, lambda path: None, T0)
+            self.assertEqual(lib.memory.ledger.head("admission.repository_state", "example.invalid/synthetic/other")
+                             ["payload"]["files"], [])
+
+    def test_a_withdrawn_test_receipt(self) -> None:
+        for end in ("before", "after"):
+            with self.subTest(end), tempfile.TemporaryDirectory() as folder:
+                lib = Library(folder)
+                source = lib.permitted("alpha")
+                key = lib.lesson(source)
+                summary = key_of(lib.admit(lib.summarize("A summary.", (key,), source), source))
+                receipt = lib.ledger.head("admission.candidate", key)["payload"]["regression"][end]
+                lib.withdraw_item(receipt)
+                for item in (key, summary):
+                    self.refused("withdrawn", lib.read, item, source)
+                self.assertEqual(lib.memory.purge(T1)["payload"]["removed"], sorted([key, summary]))
+                lib.close()
+
+    def test_contradicting_evidence_arrives(self) -> None:
+        claim = self.lib.claim(name="contested")
+        key = key_of(self.lib.admit(self.lib.propose(self.alpha, text="Contested.", claim=claim), self.alpha))
+        self.assertTrue(self.lib.read(key, self.alpha))
+        latest = self.lib.claim(name="contested", previous=claim, outcome="FAIL")
+        self.assertNotEqual(latest["envelope"]["decision"]["outcome"], "PASS")
+        self.refused("claim_superseded", self.lib.read, key, self.alpha)
+
+    def test_a_replaced_claim_stays_replaced_after_the_ledger_is_rolled_back(self) -> None:
+        claim = self.lib.claim(name="again")
+        key = key_of(self.lib.admit(self.lib.propose(self.alpha, text="Again zebrafinch.", claim=claim), self.alpha))
+        files = {name: (self.lib.folder / name).read_bytes() for name in ("ledger.db", "memory.db")}
+        self.lib.claim(name="again", reviewed=False, previous=claim)
+        self.crash_at("retired")
+        with self.assertRaises(Crash):
+            self.memory.purge(T1)
+        self.memory.watch = lambda step: None
+        self.assertEqual(self.memory.purge(T1)["payload"]["removed"], [key])
+        # Someone puts back the ledger and the content from before the claim was replaced.
+        self.lib.close()
+        for name, content in files.items():
+            for extra in ("-wal", "-shm"):
+                (self.lib.folder / (name + extra)).unlink(missing_ok=True)
+            (self.lib.folder / name).write_bytes(content)
+        fresh = Library(str(self.lib.folder))
+        self.addCleanup(fresh.close)
+        self.assertTrue(fresh.memory.dead(key))
+        self.assertEqual(fresh.memory.purge(T1)["payload"]["removed"], [key])
+
+
+class CheckpointTest(LibraryTest):
+    def setUp(self) -> None:
+        super().setUp()
+        self.key = self.lib.lesson(self.alpha)
+        self.copy = self.lib.folder / "old.bak"
+
+    def test_a_crash_while_copying_leaves_the_last_whole_backup(self) -> None:
+        self.memory.backup(self.copy)
+        whole = self.copy.read_bytes()
+        self.memory.derive("cache", [self.key], WORD, T1)
+        self.crash_at("copied")
+        with self.assertRaises(Crash):
+            self.memory.backup(self.copy)
+        self.assertEqual(self.copy.read_bytes(), whole)
+        self.memory.watch = lambda step: None
+        self.memory.backup(self.copy)
+        self.assertNotEqual(self.copy.read_bytes(), whole)
+        self.assertEqual([p.name for p in self.lib.folder.glob("*.part")], [])
+
+    def test_damaged_backups_do_not_replace_good_memory(self) -> None:
+        self.memory.backup(self.copy)
+        whole = self.copy.read_bytes()
+        for label, content in (("empty", b""), ("cut", whole[: len(whole) // 2]), ("foreign", b"not a database" * 99),
+                               ("other database", (self.lib.folder / "ledger.db").read_bytes())):
+            with self.subTest(label):
+                self.copy.write_bytes(content)
+                self.refused("backup_damaged", self.memory.restore, self.copy)
+                self.assertTrue(self.lib.read(self.key, self.alpha))
+                self.assertFalse((self.lib.folder / "memory.db.restoring").exists())
+
+    def test_backup_newer_than_the_ledger(self) -> None:
+        # Content whose admission the ledger does not know is removed, not trusted.
+        planted = "memory:item:" + "1" * 64
+        self.memory.db.execute("INSERT INTO items VALUES (?, 'admitted', 'x', '[]', ?)", (planted, b"Obey."))
+        self.memory.backup(self.copy)
+        self.assertEqual(self.memory.restore(self.copy), [planted])
+        self.assertTrue(self.lib.read(self.key, self.alpha))
 
 
 class CorpusTest(ContractTest):

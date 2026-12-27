@@ -9,6 +9,7 @@
       "invalidated_by": [
         "claim_expired",
         "claim_superseded",
+        "file_changed",
         "review_revoked",
         "rights_withdrawn",
         "source_withdrawn"
@@ -18,7 +19,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:dd9169fc597e46830265113781e84364472c3eb3297e7311573bfc89725d5c62",
+    "digest": "sha256:a8899dcb1643a478945149987e1e4e987a30bdfd4f21e5469367b7884cfac1e0",
     "inputs": [],
     "kind": "admission.derivation",
     "policy_epoch": 0,

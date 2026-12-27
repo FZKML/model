@@ -9,6 +9,7 @@
       "invalidated_by": [
         "claim_expired",
         "claim_superseded",
+        "file_changed",
         "review_revoked",
         "rights_withdrawn",
         "source_withdrawn"
@@ -18,7 +19,7 @@
         "review_missing"
       ]
     },
-    "digest": "sha256:7dab7dbe8afed16176d8d037e39444c58eb83a8a2e01ee6ace7c18dfb5eabcde",
+    "digest": "sha256:8b4a0c44f7f03d16c172aa3ce38ac1497dfc18b838b7dd6240389c6a6f7e2b84",
     "inputs": [
       {
         "digest": "sha256:818b9c0beb89dd9786d431a077a4adb1a541601d6b0f1d929de7435df6429892",

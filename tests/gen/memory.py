@@ -18,6 +18,7 @@ def build() -> dict[str, bytes]:
         derived = lib.ledger.head("admission.derivation", copied)
         body = {"target": subject(source), "reason": "rights"}
         withdrawal = lib.signed_by("owner", "admission.withdrawal", "policy_owner", body, "synthetic:withdrawal")
+        state = lib.look(T1)
         lib.memory.withdraw(withdrawal, T1)
         purge = lib.memory.purge(T1)
         lib.close()
@@ -27,7 +28,11 @@ def build() -> dict[str, bytes]:
     alone["payload"]["reviewer"] = None
     vague = copy(withdrawal["record"])
     vague["payload"]["target"] = "everything"
+    branch = copy(state)
+    branch["payload"]["commit"] = "main"
     return {
+        "valid/repository-state.json": encode(state),
+        "invalid/schema_violation--state-of-a-branch-name.json": encode(reseal(branch)),
         "valid/candidate.json": encode(candidate),
         "valid/admission.json": encode(admitted),
         "valid/derivation.json": encode(derived),
