@@ -1,26 +1,24 @@
-# How far each control of #27 has come (#26)
+# How the collector relates to the controls of #27 (#26)
 
-The producer's own account, 2026-12-25. **It qualifies nothing.** The matrix that counts is made by #27 and is in
-[results.md](../../docs/verification/ci/results.md): 3 passed, 0 failed, 9 not assessed, `NO_DECISION`.
+The producer's own account, 2026-12-27. **It qualifies nothing.** The results that count are made by #27 and are in
+[results.md](../../docs/verification/ci/results.md). They are not repeated here, so that they cannot differ.
 
-| Control | Executable cases (#27) | Run against real collector code | Used by the collector | Still needed |
-|---|---|---|---|---|
-| c01 Redirects and credentials | 8 | By the producer | Yes, after [#91](https://github.com/FZKML/model/pull/91) | Independent run and review |
-| c02 Trusted digest | 8 | By the producer | **No**, switched off | Owner's decision to use it, then as c01 |
-| c03 Bounded download | 7 | By the producer | Yes, after [#91](https://github.com/FZKML/model/pull/91) | Independent run and review |
-| c04 Bounded unpacking | 12 | By the producer | **No**, switched off | As c02 |
-| c05 Redaction | 5 | By the producer | **No**, switched off | As c02 |
-| c06 Checkpoints and replay | 3 | By #27, and by the producer | Yes | Review, and a new run after these changes |
-| c07 UTF-8 and closed schema | 12 | By #27, and by the producer | Yes | As c06 |
-| c08 Exact attribution | 10 | By #27, and by the producer | Yes | As c06 |
-| c09 Telemetry isolation | 6 | By the producer | **No**, switched off | As c02 |
-| c10 Assertion ids | 7 | By the producer | **No**, switched off | As c02, and products that publish ids |
-| c11 Fixture meaning | 8 | By the producer | **No**, switched off | As c02 |
-| c12 Exact patch | 8 | By the producer | Yes, after [#93](https://github.com/FZKML/model/pull/93) | Independent run and review |
+| Control | Code | Used by the collector | Still needed |
+|---|---|---|---|
+| c01 Redirects and credentials | `download.py` | Yes | Independent review |
+| c02 Trusted digest | `evidence.admit` | **No**, switched off | Owner's decision to use it, then a run on the component that does, and review |
+| c03 Bounded download | `download.py` | Yes | Independent review |
+| c04 Bounded unpacking | `evidence.expand` | **No**, switched off | As c02 |
+| c05 Redaction | `evidence.persist` | **No**, switched off | As c02 |
+| c06 Checkpoints and replay | `journal.py` | Yes | Independent review |
+| c07 UTF-8 and closed schema | `fzkml_common.load`, `schemas/ci_receipt/` | Yes | Independent review |
+| c08 Exact attribution | `collect.py`, `decide.py` | Yes | Independent review |
+| c09 Telemetry isolation | `evidence.finish` | **No**, switched off | As c02 |
+| c10 Assertion ids | `evidence.identify` | **No**, switched off | As c02, and products that publish ids |
+| c11 Fixture meaning | `evidence.match` | **No**, switched off | As c02 |
+| c12 Exact patch | `patch.py`, `decide.py` | Yes | Independent review |
 
-"By the producer" means: on 2026-12-25 all six open branches of #26, #25 and #41 were merged in a scratch copy, and the 94
-cases ran through an adapter that the author of the code wrote. All 94 passed. The adapter is not in the repository, because an
-adapter by the producer proves little: #27 has its own.
+A switched-off function that passes its cases does not close its control. See [EVIDENCE.md](EVIDENCE.md).
 
 What no control shows, passed or not:
 
