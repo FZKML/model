@@ -8,8 +8,8 @@ from typing import Any
 from unittest import mock
 
 from support import copy, digest, reseal
-from trust_support import LATER, T1
-from worker import Destroyed, Runner, Started, check_containment
+from trust_support import T1
+from worker import Destroyed, Runner, Started, check_host
 from worker_support import IMAGE, SMALL, MockBackend, WorkerWorld, report
 
 from test_worker import Worker
@@ -199,21 +199,17 @@ class KilledAnywhere(Worker):
 
 
 class Containment(Worker):
-    """The form of the decision. No such decision exists, and the runner would ignore it."""
+    """Is it still the measured host? No such host exists, and the runner would ignore the answer."""
 
-    def check(self, host: Any = None, review: Any = "default", **changes: Any) -> Any:
+    def check(self, host: Any = None, **changes: Any) -> Any:
         host = host or self.world.host()
-        if review == "default":
-            review = self.world.review(action="accept_containment", resource={
-                "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
-        observed = {item["name"]: item["digest"] for item in host["payload"]["components"]}
-        builders = (self.world.authority.principal("agent:writer"),)
-        return check_containment(self.world.broker, host, review, **{
-            "observed": observed, "profile": "testing", "image": IMAGE, "apart_from": builders, "now": T1, **changes})
+        observed = {item["name"]: item["digest"] for item in host["payload"].get("components", ())}
+        return check_host(self.world.broker, host, **{
+            "observed": observed, "profile": "testing", "image": IMAGE, **changes})
 
-    def test_accepted_only_for_exactly_this(self) -> None:
-        self.assertEqual(self.check().id, "reviewer:one")
+    def test_only_exactly_this_host(self) -> None:
         host = self.world.host()
+        self.assertEqual(self.check(), {"id": "synthetic:host", "digest": host["envelope"]["digest"]})
         observed = {item["name"]: item["digest"] for item in host["payload"]["components"]}
         without = {name: value for name, value in observed.items() if name != "firmware"}
         for code, options in (
@@ -221,33 +217,13 @@ class Containment(Worker):
             ("host_changed", {"observed": without}),
             ("host_changed", {"observed": {**observed, "extra": digest("f")}}),
             ("unknown_profile", {"profile": "compilation"}), ("image_mismatch", {"image": digest("8")}),
-            ("unknown_profile", {"profile": "nothing"}), ("review_missing", {"review": None}),
-            ("reviewer_not_independent", {"apart_from": ()}),
-            ("reviewer_not_independent", {"apart_from": (self.world.authority.principal("reviewer:one"),)}),
-            ("review_expired", {"now": LATER}),
+            ("unknown_profile", {"profile": "nothing"}),
             ("boundary_too_weak", {"host": self.world.host(boundary="container")}),
             ("boundary_too_weak", {"host": self.world.host(boundary="mock")}),
-            ("wrong_record_kind", {"host": self.world.job(), "review": None, "observed": {}}),
+            ("wrong_record_kind", {"host": self.world.job()}),
         ):
             with self.subTest((code, sorted(options))):
-                if "host" in options and code == "wrong_record_kind":
-                    self.refused(code, check_containment, self.world.broker, options["host"], None, observed={},
-                                 profile="testing", image=IMAGE, apart_from=(), now=T1)
-                elif code == "review_expired":
-                    late = self.world.review(action="accept_containment", expires_at=T1, resource={
-                        "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
-                    self.refused(code, self.check, host, late)
-                else:
-                    self.refused(code, self.check, **options)
-
-    def test_the_review_is_for_one_host_revision(self) -> None:
-        host = self.world.host()
-        review = self.world.review(action="accept_containment", resource={
-            "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
-        self.refused("review_mismatch", self.check, self.world.host(measurements=digest("d")), review)
-        failed = self.world.review(action="accept_containment", outcome="NO_DECISION", resource={
-            "id": host["envelope"]["subject"]["id"], "digest": host["envelope"]["digest"]})
-        self.refused("review_not_passed", self.check, host, failed)
+                self.refused(code, self.check, **options)
 
     def test_components_are_complete_and_named_once(self) -> None:
         host = copy(self.world.host())
@@ -263,7 +239,7 @@ class Containment(Worker):
                 self.world.store.revoke(item)
                 self.refused("revoked", self.check)
 
-    def test_an_accepted_host_still_enables_nothing(self) -> None:
+    def test_a_matching_host_still_enables_nothing(self) -> None:
         self.check()
         backend = MockBackend()
         backend.boundary = "microvm"
