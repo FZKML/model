@@ -4,7 +4,7 @@ Broker, worker, parser and patch checks each decide for themselves. This only co
 down every step, and makes sure that nothing is left over however the task ends.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,6 +13,7 @@ from broker.scope import covers, normal
 from fzkml_common import ContractError, Record, canonical, seal, sha256, verify
 from parsing import Parsing, Placement, worker_job
 from patches import Repairs, Worktree
+from patches.repairs import still_in
 from worker import Runner, plan
 from worker.config import settings_digest
 
@@ -69,13 +70,13 @@ class Pipeline:
         lease = self.broker.require_live(task.lease, now)
         if lease["mode"] != "write" or not set(lease["operations"]) >= _NEEDS:
             raise ContractError("operation_not_allowed")
-        if self.records.find(TASK, "lease", task.lease):
+        if any(self.records.find(kind, "lease", task.lease) for kind in (TASK, "pipeline.proposal")):
             raise ContractError("lease_in_use")
         source = task.request["payload"]["source"]
         # The plan asks for a real boundary. What the worker will report is the one this runner has.
         settings = {**plan(job, image), "boundary": self.runner.backend.boundary}
         record = self._write(None, "REQUESTED", "requested", now, subject=subject, **{
-            "request": task.request["envelope"]["digest"], "edit": _edit_digest(task.edit),
+            "request": task.request["envelope"]["digest"], "edit": edit_digest(task.edit),
             "source": {"identity": source["identity"], "digest": source["digest"]},
             "job": job["envelope"]["digest"], "image": image["digest"], "settings": settings_digest(settings),
             "lease": task.lease, "repository": lease["repository"], "base_sha": lease["base_sha"],
@@ -124,7 +125,7 @@ class Pipeline:
             raise ContractError("interrupted" if state in _OPEN else "not_granted")
         if decision["envelope"]["digest"] != head["payload"]["decision"]:
             raise ContractError("resource_mismatch")
-        self._releases(release, task.lease)
+        self.releases(release, task.lease)
         head = self._write(head, "STARTED", "started", self.runner.clock())
         document = None
         try:
@@ -152,13 +153,11 @@ class Pipeline:
         for a new lease and start again.
         """
         self.broker.store.refuse_nested()
-        self.runner.recover()
-        self.repairs.recover(self.runner.clock())
+        self.clean_up()
         closed = []
-        for head in self._latest():
-            if head["payload"]["state"] in _OPEN:
-                self._finish(head, "interrupted", False, releases.get(head["payload"]["lease"]))
-                closed.append(str(head["envelope"]["subject"]["id"]))
+        for head in still_in(self.records, TASK, _OPEN):
+            self._finish(head, "interrupted", False, releases.get(head["payload"]["lease"]))
+            closed.append(str(head["envelope"]["subject"]["id"]))
         return closed
 
     # Parts of a run
@@ -187,7 +186,7 @@ class Pipeline:
         now = self.runner.clock()
         worktree = self.repairs.open(task.lease, now)
         try:
-            _apply(worktree, task.edit)
+            apply_edit(worktree, task.edit)
             change = self.repairs.capture(worktree)
             return self._write(head, "COLLECTED", "edit_captured", self.runner.clock(), change={
                 "digest": change.digest, "base_tree": change.base_tree, "new_tree": change.new_tree,
@@ -200,8 +199,32 @@ class Pipeline:
         """End the lease and prove that nothing is left. Otherwise the task stays open."""
         now = self.runner.clock()
         lease = head["payload"]["lease"]
+        self.end_lease(lease, release, now)
+        decision = head["payload"]["decision"]
+        worker = self.records.head("worker.run", "worker:run:" + decision.removeprefix("sha256:"))
+        if worker is not None and worker["payload"]["teardown"] != "CLEAN":
+            raise ContractError("teardown_failed")
+        self.copy_gone(lease)
+        known = {} if worker is None else {"worker_run": worker["envelope"]["digest"]}
+        return self._write(
+            head, "DESTROYED", reason, now, outcome="succeeded" if succeeded else "failed", **known,
+        )
+
+    # Shared with ``Proposing``
+
+    def only_mock(self) -> None:
+        if self.runner.backend.boundary != "mock":
+            raise ContractError("execution_disabled")
+
+    def clean_up(self) -> None:
+        """Destroy workers and copies that an interruption left behind."""
+        self.runner.recover()
+        self.repairs.recover(self.runner.clock())
+
+    def end_lease(self, lease: str, release: Any, now: str) -> None:
+        """Give the lease back, or raise if it is still live afterwards."""
         if release is not None:
-            self._releases(release, lease)
+            self.releases(release, lease)
             self.broker.order(release, now)
         try:
             self.broker.require_live(lease, now)
@@ -209,29 +232,22 @@ class Pipeline:
             pass
         else:
             raise ContractError("lease_still_held")
-        decision = head["payload"]["decision"]
-        worker = self.records.head("worker.run", "worker:run:" + decision.removeprefix("sha256:"))
-        if worker is not None and worker["payload"]["teardown"] != "CLEAN":
-            raise ContractError("teardown_failed")
+
+    def copy_gone(self, lease: str) -> None:
         copy = self.records.head("repair.worktree", "repair:worktree:" + lease.rsplit(":", 1)[1])
         if copy is not None and copy["payload"]["state"] != "REMOVED":
             raise ContractError("cleanup_failed")
-        known = {} if worker is None else {"worker_run": worker["envelope"]["digest"]}
-        return self._write(
-            head, "DESTROYED", reason, now, outcome="succeeded" if succeeded else "failed", **known,
-        )
 
     # Helpers
 
     def _only_synthetic(self, task: Task) -> None:
-        if self.runner.backend.boundary != "mock":
-            raise ContractError("execution_disabled")
+        self.only_mock()
         source = self.parsing.engine.registry.require(task.request["payload"]["source"]["identity"])
         if source["payload"]["ecosystem"] != "synthetic":
             raise ContractError("isolation_required")
 
     @staticmethod
-    def _releases(release: Any, lease: str) -> None:
+    def releases(release: Any, lease: str) -> None:
         try:
             payload = release["record"]["payload"]
             fits = (payload["action"], payload["lease"]) == ("release", lease)
@@ -247,7 +263,7 @@ class Pipeline:
             raise ContractError("schema_violation") from None
         parts = {
             "request": task.request["envelope"]["digest"], "image": image, "lease": task.lease,
-            "edit": _edit_digest(task.edit),
+            "edit": edit_digest(task.edit),
         }
         return "pipeline:task:" + sha256(canonical(parts)).removeprefix("sha256:")
 
@@ -256,9 +272,6 @@ class Pipeline:
         if head is None:
             raise ContractError("unknown_task")
         return head
-
-    def _latest(self) -> Sequence[Record]:
-        return list({item["envelope"]["subject"]["id"]: item for item in self.records.history(TASK)}.values())
 
     def _write(
         self, previous: Record | None, state: str, reason: str, now: str, *, subject: str | None = None, **changes: Any
@@ -280,12 +293,12 @@ class Pipeline:
         return record
 
 
-def _edit_digest(edit: Mapping[str, bytes | None]) -> str:
+def edit_digest(edit: Mapping[str, bytes | None]) -> str:
     listed = [[path, None if data is None else sha256(data)] for path, data in sorted(edit.items())]
     return sha256(canonical({"edit": listed}))
 
 
-def _apply(worktree: Worktree, edit: Mapping[str, bytes | None]) -> None:
+def apply_edit(worktree: Worktree, edit: Mapping[str, bytes | None]) -> None:
     """Write the edit into the copy. Every path is checked before the first one is written."""
     paths = {normal(path): data for path, data in edit.items()}
     if not all(any(covers(scope, path) for scope in worktree.lease["paths"]) for path in paths):

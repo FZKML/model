@@ -447,26 +447,16 @@ class Interrupted(Tasks):
             world.broker.order(options["release"], world.time)
         self.assertEqual(world.left_over(), [])
         self.assertEqual(world.pipeline.recover({}), [])
-        # Someone else can do the work now. Only if nobody can say whether the dead worker ever began do
-        # its paths stay closed until its lease would have ended.
-        asked = world.acquire("second", write=True, paths=["src"], base_sha=world.base)
-        self.draining += asked.reason == "writer_draining"
-        if asked.lease:
-            world.end(asked.lease["envelope"]["subject"]["id"])
-        else:
-            self.assertEqual(asked.reason, "writer_draining")
-        paths, edit = (("src",), None) if asked.lease else (("docs",), {"docs/a.md": b"a\n"})
-        again = Prepared(world, b"Again.\n", edit, "second", paths)
+        # Someone else can do the work on the same paths now.
+        again = Prepared(world, b"Again.\n", None, "second")
         self.assertTrue(again.grant().run().succeeded)
         self.assertEqual(world.left_over(), [])
         return str(killed[0])
 
     def test_killed_at_every_durable_step(self) -> None:
-        self.draining = 0
         kinds: list[str | None] = []
         while not kinds or kinds[-1]:
             kinds.append(self.kill_at(len(kinds) + 1))
         self.assertGreater(len(kinds), 10)
-        self.assertLessEqual(self.draining, 1)
         self.assertGreaterEqual(set(kinds), {
             "pipeline.task", "worker.run", "parser.run", "repair.worktree", "task.settlement", "task.lease"})
