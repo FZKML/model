@@ -117,7 +117,8 @@ All of these, each accepted by someone who did not build it:
 
 Any change to those revisions voids the decision.
 
-`check_containment` in [`containment.py`](../../src/worker/containment.py) fixes what such a decision must say:
-six components by digest (firmware, kernel, hypervisor, VMM, backend, guest image), the profiles, the raw
-measurements, and a review by someone who built none of it. **Nothing calls it.** The runner refuses a real
-backend whatever it returns, and connecting the two is a separate, reviewed change.
+`check_host` in [`containment.py`](../../src/worker/containment.py) checks that a host is still the one that was
+measured: six components by digest (firmware, kernel, hypervisor, VMM, backend, guest image), the profile and the
+raw measurements. **It approves nothing and nothing calls it.** Two parts are missing on purpose. A review of the
+host by someone who built none of it needs its own action in the authority matrix of #5. And the runner refuses
+every real backend: changing that is a separate, reviewed change.
