@@ -15,7 +15,7 @@ import parsing.service
 from fzkml_common import canonical, sha256
 from fzkml_common.schema import ROOT
 from parsing import CEILINGS, IMPLEMENTATION, PARSERS, check_document, worker_job
-from parsing_support import HOLDER, JSON, MARKDOWN, MEMBERS, TEXT, ParsingWorld, raw_zip, tarred, zipped
+from parsing_support import HOLDER, JSON, MARKDOWN, MEMBERS, TEXT, ParsingWorld, raw_zip, stored, tarred, zipped
 from source_support import subject
 from support import ContractTest, copy, reseal
 from trust_support import T1, T2
@@ -97,7 +97,10 @@ class Text(Documents):
 
 class Archives(Documents):
     def test_listing(self) -> None:
-        listings = [self.payload(make(), format)["members"] for make, format in ((zipped, "zip"), (tarred, "tar"))]
+        listings = [self.payload(make(), format)["members"] for make, format in ((stored, "zip"), (tarred, "tar"))]
+        # The same members, at other places.
+        for line in (*listings[0], *listings[1]):
+            line["offset"] = 0
         self.assertEqual(listings[0], listings[1])
         self.assertEqual(
             [(item["path"], item["size"], item["format"]) for item in listings[0]],
@@ -131,7 +134,7 @@ class Archives(Documents):
             return info
 
         members = {"docs/": b"", "docs/a.md": b"# A\n"}
-        self.assertEqual(len(self.payload(zipped(members), "zip")["members"]), 1)
+        self.assertEqual(len(self.payload(stored(members), "zip")["members"]), 1)
         self.quarantined("duplicate_path", zipped({"docs": b"file", "docs/": b""}), "zip")
         self.quarantined("ambiguous_path", zipped({"DOCS": b"file", "docs/": b""}), "zip")
         self.quarantined("malformed_document", zipped({"docs/": b"content"}), "zip")
@@ -274,7 +277,7 @@ class Archives(Documents):
         """Damage gives a quarantine or the same listing rules, never another exception."""
         for make, format in ((zipped, "zip"), (tarred, "tar")):
             original = make({"a.txt": b"synthetic"})
-            _, parse = PARSERS[f"{format}_listing", "1.0.0"]
+            _, parse = PARSERS[f"{format}_listing", "2.0.0"]
             for position in range(0, min(len(original), 1100)):
                 changed = bytearray(original)
                 changed[position] ^= 0x41
@@ -316,18 +319,19 @@ class Time(Documents):
 
     def test_a_different_result_is_quarantined(self) -> None:
         world = self.world
-        data = zipped()
+        data = JSON
         source = world.document(data)
-        request, rights = world.request(source, "zip"), world.rights(source)
+        request, rights = world.request(source, "json"), world.rights(source)
         world.parsing.parse(request, data, crossing=world.permit(request), rights=rights, now=T1)
         execute = world.parsing._execute
 
         def changed(*arguments: Any) -> dict[str, Any]:
             result = execute(*arguments)
-            result["members"][0]["digest"] = "sha256:" + "0" * 64
+            result["segments"][0]["text"] += " "
             return result
 
-        with mock.patch.object(world.parsing, "_execute", changed):
+        # Everything that is accepted is derived again, so only a changed check can let another result through.
+        with mock.patch.object(world.parsing, "_execute", changed), mock.patch.object(parsing.service, "check_document"):
             outcome = world.parsing.parse(request, data, crossing=world.permit(request, 1), rights=rights, now=T1)
         self.assertEqual((outcome.run["payload"]["reason"], outcome.document), ("not_reproducible", None))
 
@@ -369,18 +373,25 @@ class Output(Documents):
         narrow = self.world.request(source, segments=1)["payload"]
         self.refused("output_too_large", check_document, document, narrow, TEXT + b"\nMore.\n", IMPLEMENTATION)
 
-    def test_the_form_of_a_listing_is_checked(self) -> None:
-        data = zipped()
+    def test_a_listing_is_not_trusted(self) -> None:
+        data = stored()
         request = self.world.request(self.world.document(data), "zip")["payload"]
         document = self.world.parsing._execute(request, data)
         members = document["members"]
         for code, change in (
             ("unexpected_output", members[::-1]), ("unexpected_output", [members[0], members[0]]),
-            ("ambiguous_path", [{**members[0], "path": "../a"}]),
-            ("expansion_exceeded", [{**members[0], "size": CEILINGS["expanded_bytes"] + 1}]),
+            ("unexpected_output", [{**members[0], "path": "../a"}, *members[1:]]), ("unexpected_output", members[1:]),
+            ("unexpected_output", []), ("unexpected_output", [{**members[0], "digest": members[1]["digest"]}, *members[1:]]),
+            ("unexpected_output", [{**members[0], "offset": members[0]["offset"] + 1}, *members[1:]]),
+            ("unexpected_output", [{**members[0], "size": 1}, *members[1:]]),
+            ("unexpected_output", [{**members[0], "format": "text"}, *members[1:]]),
+            ("schema_violation", [{name: value for name, value in members[0].items() if name != "offset"}, *members[1:]]),
         ):
-            with self.subTest(code):
+            with self.subTest(change[:1]):
                 self.refused(code, check_document, {**document, "members": change}, request, data, IMPLEMENTATION)
+        check_document(document, request, data, IMPLEMENTATION)
+        self.refused("listing_evidence_missing", check_document, {**document, "schema_version": "1.0.0"}, request, data,
+                     IMPLEMENTATION)
 
     def test_a_crashing_parser_is_quarantined(self) -> None:
         with mock.patch.object(self.world.parsing, "_execute", side_effect=MemoryError):
@@ -480,8 +491,6 @@ class Worker(Documents):
         self.assertEqual((outcome.state, outcome.reason), ("SUCCEEDED", "output_accepted"))
         check_document(document["payload"], request["payload"], TEXT, IMPLEMENTATION)
         self.assertNotIn(SOURCE, outcome.outputs.values())
-        listing = world.request(world.document(zipped()), "zip")
-        self.refused("listing_not_verifiable", worker_job, listing, image["record"]["payload"]["digest"])
         self.assertEqual(request["envelope"]["actor"]["id"], HOLDER)
 
     def test_limit_table_matches_the_code(self) -> None:

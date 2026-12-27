@@ -12,7 +12,7 @@ from trust_boundary import Gate
 from worker import Runner
 
 from .limits import CEILINGS, Meter
-from .output import ARCHIVES, check_document, hidden_characters
+from .output import ARCHIVES, check_document, document_schema, hidden_characters
 from .parsers import IMPLEMENTATION, PARSERS, decode
 
 RUN = "parser.run"
@@ -188,9 +188,10 @@ class Parsing:
         _, parse = PARSERS[wanted["parser"]["name"], wanted["parser"]["version"]]
         parts = parse(data, wanted["limits"], Meter(wanted["limits"]["seconds"], self.monotonic))
         return {
-            "schema_version": "1.0.0", "source": wanted["source"], "format": wanted["format"],
+            "schema_version": "1.1.0" if wanted["format"] in ARCHIVES else "1.0.0",
+            "source": wanted["source"], "format": wanted["format"],
             "parser": {**wanted["parser"], "implementation": IMPLEMENTATION}, **parts,
-            "hidden_characters": 0 if parts["members"] else hidden_characters(decode(data)),
+            "hidden_characters": 0 if wanted["format"] in ARCHIVES else hidden_characters(decode(data)),
             "trusted": False,
         }
 
@@ -212,7 +213,7 @@ class Parsing:
         run = seal(
             kind=RUN, subject_id=subject,
             payload={
-                "schema_version": "1.1.0" if placed else "1.0.0", "request": request["envelope"]["digest"],
+                "schema_version": "1.2.0", "request": request["envelope"]["digest"],
                 "source": wanted["source"], "format": wanted["format"],
                 "parser": {**wanted["parser"], "implementation": IMPLEMENTATION},
                 "limits": wanted["limits"], "isolation": "worker" if placed else "in_process_synthetic",
@@ -220,14 +221,14 @@ class Parsing:
                 "capability": capability["record"]["envelope"]["digest"],
                 "status": "ACCEPTED" if document else "QUARANTINED", "reason": reason,
                 "output": {
-                    "schema": "parser/document-1.0.0.json",
+                    "schema": document_schema(wanted["format"]),
                     "digest": document["envelope"]["subject"]["digest"],
                 } if document else None,
                 "attempt": previous["payload"]["attempt"] + 1 if previous else 1,
-                **({"worker": {
+                "worker": {
                     "run": placed["envelope"]["digest"], "state": placed["payload"]["state"],
                     "boundary": placed["payload"]["boundary"],
-                }} if placed else {}),
+                } if placed else None,
             },
             purpose="indexing", actor={"id": "worker:parser", "role": "parser"},
             policy_epoch=self.records.epoch, created_at=now,
@@ -250,12 +251,9 @@ def _image_digest(image: Any) -> str:
 def worker_job(request: Record, image: str) -> Record:
     """The same parse as a job for the ``document_parsing`` worker of #21.
 
-    Its document must go through ``check_document`` like any other. Archives are refused, because
-    nothing outside the worker could tell a true listing from a false one.
+    Its document must go through ``check_document`` like any other.
     """
     wanted = _check_request(request)
-    if wanted["format"] in ARCHIVES:
-        raise ContractError("listing_not_verifiable")
     record = canonical(request)
     return seal(
         kind="worker.job", subject_id=f"parser:job:{_key(wanted)}",
