@@ -28,7 +28,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from importlib import metadata
@@ -647,7 +647,8 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
     if tests is not None and not trusted:
         raise Refused("tests_need_trust")
     jobs = jobs or os.cpu_count() or 1
-    with _workspace() as place:
+
+    def work(place: Workspace) -> dict[str, Any]:
         source = Repository(repository.resolve(), place.path)
         _accept(source, [base, *candidates])
         rehearsal = Rehearsal(source, place)
@@ -681,7 +682,18 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
         } for step, problems in _new(steps)]
         if checks:
             progress(f"{checks.processes} processes, {checks.reused} generator results reused")
-    return report(base, steps, introduced, trusted=trusted, tests=tests)
+        return report(base, steps, introduced, trusted=trusted, tests=tests)
+
+    with _workspace() as place, ThreadPoolExecutor(1) as worker:
+        result = worker.submit(work, place)
+        try:
+            # A signal that arrives just before the main thread sleeps is handled only when it wakes up.
+            while not wait([result], timeout=0.1).done:
+                pass
+        except BaseException:
+            place.stop()  # Ends every process, so the worker ends too.
+            raise
+        return result.result()
 
 
 def seal_report(payload: dict[str, Any]) -> dict[str, Any]:
