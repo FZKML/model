@@ -376,6 +376,7 @@ for _name, _changes, _expected in (
     ("other_job", {"job": "unit-nightly"}, REFUSED),
     ("other_artifact", {"artifact": sha256(EVIL)}, REFUSED),
     ("unknown_attempt", {"attempt": None}, REFUSED),
+    ("missing_artifact", {"artifact": None}, REFUSED),
 ):
     @case("c08", _name, _changes, _expected)
     def _attribute(subject: Subject, changes: dict[str, Any] = _changes) -> Any:
