@@ -1,5 +1,6 @@
 """Envelope, canonical bytes, compatibility and ledger behaviour (#2)."""
 
+import itertools
 import json
 import shutil
 import sqlite3
@@ -7,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fzkml_common import (
@@ -268,6 +270,49 @@ class SchemaRules(ContractTest):
         validate(payload, "common/receipt-1.0.0.json")
         payload["independent_acceptance"] = "ACCEPTED"
         self.refused("schema_violation", validate, payload, "common/receipt-1.0.0.json")
+
+    def test_a_reused_validator_remembers_nothing(self) -> None:
+        good, name = note()["payload"], "common/note-1.0.0.json"
+        cases = (
+            (None, good), ("unknown_field", {**good, "authorized": True}),
+            ("schema_violation", {**good, "text": 1}), ("schema_violation", {}),
+        )
+        # Every order of two, because a leftover would show in the second.
+        for first, second in itertools.product(cases, repeat=2):
+            for code, value in (first, second):
+                if code:
+                    self.refused(code, validate, value, name)
+                else:
+                    validate(value, name)
+        for _ in range(2):
+            self.refused("unknown_schema", validate, good, "common/missing-1.0.0.json")
+
+    def test_a_validator_belongs_to_its_own_schemas(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "schemas"
+            shutil.copytree(SCHEMAS / "common", root / "common")
+            name = "common/note-1.0.0.json"
+            schema = json.loads((root / name).read_bytes())
+            schema["properties"]["text"] = {"const": "other"}
+            (root / name).write_text(json.dumps(schema))
+            hello = note()["payload"]
+            validate(hello, name)
+            self.refused("schema_violation", validate, hello, name, root)
+            validate({**hello, "text": "other"}, name, root)
+            validate(hello, name)
+
+    def test_threads_can_share_a_validator(self) -> None:
+        good, name = note()["payload"], "common/note-1.0.0.json"
+
+        def one(number: int) -> bool:
+            try:
+                validate(good if number % 2 else {**good, "authorized": True}, name)
+            except ContractError as error:
+                return number % 2 == 0 and error.code == "unknown_field"
+            return number % 2 == 1
+
+        with ThreadPoolExecutor(8) as pool:
+            self.assertTrue(all(pool.map(one, range(400))))
 
     def test_network_is_refused(self) -> None:
         import socket
