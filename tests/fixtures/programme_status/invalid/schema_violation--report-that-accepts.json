@@ -1,0 +1,136 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:programme_status",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "base_moved",
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded_state_only"
+      ]
+    },
+    "digest": "sha256:fd275b0734b7645e73cc0f3e292bb83d53acc9ab4503a7dc14d0fef843381602",
+    "inputs": [
+      {
+        "digest": "sha256:25548114c5b1b52feb806e8a58edfc0e2cc30274d73daef97d60b1eed53a3d90",
+        "id": "programme:plan",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:0bfa3372942b09fba57becd0f5a42cc7b2031fb7f30413b490f97a1bcf1c51ed",
+        "id": "programme:snapshot:f193f41e1c43291e1c673b99a974a2d189764314",
+        "revision": "1",
+        "role": "snapshot"
+      }
+    ],
+    "kind": "programme_status.report",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f96b5d9cb54b7d5a4d4f3ce5b7630317e4923ee182264eafdbd7a03efcbd0535",
+      "id": "programme:status:f193f41e1c43291e1c673b99a974a2d189764314"
+    }
+  },
+  "payload": {
+    "base": {
+      "branch": "main",
+      "checks": "PASSED",
+      "commit": "f193f41e1c43291e1c673b99a974a2d189764314"
+    },
+    "captured_at": "2030-01-02T03:04:05Z",
+    "controls": null,
+    "coverage": {
+      "complete": true,
+      "missing_numbers": [],
+      "unresolved_links": []
+    },
+    "issues": [
+      {
+        "acceptance": "ACCEPTED",
+        "blocker": null,
+        "checks": "PASSED",
+        "delivery": "ON_BASE",
+        "depends_on": [],
+        "issue": 1,
+        "next_action": "Review it",
+        "original": true,
+        "owner_role": "independent_reviewer",
+        "pulls": {
+          "closed": [],
+          "not_on_base": [],
+          "on_base": [
+            3
+          ],
+          "open": [],
+          "superseded": [],
+          "unknown": []
+        },
+        "state": "OPEN"
+      },
+      {
+        "acceptance": "NONE",
+        "blocker": null,
+        "checks": "PASSED",
+        "delivery": "ON_BASE",
+        "depends_on": [],
+        "issue": 2,
+        "next_action": "Review it",
+        "original": true,
+        "owner_role": "independent_reviewer",
+        "pulls": {
+          "closed": [],
+          "not_on_base": [],
+          "on_base": [
+            5
+          ],
+          "open": [],
+          "superseded": [
+            4
+          ],
+          "unknown": []
+        },
+        "state": "OPEN"
+      }
+    ],
+    "levels": [],
+    "problems": [],
+    "pulls": [
+      {
+        "by": null,
+        "delivery": "ON_BASE",
+        "head_checks": "PASSED",
+        "merge_checks": "UNKNOWN",
+        "number": 3,
+        "reasons": []
+      },
+      {
+        "by": 5,
+        "delivery": "SUPERSEDED",
+        "head_checks": "PASSED",
+        "merge_checks": "UNKNOWN",
+        "number": 4,
+        "reasons": [
+          "same_changes_on_base"
+        ]
+      },
+      {
+        "by": null,
+        "delivery": "ON_BASE",
+        "head_checks": "PASSED",
+        "merge_checks": "PASSED",
+        "number": 5,
+        "reasons": []
+      }
+    ],
+    "schema_version": "1.0.0"
+  }
+}

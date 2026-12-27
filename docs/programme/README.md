@@ -3,6 +3,8 @@
 Where all 43 issues stand, what was tested together, and what is missing before anything can qualify.
 State of `main` at `6814bc4` on 2026-12-25. A newer commit needs a new run.
 
+**Newer:** [`status.md`](status.md) is generated from GitHub and the history, and goes before the table below where they differ.
+
 **Everything is merged, and nothing qualifies. L0 is blocked and L1 to L5 are unqualified.** All 43 issues stay
 open: merging is not acceptance. Almost everything was tested on invented data only, and no independent person has reviewed any of it.
 

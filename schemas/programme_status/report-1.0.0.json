@@ -1,0 +1,480 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/programme_status/report-1.0.0.json",
+  "title": "Programme status payload, version 1.0.0",
+  "description": "Derived from one snapshot and one plan. It accepts, closes and qualifies nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "base",
+    "captured_at",
+    "coverage",
+    "issues",
+    "pulls",
+    "controls",
+    "levels",
+    "problems"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "commit",
+        "checks"
+      ],
+      "properties": {
+        "branch": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "checks": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "PENDING",
+            "UNKNOWN"
+          ]
+        }
+      }
+    },
+    "captured_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "missing_numbers",
+        "unresolved_links"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "missing_numbers": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "uniqueItems": true
+        },
+        "unresolved_links": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issue",
+          "original",
+          "state",
+          "delivery",
+          "checks",
+          "acceptance",
+          "pulls",
+          "blocker",
+          "next_action",
+          "owner_role",
+          "depends_on"
+        ],
+        "properties": {
+          "issue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "original": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNKNOWN"
+            ]
+          },
+          "delivery": {
+            "enum": [
+              "NONE",
+              "OPEN",
+              "PARTIAL",
+              "ON_BASE",
+              "UNKNOWN"
+            ]
+          },
+          "checks": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "UNKNOWN",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "acceptance": {
+            "enum": [
+              "NONE",
+              "OUTDATED",
+              "CLAIMED"
+            ]
+          },
+          "pulls": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "on_base",
+              "superseded",
+              "open",
+              "not_on_base",
+              "closed",
+              "unknown"
+            ],
+            "properties": {
+              "on_base": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              },
+              "superseded": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              },
+              "open": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              },
+              "not_on_base": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              },
+              "closed": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              },
+              "unknown": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999999
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "blocker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^|<>\\r\\n]{1,240}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^|<>\\r\\n]{1,240}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owner_role": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depends_on": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "pulls": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "delivery",
+          "reasons",
+          "by",
+          "head_checks",
+          "merge_checks"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "delivery": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "ON_BASE",
+              "SUPERSEDED",
+              "NOT_ON_BASE",
+              "UNKNOWN"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999999
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "head_checks": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "UNKNOWN"
+            ]
+          },
+          "merge_checks": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "UNKNOWN"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "controls": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit",
+            "current",
+            "exercised",
+            "failed",
+            "prepared_only",
+            "not_assessed",
+            "records"
+          ],
+          "properties": {
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "current": {
+              "type": "boolean"
+            },
+            "exercised": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "failed": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "prepared_only": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "not_assessed": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "records": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "levels": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "domain",
+          "effective_level",
+          "as_of",
+          "current",
+          "record"
+        ],
+        "properties": {
+          "product": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "domain": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "effective_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_of": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "record": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 4000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "subject"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      },
+      "uniqueItems": true
+    }
+  }
+}

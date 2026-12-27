@@ -73,6 +73,7 @@
       "src/patches/": ["governance"],
       "src/policy/": ["rights"],
       "src/privacy/": ["privacy"],
+      "src/programme_status/": ["governance"],
       "src/readiness/": ["governance"],
       "src/recovery/": ["provenance"],
       "src/register/": ["provenance"],
