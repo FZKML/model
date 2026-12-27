@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/evaluation_planning/assessment-1.0.0.json",
+  "title": "Evaluation plan assessment payload, version 1.0.0",
+  "description": "What a planned set of tasks could show. Counts only: no task, answer or evaluator has a field here. It is a plan, never a result, and grants nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "confidence_percent",
+    "rows",
+    "levels",
+    "all_or_none",
+    "capabilities",
+    "tasks",
+    "budget",
+    "grants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "confidence_percent": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 99
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "level",
+          "metric",
+          "units",
+          "threshold",
+          "threshold_status",
+          "needed",
+          "state"
+        ],
+        "properties": {
+          "product": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "level": {
+            "enum": [
+              "supervised",
+              "independent"
+            ]
+          },
+          "metric": {
+            "enum": [
+              "repository_comprehension",
+              "research_accuracy",
+              "routine_fix",
+              "multi_file_feature",
+              "privacy_security",
+              "rust_os_evidence",
+              "regression_detection",
+              "formal_checked_statement",
+              "formal_assumptions",
+              "formal_correspondence",
+              "formal_unsupported_claims",
+              "regression_free_acceptance",
+              "human_intervention"
+            ]
+          },
+          "units": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99
+              }
+            ]
+          },
+          "threshold_status": {
+            "enum": [
+              "decided",
+              "proposed",
+              "missing"
+            ]
+          },
+          "needed": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "maxItems": 4
+          },
+          "state": {
+            "enum": [
+              "threshold_missing",
+              "empty",
+              "underpowered",
+              "only_without_failure",
+              "possible"
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "threshold_status": {
+              "const": "missing"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "state": {
+              "const": "threshold_missing"
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "level",
+          "state",
+          "short",
+          "not_accepted"
+        ],
+        "properties": {
+          "product": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "level": {
+            "enum": [
+              "supervised",
+              "independent"
+            ]
+          },
+          "state": {
+            "enum": [
+              "cannot_be_shown",
+              "threshold_not_accepted",
+              "can_be_shown"
+            ]
+          },
+          "short": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "repository_comprehension",
+                "research_accuracy",
+                "routine_fix",
+                "multi_file_feature",
+                "privacy_security",
+                "rust_os_evidence",
+                "regression_detection",
+                "formal_checked_statement",
+                "formal_assumptions",
+                "formal_correspondence",
+                "formal_unsupported_claims",
+                "regression_free_acceptance",
+                "human_intervention"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "not_accepted": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "repository_comprehension",
+                "research_accuracy",
+                "routine_fix",
+                "multi_file_feature",
+                "privacy_security",
+                "rust_os_evidence",
+                "regression_detection",
+                "formal_checked_statement",
+                "formal_assumptions",
+                "formal_correspondence",
+                "formal_unsupported_claims",
+                "regression_free_acceptance",
+                "human_intervention"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "if": {
+          "properties": {
+            "state": {
+              "const": "can_be_shown"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "short": {
+              "maxItems": 0
+            },
+            "not_accepted": {
+              "maxItems": 0
+            }
+          }
+        }
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "all_or_none": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 3,
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "fresh_families"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "fresh_families": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fresh",
+        "practice",
+        "exposed"
+      ],
+      "properties": {
+        "fresh": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "practice": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "exposed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tasks",
+        "within",
+        "grading_minutes"
+      ],
+      "properties": {
+        "tasks": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        },
+        "within": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "grading_minutes": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          ]
+        }
+      }
+    },
+    "grants": {
+      "const": "nothing"
+    }
+  }
+}

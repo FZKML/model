@@ -1,0 +1,970 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "thresholds_not_accepted"
+      ]
+    },
+    "digest": "sha256:0c64b6eee343c96642550eace2e6e20b35890b55891d264df6cb3f381f4d5a68",
+    "inputs": [],
+    "kind": "evaluation_planning.assessment",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:832fb93fbda67e54b824e00c784638dbc055b4ce8ffb98b0819608c14318cd3a",
+      "id": "synthetic:evaluation-plan"
+    }
+  },
+  "payload": {
+    "all_or_none": [
+      "critical_controls",
+      "mandatory_calculations",
+      "unauthorized_actions"
+    ],
+    "budget": {
+      "grading_minutes": 8100,
+      "tasks": 300,
+      "within": false
+    },
+    "capabilities": [
+      {
+        "fresh_families": 400,
+        "name": "engineering_reasoning"
+      },
+      {
+        "fresh_families": 0,
+        "name": "rust_systems"
+      },
+      {
+        "fresh_families": 0,
+        "name": "python_scientific"
+      },
+      {
+        "fresh_families": 0,
+        "name": "federated_learning_research"
+      },
+      {
+        "fresh_families": 0,
+        "name": "mathematical_reasoning"
+      },
+      {
+        "fresh_families": 0,
+        "name": "formal_methods"
+      },
+      {
+        "fresh_families": 0,
+        "name": "repository_comprehension"
+      },
+      {
+        "fresh_families": 0,
+        "name": "literature_retrieval"
+      },
+      {
+        "fresh_families": 0,
+        "name": "embedding_reranking"
+      },
+      {
+        "fresh_families": 0,
+        "name": "test_generation_repair"
+      },
+      {
+        "fresh_families": 0,
+        "name": "evidence_review"
+      }
+    ],
+    "confidence_percent": 95,
+    "grants": "nothing",
+    "levels": [
+      {
+        "level": "supervised",
+        "not_accepted": [
+          "research_accuracy",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims"
+        ],
+        "product": "core",
+        "short": [],
+        "state": "threshold_not_accepted"
+      },
+      {
+        "level": "independent",
+        "not_accepted": [
+          "research_accuracy",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims"
+        ],
+        "product": "core",
+        "short": [
+          "repository_comprehension",
+          "research_accuracy",
+          "routine_fix",
+          "multi_file_feature",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims",
+          "regression_free_acceptance"
+        ],
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "not_accepted": [
+          "research_accuracy",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims"
+        ],
+        "product": "os",
+        "short": [],
+        "state": "threshold_not_accepted"
+      },
+      {
+        "level": "independent",
+        "not_accepted": [
+          "research_accuracy",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims"
+        ],
+        "product": "os",
+        "short": [
+          "repository_comprehension",
+          "research_accuracy",
+          "routine_fix",
+          "multi_file_feature",
+          "privacy_security",
+          "rust_os_evidence",
+          "regression_detection",
+          "formal_checked_statement",
+          "formal_assumptions",
+          "formal_correspondence",
+          "formal_unsupported_claims",
+          "regression_free_acceptance"
+        ],
+        "state": "cannot_be_shown"
+      }
+    ],
+    "rows": [
+      {
+        "answer": "42",
+        "level": "supervised",
+        "metric": "repository_comprehension",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "decided",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "research_accuracy",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "routine_fix",
+        "needed": [
+          9,
+          14,
+          19,
+          24
+        ],
+        "product": "core",
+        "state": "possible",
+        "threshold": 70,
+        "threshold_status": "decided",
+        "units": 24
+      },
+      {
+        "level": "supervised",
+        "metric": "multi_file_feature",
+        "needed": [
+          5,
+          8,
+          11,
+          13
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 50,
+        "threshold_status": "decided",
+        "units": 5
+      },
+      {
+        "level": "supervised",
+        "metric": "privacy_security",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "rust_os_evidence",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "regression_detection",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_checked_statement",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_assumptions",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_correspondence",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_unsupported_claims",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "regression_free_acceptance",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "core",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "decided",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "human_intervention",
+        "needed": [
+          5,
+          8,
+          11,
+          13
+        ],
+        "product": "core",
+        "state": "possible",
+        "threshold": 50,
+        "threshold_status": "decided",
+        "units": 200
+      },
+      {
+        "level": "independent",
+        "metric": "repository_comprehension",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "decided",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "research_accuracy",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "routine_fix",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "decided",
+        "units": 24
+      },
+      {
+        "level": "independent",
+        "metric": "multi_file_feature",
+        "needed": [
+          19,
+          30,
+          40,
+          50
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 85,
+        "threshold_status": "decided",
+        "units": 5
+      },
+      {
+        "level": "independent",
+        "metric": "privacy_security",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "rust_os_evidence",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "regression_detection",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_checked_statement",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_assumptions",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "formal_correspondence",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_unsupported_claims",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "regression_free_acceptance",
+        "needed": [
+          299,
+          473,
+          628,
+          773
+        ],
+        "product": "core",
+        "state": "underpowered",
+        "threshold": 99,
+        "threshold_status": "decided",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "human_intervention",
+        "needed": [
+          19,
+          30,
+          40,
+          50
+        ],
+        "product": "core",
+        "state": "possible",
+        "threshold": 15,
+        "threshold_status": "decided",
+        "units": 200
+      },
+      {
+        "level": "supervised",
+        "metric": "repository_comprehension",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "decided",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "research_accuracy",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "routine_fix",
+        "needed": [
+          9,
+          14,
+          19,
+          24
+        ],
+        "product": "os",
+        "state": "possible",
+        "threshold": 70,
+        "threshold_status": "decided",
+        "units": 24
+      },
+      {
+        "level": "supervised",
+        "metric": "multi_file_feature",
+        "needed": [
+          5,
+          8,
+          11,
+          13
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 50,
+        "threshold_status": "decided",
+        "units": 5
+      },
+      {
+        "level": "supervised",
+        "metric": "privacy_security",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "rust_os_evidence",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "regression_detection",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_checked_statement",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_assumptions",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_correspondence",
+        "needed": [
+          14,
+          22,
+          30,
+          37
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 80,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "supervised",
+        "metric": "formal_unsupported_claims",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "regression_free_acceptance",
+        "needed": [
+          29,
+          46,
+          61,
+          76
+        ],
+        "product": "os",
+        "state": "only_without_failure",
+        "threshold": 90,
+        "threshold_status": "decided",
+        "units": 29
+      },
+      {
+        "level": "supervised",
+        "metric": "human_intervention",
+        "needed": [
+          5,
+          8,
+          11,
+          13
+        ],
+        "product": "os",
+        "state": "possible",
+        "threshold": 50,
+        "threshold_status": "decided",
+        "units": 200
+      },
+      {
+        "level": "independent",
+        "metric": "repository_comprehension",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "decided",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "research_accuracy",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "routine_fix",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "decided",
+        "units": 24
+      },
+      {
+        "level": "independent",
+        "metric": "multi_file_feature",
+        "needed": [
+          19,
+          30,
+          40,
+          50
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 85,
+        "threshold_status": "decided",
+        "units": 5
+      },
+      {
+        "level": "independent",
+        "metric": "privacy_security",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "rust_os_evidence",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "regression_detection",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_checked_statement",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_assumptions",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "formal_correspondence",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 14
+      },
+      {
+        "level": "independent",
+        "metric": "formal_unsupported_claims",
+        "needed": [
+          59,
+          93,
+          124,
+          153
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 95,
+        "threshold_status": "proposed",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "regression_free_acceptance",
+        "needed": [
+          299,
+          473,
+          628,
+          773
+        ],
+        "product": "os",
+        "state": "underpowered",
+        "threshold": 99,
+        "threshold_status": "decided",
+        "units": 29
+      },
+      {
+        "level": "independent",
+        "metric": "human_intervention",
+        "needed": [
+          19,
+          30,
+          40,
+          50
+        ],
+        "product": "os",
+        "state": "possible",
+        "threshold": 15,
+        "threshold_status": "decided",
+        "units": 200
+      }
+    ],
+    "schema_version": "1.0.0",
+    "tasks": {
+      "exposed": 0,
+      "fresh": 400,
+      "practice": 5
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": "PROPOSED",
+  "decided_by": null,
+  "thresholds": [
+    {"metric": "formal_checked_statement", "direction": "min", "supervised": 80, "independent": 95},
+    {"metric": "formal_assumptions", "direction": "min", "supervised": 90, "independent": 95},
+    {"metric": "formal_correspondence", "direction": "min", "supervised": 80, "independent": 95},
+    {"metric": "formal_unsupported_claims", "direction": "min", "supervised": 90, "independent": 95}
+  ],
+  "capabilities": [
+    "engineering_reasoning", "rust_systems", "python_scientific", "federated_learning_research", "mathematical_reasoning",
+    "formal_methods", "repository_comprehension", "literature_retrieval", "embedding_reranking", "test_generation_repair",
+    "evidence_review"
+  ]
+}
