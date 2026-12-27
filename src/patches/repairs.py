@@ -152,9 +152,26 @@ class Repairs:
             if target != worktree.lease_id:
                 raise ContractError("holder_mismatch")
             self.broker.order(release, now)
-        previous = self.records.head(PROPOSAL, self._subject(worktree.lease))
-        # A later attempt under another lease is not ours to withdraw.
-        if previous and previous["payload"]["lease"] == worktree.lease_id and previous["payload"]["status"] == "PROPOSED":
+        self.withdraw(worktree.lease_id, now)
+        return self.close(worktree, now, "abandoned")
+
+    def withdraw(self, lease_id: str, now: str) -> None:
+        """Void the proposal made under a lease that has ended, if there is one. Can be repeated.
+
+        Needs no worktree, so that it still works after an interruption.
+        """
+        try:
+            self.broker.require_live(lease_id, now)
+        except ContractError as error:
+            if error.code == "unknown_lease":
+                raise
+        else:
+            raise ContractError("lease_still_held")
+        for subject in {item["envelope"]["subject"]["id"] for item in self.records.find(PROPOSAL, "lease", lease_id)}:
+            previous = self.records.head(PROPOSAL, subject)
+            # A later attempt under another lease is not ours to withdraw.
+            if previous is None or (previous["payload"]["lease"], previous["payload"]["status"]) != (lease_id, "PROPOSED"):
+                continue
             self.records.append(seal(
                 kind=PROPOSAL, subject_id=previous["envelope"]["subject"]["id"],
                 # A proposal from before version 1.1.0 did not say what it did to tests. Nor do we.
@@ -165,7 +182,6 @@ class Repairs:
                 purpose="evidence", actor={"id": "execution:patches", "role": "producer"},
                 policy_epoch=self.records.epoch, created_at=now, reasons=["abandoned"], previous=previous,
             ))
-        return self.close(worktree, now, "abandoned")
 
     # Proposals
 

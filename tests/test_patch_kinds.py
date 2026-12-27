@@ -186,6 +186,19 @@ class Unfinished(Kinds):
         self.assertEqual(self.world.store.records.history("repair.proposal"), [])
         self.assertTrue(self.world.acquire("second", write=True, paths=["src"], base_sha=self.world.base).allowed)
 
+    def test_withdrawing_without_the_copy(self) -> None:
+        record = self.propose("repair", {"src/sum.py": FIXED}, BAD, GOOD)
+        lease = self.worktree.lease_id
+        self.refused("lease_still_held", self.repairs.withdraw, lease, T1)
+        self.refused("unknown_lease", self.repairs.withdraw, "lease:" + "0" * 64, T1)
+        self.world.end(lease)
+        self.repairs.recover(T1)
+        for _ in range(2):
+            self.repairs.withdraw(lease, T1)
+        history = self.world.store.records.history("repair.proposal")
+        self.assertEqual([item["payload"]["status"] for item in history], ["PROPOSED", "WITHDRAWN"])
+        self.refused("stale_revision", self.repairs.approved, record, None, T1)
+
     def test_a_copy_that_stays_keeps_the_paths_closed(self) -> None:
         worktree = self.edited({"src/sum.py": FIXED})
         decision = self.world.permit(worktree, self.repairs.capture(worktree))
