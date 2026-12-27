@@ -43,7 +43,7 @@ GitHub Actions security: token scopes, forks, reruns, artifact handling. Sandbox
 | model | `src/parsing/archives.py` | hostile archives |
 | model | `src/worker/runner.py` | job confinement |
 | model | `tests/ci_controls/interface.py` | the twelve controls |
-| model | `docs/verification/ci/results.md` | 9 of 12 controls are not assessed |
+| model | `docs/verification/ci/results.md` | 9 of 12 controls not assessed at this commit |
 | fzkml-os | `.github/workflows/unsafe-review.yml` | trusted check on untrusted changes |
 
 ## Reproduce
@@ -70,3 +70,5 @@ If any of these cannot be shown, the decision is `FAIL` or `NO_DECISION`.
 - The worker accepts a mock only, until #22 has a containment decision.
 - No live token, redirect or log was used in the tests.
 - Metadata shows what GitHub says about a job, not what the job did.
+- #91, #93 and #140, merged after this commit, change the collector and its results: at `93f0d205`, 6 controls passed and
+  6 are not assessed. This packet does not cover them: ask for a request on a later commit to include them.

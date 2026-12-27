@@ -7,7 +7,7 @@ may miss what the author missed. A reviewer may, and should, ask others.
 | Packet | Main obstacle besides the missing reviewer |
 |---|---|
 | [arithmetic](arithmetic.md) | No native verifier to compare |
-| [ci_security](ci_security.md) | 9 of 12 controls not assessed |
+| [ci_security](ci_security.md) | 6 of 12 controls not assessed |
 | [cryptography](cryptography.md) | Core publishes no vector that a proof check refuses |
 | [evaluation](evaluation.md) | No benchmark task exists |
 | [governance](governance.md) | One person controls every role today |
