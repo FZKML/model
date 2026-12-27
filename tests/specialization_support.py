@@ -34,7 +34,7 @@ def arm(name: str, **changes: Any) -> dict[str, Any]:
         "arm": name, "base": digest("base"), "tokenizer": digest("tokenizer"), "runtime": digest("runtime"),
         "adapter_base": digest("base") if trained else None, "adapter_tokenizer": digest("tokenizer") if trained else None,
         "training_code": digest("code") if trained else None, "target_modules": ["q_proj", "v_proj"] if trained else [],
-        "rank": 16 if trained else None, "hyperparameters": {"learning_rate": "0.0001"} if trained else None, **changes,
+        "rank": 16 if trained else None, "hyperparameters": [{"name": "learning_rate", "value": "0.0001"}] if trained else None, **changes,
     }
 
 

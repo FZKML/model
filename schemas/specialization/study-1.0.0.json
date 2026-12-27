@@ -161,11 +161,26 @@
                 "type": "null"
               },
               {
-                "type": "object",
-                "maxProperties": 32,
-                "additionalProperties": {
-                  "type": "string",
-                  "maxLength": 64
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "properties": {
+                    "name": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 64
+                    }
+                  }
                 }
               }
             ]

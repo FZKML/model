@@ -1,17 +1,20 @@
 """Decide which items may train and which may test, from metadata alone. No item's text enters or leaves."""
 
+import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from hashlib import sha256
 from typing import Any
 
-from eval_isolation.similarity import SPAN, THRESHOLD_PERCENT, words
 from fzkml_common import ContractError, canonical, parse_time
 from fzkml_common import sha256 as digest
 
 from .study import DOMAINS
 
+_SPAN = 5  # Words in one mark.
 _KEPT = 128  # Marks in a sketch.
+_ALIKE_PERCENT = 40
 _VALIDATION = 10  # One group in this many validates.
 _FEWEST = 4  # A sketch with fewer marks is too short to compare.
 _FIELDS = {
@@ -26,8 +29,9 @@ def sketch(text: str) -> list[str]:
 
     Short or guessable texts can be found again by trial, so treat a sketch as confidential when its text is.
     """
-    found = words(text)
-    spans = {" ".join(found[at:at + SPAN]) for at in range(max(1, len(found) - SPAN + 1))} - {""}
+    # Not the evaluator's own comparison: nothing here may reach the package that holds the answers.
+    found = re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).casefold())
+    spans = {" ".join(found[at:at + _SPAN]) for at in range(max(1, len(found) - _SPAN + 1))} - {""}
     return sorted(sha256(span.encode()).hexdigest()[:16] for span in spans)[:_KEPT]
 
 
@@ -38,7 +42,7 @@ def alike(left: Sequence[str], right: Sequence[str]) -> bool:
     # Beyond the last mark of a full sketch nothing is known, so compare only up to there.
     reach = min(side[-1] if len(side) >= _KEPT else "g" for side in (left, right))
     a, b = ({mark for mark in side if mark <= reach} for side in (left, right))
-    return bool(a & b) and 100 * len(a & b) >= THRESHOLD_PERCENT * min(len(a), len(b))
+    return bool(a & b) and 100 * len(a & b) >= _ALIKE_PERCENT * min(len(a), len(b))
 
 
 def compile_split(

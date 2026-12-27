@@ -14,7 +14,7 @@
         "owner_authorization_not_obtained"
       ]
     },
-    "digest": "sha256:3de0c19c0498c13364a5e5f8e321ad08b7bdb88e78f6ead86c3acf867fee1a62",
+    "digest": "sha256:1e5a0a02ca84fa43b73feda8bd6953d67ed4e91790fcc885fd2fe159bfd9b1f9",
     "inputs": [
       {
         "digest": "sha256:64d8dc2bbc26ac70c7929d55ac3d361f2fb93d6679be2e2dbbd89706039bf73d",
@@ -29,7 +29,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:60074c0940d0f188fec975ab01ed3c644f266fdf2accdc55b031fe6f40fc216a",
+      "digest": "sha256:f3f925f1aa87a69cddb09521a651b841cbd7ce19c7702201fef52c838173af8d",
       "id": "synthetic:specialization"
     }
   },
@@ -77,9 +77,12 @@
         "adapter_tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
         "arm": "lora",
         "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
-        "hyperparameters": {
-          "learning_rate": "0.0001"
-        },
+        "hyperparameters": [
+          {
+            "name": "learning_rate",
+            "value": "0.0001"
+          }
+        ],
         "rank": 16,
         "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
         "target_modules": [
@@ -94,9 +97,12 @@
         "adapter_tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
         "arm": "qlora",
         "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
-        "hyperparameters": {
-          "learning_rate": "0.0001"
-        },
+        "hyperparameters": [
+          {
+            "name": "learning_rate",
+            "value": "0.0001"
+          }
+        ],
         "rank": 16,
         "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
         "target_modules": [
