@@ -10,7 +10,7 @@ from unittest import mock
 from support import copy, digest, reseal
 from trust_support import T1
 from worker import Destroyed, Runner, Started, check_host
-from worker_support import IMAGE, SMALL, MockBackend, WorkerWorld, report
+from worker_support import IMAGE, SMALL, SOURCE, MockBackend, WorkerWorld, report
 
 from test_worker import Worker
 
@@ -190,7 +190,10 @@ class KilledAnywhere(Worker):
         world.runner.recover()
         self.assertEqual(world.runner.recover(), [])
         self.assertEqual(world.runner.workspaces.leftovers(), [])
-        self.assertTrue(all(run["payload"]["teardown"] == "CLEAN" for run in world.runner._latest_runs()))
+        # From the records, not from the runner's own list.
+        latest = {run["envelope"]["subject"]["id"]: run for run in world.store.records.history("worker.run")}
+        self.assertTrue(all(run["payload"]["teardown"] == "CLEAN" for run in latest.values()))
+        self.assertEqual(world.runner._unfinished(), [])
         if not finished:
             # Killed between the broker's decision and our first record: only time can free the paths.
             reason = world.acquire("second", write=True).reason
@@ -227,6 +230,29 @@ class Slot(Worker):
         old = self.world.runner
         Runner(self.world.broker, self.backend, self.world.directory.parent / "elsewhere", lambda: T1)
         self.refused("directory_changed", old.recover)
+
+    def test_the_list_of_unfinished_runs(self) -> None:
+        db = self.world.store.db
+
+        def listed() -> int:
+            return int(db.execute("SELECT count(*) FROM worker_unfinished").fetchone()[0])
+
+        self.backend.clean = False
+        self.go(self.decision)
+        self.assertEqual(listed(), 1)
+        # A store from before the list existed: the runs themselves still say what is open.
+        db.execute("DROP TABLE worker_unfinished")
+        runner = self.world.make_runner()
+        self.assertEqual(listed(), 1)
+        self.refused("slot_unclean", runner.run, self.job, self.world.image(), {"source.txt": SOURCE}, self.decision)
+        self.backend.clean = True
+        self.assertEqual(len(runner.recover()), 1)
+        self.assertEqual((listed(), runner.recover()), (0, []))
+
+    def test_a_long_history_is_not_read_again(self) -> None:
+        self.go(self.decision)
+        with mock.patch.object(self.world.store.records, "history", side_effect=AssertionError):
+            self.assertEqual(self.world.go().state, "SUCCEEDED")
 
     def test_a_file_with_another_name(self) -> None:
         def rename(workspace: Path, step: Callable[[], None]) -> None:
