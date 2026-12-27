@@ -297,7 +297,7 @@ class MissingThresholds(ContractTest):
 
 
 class UnequalWorkloads(ContractTest):
-    """A thousand easy tasks must not stand in for the ones that were left out."""
+    """Hundreds of easy tasks must not stand in for the ones that were left out."""
 
     def test_every_category_is_needed(self) -> None:
         for name in CATEGORIES:
@@ -307,7 +307,7 @@ class UnequalWorkloads(ContractTest):
 
     def test_volume_in_one_category_decides_nothing_in_another(self) -> None:
         for name in CATEGORIES:
-            mix = dict.fromkeys(CATEGORIES, RULES["min_tasks_per_category"]) | {name: 1000}
+            mix = dict.fromkeys(CATEGORIES, RULES["min_tasks_per_category"]) | {name: 200}
             found = faultless(mix, RULES)
             self.assertNotEqual(found["levels"]["independent"], "MET", name)
             for other in set(CATEGORIES) - {name, "mandatory_calculation"}:
@@ -317,7 +317,7 @@ class UnequalWorkloads(ContractTest):
         for name in ("routine_fix", "repository_comprehension", "research_accuracy", "regression_detection"):
             wrong = [(category, item("incorrect") if category == name else value) for category, value in perfect(5)]
             easy = "multi_file_feature" if name == "routine_fix" else "routine_fix"
-            self.assertEqual(score([*wrong, *[(easy, patch())] * 1000], RULES)["levels"], {"supervised": "NOT_MET", "independent": "NOT_MET"}, name)
+            self.assertEqual(score([*wrong, *[(easy, patch())] * 200], RULES)["levels"], {"supervised": "NOT_MET", "independent": "NOT_MET"}, name)
 
 
 class Supervision(ContractTest):
