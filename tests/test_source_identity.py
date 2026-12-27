@@ -1,6 +1,6 @@
 """Source identity, duplicates, moved references and path ambiguity (#8)."""
 
-from fzkml_common import Ledger, load
+from fzkml_common import ContractError, Ledger, load
 from fzkml_common.schema import ROOT
 from source_identity import (
     Registry, check_members, expect_identity, git_object_id, member_path, verify_identity,
@@ -141,6 +141,65 @@ class Observing(ContractTest):
         self.assertNotEqual(subject(ours), subject(theirs))
         self.registry.require(subject(ours), b"same")
         self.registry.require(subject(theirs), b"same")
+
+    def test_two_places_that_disagree_about_one_revision(self) -> None:
+        ours = artifact(b"one")
+        self.see(ours)
+        self.see(ours, origin="https://mirror.invalid/alpha")
+        self.registry.require(subject(ours), b"one")
+        theirs = artifact(b"two")
+        self.assertEqual(self.see(theirs, origin="https://mirror.invalid/alpha")["payload"]["status"], "changed_bytes")
+        for record in (ours, theirs):
+            self.refused("source_conflict", self.registry.require, subject(record))
+        # A second place that repeats the first version does not outvote the other.
+        self.see(ours, origin="https://third.invalid/alpha")
+        self.refused("source_conflict", self.registry.require, subject(ours))
+
+    def test_a_new_revision_is_a_new_object(self) -> None:
+        old, new = artifact(b"one", revision="r1"), artifact(b"two", revision="r2")
+        self.see(old)
+        self.assertEqual(self.see(new)["payload"]["status"], "consistent")
+        self.see(artifact(b"other", revision="r2"))
+        self.registry.require(subject(old), b"one")
+        self.refused("artifact_mismatch", self.registry.require, subject(old), b"two")
+        self.refused("source_conflict", self.registry.require, subject(new))
+
+    def test_incomplete_provenance_is_refused_whole(self) -> None:
+        self.see(repository())
+        blob = git("blob", b"x", repository())
+        before = self.registry.ledger.count("source.identity")
+        for field in blob["payload"]:
+            for change in ("missing", "empty"):
+                broken = copy(blob)
+                if change == "missing":
+                    del broken["payload"][field]
+                else:
+                    broken["payload"][field] = None
+                with self.subTest(field=field, change=change):
+                    self.refused("schema_violation", self.see, reseal(broken))
+        for options in ({"origin": ""}, {"audience": ""}, {"requested_ref": ""}):
+            with self.subTest(options):
+                self.refused("schema_violation", self.see, blob, **options)
+        self.assertEqual(self.registry.ledger.count("source.identity"), before)
+        self.assertEqual(self.registry.occurrences(subject(blob)), [])
+        self.refused("unknown_identity", self.registry.require, subject(blob))
+
+    def test_refusals_quote_nothing(self) -> None:
+        canary = "zebrafinch-canary-7731"
+        first = artifact(b"one", name=canary)
+        self.see(first)
+        self.see(artifact(b"two", name=canary))
+        broken = copy(first)
+        broken["payload"]["owner"] = canary
+        for call in (
+            lambda: self.registry.require(subject(first)), lambda: self.registry.require(canary),
+            lambda: self.see(broken), lambda: self.see(first, origin=canary),
+            lambda: member_path(canary + "/../x"), lambda: check_members([canary, canary]),
+        ):
+            with self.assertRaises(ContractError) as caught:
+                call()
+            error = caught.exception
+            self.assertNotIn(canary, f"{error!r} {error} {error.__dict__} {error.__cause__}")
 
     def test_repeat_and_second_occurrence(self) -> None:
         record = artifact(b"x")
