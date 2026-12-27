@@ -28,6 +28,7 @@ def pull_request(proposal: Record, issue: int) -> dict[str, str]:
     if type(issue) is not int or issue < 1:
         raise ContractError("schema_violation")
     tests, evidence = payload["failure"]["tests"], payload["evidence"]
+    # Older proposals did not record this.
     checked = payload.get("tests")
     mock = evidence["boundary"] == "mock"
     more = f" and {len(tests) - 1} more" if len(tests) > 1 else ""
@@ -35,7 +36,8 @@ def pull_request(proposal: Record, issue: int) -> dict[str, str]:
     if len(title) > _TITLE:
         title = f"Repair {len(tests)} failing test{'s' if len(tests) > 1 else ''}"
     found = [f"{item['path']}: {item['finding']} ({item['count']})" for item in checked["findings"]] if checked else []
-    old_tests = checked["original"]["result"] if checked and checked["original"] else "existing tests were not changed"
+    old_tests = checked["original"]["result"] if checked and checked["original"] else (
+        "existing tests were not changed" if checked else "not recorded")
     body = f"""## Issue
 
 Refs #{issue}

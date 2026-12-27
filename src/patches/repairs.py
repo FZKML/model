@@ -145,7 +145,11 @@ class Repairs:
         if previous and previous["payload"]["lease"] == worktree.lease_id and previous["payload"]["status"] == "PROPOSED":
             self.records.append(seal(
                 kind=PROPOSAL, subject_id=previous["envelope"]["subject"]["id"],
-                payload={**previous["payload"], "status": "WITHDRAWN", "reason": "abandoned"},
+                # A proposal from before version 1.1.0 did not say what it did to tests. Nor do we.
+                payload={
+                    "tests": None, "plan": None, **previous["payload"], "schema_version": "1.1.0",
+                    "status": "WITHDRAWN", "reason": "abandoned",
+                },
                 purpose="evidence", actor={"id": "execution:patches", "role": "producer"},
                 policy_epoch=self.records.epoch, created_at=now, reasons=["abandoned"], previous=previous,
             ))
@@ -179,7 +183,10 @@ class Repairs:
         given = [before, after, *([original] if original and touches else [])]
         records = [self._evidence(*item) for item in given]
         runs = [run["envelope"]["digest"] for _, run in given]
-        self._not_revoked(runs, *(record["envelope"]["digest"] for record, _ in records), review)
+        self._not_revoked(
+            runs, *(record["envelope"]["digest"] for record, _ in records), review,
+            plan["envelope"]["digest"] if plan else None,
+        )
         old_tests = None
         if len(records) > 2:
             tree = with_old_tests(worktree.workspace, change)
@@ -295,7 +302,7 @@ class Repairs:
         if self.broker.withdrawn(payload["lease"]):
             raise ContractError("revoked")
         evidence = payload["evidence"]
-        old_tests = payload["tests"]["original"] if "tests" in payload else None
+        old_tests = payload["tests"]["original"] if payload.get("tests") else None
         self._not_revoked(
             [*evidence["runs"], *([old_tests["run"]] if old_tests else [])], proposal["envelope"]["digest"],
             payload["decision"], evidence["before"], evidence["after"], payload["policy_review"], payload.get("plan"),

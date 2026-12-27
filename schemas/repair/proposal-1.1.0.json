@@ -331,92 +331,99 @@
       ]
     },
     "tests": {
-      "description": "What the change does to tests that existed before.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "findings",
-        "original"
-      ],
-      "properties": {
-        "findings": {
-          "type": "array",
-          "maxItems": 2000,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "path",
-              "finding",
-              "count"
-            ],
-            "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 1024
-              },
-              "finding": {
-                "enum": [
-                  "assertion_changed",
-                  "file_removed",
-                  "line_changed",
-                  "order_changed",
-                  "quote_opened",
-                  "switched_off",
-                  "test_data_changed",
-                  "test_removed",
-                  "test_shadowed",
-                  "test_unreadable"
-                ]
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1
-              }
-            }
-          }
-        },
-        "original": {
-          "description": "The old tests on the new code. Null if no existing test was touched, or if they were not run.",
-          "anyOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "tree",
-                "evidence",
-                "run",
-                "result"
-              ],
-              "properties": {
-                "tree": {
-                  "type": "string",
-                  "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
-                },
-                "evidence": {
-                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
-                },
-                "run": {
-                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
-                },
-                "result": {
-                  "enum": [
-                    "held",
-                    "regression",
-                    "failure_remains",
-                    "evidence_for_another_tree",
-                    "evidence_not_comparable"
-                  ]
+      "description": "What the change does to tests that existed before. Null only in a withdrawn proposal of an older version, which did not record it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "findings",
+            "original"
+          ],
+          "properties": {
+            "findings": {
+              "type": "array",
+              "maxItems": 2000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "finding",
+                  "count"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "finding": {
+                    "enum": [
+                      "assertion_changed",
+                      "file_removed",
+                      "line_changed",
+                      "order_changed",
+                      "quote_opened",
+                      "switched_off",
+                      "test_data_changed",
+                      "test_removed",
+                      "test_shadowed",
+                      "test_unreadable"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
                 }
               }
             },
-            {
-              "type": "null"
+            "original": {
+              "description": "The old tests on the new code. Null if no existing test was touched, or if they were not run.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tree",
+                    "evidence",
+                    "run",
+                    "result"
+                  ],
+                  "properties": {
+                    "tree": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+                    },
+                    "evidence": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    "run": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    "result": {
+                      "enum": [
+                        "held",
+                        "regression",
+                        "failure_remains",
+                        "evidence_for_another_tree",
+                        "evidence_not_comparable"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
-          ]
+          }
+        },
+        {
+          "type": "null"
         }
-      }
+      ]
     }
   }
 }
