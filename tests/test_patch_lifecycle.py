@@ -65,6 +65,7 @@ class Lines(ContractTest):
         self.assertEqual(self.of(MORE_TEST), {})
         self.assertEqual(self.of(BASE_TEST.replace(b"# nothing special", b"# zero")), {})
         self.assertEqual(self.of(BASE_TEST.replace(b"\n", b"\r\n")), {})
+        self.assertEqual(self.of(BASE_TEST.replace(b"\n\n", b"\n")), {})
 
     def test_every_way_to_weaken_one(self) -> None:
         first = b"        self.assertEqual(add(1, 2), 3)\n"
