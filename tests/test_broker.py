@@ -474,6 +474,14 @@ class Ending(Leases):
             if code not in ("resource_mismatch", "capability_replayed", "stopped"):
                 self.assertIn(f'"{code}"', source, code)
 
+    def test_the_review_packet_names_real_tests(self) -> None:
+        text = (ROOT / "src/broker/review-packet.md").read_text().split("## Try to break it")[0]
+        source = "".join(path.read_text() for path in (ROOT / "tests").glob("test_broker*.py"))
+        named = set(re.findall(r"`(test_[a-z_]+)`", text))
+        self.assertGreater(len(named), 10)
+        for name in named:
+            self.assertIn(f"def {name}(", source)
+
     def test_transition_table_matches_the_code(self) -> None:
         text = (ROOT / "src/broker/README.md").read_text()
         documented = set(re.findall(r"^\| `ACTIVE` \| `([A-Z]+)` \|", text, re.M))

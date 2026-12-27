@@ -4,6 +4,8 @@ Answers: **may this agent do this one thing, for this task, right now?** It also
 one agent can write to any path. The broker decides. It runs nothing and has no merge, push, release,
 key or reviewer operation.
 
+Not independently reviewed. For a reviewer: [review packet](review-packet.md).
+
 ## How work is authorized
 
 1. Anyone writes a `task.proposal`: agent, role, repository, exact commit, paths, operations, worker
