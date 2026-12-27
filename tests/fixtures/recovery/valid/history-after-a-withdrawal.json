@@ -1,0 +1,99 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:e265309737bb08d70827596265b366c01b8de75049d26f7f072804616f5eac52",
+    "inputs": [],
+    "kind": "recovery.history",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:8cd348bee39633239c19664f0fdbaf3b6dea9d7422e9d85199b1ee2becde3892",
+      "id": "synthetic:recovery:history"
+    }
+  },
+  "payload": {
+    "batches": [
+      "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+      "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+    ],
+    "conflicts": [
+      {
+        "batch": "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+        "code": "content_changed",
+        "digest": "sha256:10be8c38c14b0a1fe38d8195060039c927106b3bd3e6700def7d434cf43ac5db",
+        "key": "S-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      }
+    ],
+    "refused": [
+      {
+        "package": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": "source_withdrawn"
+      }
+    ],
+    "rows": [
+      {
+        "batches": [
+          "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
+        "digest": "sha256:0d596aa722d472eed4f371baa3c81cf4412b189c2663d3913d9885f6e94419eb",
+        "key": "E-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "evidence"
+      },
+      {
+        "batches": [
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
+        "digest": "sha256:6237aaf90288111b477b357e101d822399f4164880874141ecfc01ad1c54ac46",
+        "key": "S-1",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      },
+      {
+        "batches": [
+          "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
+        "digest": "sha256:d96f9f0aac655917ce7490005c11d1efc63078004b38703fc78ca41c1a91f015",
+        "key": "S-2",
+        "namespace": "SYNTHETIC-LOCAL",
+        "table": "sources"
+      }
+    ],
+    "schema_version": "1.1.0",
+    "sources": [
+      {
+        "batch": "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+        "packages": [
+          "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "withdrawn": null
+      },
+      {
+        "batch": "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700",
+        "packages": [
+          "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "withdrawn": null
+      }
+    ]
+  }
+}

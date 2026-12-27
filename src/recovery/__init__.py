@@ -3,6 +3,7 @@
 from .agents import DISTINCT, Submission, reconcile_agents
 from .baseline import assess, resolve_label
 from .batches import Batch, History, Row, batch_digest, read_batch, screen
+from .lineage import source_report, standing, withdraw
 from .package import compare_files, compare_tables, read_sidecar
 
 __all__ = [
@@ -20,4 +21,7 @@ __all__ = [
     "reconcile_agents",
     "resolve_label",
     "screen",
+    "source_report",
+    "standing",
+    "withdraw",
 ]

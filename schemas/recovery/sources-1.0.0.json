@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/recovery/sources-1.0.0.json",
+  "title": "Source report payload, version 1.0.0",
+  "description": "Counts only: which packages are there and how many rows rest on them. Names, keys, digests and places have no field here. A complete report is not an acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "packages",
+    "rows",
+    "expected_rows",
+    "gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "gaps"
+      ]
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "present",
+        "changed",
+        "unreadable",
+        "missing",
+        "not_checked"
+      ],
+      "properties": {
+        "present": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "changed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "unreadable": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "missing": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "not_checked": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supported",
+        "contested",
+        "unsupported",
+        "not_recorded",
+        "checkable_now"
+      ],
+      "properties": {
+        "supported": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "contested": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "unsupported": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "not_recorded": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "checkable_now": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "expected_rows": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "gaps": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "packages_not_checked",
+              "packages_missing",
+              "packages_unreadable",
+              "packages_changed",
+              "packages_never_absorbed",
+              "packages_not_in_list",
+              "batches_without_package",
+              "batches_withdrawn",
+              "packages_withdrawn",
+              "rows_contested",
+              "rows_unsupported",
+              "rows_not_recorded",
+              "aliases_across_projects",
+              "tables_short",
+              "tables_over",
+              "nothing_expected"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "complete"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "gaps": {
+        "maxItems": 0
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "gaps": {
+        "minItems": 1
+      }
+    }
+  }
+}
