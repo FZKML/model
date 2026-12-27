@@ -186,6 +186,17 @@ class Unfinished(Kinds):
         self.assertEqual(self.world.store.records.history("repair.proposal"), [])
         self.assertTrue(self.world.acquire("second", write=True, paths=["src"], base_sha=self.world.base).allowed)
 
+    def test_only_the_open_copy_is_found(self) -> None:
+        for _ in range(3):
+            done = self.edited({"src/sum.py": FIXED})
+            self.world.end(done.lease_id)
+            self.repairs.close(done, T1)
+        self.assertEqual(self.repairs.recover(T1), [])
+        left = self.edited({"src/sum.py": FIXED})
+        with mock.patch.object(self.world.store.records, "history", side_effect=AssertionError("reads everything")):
+            self.assertEqual(self.repairs.recover(T1), [left.id])
+        self.assertEqual(self.repairs.recover(T1), [])
+
     def test_withdrawing_without_the_copy(self) -> None:
         record = self.propose("repair", {"src/sum.py": FIXED}, BAD, GOOD)
         lease = self.worktree.lease_id

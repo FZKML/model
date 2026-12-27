@@ -8,7 +8,7 @@ from typing import Any
 
 from broker import Broker, Grant
 from broker.scope import covers
-from fzkml_common import ContractError, Record, load, reference, seal
+from fzkml_common import ContractError, Ledger, Record, load, reference, seal
 from trust_boundary import Principal, verify_review
 from worker import Workspaces
 
@@ -41,6 +41,19 @@ class Worktree:
     def files(self) -> Path:
         """The only directory an editor may be given."""
         return self.workspace / "files"
+
+
+def still_in(records: Ledger, kind: str, states: Sequence[str]) -> list[Record]:
+    """The latest record of every subject that is in one of these states, oldest subject first.
+
+    The query only says where to look, so that a long history costs little. Each record that is found is verified.
+    """
+    rows = records.db.execute(
+        "SELECT subject, max(revision), json_extract(CAST(body AS TEXT), '$.payload.state') FROM records"
+        " WHERE kind = ? GROUP BY subject ORDER BY min(seq)", (kind,)
+    ).fetchall()
+    heads = [records.head(kind, subject) for subject, _, state in rows if state in states]
+    return [head for head in heads if head is not None and head["payload"]["state"] in states]
 
 
 class Repairs:
@@ -103,8 +116,7 @@ class Repairs:
                 self.workspaces.remove(path)
             except OSError:
                 raise ContractError("cleanup_failed") from None
-        latest = {item["envelope"]["subject"]["id"]: item for item in self.records.history(WORKTREE)}
-        left = [name for name, item in latest.items() if item["payload"]["state"] == "OPEN"]
+        left = [str(item["envelope"]["subject"]["id"]) for item in still_in(self.records, WORKTREE, ("OPEN",))]
         for name in left:
             self._removed(name, "interrupted", now)
         # A proposal is written in one process that is gone now. Whatever it did not finish will never be.
