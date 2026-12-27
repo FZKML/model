@@ -42,7 +42,7 @@ Set `sources` to the files that run during `collect`, so that c06 can place its 
 
 ## Can these tests fail?
 
-Yes. `doubles.py` holds one small reference that passes all 95 cases and 39 broken versions. Every case is
+Yes. `doubles.py` holds one small reference that passes all 95 cases and 58 broken versions. Every case is
 failed by at least one of them, and `tests/test_ci_controls.py` checks that. A broken version fails its
 own control and no other, except that c01 and c03 share the download.
 
