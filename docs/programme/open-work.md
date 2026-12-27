@@ -5,6 +5,8 @@ State: 2026-12-25, 22:50 UTC. This page is a snapshot. Once one of them changes 
 **All of them fit together, but `main` can go red in between.** Each pull request is green alone. Some
 generated fixtures have to be written again after certain merges.
 
+**All of it has been merged since.** [`status.md`](status.md) shows what is on `main` now. This page is kept as history.
+
 ## Since then
 
 State: 2026-12-26, `main` at `9494e9f`. Everything below is merged, with these exceptions:
