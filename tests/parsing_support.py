@@ -61,8 +61,8 @@ def tarred(members: dict[str, bytes] | None = None, change: Any = None, format: 
 
 
 class ParsingWorld(WorkerWorld):
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, store: str = ":memory:", ledger: str = ":memory:", directory: str | None = None) -> None:
+        super().__init__(store, ledger, directory)
         roles = frozenset({"capability_holder", "rights_requester"})
         self.authority.enroll(
             Principal(HOLDER, "processing", roles, "org-p", LATER), "parse", b"parse".ljust(32, b"-"), LATER
@@ -109,13 +109,16 @@ class ParsingWorld(WorkerWorld):
 
     def document(self, data: bytes, **more: Any) -> Record:
         self.documents += 1
-        return self.source(data, name=f"document-{self.documents}", artifact_class="other", **more)
+        return super().source(data, name=f"document-{self.documents}", artifact_class="other", **more)
 
     def place(self, request: Record, act: Any = None) -> Placement:
         """A mock worker that really parses, but in this test. ``act`` replaces or follows that."""
         image = self.image()
         job = worker_job(request, image["record"]["payload"]["digest"])
+        self.parse_in_worker(act)
+        return Placement(self.runner, image, self.decide(job, output_bytes=1 << 20))
 
+    def parse_in_worker(self, act: Any = None) -> None:
         def script(workspace: Any, step: Any) -> None:
             step()
             asked = load((workspace / "input" / "request.json").read_bytes())
@@ -138,7 +141,6 @@ class ParsingWorld(WorkerWorld):
                 act(path, step)
 
         self.backend.script = script
-        return Placement(self.runner, image, self.decide(job, output_bytes=1 << 20))
 
     def parse(self, data: bytes, format: str = "text", **limits: int) -> Outcome:
         source = self.document(data)

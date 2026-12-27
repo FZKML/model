@@ -1,0 +1,62 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:pipeline",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "decision_revoked",
+        "source_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "path_escape"
+      ]
+    },
+    "digest": "sha256:39611a4b55ceef10897707c1da5f97b5cddc32288aaa5c6b241fe4f462ac7bfb",
+    "inputs": [
+      {
+        "digest": "sha256:3650c51d5d9edef7eb3cdd52bd93953ad9f62baadffdf1f692f332778b7323a9",
+        "id": "pipeline:task:6b0504e82d3cd8d88906aa78c561c47bf779d459ec0a4d260e2f2c7351b34263",
+        "revision": "4",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "pipeline.task",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 5,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4587c1b661bd0453396e136033d5bc73a12a8ba2211029ce64b93927b508bf8d",
+      "id": "pipeline:task:6b0504e82d3cd8d88906aa78c561c47bf779d459ec0a4d260e2f2c7351b34263"
+    }
+  },
+  "payload": {
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "change": null,
+    "decision": "sha256:e6ba71616a09af898b31ea9c7e5fb8bab02548e35e95844dcb128965bbb7708a",
+    "document": "sha256:bc82a5557b2964c850d6214ada34f658c142a356b501e8522475d2ac23e7c99e",
+    "edit": "sha256:134c99d63ff357ccab823162b5dd953dd10a0cb317d16aef7a45c46ba216576b",
+    "expires_at": "2030-01-01T00:20:00Z",
+    "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "job": "sha256:0b549a4c52492c53a4ff3bd6af0ff83928d960371b3dec56d2e0208c3c3e5ad6",
+    "lease": "lease:92dc11f03895d42d3e6a06f0589b55c6f06c0af4f0818466f222071180a2fb2f",
+    "outcome": "failed",
+    "parser_run": "sha256:4cc48bb09aeb29360ff98f4bed41a2176a8ba52667a16e713cb08f35634bbbc1",
+    "reason": "path_escape",
+    "repository": "git.invalid/alpha/core",
+    "request": "sha256:9254b9c8cb0352d052a6bacb8905b34b1686a948bcbf8374defb726801ccacfc",
+    "schema_version": "1.0.0",
+    "settings": "sha256:280b6aea89fe9dc1d66212c355cfd1f9810d149605a25a6a9a14f30c2b919062",
+    "source": {
+      "digest": "sha256:3b09895c90b8d91c40add01d76fb8766d11fb9249cf8def9cbbabfb68580d9d6",
+      "identity": "source:acquired_artifact:017b8f21d231ef4ba61d526843106cdc9a81c403b3a4f35556970d273b1fe940"
+    },
+    "state": "DESTROYED",
+    "worker_run": "sha256:3221cca0da953570257ef2d5029c0eb9a4b05e06a642eae6b714d8da1bb71aaa"
+  }
+}
