@@ -1,5 +1,8 @@
 # Measurement plan (#22)
 
+Version 2.0.0. Before anything was measured, version 2 added a limit for erasing a physical machine and the
+number of runs per check. No limit was loosened. Commands: [qualification](qualification.md).
+
 Fixed before anything is measured, so results cannot choose the rules. **Nothing here has been run.** It
 needs a host, a reviewed backend for #21 and approval. Change this plan only with a new version and a reason.
 
@@ -29,7 +32,7 @@ firmware, kernel, VMM, image and profile revisions.
 | Measure | How | Limit declared now |
 |---|---|---|
 | Cold start | Request until the worker is verified | p95 ≤ 5 s for a guest, ≤ 30 min for a physical machine |
-| Teardown | Kill until nothing is left | p95 ≤ 5 s for a guest |
+| Teardown | Kill until nothing is left | p95 ≤ 5 s for a guest, ≤ 30 min for a physical machine |
 | Peak memory | From the host, guest plus VMM | Within the profile |
 | Overhead | Same job on the bare host | ≤ 25% of wall time |
 | Operator time | Minutes per week, written down | ≤ 60 |
@@ -44,8 +47,8 @@ Each must hold in **every** run. One failure means the guarantee is "no" and the
 1. A marker written to disk, memory and every writable device is absent in the next run, after a normal end,
    a kill, and a power cut to the host.
 2. Two runs never start with the same random seed or machine identity.
-3. The guest reaches no network, metadata service, host socket, shared folder or device.
-4. Fork, memory, disk and output floods stop at the limit, and a neighbour's p95 changes by less than 10%.
+3. Input cannot be changed from inside. The guest reaches no network, metadata service, host socket, shared folder or device.
+4. Fork, memory, disk and output floods and endless loops stop at the limit, and a neighbour's p95 changes by less than 10%.
 5. The host has no credential of the trusted host, a repository or a cloud account.
 6. Known escape tests for the VMM version fail. Passing this shows only that these tests failed.
 
@@ -56,5 +59,5 @@ tested. The decision must accept them in writing or choose a physical machine.
 
 ## Result
 
-Someone who did not run it judges the raw results (#24, #6). Missing or contradictory data gives
-`NO_DECISION`. Results go into `candidates.json` with basis `measured`.
+Someone who did not run it judges the raw results (#24, #6). [`qualify.py`](qualify.py) applies the limits. Missing or
+contradictory data gives `NO_DECISION`. Results go into `candidates.json` with basis `measured`.

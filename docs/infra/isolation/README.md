@@ -86,6 +86,8 @@ sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu && sw_vers -productVersion
 
 - [Sizing](sizing.md): how much memory and how many workers.
 - [Measurement plan](measurement-plan.md): what to measure, declared before measuring.
+- [Qualification](qualification.md): exact commands and what each result must be.
+- [Owner decision](owner-decision.md): which machine to try first. **Waiting for the owner.**
 
 ## Rollback
 
