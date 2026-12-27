@@ -5,6 +5,21 @@ State: 2026-12-25, 22:50 UTC. This page is a snapshot. Once one of them changes 
 **All of them fit together, but `main` can go red in between.** Each pull request is green alone. Some
 generated fixtures have to be written again after certain merges.
 
+## Since then
+
+State: 2026-12-26, `main` at `9494e9f`. Everything below is merged, with these exceptions:
+
+| Pull request | State |
+|---|---|
+| [#123](https://github.com/FZKML/model/pull/123) | **Says merged, but is not on `main`.** It went into the branch of [#117](https://github.com/FZKML/model/pull/117), after that was merged. [#137](https://github.com/FZKML/model/pull/137) brings its content |
+| [#91](https://github.com/FZKML/model/pull/91), [#99](https://github.com/FZKML/model/pull/99), [#114](https://github.com/FZKML/model/pull/114), [#124](https://github.com/FZKML/model/pull/124) | Open. Their conflicts with `main` are solved |
+
+The five open ones also merge together. If [#91](https://github.com/FZKML/model/pull/91), [#99](https://github.com/FZKML/model/pull/99) and [#124](https://github.com/FZKML/model/pull/124) are all in, two `ci_report` fixtures have to be
+written again.
+
+[#136](https://github.com/FZKML/model/pull/136) repaired the readiness fixture, and `walk.json` is up to date again. The rest of this page is the plan from before
+the merges.
+
 ## Result
 
 All 46 pull requests from #89 to #134 were merged on top of `main` at `4409df2`.
