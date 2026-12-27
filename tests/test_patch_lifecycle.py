@@ -1,13 +1,15 @@
 """A supervised repair from failure to pull request text, or to giving up (#23). Every worker is a mock."""
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from broker_support import NEXT, REPOSITORY
-from fzkml_common import ContractError
+from broker_support import NEXT, REPOSITORY, ceiling
+from fzkml_common import ContractError, load
 from patch_support import FIXED, PatchWorld, run_git
 from patches import make_plan, pull_request
+from patches.evidence import compare_old_tests, from_worker
 from patches.tests_changed import findings, is_test, with_old_tests
 from support import ContractTest, copy, note, reseal
 from trust_support import T1
@@ -181,6 +183,32 @@ class ChangedTests(Lifecycle):
             payload = self.world.submit(worktree, original=original)[0]["payload"]
             self.assertEqual((payload["status"], payload["reason"]), ("REJECTED", reason))
 
+    def test_what_was_not_needed_is_not_recorded(self) -> None:
+        worktree = self.edited({"src/sum.py": FIXED})
+        payload = self.attempt(worktree, GOOD, policy_review={})
+        self.assertEqual((payload["status"], payload["tests"]["original"], payload["policy_review"]), ("PROPOSED", None, None))
+
+    def test_the_first_reason_is_kept(self) -> None:
+        worktree = self.edited({"src/sum.py": FIXED, "tests/test_sum.py": WEAK_TEST})
+        base = self.repairs.capture(worktree).base_tree
+        self.assertEqual(self.attempt(worktree, before=self.world.evidence(base, GOOD), after=self.world.evidence(
+            self.repairs.capture(worktree).new_tree, GOOD))["reason"], "failure_not_reproduced")
+
+    def test_only_a_finished_run_that_returned_it_vouches_for_evidence(self) -> None:
+        output, run = self.world.evidence("a" * 40, GOOD)
+        evidence = load(output)
+        self.assertEqual(from_worker(output, evidence, run), "mock")
+        self.refused("evidence_without_run", from_worker, output, evidence, note())
+        for change in ({"state": "FAILED"}, {"teardown": "UNCLEAN"},
+                       {"outputs": [{**run["payload"]["outputs"][0], "kind": "synthetic.note"}]}):
+            with self.subTest(change):
+                other = {**run, "payload": {**run["payload"], **change}}
+                self.refused("evidence_without_run", from_worker, output, evidence, other)
+        old = evidence["payload"]
+        self.assertEqual(compare_old_tests(old, old, base_tree="a" * 40, tree="a" * 40, targets=["test_add"]), "held")
+        self.assertEqual(compare_old_tests(old, old, base_tree="b" * 40, tree="a" * 40, targets=["test_add"]),
+                         "evidence_for_another_tree")
+
     def test_a_test_folder_that_becomes_a_file(self) -> None:
         worktree = self.edited({"src/sum.py": FIXED, "tests/data/sums.json": None})
         (worktree.files / "tests/data").rmdir()
@@ -229,8 +257,33 @@ class Ending(Lifecycle):
         other = self.world.speak("writer", "task.order", {"lease": self.world.lease("second"), "action": "release"})
         self.refused("holder_mismatch", self.repairs.abandon, worktree, other, T1)
         self.refused("schema_violation", self.repairs.abandon, worktree, {}, T1)
+        # Valid, and from the right holder, but it would end a lease that has nothing to do with this.
+        unrelated = self.world.lease("writer", task="synthetic:task:other")
+        order = self.world.speak("writer", "task.order", {"lease": unrelated, "action": "release"})
+        self.refused("holder_mismatch", self.repairs.abandon, worktree, order, T1)
+        self.world.broker.require_live(unrelated, T1)
         self.assertTrue(worktree.workspace.exists())
         self.repairs.approved(record, self.world.approve("accept_patch", self.repairs.resource(record)), T1)
+
+    def test_abandoning_before_any_proposal(self) -> None:
+        worktree = self.edited({"src/sum.py": FIXED})
+        self.repairs.abandon(worktree, self.release(worktree), T1)
+        self.assertFalse(worktree.workspace.exists())
+        self.assertEqual(self.world.store.records.history("repair.proposal"), [])
+
+    def test_a_copy_nobody_opened(self) -> None:
+        worktree = replace(self.edited({}), id="repair:worktree:unknown")
+        self.refused("unknown_worktree", self.repairs.close, worktree, T1)
+
+    def test_an_old_copy_cannot_use_the_permission_of_a_new_lease(self) -> None:
+        old = self.edited({"src/sum.py": FIXED})
+        self.world.end(old.lease_id)
+        change = self.repairs.capture(old)
+        lease = self.world.write_lease("src", who="second")
+        decision = self.world.patch(lease, "second", subject=change.digest, paths=change.paths,
+                                    ceiling=ceiling(output_bytes=len(change.diff))).receipt
+        self.refused("holder_mismatch", self.world.submit, old, decision=decision)
+        self.assertEqual(self.world.store.records.history("repair.proposal"), [])
 
     def test_a_later_attempt_by_someone_else_is_kept(self) -> None:
         first, _ = self.proposed()
