@@ -7,7 +7,12 @@ The current answer is in [`docs/programme/status.md`](../../docs/programme/statu
 
 ## Take a new snapshot
 
-Needs a full clone, `gh`, `jq`, and the results of #27 for the last two files. Only the first command uses the network, and only to read.
+Needs a full clone, `gh`, `jq`, and the results of #27 for the last two files. Only the first two commands use the network, and only
+to read. The first one gets the commits of open pull requests. Without them, those are reported as `commit_not_in_clone`.
+
+```bash
+git fetch origin main '+refs/pull/*/head:refs/remotes/pull/*'
+```
 
 ```bash
 bash src/programme_status/export.sh fzkml/model "$(git rev-parse origin/main)" /tmp/export
@@ -26,7 +31,14 @@ To check what is committed, and whether it is about the newest `main`:
 PYTHONPATH=src python3 -m programme_status --check --base "$(git rev-parse origin/main)"
 ```
 
-It ends with 0 if all is well, 1 if something is stale or inconsistent, and 2 if the input is refused.
+To also find what time alone has made wrong, say what time it is. A snapshot older than seven days (`--max-age`) and an
+acceptance that has expired since are then reported:
+
+```bash
+PYTHONPATH=src python3 -m programme_status --check --now "$(date -u +%FT%TZ)"
+```
+
+The check repeats every proof about the history from the clone. It ends with 0 if all is well, 1 if something is stale or inconsistent, and 2 if the input is refused.
 
 ## Where each fact comes from
 
@@ -39,15 +51,44 @@ It ends with 0 if all is well, 1 if something is stale or inconsistent, and 2 if
 | Controls | The two matrices of #27. What only the switched-off code passed is listed apart and does not count |
 | Level | `readiness.status` records of #43, if there are any |
 
+## What must not be taken for something else
+
+An issue can be in several of these. Only the last one is a qualification.
+
+| Class | An issue is in it if |
+|---|---|
+| `open_work` | Nothing is on `main`, a pull request is open, or the plan says that engineering has more to do |
+| `merged` | At least one of its pull requests is on `main`, or was replaced by one that is |
+| `partial` | Some linked work is missing from `main`, or the plan says `partial` |
+| `superseded` | (Pull requests.) Replaced by a later one with the same changes |
+| `synthetic_tests_passed` | It has work on `main` and the checks pass there. **All of these tests use invented data** |
+| `acceptance_evidence_missing` | The plan names something that has to be observed in reality first |
+| `acceptance_claimed` | Someone outside this tool says that an independent reviewer accepted it, and nothing changed since |
+| `owner_decision` | It waits for a decision that only the owner can make |
+| `qualified` | (Product, domain and level.) A `readiness.status` of #43 for exactly this commit says so |
+
+`implementation` in the plan is `none`, `partial` or `prepared`. `prepared` means that engineering can add nothing more without
+something from outside. It does not mean finished. Decisions have the numbers of
+[`decisions.md`](../../docs/programme/decisions.md).
+
 ## States of a pull request
 
 | State | Meaning |
 |---|---|
 | `ON_BASE` | Its merge or its last commit is in the history of the base |
-| `SUPERSEDED` | It is not, but a named later one is, with the same changes |
+| `SUPERSEDED` | It is not, but a later one is, with the same changes: named in the plan, or found as below |
 | `NOT_ON_BASE` | Merged into another branch that did not reach the base |
 | `OPEN`, `CLOSED` | As on GitHub, and not on the base |
 | `UNKNOWN` | The sources disagree, a commit is missing, or a replacement could not be proven |
+
+| History | Result |
+|---|---|
+| A stack merged from the top down, or an ordinary merge | All `ON_BASE` |
+| A stack merged from the bottom up, each part into the branch below it | The first is `ON_BASE`. **The others are `NOT_ON_BASE`, though GitHub shows them as merged** |
+| Squashed onto `main` | `ON_BASE`, through the one new commit |
+| Merged into a branch that was squashed onto `main` later | `SUPERSEDED`, if the squash has exactly the changes of that branch |
+| Merged into a branch that had already been squashed | `NOT_ON_BASE` |
+| Merged after the base commit, or beside it | `UNKNOWN`, `merged_after_base`: take a newer snapshot |
 
 An issue with an unknown pull request is itself unknown. `ON_BASE` for an issue says that no linked work is known to be missing. It does
 not say that the issue is finished.
@@ -60,4 +101,7 @@ appointed is a question for the register of #6, at the moment of use. A claim is
 - GitHub's answers are trusted as exported. The export is not signed.
 - An issue is linked by the numbers after the first "Refs", "Closes" or similar in the pull request's text. A pull request without one is listed.
 - A replacement that was adapted, or that replaces a pull request which was never merged, stays `UNKNOWN`. A person has to look.
+- A squash that was edited while merging proves nothing about the branch, so what was merged into that branch stays `NOT_ON_BASE`.
+- An export made before the base commit existed is refused (`captured_before_base`), and a plan written before it is
+  reported (`plan_older_than_base`). Both trust the clocks of whoever committed and exported.
 - One export holds at most 2,000 issues and pull requests of each kind, and a record at most 1 MiB.

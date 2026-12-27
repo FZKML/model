@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:25548114c5b1b52feb806e8a58edfc0e2cc30274d73daef97d60b1eed53a3d90",
+    "digest": "sha256:b436d5fa7ecd2deec0d523944a5e9ea46158c6baf5cca2ab761b40910bcbb595",
     "inputs": [],
     "kind": "programme_status.plan",
     "policy_epoch": 0,
@@ -22,32 +22,45 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:9e050bb928b085a4f36ea456c6c47084e377ce3b364605ed7bea362bd91e7b95",
+      "digest": "sha256:aa16be13f305d6e77a28ac60a3e3521128a97c30707695eec66e2348609707bd",
       "id": "programme:plan"
     }
   },
   "payload": {
     "as_of": "2030-01-02T03:04:05Z",
+    "decisions": [],
     "issues": [
       {
         "blocker": null,
+        "decisions": [],
         "depends_on": [],
         "exists": "Invented code",
+        "implementation": "none",
         "issue": 1,
         "next_action": "Review it",
         "original": true,
         "owner_role": "independent_reviewer",
-        "title": "Invented issue 1"
+        "real_evidence": null,
+        "title": "Invented issue 1",
+        "waits_for": [
+          "review"
+        ]
       },
       {
         "blocker": null,
+        "decisions": [],
         "depends_on": [],
         "exists": "Invented code",
+        "implementation": "none",
         "issue": 2,
         "next_action": "Review it",
         "original": true,
         "owner_role": "independent_reviewer",
-        "title": "Invented issue 2"
+        "real_evidence": null,
+        "title": "Invented issue 2",
+        "waits_for": [
+          "review"
+        ]
       }
     ],
     "replacements": [
@@ -56,6 +69,6 @@
         "pull": 4
       }
     ],
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0"
   }
 }

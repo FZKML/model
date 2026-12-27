@@ -1,7 +1,7 @@
 """Turn one snapshot and one plan into a status. No clock, clone or network: the same input gives the same bytes."""
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from fzkml_common import ContractError, Record, parse_time, reference, seal, verify
@@ -25,7 +25,12 @@ def _deliver(pull: Mapping[str, Any], branch: str) -> tuple[str, list[str]]:
             return "UNKNOWN", ["on_base_and_replaced"]
         return ("ON_BASE", []) if state == "MERGED" else ("UNKNOWN", ["on_base_but_not_merged"])
     if state == "OPEN":
-        return "OPEN", ["merge_conflict"] if pull["conflict"] else []
+        failed = ["open_checks_failed"] if pull["head_checks"] == "FAILED" else []
+        return "OPEN", [*failed, *(["merge_conflict"] if pull["conflict"] else [])]
+    if pull.get("after_base"):
+        return "UNKNOWN", ["merged_after_base"]  # The export is newer than the base it is compared with.
+    if pull.get("carried_by"):
+        return "SUPERSEDED", ["same_changes_on_base"]
     if replacement:
         return ("SUPERSEDED", ["same_changes_on_base"]) if replacement["proven"] else ("UNKNOWN", ["replacement_not_proven"])
     if state == "CLOSED":
@@ -56,6 +61,9 @@ def build(snapshot: Record, plan: Record) -> Record:
     problems: set[tuple[str, str]] = set()
     if base["checks"] != "PASSED":
         problems.add((f"base_checks_{base['checks'].lower()}", base["commit"]))
+    # Written before this commit existed, so it cannot describe it. Snapshots before 1.1.0 do not know the time.
+    if "committed_at" in base and parse_time(written["as_of"]) < parse_time(base["committed_at"]):
+        problems.add(("plan_older_than_base", base["commit"]))
     problems |= {("missing_number", str(number)) for number in facts["coverage"]["missing_numbers"]}
     problems |= {("unresolved_link", str(number)) for number in facts["coverage"]["unresolved_links"]}
 
@@ -74,7 +82,7 @@ def build(snapshot: Record, plan: Record) -> Record:
             linked[issue][_LISTS[delivery]].append(number)
         pulls.append({
             "number": number, "delivery": delivery, "reasons": reasons,
-            "by": pull["replacement"]["by"] if pull["replacement"] else None,
+            "by": pull["replacement"]["by"] if pull["replacement"] else pull.get("carried_by"),
             "head_checks": pull["head_checks"], "merge_checks": pull["merge_checks"],
         })
 
@@ -85,6 +93,7 @@ def build(snapshot: Record, plan: Record) -> Record:
     states = {item["number"]: item["state"] for item in facts["issues"]}
     plans = {item["issue"]: item for item in written["issues"]}
     problems |= {("claim_for_unknown_issue", str(number)) for number in claims.keys() - states.keys()}
+    decisions = {item["decision"]: item for item in written.get("decisions", ())}
     issues = []
     for number in sorted(states.keys() | plans.keys()):
         item, row = plans.get(number), linked[number]
@@ -97,6 +106,15 @@ def build(snapshot: Record, plan: Record) -> Record:
         ):
             if wrong:
                 problems.add((code, str(number)))
+        waits = item.get("decisions", []) if item else []
+        for code, wrong in (
+            ("implementation_not_stated", item is not None and "implementation" not in item),
+            ("unknown_decision", not set(waits) <= decisions.keys()),
+            ("waits_for_a_decided_question", any(decisions[key]["state"] == "decided" for key in waits if key in decisions)),
+            ("claims_more_than_is_on_base", item is not None and item.get("implementation", "none") != "none" and delivery in ("NONE", "OPEN")),
+        ):
+            if wrong:
+                problems.add((code, str(number)))
         if item and not set(item["depends_on"]) <= states.keys():
             problems.add(("unknown_dependency", str(number)))
         issues.append({
@@ -105,6 +123,8 @@ def build(snapshot: Record, plan: Record) -> Record:
             "checks": base["checks"] if row["on_base"] or row["superseded"] else "NOT_APPLICABLE",
             "blocker": item["blocker"] if item else None, "next_action": item["next_action"] if item else None,
             "owner_role": item["owner_role"] if item else None, "depends_on": item["depends_on"] if item else [],
+            "implementation": item.get("implementation") if item else None, "waits_for": item.get("waits_for", []) if item else [],
+            "decisions": waits, "real_evidence": item.get("real_evidence") if item else None,
         })
     if facts["controls"] and not facts["controls"]["current"]:
         problems.add(("control_results_outdated", facts["controls"]["commit"]))
@@ -114,11 +134,35 @@ def build(snapshot: Record, plan: Record) -> Record:
         created_at=facts["captured_at"], inputs=[reference("snapshot", snapshot), reference("plan", plan)],
         outcome="NO_DECISION", reasons=["recorded_state_only"], invalidated_by=["base_moved", "input_changed"],
         payload={
-            "schema_version": "1.0.0", "base": base, "captured_at": facts["captured_at"], "coverage": facts["coverage"],
+            "schema_version": "1.1.0", "base": base, "captured_at": facts["captured_at"], "coverage": facts["coverage"],
             "issues": issues, "pulls": pulls, "controls": facts["controls"], "levels": facts["levels"],
+            "classes": _classes(issues, pulls, facts["levels"]),
+            "decisions": [
+                {**decisions[key], "issues": [item["issue"] for item in issues if key in item["decisions"]]} for key in sorted(decisions)
+            ],
             "problems": [{"code": code, "subject": subject} for code, subject in sorted(problems, key=_order)],
         },
     )
+
+
+def _classes(issues: list[dict[str, Any]], pulls: list[dict[str, Any]], levels: Iterable[Mapping[str, Any]]) -> dict[str, list[Any]]:
+    """Nine things that are easily taken for one another. Only the last one is a qualification."""
+    def those(wanted: Callable[[Mapping[str, Any]], bool]) -> list[int]:
+        return [item["issue"] for item in issues if wanted(item)]
+
+    landed = ("ON_BASE", "PARTIAL")
+    return {
+        "open_work": those(lambda item: item["delivery"] in ("NONE", "OPEN") or bool(item["pulls"]["open"]) or "engineering" in item["waits_for"]),
+        "merged": those(lambda item: bool(item["pulls"]["on_base"] or item["pulls"]["superseded"])),
+        "partial": those(lambda item: item["delivery"] == "PARTIAL" or item["delivery"] == "ON_BASE" and item["implementation"] == "partial"),
+        "superseded": [pull["number"] for pull in pulls if pull["delivery"] == "SUPERSEDED"],
+        "synthetic_tests_passed": those(lambda item: item["delivery"] in landed and item["checks"] == "PASSED"),
+        "acceptance_evidence_missing": those(lambda item: item["real_evidence"] is not None and item["acceptance"] != "CLAIMED"),
+        "acceptance_claimed": those(lambda item: item["acceptance"] == "CLAIMED"),
+        "owner_decision": those(lambda item: "decision" in item["waits_for"] or bool(item["decisions"])),
+        "qualified": [f"{item['product']}:{item['domain']}:l{item['effective_level']}" for item in levels
+                      if item["current"] and item["effective_level"] is not None],
+    }
 
 
 def _order(problem: tuple[str, str]) -> tuple[str, int, str]:
@@ -136,12 +180,15 @@ _MEANING = {
     "base_checks_pending": "The checks on this commit had not finished",
     "base_checks_unknown": "No result of the checks on this commit",
     "claim_for_unknown_issue": "Accepted, but there is no such issue",
+    "claims_more_than_is_on_base": "The plan says code exists, but none is on `main`",
     "closed_without_acceptance": "Closed, but nobody independent accepted it",
     "commit_not_in_clone": "A commit of this pull request is missing here",
     "control_results_outdated": "The collector changed after its controls were measured at",
     "failed_after_merge": "Green alone, but the checks failed once it was merged",
+    "implementation_not_stated": "The plan does not say how far the code goes",
     "level_outdated": "The recorded level is about another commit",
     "merge_conflict": "Open, with a conflict",
+    "merged_after_base": "Merged after this commit or beside it. Take the snapshot at the newest `main`",
     "merged_flag_contradicts_history": "GitHub says merged into `main`, the history says no",
     "merged_into_another_branch": "**Says merged, but is not on `main`**",
     "missing_number": "A number the export does not contain",
@@ -150,11 +197,28 @@ _MEANING = {
     "not_in_plan": "Issue without a plan entry",
     "on_base_and_replaced": "On `main`, and also listed as replaced",
     "on_base_but_not_merged": "On `main`, though GitHub does not say merged",
+    "open_checks_failed": "Open, and its checks fail",
+    "plan_older_than_base": "**The plan was written before this commit**",
     "replacement_not_proven": "Listed as replaced, but the changes are not the same",
+    "unknown_decision": "Waits for a decision that is not in the list",
     "unknown_dependency": "Depends on an issue that is not in the export",
     "unresolved_link": "Pull request that names something that is not an issue",
+    "waits_for_a_decided_question": "Waits for a decision that was already made",
 }
 _ACCEPTED = {"NONE": "No", "OUTDATED": "**Outdated claim**", "CLAIMED": "Claimed, not checked here"}
+
+
+_CLASSES = (
+    ("open_work", "Engineering work still open", "issues"),
+    ("merged", "Code merged and on `main`", "issues"),
+    ("partial", "Only part of the code exists", "issues"),
+    ("superseded", "Pull requests replaced by a later one", "pull"),
+    ("synthetic_tests_passed", "Tests pass, **on invented data**", "issues"),
+    ("acceptance_evidence_missing", "Evidence from reality is still missing", "issues"),
+    ("acceptance_claimed", "Independent acceptance claimed, not checked here", "issues"),
+    ("owner_decision", "Waits for a decision by the owner", "issues"),
+    ("qualified", "Qualified for this commit", ""),
+)
 
 
 def render(report: Record, plan: Record, repository: str) -> str:
@@ -166,7 +230,18 @@ def render(report: Record, plan: Record, repository: str) -> str:
         return f"[#{number}]({link}/issues/{number})"
 
     def many(numbers: Iterable[int], kind: str = "pull") -> str:
-        return ", ".join(f"[#{number}]({link}/{kind}/{number})" for number in numbers) or "–"
+        """Links, with three or more numbers in a row written as "first to last"."""
+        runs: list[list[int]] = []
+        for number in numbers:
+            if runs and number == runs[-1][-1] + 1:
+                runs[-1].append(number)
+            else:
+                runs.append([number])
+
+        def one(number: int) -> str:
+            return f"[#{number}]({link}/{kind}/{number})"
+
+        return ", ".join(f"{one(run[0])} to {one(run[-1])}" if len(run) > 2 else ", ".join(map(one, run)) for run in runs) or "–"
 
     def table(rows: Iterable[Mapping[str, Any]]) -> list[str]:
         lines = ["| Issue | What exists | On `main` | Pull requests | Independently accepted | Blocked by | Next step, by whom |",
@@ -179,7 +254,8 @@ def render(report: Record, plan: Record, repository: str) -> str:
             ) if pulls[key]]
             step = f"{row['next_action']} ({row['owner_role'].replace('_', ' ')})" if item else "Not planned yet"
             needs = f"Needs {many(row['depends_on'], 'issues')}" if row["depends_on"] else ""
-            blocked = ". ".join(filter(None, (row["blocker"], needs))) or "–"
+            reality = f"Not yet observed: {row['real_evidence']}" if row.get("real_evidence") else ""
+            blocked = ". ".join(filter(None, (row["blocker"], reality, needs))) or "–"
             lines.append(
                 f"| {issue(row['issue'])} {item['title'] if item else ''} | {item['exists'] if item else '–'} | {_WORDS[row['delivery']]} "
                 f"| {', '.join(named) or '–'} | {_ACCEPTED[row['acceptance']]} | {blocked} | {step} |"
@@ -203,8 +279,25 @@ def render(report: Record, plan: Record, repository: str) -> str:
         f"| Qualified level | {'None' if best is None else f'L{best} claimed, not checked here'} |",
         f"| Export complete | {'Yes' if facts['coverage']['complete'] else '**No**'} |", "",
         "Being on `main` is not acceptance, and passing checks use invented data only.", "",
-        "## Needs attention", "",
     ]
+    if classes := facts.get("classes"):
+        out += ["## Where the work stands", "", "An issue can be in several rows. **Only the last row is a qualification.**", "",
+                "| | Count | Which |", "|---|---|---|"]
+        for key, name, kind in _CLASSES:
+            members = classes[key]
+            named = ", ".join(members) or "–" if kind == "" else many(members, kind)
+            if kind == "issues" and len(members) > len(rows) / 2:
+                named = "All but " + many((row["issue"] for row in rows if row["issue"] not in members), kind) if len(members) < len(rows) else "All"
+            out.append(f"| {name} | {len(members)} | {named} |")
+        out += ["", "## Decisions only the owner can make", ""]
+        if facts["decisions"]:
+            out += ["Options and consequences are in [decisions.md](decisions.md).", "", "| | Decision | State | Issues that wait for it |", "|---|---|---|---|"]
+            out += [f"| {item['decision']} | {item['title']} | {'Open' if item['state'] == 'open' else 'Decided'} | {many(item['issues'], 'issues')} |"
+                    for item in facts["decisions"]]
+        else:
+            out += ["None are listed."]
+        out.append("")
+    out += ["## Needs attention", ""]
     grouped: dict[str, list[str]] = defaultdict(list)
     for problem in facts["problems"]:
         grouped[problem["code"]].append(problem["subject"])
