@@ -27,7 +27,7 @@
         "c12_not_assessed"
       ]
     },
-    "digest": "sha256:03e63e1488fcfc15ecb8f508b2a7bd18606e8564eda57c30ae228e5f1ef9954d",
+    "digest": "sha256:89ce5f35a5cdfe9da2bd8c5d462769d284ea46d2c3593c021f6e3a2287f8558b",
     "inputs": [],
     "kind": "verdict.control_matrix",
     "policy_epoch": 0,
@@ -35,7 +35,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:0f42972fc03214a53387c39c965881b47f05865c593b721fdf4bf249bd541148",
+      "digest": "sha256:02ac5ea3ba5b585a2cad11815066ab109f4c1885a7b418f0f713825a9c440d3e",
       "id": "verification:int-ci24:none"
     }
   },
@@ -723,6 +723,14 @@
             "valid": true
           },
           {
+            "expected": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+            "id": "same_name_in_another_file",
+            "input": "sha256:0ee93ca536976f795fff8bd3d6a02d303332d810b096cf85da28820cfca26cdb",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": true
+          },
+          {
             "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
             "id": "same_assertion_twice",
             "input": "sha256:e75b7650181a5e0177fe9b274f518ab5087545c693eed568e55c2c5889258195",
@@ -814,6 +822,6 @@
     ],
     "schema_version": "1.0.0",
     "subject": null,
-    "suite": "sha256:f82c68038485af9c240446de1d477cdc21ff83bb7dcce02ad37654f56fd0f22d"
+    "suite": "sha256:527db5a7e8c6e81df41a50f7e4218386b9be3f77390b7ede4dec5301a5b4b965"
   }
 }

@@ -459,6 +459,11 @@ def _separators(subject: Subject) -> Any:
     return len(subject.identify([_assertion(suite=suite, name=name) for suite, name in pairs]))
 
 
+@case("c10", "same_name_in_another_file", "two files", 2)
+def _files(subject: Subject) -> Any:
+    return len(subject.identify([_assertion(), _assertion(file="tests/another.py")]))
+
+
 @case("c10", "same_assertion_twice", "duplicate")
 def _twice(subject: Subject) -> Any:
     return len(subject.identify([_assertion(), _assertion()]))

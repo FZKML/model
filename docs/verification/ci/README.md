@@ -4,8 +4,8 @@ Twelve controls a CI evidence collector must satisfy, and tests for each in `tes
 were written from the text of #27, before any collector (#26) was published, and share no code or
 fixture with one.
 
-**Status: one collector tested, not accepted.** See [results](results.md): 3 controls
-passed, 0 failed, 9 are not assessed.
+**Status: one collector tested, not accepted.** See [results](results.md): 6 controls
+passed, 0 failed, 6 are not assessed.
 
 | Id | Control | What the cases show |
 |---|---|---|
@@ -42,7 +42,7 @@ Set `sources` to the files that run during `collect`, so that c06 can place its 
 
 ## Can these tests fail?
 
-Yes. `doubles.py` holds one small reference that passes all 94 cases and 57 broken versions. Every case is
+Yes. `doubles.py` holds one small reference that passes all 95 cases and 58 broken versions. Every case is
 failed by at least one of them, and `tests/test_ci_controls.py` checks that. A broken version fails its
 own control and no other, except that c01 and c03 share the download.
 

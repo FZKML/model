@@ -447,6 +447,12 @@ class JoinsWithColons(Reference):
         return "::".join((assertion["file"], assertion["suite"], assertion["name"]))
 
 
+@broken("c10", "same_name_in_another_file")
+class IgnoresFile(Reference):
+    def key(self, assertion: Mapping[str, str]) -> str:
+        return super().key({**assertion, "file": ""})
+
+
 @broken("c10", "same_assertion_twice")
 class MergesDuplicates(Reference):
     def identify(self, assertions: list[Mapping[str, str]]) -> dict[str, Mapping[str, str]]:

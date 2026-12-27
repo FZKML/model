@@ -5,7 +5,9 @@ from collections.abc import Collection
 from pathlib import Path
 
 from ci_controls.cases import CASES, CONTROLS
+from ci_controls.collector import Collector
 from ci_controls.doubles import BROKEN, Reference
+from ci_controls.evidence import Evidence
 from ci_controls.interface import Subject
 from ci_controls.matrix import matrix, run, suite_digest
 
@@ -87,16 +89,39 @@ class Matrices(unittest.TestCase):
         self.assertEqual(found["c08"], "FAILED")
 
 
+PUBLISHED = Path(__file__).parent.parent / "docs/verification/ci"
+
+
 class Published(unittest.TestCase):
     """A result counts only for the cases and the adapter that produced it."""
 
     def test_published_matrices_are_current(self) -> None:
-        here = Path(__file__).parent
-        found = sorted((here.parent / "docs/verification/ci").glob("matrix-*.json"))
-        self.assertTrue(found)
-        adapter = sha256((here / "ci_controls/collector.py").read_bytes()).removeprefix("sha256:")
-        for path in found:
-            payload = load(path.read_bytes().strip())["payload"]
-            self.assertEqual(payload["suite"], suite_digest())
-            self.assertEqual(payload["subject"]["adapter"], f"ci_controls.collector:{adapter}")
-            self.assertTrue(payload["subject"]["commit"].startswith(path.stem.removeprefix("matrix-")))
+        for name, module in (("matrix", "collector"), ("evidence", "evidence")):
+            found = sorted(PUBLISHED.glob(f"{name}-*.json"))
+            self.assertTrue(found)
+            adapter = sha256((Path(__file__).parent / f"ci_controls/{module}.py").read_bytes()).removeprefix("sha256:")
+            for path in found:
+                payload = load(path.read_bytes().strip())["payload"]
+                self.assertEqual(payload["suite"], suite_digest())
+                self.assertEqual(payload["subject"]["adapter"], f"ci_controls.{module}:{adapter}")
+                self.assertTrue(payload["subject"]["commit"].startswith(path.stem.removeprefix(f"{name}-")))
+
+    def test_the_code_still_gives_the_published_results(self) -> None:
+        """All but c06, whose crashes take a minute. A change here needs a new run and a new matrix."""
+        for name, subject in (("matrix", Collector()), ("evidence", Evidence())):
+            (path,) = PUBLISHED.glob(f"{name}-*.json")
+            published = {
+                control["id"]: {case["id"]: case["status"] for case in control["cases"]}
+                for control in load(path.read_bytes().strip())["payload"]["controls"] if control["id"] != "c06"
+            }
+            self.assertEqual(statuses(subject, tuple(published)), published)
+
+    def test_switched_off_code_never_counts_for_the_collector(self) -> None:
+        offered = {
+            name: {
+                control["id"] for control in load(path.read_bytes().strip())["payload"]["controls"]
+                if control["status"] != "NOT_ASSESSED"
+            }
+            for name in ("matrix", "evidence") for path in PUBLISHED.glob(f"{name}-*.json")
+        }
+        self.assertFalse(offered["matrix"] & offered["evidence"])
