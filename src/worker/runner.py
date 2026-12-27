@@ -40,6 +40,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS worker_home (
   only INTEGER PRIMARY KEY CHECK (only = 1), directory TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS worker_unfinished (run TEXT PRIMARY KEY) STRICT;
 """
 
 
@@ -110,8 +111,15 @@ class Runner:
         self.clock = clock
         self.workspaces = Workspaces(directory, self.store.instance)
         self.home = str(directory.resolve())
+        with self.store.transaction():
+            known = self.store.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'worker_unfinished'").fetchone()
         self.store.db.executescript(_SCHEMA)
         with self.store.transaction():
+            if not known:  # an older store: look at every run once
+                self.store.db.executemany(
+                    "INSERT OR IGNORE INTO worker_unfinished VALUES (?)",
+                    [(run["envelope"]["subject"]["id"],) for run in self.records.history(RUN)],
+                )
             # An open run may have left something in its own directory. Only recovery there closes it.
             if self._home() not in (None, self.home) and self._open_runs():
                 raise ContractError("directory_changed")
@@ -239,7 +247,7 @@ class Runner:
             )
             closed.append(run["envelope"]["subject"]["id"])
         # Also those that were closed just before a crash.
-        for run in self._latest_runs():
+        for run in self._unfinished():
             self._settle(run)
         return closed
 
@@ -293,7 +301,7 @@ class Runner:
             not _INSTANCE.match(started.instance)
         ):
             raise ContractError("worker_unidentified")
-        if any(run["payload"].get("worker") == started.instance for run in self.records.history(RUN)):
+        if self.records.find(RUN, "worker", started.instance):
             raise ContractError("worker_reused")
         return started.instance
 
@@ -310,6 +318,11 @@ class Runner:
                         "output_bytes": sum(item["size"] for item in payload["outputs"]), "cost_microunits": 0,
                     },
                     now=self.clock(),
+                )
+        if not self.broker.unsettled(payload["decision"]):
+            with self.store.transaction():
+                self.store.db.execute(
+                    "DELETE FROM worker_unfinished WHERE run = ?", (run["envelope"]["subject"]["id"],)
                 )
 
     @staticmethod
@@ -385,11 +398,14 @@ class Runner:
         row = self.store.db.execute("SELECT directory FROM worker_home").fetchone()
         return str(row[0]) if row else None
 
-    def _latest_runs(self) -> list[Record]:
-        return list({run["envelope"]["subject"]["id"]: run for run in self.records.history(RUN)}.values())
+    def _unfinished(self) -> list[Record]:
+        """Runs that are not clean or not settled. The table only says where to look; the records decide."""
+        rows = self.store.db.execute("SELECT run FROM worker_unfinished ORDER BY rowid").fetchall()
+        found = [self.records.head(RUN, str(row[0])) for row in rows]
+        return [run for run in found if run is not None]
 
     def _open_runs(self) -> list[Record]:
-        return [run for run in self._latest_runs() if run["payload"]["teardown"] != "CLEAN"]
+        return [run for run in self._unfinished() if run["payload"]["teardown"] != "CLEAN"]
 
     @staticmethod
     def _listed(job: dict[str, Any], outputs: Mapping[str, bytes]) -> list[dict[str, Any]]:
@@ -425,7 +441,9 @@ class Runner:
             invalidated_by=["image_revoked", "input_changed", "profile_changed"],
             previous=previous,
         )
-        self.records.append(record)
+        with self.store.transaction():
+            self.records.append(record)
+            self.store.db.execute("INSERT OR IGNORE INTO worker_unfinished VALUES (?)", (subject,))
         return record
 
 
