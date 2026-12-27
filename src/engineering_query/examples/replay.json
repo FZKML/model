@@ -1,0 +1,230 @@
+{
+  "answers": [
+    {
+      "question": "Where is Core's checked_sum?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "definition [active] item:calc::checked_sum at core@bd6436cdf5:src/lib.rs:5-7"
+      ],
+      "must_not_assume": []
+    },
+    {
+      "question": "Which checked_sum? Core and OS both have one.",
+      "status": "abstained",
+      "reason": "ambiguous_symbol",
+      "cited": [
+        "candidate [active] item:calc::checked_sum at core@bd6436cdf5:src/lib.rs:5-7",
+        "candidate [active] item:kernel::checked_sum at os@3fad9b72b2:src/lib.rs:4-6"
+      ],
+      "must_not_assume": []
+    },
+    {
+      "question": "Which rule does half_even implement?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "rule [unknown] numeric:spec/rounding at core@bd6436cdf5:specs/numeric.json:3-3",
+        "rule_place [same_value] numeric:host/rounding at core@bd6436cdf5:src/round.rs:15-18",
+        "rule_place [tests] numeric:test/half at core@bd6436cdf5:tests/round.rs:4-6"
+      ],
+      "must_not_assume": [
+        "obligation_sampled_test_present: numeric:obligation/rounding-is-total"
+      ]
+    },
+    {
+      "question": "What does the OS frame code depend on?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "dependency [pinned_elsewhere] calc at os@3fad9b72b2:Cargo.toml:4-4"
+      ],
+      "must_not_assume": [
+        "cross_repository_version_mismatch: calc",
+        "uses_names_from_outside"
+      ]
+    },
+    {
+      "question": "Who uses checked_sum, and which tests reach it?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "test [resolved] item:calc[test sum]::sum_refuses_overflow at core@bd6436cdf5:tests/sum.rs:3-6",
+        "test [resolved] item:calc[test sum]::total_adds_all at core@bd6436cdf5:tests/sum.rs:8-11",
+        "caller [resolved] item:calc::total at core@bd6436cdf5:src/lib.rs:9-11",
+        "caller [resolved] module:calc[test sum] at core@bd6436cdf5:tests/sum.rs:1-1",
+        "caller [resolved] item:calc::quick_total at core@bd6436cdf5:src/lib.rs:13-16",
+        "document [resolved] section:specs/overflow.md#Overflow at core@bd6436cdf5:specs/overflow.md:1-3"
+      ],
+      "must_not_assume": [
+        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel"
+      ]
+    },
+    {
+      "question": "What supports the overflow claim?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "claim [supported] claim:sum-refuses-overflow at core@bd6436cdf5:claims/claims.json:3-3",
+        "evidence [counts] run:sum-cases at core@bd6436cdf5:claims/claims.json:11-11",
+        "evidence [reruns] run:sum-cases-again at core@bd6436cdf5:claims/claims.json:12-12",
+        "dependency [current] code:checked-sum at core@bd6436cdf5:src/lib.rs:5-7",
+        "dependency [current] spec:overflow at core@bd6436cdf5:specs/overflow.md:1-3"
+      ],
+      "must_not_assume": []
+    },
+    {
+      "question": "Does a paper's word support the privacy claim?",
+      "status": "abstained",
+      "reason": "claim_not_supported",
+      "cited": [
+        "claim [insufficient] claim:sum-hides-inputs at core@bd6436cdf5:claims/claims.json:5-5",
+        "evidence [method_insufficient] source:adder-note at core@bd6436cdf5:claims/claims.json:8-8"
+      ],
+      "must_not_assume": [
+        "claim_insufficient: claim:sum-hides-inputs",
+        "no_implementation: claim:sum-hides-inputs",
+        "no_run: claim:sum-hides-inputs",
+        "no_specification: claim:sum-hides-inputs"
+      ]
+    },
+    {
+      "question": "Is the rounding claim settled?",
+      "status": "abstained",
+      "reason": "claim_contradicted",
+      "cited": [
+        "claim [contradicted] claim:half-even-is-exact at core@bd6436cdf5:claims/claims.json:4-4",
+        "evidence [counts] run:half-even-cases at core@bd6436cdf5:claims/claims.json:13-13",
+        "evidence [conflicting_evidence] run:half-even-other-cases at core@bd6436cdf5:claims/claims.json:14-14",
+        "dependency [current] code:half-even at core@bd6436cdf5:src/round.rs:16-18"
+      ],
+      "must_not_assume": [
+        "claim_contradicted: claim:half-even-is-exact",
+        "no_specification: claim:half-even-is-exact"
+      ]
+    },
+    {
+      "question": "What happened to half_even?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "rule [stale] numeric:spec/rounding at core@d51dbf5dc5:specs/numeric.json:3-3",
+        "before [renamed] item:calc::round::half_even at core@bd6436cdf5:src/round.rs:16-18",
+        "after [renamed] item:calc::round::ties_even at core@d51dbf5dc5:src/round.rs:16-18"
+      ],
+      "must_not_assume": [
+        "contract_edited_in_place: numeric",
+        "obligation_stale: numeric:obligation/rounding-is-total"
+      ]
+    },
+    {
+      "question": "What does changing checked_sum put at risk?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "claim [insufficient] claim:sum-hides-inputs at core@d51dbf5dc5:claims/claims.json:5-5",
+        "claim [insufficient] claim:sum-refuses-overflow at core@d51dbf5dc5:claims/claims.json:3-3",
+        "before [changed] item:calc::checked_sum at core@bd6436cdf5:src/lib.rs:5-7",
+        "after [changed] item:calc::checked_sum at core@d51dbf5dc5:src/lib.rs:5-8",
+        "test [resolved] item:calc[test sum]::sum_refuses_overflow at core@d51dbf5dc5:tests/sum.rs:3-6",
+        "test [resolved] item:calc[test sum]::total_adds_all at core@d51dbf5dc5:tests/sum.rs:8-11",
+        "caller [resolved] item:calc::total at core@d51dbf5dc5:src/lib.rs:10-12",
+        "caller [resolved] module:calc[test sum] at core@d51dbf5dc5:tests/sum.rs:1-1",
+        "caller [resolved] item:calc::quick_total at core@d51dbf5dc5:src/lib.rs:14-17",
+        "document [resolved] section:specs/overflow.md#Overflow at core@d51dbf5dc5:specs/overflow.md:1-3"
+      ],
+      "must_not_assume": [
+        "claim_insufficient: claim:sum-hides-inputs",
+        "claim_insufficient: claim:sum-refuses-overflow",
+        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel",
+        "cross_repository_version_mismatch: example.invalid/synthetic/os:kernel"
+      ]
+    },
+    {
+      "question": "What does the rename put at risk?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "claim [contradicted] claim:half-even-is-exact at core@d51dbf5dc5:claims/claims.json:4-4",
+        "rule [stale] numeric:spec/rounding at core@d51dbf5dc5:specs/numeric.json:3-3",
+        "before [renamed] item:calc::round::half_even at core@bd6436cdf5:src/round.rs:16-18",
+        "after [renamed] item:calc::round::ties_even at core@d51dbf5dc5:src/round.rs:16-18",
+        "test [deleted] item:calc[test round]::half_goes_to_even at core@bd6436cdf5:tests/round.rs:3-6",
+        "caller [resolved] item:calc::round::<Half as Rounds>::apply at core@d51dbf5dc5:src/round.rs:10-12",
+        "caller [deleted] module:calc[test round] at core@bd6436cdf5:tests/round.rs:1-1"
+      ],
+      "must_not_assume": [
+        "claim_contradicted: claim:half-even-is-exact",
+        "contract_edited_in_place: numeric",
+        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel",
+        "cross_repository_version_mismatch: example.invalid/synthetic/os:kernel",
+        "no_test_found: item:calc::round::ties_even",
+        "obligation_stale: numeric:obligation/rounding-is-total",
+        "test_removed: item:calc[test round]::half_goes_to_even"
+      ]
+    },
+    {
+      "question": "Does the overflow claim still hold afterwards?",
+      "status": "abstained",
+      "reason": "claim_not_supported",
+      "cited": [
+        "claim [insufficient] claim:sum-refuses-overflow at core@d51dbf5dc5:claims/claims.json:3-3",
+        "evidence [dependency_not_live] run:sum-cases at core@d51dbf5dc5:claims/claims.json:11-11",
+        "evidence [reruns] run:sum-cases-again at core@d51dbf5dc5:claims/claims.json:12-12",
+        "dependency [changed] code:checked-sum at core@d51dbf5dc5:src/lib.rs:5-8",
+        "dependency [current] spec:overflow at core@d51dbf5dc5:specs/overflow.md:1-3"
+      ],
+      "must_not_assume": [
+        "claim_insufficient: claim:sum-refuses-overflow",
+        "place_changed: claim:sum-refuses-overflow"
+      ]
+    },
+    {
+      "question": "What is missing for ties_even?",
+      "status": "answered",
+      "reason": "answered",
+      "cited": [
+        "definition [active] item:calc::round::ties_even at core@d51dbf5dc5:src/round.rs:16-18",
+        "rule [stale] numeric:spec/rounding at core@d51dbf5dc5:specs/numeric.json:3-3",
+        "rule_place [same_value] numeric:host/rounding at core@d51dbf5dc5:src/round.rs:15-18"
+      ],
+      "must_not_assume": [
+        "no_claim_found: item:calc::round::ties_even",
+        "no_test_found: item:calc::round::ties_even",
+        "obligation_stale: numeric:obligation/rounding-is-total"
+      ]
+    },
+    {
+      "question": "A symbol this caller may not read.",
+      "status": "abstained",
+      "reason": "no_readable_answer",
+      "cited": [],
+      "must_not_assume": []
+    },
+    {
+      "question": "A symbol that does not exist.",
+      "status": "abstained",
+      "reason": "no_readable_answer",
+      "cited": [],
+      "must_not_assume": []
+    }
+  ],
+  "afterwards": [
+    {
+      "event": "nothing happens",
+      "earlier_answer": "still holds"
+    },
+    {
+      "event": "the right to src/lib.rs is withdrawn",
+      "earlier_answer": "stale_answer"
+    },
+    {
+      "event": "the base commit is withdrawn",
+      "earlier_answer": "stale_answer"
+    },
+    {
+      "event": "main moves on",
+      "earlier_answer": "stale_answer"
+    }
+  ]
+}

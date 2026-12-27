@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/engineering_query/answer-1.0.0.json",
+  "title": "Engineering query answer, version 1.0.0",
+  "description": "Cited items for one principal at one moment. An abstention may list what was found, but it answers nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request",
+    "question",
+    "caller",
+    "purpose",
+    "audience",
+    "destination",
+    "status",
+    "symbol",
+    "revisions",
+    "items",
+    "findings",
+    "limitations",
+    "treat_as"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "request": {
+      "description": "Digest of the request.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "question": {
+      "enum": [
+        "definition",
+        "specifications",
+        "dependencies",
+        "affected",
+        "evidence",
+        "changes",
+        "regression",
+        "gaps"
+      ]
+    },
+    "caller": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "purpose": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "audience": {
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "destination": {
+      "description": "Where the answer goes. Text for a local model needs its own right.",
+      "enum": [
+        "reader",
+        "local_model"
+      ]
+    },
+    "status": {
+      "enum": [
+        "answered",
+        "abstained"
+      ]
+    },
+    "symbol": {
+      "anyOf": [
+        {
+          "description": "Key that the name was resolved to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revisions": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "commit",
+          "tree",
+          "current"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "tree": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "current": {
+            "description": "Whether main was at this commit when the answer was made.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "status",
+          "kind",
+          "subject",
+          "about",
+          "notes",
+          "citation",
+          "source",
+          "text"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "definition",
+              "candidate",
+              "specification",
+              "rule",
+              "rule_place",
+              "dependency",
+              "caller",
+              "test",
+              "document",
+              "claim",
+              "evidence",
+              "counter_evidence",
+              "before",
+              "after"
+            ]
+          },
+          "status": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "kind": {
+            "description": "Kind of symbol, rule or claim node, as its own module names it.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "subject": {
+            "description": "Symbol key, rule or claim.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "about": {
+            "anyOf": [
+              {
+                "description": "What this item belongs to: the rule, the claim, or the next symbol on the way to the question.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            }
+          },
+          "citation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository",
+              "commit",
+              "tree",
+              "path",
+              "blob",
+              "span",
+              "lines",
+              "symbol"
+            ],
+            "properties": {
+              "repository": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "tree": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "blob": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "span": {
+                "description": "First and last line, both included.",
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 2
+              },
+              "lines": {
+                "description": "Digest of the cited lines, joined by one newline.",
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "symbol": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            }
+          },
+          "source": {
+            "description": "Source identity of #8 that the caller may read.",
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "description": "Something the reader must not assume. Never a citation.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "subject",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1
+    },
+    "treat_as": {
+      "const": "data"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

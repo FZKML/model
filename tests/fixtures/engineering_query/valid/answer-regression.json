@@ -1,0 +1,321 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:engineering_query",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "evidence_withdrawn",
+        "expired",
+        "grant_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "revision_withdrawn",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "answered"
+      ]
+    },
+    "digest": "sha256:9e78891b4a2daa2cdad3e942a45b0c5ce3489a7636df9b15b1280fc9609de95b",
+    "inputs": [
+      {
+        "digest": "sha256:07f1e0a869c6d4baadb9e75a59737658770a13bd09e92c0741812ef256994394",
+        "id": "rights:decision:3",
+        "revision": "1",
+        "role": "rights_decision"
+      },
+      {
+        "digest": "sha256:4a8b12cb4b18ff4ff6fec1f3095709cc82989b48f6b7e56a7c6116f58d43bfb6",
+        "id": "rights:decision:4",
+        "revision": "1",
+        "role": "rights_decision"
+      },
+      {
+        "digest": "sha256:aadf110c7497fc72334fc2bdcecf209fddbfb4d5dc03e9f9a4b14391e91b7a8c",
+        "id": "rights:decision:6",
+        "revision": "1",
+        "role": "rights_decision"
+      },
+      {
+        "digest": "sha256:faf4c6938c2c3a79da1955a259a047cd5ae51e18ea8054e99fef5994eacb522a",
+        "id": "rights:decision:7",
+        "revision": "1",
+        "role": "rights_decision"
+      },
+      {
+        "digest": "sha256:a248462f5e6c1c00394dd3b1f0ebf351258125f1c3f38223410539a204912cff",
+        "id": "rights:decision:9",
+        "revision": "1",
+        "role": "rights_decision"
+      }
+    ],
+    "kind": "engineering_query.answer",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:887eb6cd4ce9a2398ee0ac26ec6f3e557cb934e21bf01c10d7bf2d18c094a0f4",
+      "id": "engineering:answer:61b3323c4db755453d79566f45397892"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "caller": "worker:reader",
+    "destination": "reader",
+    "findings": [
+      {
+        "code": "claim_contradicted",
+        "count": 1,
+        "subject": "claim:half-even-is-exact"
+      },
+      {
+        "code": "contract_edited_in_place",
+        "count": 1,
+        "subject": "numeric"
+      },
+      {
+        "code": "cross_repository_use_not_resolved",
+        "count": 1,
+        "subject": "example.invalid/synthetic/os:kernel"
+      },
+      {
+        "code": "cross_repository_version_mismatch",
+        "count": 1,
+        "subject": "example.invalid/synthetic/os:kernel"
+      },
+      {
+        "code": "no_test_found",
+        "count": 1,
+        "subject": "example.invalid/synthetic/core#item:calc::round::ties_even"
+      },
+      {
+        "code": "obligation_stale",
+        "count": 1,
+        "subject": "numeric:obligation/rounding-is-total"
+      },
+      {
+        "code": "test_removed",
+        "count": 1,
+        "subject": "example.invalid/synthetic/core#item:calc[test round]::half_goes_to_even"
+      }
+    ],
+    "items": [
+      {
+        "about": null,
+        "citation": {
+          "blob": "dc5017c214707c0a89974811f0bebc504c266f48",
+          "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+          "lines": "sha256:12a60478f8f02aa0fe0fdaafc1fb860518adf827426ec1997430fd44eeb83ee8",
+          "path": "claims/claims.json",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            4,
+            4
+          ],
+          "symbol": "claim:half-even-is-exact",
+          "tree": "9083529e24003181693b8295aa82a8f2f6d24889"
+        },
+        "kind": "proposition",
+        "notes": [
+          "conflicting_evidence",
+          "observed",
+          "property_arithmetic"
+        ],
+        "role": "claim",
+        "source": "source:git_blob:229ad36d25dc5fc9762c52649596c0154d8e8a7937b6c3980fccee066dfa531e",
+        "status": "contradicted",
+        "subject": "claim:half-even-is-exact",
+        "text": null
+      },
+      {
+        "about": null,
+        "citation": {
+          "blob": "c3bf8bce955bbc4dcc4a318f1b7e659f5dba007e",
+          "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+          "lines": "sha256:48e3fbc699540ae002b2e2823055b1d63145473efc552358dbdbe1319818b4d3",
+          "path": "specs/numeric.json",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            3,
+            3
+          ],
+          "symbol": "numeric:spec/rounding",
+          "tree": "9083529e24003181693b8295aa82a8f2f6d24889"
+        },
+        "kind": "rounding",
+        "notes": [
+          "contract_edited_in_place",
+          "implementation_changed",
+          "test_removed"
+        ],
+        "role": "rule",
+        "source": "source:git_blob:29338fce9e44825a5957bf74e464a7aa0b443434779760fd88c3a1caae7d8b65",
+        "status": "stale",
+        "subject": "numeric:spec/rounding",
+        "text": "  \"rounding\": \"ties to even\","
+      },
+      {
+        "about": "example.invalid/synthetic/core#item:calc::round::ties_even",
+        "citation": {
+          "blob": "da907dcee3e36bd7e6d4caf3d4329b9d8c1cbb80",
+          "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+          "lines": "sha256:4c11d46314d5d717cd3fa1df7adcaaedfb6bab8727895c77b1c6f3cf476db3d4",
+          "path": "src/round.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            16,
+            18
+          ],
+          "symbol": "example.invalid/synthetic/core#item:calc::round::half_even",
+          "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+        },
+        "kind": "fn",
+        "notes": [
+          "interface_changed"
+        ],
+        "role": "before",
+        "source": "source:git_blob:4814691338207e86318401af324372132426fdd3357a7dce35a801c88597fb5b",
+        "status": "renamed",
+        "subject": "example.invalid/synthetic/core#item:calc::round::half_even",
+        "text": null
+      },
+      {
+        "about": "example.invalid/synthetic/core#item:calc::round::half_even",
+        "citation": {
+          "blob": "9176d4fc2ff35055a479ee96eb56f9ec5954a9b2",
+          "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+          "lines": "sha256:505158af79a2ddfe0d3ef68e81259b6a5b489497702420c77bf2cbd250428931",
+          "path": "src/round.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            16,
+            18
+          ],
+          "symbol": "example.invalid/synthetic/core#item:calc::round::ties_even",
+          "tree": "9083529e24003181693b8295aa82a8f2f6d24889"
+        },
+        "kind": "fn",
+        "notes": [
+          "interface_changed"
+        ],
+        "role": "after",
+        "source": "source:git_blob:8806942588de6e5b8f89772cb21d1d24addc437c307e02707ecb6f6f1ba269ad",
+        "status": "renamed",
+        "subject": "example.invalid/synthetic/core#item:calc::round::ties_even",
+        "text": null
+      },
+      {
+        "about": "example.invalid/synthetic/core#item:calc::round::half_even",
+        "citation": {
+          "blob": "b28021a6a884c29b126eb82abd2d001b5a1db012",
+          "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+          "lines": "sha256:886beb9c553cfb849d14db10883b8424de519d7a3d76445472451d169b58b5f7",
+          "path": "tests/round.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            3,
+            6
+          ],
+          "symbol": "example.invalid/synthetic/core#item:calc[test round]::half_goes_to_even",
+          "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+        },
+        "kind": "fn",
+        "notes": [
+          "asserts"
+        ],
+        "role": "test",
+        "source": "source:git_blob:79779f64ed8e97a0b691023558a843278a9e81ef6a8605a6512a6590424fbc54",
+        "status": "deleted",
+        "subject": "example.invalid/synthetic/core#item:calc[test round]::half_goes_to_even",
+        "text": null
+      },
+      {
+        "about": "example.invalid/synthetic/core#item:calc::round::half_even",
+        "citation": {
+          "blob": "9176d4fc2ff35055a479ee96eb56f9ec5954a9b2",
+          "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+          "lines": "sha256:9263b6cc6ceb69546fd82db2dff4ecf46ee5b0da5f460236db0266c021fae4f5",
+          "path": "src/round.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            10,
+            12
+          ],
+          "symbol": "example.invalid/synthetic/core#item:calc::round::<Half as Rounds>::apply",
+          "tree": "9083529e24003181693b8295aa82a8f2f6d24889"
+        },
+        "kind": "fn",
+        "notes": [
+          "references"
+        ],
+        "role": "caller",
+        "source": "source:git_blob:8806942588de6e5b8f89772cb21d1d24addc437c307e02707ecb6f6f1ba269ad",
+        "status": "resolved",
+        "subject": "example.invalid/synthetic/core#item:calc::round::<Half as Rounds>::apply",
+        "text": null
+      },
+      {
+        "about": "example.invalid/synthetic/core#item:calc::round::half_even",
+        "citation": {
+          "blob": "b28021a6a884c29b126eb82abd2d001b5a1db012",
+          "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+          "lines": "sha256:5e538fce2f4e81b7b33baa1be129fd5df210afd9f2c434ba71e1f71abec00c32",
+          "path": "tests/round.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            1
+          ],
+          "symbol": "example.invalid/synthetic/core#module:calc[test round]",
+          "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+        },
+        "kind": "module",
+        "notes": [
+          "imports"
+        ],
+        "role": "caller",
+        "source": "source:git_blob:79779f64ed8e97a0b691023558a843278a9e81ef6a8605a6512a6590424fbc54",
+        "status": "deleted",
+        "subject": "example.invalid/synthetic/core#module:calc[test round]",
+        "text": null
+      }
+    ],
+    "limitations": [
+      "Covers only what this caller may read. Anything else is neither listed nor counted.",
+      "Static text analysis: no macro is expanded, no type is inferred, and no code or test was run.",
+      "An item shows where something is written, not that it is correct."
+    ],
+    "purpose": "engineering",
+    "question": "regression",
+    "request": "sha256:61b3323c4db755453d79566f4539789233018b716f64976727422bbab4631cde",
+    "revisions": [
+      {
+        "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+        "current": false,
+        "repository": "example.invalid/synthetic/core",
+        "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+      },
+      {
+        "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+        "current": true,
+        "repository": "example.invalid/synthetic/core",
+        "tree": "9083529e24003181693b8295aa82a8f2f6d24889"
+      },
+      {
+        "commit": "3fad9b72b2d5440c406a01902e9b3055fcd7c889",
+        "current": true,
+        "repository": "example.invalid/synthetic/os",
+        "tree": "080e859df94c49c1aae6021ebe4b82d160d52200"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "status": "answered",
+    "symbol": "example.invalid/synthetic/core#item:calc::round::half_even",
+    "treat_as": "data"
+  }
+}

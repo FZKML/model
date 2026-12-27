@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "question": "regression",
+  "caller": "worker:reader",
+  "purpose": "engineering",
+  "audience": "organization",
+  "destination": "reader",
+  "repositories": [
+    {
+      "id": "example.invalid/synthetic/core",
+      "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+      "base": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9"
+    },
+    {
+      "id": "example.invalid/synthetic/os",
+      "commit": "3fad9b72b2d5440c406a01902e9b3055fcd7c889",
+      "base": null
+    }
+  ],
+  "symbol": "half_even"
+}

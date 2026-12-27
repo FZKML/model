@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/engineering_query/world-1.0.0.json",
+  "title": "Synthetic world for engineering queries, version 1.0.0",
+  "description": "Invented repositories, readers and rights for tests and demonstrations. Never real ones.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "now",
+    "session",
+    "people",
+    "repositories",
+    "grants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "now": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "session": {
+      "description": "Who is signed in. A request cannot choose this.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "purpose",
+        "audience"
+      ],
+      "properties": {
+        "principal": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+        },
+        "purpose": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "audience": {
+          "enum": [
+            "named_principals",
+            "organization",
+            "public"
+          ]
+        }
+      }
+    },
+    "people": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "organization"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+          },
+          "organization": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "repositories": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "features",
+          "revisions",
+          "contracts",
+          "rules",
+          "obligations",
+          "claims"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^example\\.invalid/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+          },
+          "features": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "package",
+                "features"
+              ],
+              "properties": {
+                "package": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "features": {
+                  "type": "array",
+                  "maxItems": 32,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  }
+                }
+              }
+            }
+          },
+          "revisions": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "files": {
+                  "description": "Files as lists of lines, added to those of the revision before. Null removes one.",
+                  "type": "array",
+                  "maxItems": 2000,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path",
+                      "lines"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "lines": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "maxItems": 5000,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "contracts": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "path",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                }
+              }
+            }
+          },
+          "rules": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "contract",
+                "about",
+                "name",
+                "path",
+                "pattern",
+                "value",
+                "role",
+                "covers"
+              ],
+              "properties": {
+                "contract": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "about": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "parameter",
+                        "interval",
+                        "rounding",
+                        "overflow",
+                        "check"
+                      ]
+                    },
+                    "map": {
+                      "description": "Text to value, for rounding and overflow.",
+                      "type": "array",
+                      "maxItems": 16,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "text",
+                          "value"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "value": {
+                            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                          }
+                        }
+                      }
+                    },
+                    "unit": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "stage": {
+                      "enum": [
+                        "input",
+                        "intermediate",
+                        "output"
+                      ]
+                    },
+                    "coverage": {
+                      "enum": [
+                        "sampled",
+                        "exhaustive"
+                      ]
+                    }
+                  }
+                },
+                "role": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "reference",
+                        "implementation",
+                        "constraint",
+                        "test"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "covers": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  }
+                }
+              }
+            }
+          },
+          "obligations": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "contract",
+                "name",
+                "statement",
+                "depends",
+                "discharged"
+              ],
+              "properties": {
+                "contract": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "name": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "statement": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/text"
+                },
+                "depends": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                  }
+                },
+                "discharged": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "node",
+                      "method"
+                    ],
+                    "properties": {
+                      "node": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                      },
+                      "method": {
+                        "enum": [
+                          "exhaustive_test",
+                          "sampled_test",
+                          "argument"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "claims": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nodes",
+              "edges"
+            ],
+            "properties": {
+              "nodes": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "kind",
+                    "place",
+                    "author",
+                    "scope",
+                    "method",
+                    "outcome",
+                    "limitations"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                    },
+                    "kind": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "place": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "symbol"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1024
+                        },
+                        "symbol": {
+                          "anyOf": [
+                            {
+                              "description": "Last part of the symbol's name. Null means the whole file.",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "author": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+                    },
+                    "scope": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "subject",
+                            "revision",
+                            "predicate",
+                            "property",
+                            "quantifier",
+                            "parameters"
+                          ],
+                          "properties": {
+                            "subject": {
+                              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                            },
+                            "revision": {
+                              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                            },
+                            "predicate": {
+                              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                            },
+                            "property": {
+                              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                            },
+                            "quantifier": {
+                              "enum": [
+                                "forall",
+                                "exists",
+                                "cases"
+                              ]
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "maxItems": 16,
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "name",
+                                  "values"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                                  },
+                                  "values": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "maxItems": 64,
+                                        "items": {
+                                          "type": [
+                                            "integer",
+                                            "string"
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "method": {
+                      "anyOf": [
+                        {
+                          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "outcome": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "PASS",
+                            "FAIL"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "maxItems": 16,
+                      "items": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+                      }
+                    }
+                  }
+                }
+              },
+              "edges": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "relation",
+                    "from",
+                    "to",
+                    "seen_at"
+                  ],
+                  "properties": {
+                    "relation": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "from": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                    },
+                    "to": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                    },
+                    "seen_at": {
+                      "description": "Name of the revision whose text the author of this edge looked at.",
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "paths",
+          "operations",
+          "principals",
+          "purposes",
+          "effect"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operations": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/operation"
+            },
+            "minItems": 1
+          },
+          "principals": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+            },
+            "minItems": 1
+          },
+          "purposes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "minItems": 1
+          },
+          "effect": {
+            "enum": [
+              "permit",
+              "prohibit"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
