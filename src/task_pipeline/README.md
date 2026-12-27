@@ -57,16 +57,34 @@ file in the copy, so it leads nowhere. If a tool adds or changes files while the
 
 ## Measured
 
-100 tasks one after another on 2026-12-27, in a cloud container with 4 virtual cores at 2.1 GHz, Python 3.13, records on
-disk: **none failed and nothing was left over**. Median 0.78 s, 95th percentile 0.87 s, 78 s in total. The first ten
-took 0.70 s each and the last ten 0.81 s, so the time hardly grows with the number of records. This includes
-preparing the permissions of each task.
+On 2026-12-27, one task after another, in a cloud container with 4 virtual cores, Python 3.13.18, records on disk.
+Each task is one `Pipeline` run with its permissions. **None failed and nothing was left over.**
+
+| | 100 tasks | 1,000 tasks |
+|---|---|---|
+| Orchestration per task, median | 421 ms | 465 ms |
+| 95th percentile | 435 ms | 513 ms |
+| Mean of the first tenth, last tenth | 419 ms, 430 ms | 423 ms, 515 ms |
+| Inside the mock worker, median | 7 ms | 7 ms |
+| Processor time the mock claimed to have used | 100 s | 1,000 s |
+| Total orchestration | 42 s | 467 s |
+| Size of the records | 5.8 MB | 56 MB |
+| `recover` with nothing open, median of 3 | 1 ms | 17 ms |
+| `recover` after a kill in the worker, median of 3 | 50 ms | 65 ms |
 
 ```bash
-PYTHONPATH=src:tests:tools python3 tests/pipeline_support.py 100
+PYTHONPATH=src:tests:tools python3 tests/pipeline_support.py 1000
 ```
 
-Most of that is checking signatures, schemas and digests, and git. It says nothing about how long a real worker takes.
+What this shows:
+
+- Orchestration costs about half a second per task, mostly for checking schemas and digests, and for git.
+- It grew by about a fifth over 1,000 tasks, because some lookups read more as the records grow.
+- Recovery takes far less time than one task, and grows slowly.
+
+What it does not show: how long a real worker takes, or what it uses. The mock claims one processor second for each run and
+uses almost none. Its 7 ms include the broker's checks while it runs. This was one run on one machine that others may
+share, without tasks at the same time, and `Proposing` was not measured.
 
 ## What the mock cannot show
 
