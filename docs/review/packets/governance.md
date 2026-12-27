@@ -35,6 +35,7 @@ A review covers these commits only.
 - `src/intake/`
 - `src/memory/`
 - `src/patches/`
+- `src/programme_status/`
 - `src/readiness/`
 - `src/retrieval/`
 - `src/reviewer/`
