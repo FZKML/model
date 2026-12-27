@@ -24,6 +24,7 @@ A review covers these commits only.
 - `src/reproduction/`
 - `src/routing/`
 - `src/scorecard/`
+- `src/specialization_plan/`
 
 ## Expertise needed
 
