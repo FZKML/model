@@ -198,6 +198,44 @@ class KilledAnywhere(Worker):
         self.assertEqual(world.go().state, "SUCCEEDED")
 
 
+class Slot(Worker):
+    """One runner, one directory, one job at a time."""
+
+    def go(self, decision: Any) -> Any:
+        return self.world.go(self.job, decision=decision)
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.job = self.world.job()
+        self.decision = self.world.decide(self.job)
+
+    def test_a_dirty_slot_does_not_cost_the_decision(self) -> None:
+        runner = self.world.runner
+        stray = runner.workspaces.create("stray")
+        self.refused("slot_unclean", self.go, self.decision)
+        runner.workspaces.remove(stray)
+        with mock.patch.object(runner, "_open_runs", return_value=[{}]):
+            self.refused("slot_unclean", self.go, self.decision)
+        self.assertEqual(self.go(self.decision).state, "SUCCEEDED")
+
+    def test_a_run_opened_elsewhere_in_the_meantime(self) -> None:
+        with mock.patch.object(self.world.runner, "_open_runs", side_effect=[[], [{}]]):
+            self.refused("slot_unclean", self.go, self.decision)
+        self.assertEqual(self.backend.calls, [])
+
+    def test_only_the_current_directory_recovers(self) -> None:
+        old = self.world.runner
+        Runner(self.world.broker, self.backend, self.world.directory.parent / "elsewhere", lambda: T1)
+        self.refused("directory_changed", old.recover)
+
+    def test_a_file_with_another_name(self) -> None:
+        def rename(workspace: Path, step: Callable[[], None]) -> None:
+            (workspace / "output" / "other.json").write_bytes(b"{}")
+
+        self.backend.script = rename
+        self.assertEqual(self.go(self.decision).reason, "unexpected_output")
+
+
 class Containment(Worker):
     """Is it still the measured host? No such host exists, and the runner would ignore the answer."""
 
