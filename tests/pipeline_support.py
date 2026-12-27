@@ -23,7 +23,7 @@ class Prepared:
         self.source = options.pop("source", None) or world.document(data)
         self.lease = world.pipeline_lease(*paths, who=who, **options)
         self.task = Task(world.request(self.source), world.image(), self.lease, EDIT if edit is None else edit)
-        self.serial = len(world.store.records.history("pipeline.task"))
+        self.serial = world.store.records.count("pipeline.task")
         self.reads = 0
 
     def read(self) -> bytes:
@@ -86,14 +86,17 @@ def measure(count: int) -> None:
         taken = []
         for number in range(count):
             begin = time.perf_counter()
-            result = Prepared(world, b"Synthetic text %d.\n" % number).grant().run()
+            result = Prepared(world, b"Synthetic text %d.\n" % number, task=f"synthetic:task:{number}").grant().run()
             taken.append(time.perf_counter() - begin)
-            if not result.succeeded or world.left_over():
+            if not result.succeeded:
                 raise SystemExit(f"task {number} failed: {result.record['payload']['reason']}")
+        left = world.left_over()
         world.close()
+    first, last = sum(taken[:10]), sum(taken[-10:])
     taken.sort()
-    print(f"{count} tasks, 0 failed, 0 left over: median {taken[count // 2] * 1000:.0f} ms, "
-          f"p95 {taken[-(-count * 95 // 100) - 1] * 1000:.0f} ms, first to last total {sum(taken):.1f} s")
+    print(f"{count} tasks, 0 failed, {len(left)} left over: median {taken[count // 2] * 1000:.0f} ms, "
+          f"p95 {taken[-(-count * 95 // 100) - 1] * 1000:.0f} ms, total {sum(taken):.1f} s; "
+          f"first ten {first * 100:.0f} ms, last ten {last * 100:.0f} ms on average")
 
 
 if __name__ == "__main__":

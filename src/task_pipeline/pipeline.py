@@ -68,7 +68,7 @@ class Pipeline:
         lease = self.broker.require_live(task.lease, now)
         if lease["mode"] != "write" or not set(lease["operations"]) >= _NEEDS:
             raise ContractError("operation_not_allowed")
-        if any(item["payload"]["lease"] == task.lease for item in self._latest()):
+        if self.records.find(TASK, "lease", task.lease):
             raise ContractError("lease_in_use")
         image = self._image(task)
         source = task.request["payload"]["source"]
