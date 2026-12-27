@@ -1,6 +1,6 @@
 # Results for the CI collector (#27)
 
-Both runs are about `src/ci_collector/` on `main` at commit `93f0d201`, 2026-12-27.
+Both runs are about `src/ci_collector/` on `main` at commit `93f0d205`, 2026-12-27.
 
 **The collector: 6 controls passed, 0 failed, 6 not assessed. Outcome `NO_DECISION`.** The six open ones have code
 that passes, but it is switched off and the collector does not use it. **They stay open.**
@@ -33,7 +33,7 @@ alone say nothing about whether a later caller uses them, or uses them correctly
 
 At `4409df2`, 3 controls passed. c01, c03 and c12 are new, because the collector now has its own download client (#91) and
 binds a decision to the patch digest (#93). The earlier matrices and the adapter they used are in this folder at commit
-`93f0d201`.
+`93f0d205`.
 
 One case is new, for c10: two assertions with the same name in different files. A fault put into the code on purpose had
 shown that no case covered it. The code passed it at once.
@@ -53,7 +53,7 @@ The tested commit does not contain the new adapters, so replay on a commit that 
 output must equal the sealed matrix byte for byte.
 
 ```bash
-git diff --exit-code 93f0d201 -- src
+git diff --exit-code 93f0d205 -- src
 ```
 
 ```bash

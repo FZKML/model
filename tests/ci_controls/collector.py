@@ -11,12 +11,17 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from adapters.core import refuse_secrets  # type: ignore[import-not-found]
 from ci_collector import Journal, Patch, PolicySnapshot, Response, collect, decide, fetch, journal, scope  # type: ignore[import-not-found]
 from fzkml_common import ContractError, Ledger, canonical, ledger, load, sha256
 
 from .interface import Refused, Subject, Transport
 from .matrix import matrix
+
+ROOT = str(Path(__file__).resolve().parents[2])
+if ROOT not in sys.path:
+    sys.path.append(ROOT)  # adapters/ sits next to src/, not in it.
+
+from adapters.core import refuse_secrets  # type: ignore[import-not-found]  # isort: skip
 
 BEFORE, START, END, AFTER = (f"2030-01-02T0{hour}:00:00Z" for hour in (1, 2, 3, 4))
 BLOB, TREE = "5" * 40, "6" * 40
