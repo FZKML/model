@@ -4,9 +4,11 @@ from .confirmation import Confirmed, confirm, layout_digest
 from .keys import reconcile_keys
 from .plan import check_profile, plan, report
 from .rehearsal import Rehearsal
+from .retraction import retraction, retraction_report
 from .snapshot import Register, SheetPage, compare_layout, read_register
 
 __all__ = [
     "Confirmed", "Register", "Rehearsal", "SheetPage", "check_profile", "compare_layout", "confirm",
-    "layout_digest", "plan", "read_register", "reconcile_keys", "report",
+    "layout_digest", "plan", "read_register", "reconcile_keys", "report", "retraction",
+    "retraction_report",
 ]

@@ -4,7 +4,8 @@ from register_support import confirmed, plan, profile, register, staging
 from support import ACTOR, NOW, copy, encode, reseal
 
 from fzkml_common import seal
-from register import report
+from recovery.batches import row_digest
+from register import report, retraction, retraction_report
 
 
 def _record(kind: str, payload: dict, **changes) -> dict:
@@ -37,7 +38,16 @@ def build() -> dict[str, bytes]:
     }, outcome="PASS")
     forever = copy(statement)
     del forever["payload"]["expires_at"]
+    held = register(rows={**register().rows, "Synthetic tab 01": {"table_1-0-0": staging()["table_1"][0]}})
+    taken = retraction(layout, [("table_1", "table_1-0-0")], [held], {
+        ("table_1", "table_1-0-0"): row_digest(staging()["table_1"][0])}, confirmed(layout))
+    counted = _record("register.retraction_report", retraction_report(taken))
+    keyed = copy(counted)
+    keyed["payload"]["keys"] = ["table_1-0-0"]
     return {
+        "valid/retraction.json": encode(_record("register.retraction", taken)),
+        "valid/retraction-report.json": encode(counted),
+        "invalid/unknown_field--retraction-report-with-keys.json": encode(reseal(keyed)),
         "valid/confirmation.json": encode(statement),
         "invalid/schema_violation--confirmation-without-an-end.json": encode(reseal(forever)),
         "valid/profile.json": encode(layout_record),
