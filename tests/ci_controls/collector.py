@@ -1,7 +1,6 @@
 """Connects the CI collector of #26 to the control cases. It forwards calls and adds no check.
 
-The collector is not on this branch, so nothing imports this module by default. Run it as described
-in docs/verification/ci/results.md. The synthetic GitHub below is written for these cases and shares
+Run it as described in docs/verification/ci/results.md. The synthetic GitHub below is written for these cases and shares
 nothing with the collector's own tests.
 """
 
@@ -10,12 +9,13 @@ from base64 import b64encode
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from adapters.core import refuse_secrets  # type: ignore[import-not-found]
-from ci_collector import Journal, PolicySnapshot, Response, collect, decide, journal  # type: ignore[import-not-found]
+from ci_collector import Journal, Patch, PolicySnapshot, Response, collect, decide, fetch, journal, scope  # type: ignore[import-not-found]
 from fzkml_common import ContractError, Ledger, canonical, ledger, load, sha256
 
-from .interface import NotOffered, Refused, Subject
+from .interface import Refused, Subject, Transport
 from .matrix import matrix
 
 BEFORE, START, END, AFTER = (f"2030-01-02T0{hour}:00:00Z" for hour in (1, 2, 3, 4))
@@ -83,7 +83,7 @@ def _collect(hub: Hub, name: str, run: int, job: str) -> list[Any]:
 
 def _qualify(
     receipt: Any, name: str, path: str, job: str, head: str, base: str | None = None,
-    artifacts: Mapping[str, str] | None = None,
+    artifacts: Mapping[str, str] | None = None, patches: tuple[Any, Any] = (None, None),
 ) -> None:
     contract = {
         "repository": name, "revision": head, "workflow": {"path": f".github/workflows/{path}", "blob": BLOB},
@@ -92,7 +92,9 @@ def _qualify(
     }
     decision = decide(
         receipt, created_at=AFTER, contract=contract, current_head=head, current_base=base,
-        expected_artifacts=artifacts, acceptance=AcceptsAnything(),
+        expected_artifacts=artifacts, tested_patch=patches[0], current_patch=patches[1],
+        # The scope is taken from the run itself: these cases do not vary it.
+        expected_scope=scope(receipt["payload"]), acceptance=AcceptsAnything(),
     )
     if decision["envelope"]["decision"]["outcome"] != "PASS":
         raise Refused
@@ -102,8 +104,17 @@ class Collector(Subject):
     name = "ci_collector"
     sources = (Path(journal.__file__), Path(ledger.__file__))
 
-    # Not offered: fetch, admit, expand, persist, finish, identify, match. It reads metadata through
-    # ``gh``, never fetches an artifact or a log, and does not run inside a source job.
+    # Not offered: admit, expand, persist, finish, identify, match. It fetches metadata only, never an
+    # artifact or a log, and does not run inside a source job.
+
+    def fetch(self, transport: Transport, url: str, token: str, limit: int) -> bytes:
+        """Every HTTPS origin in the case is a permitted destination, so only the redirect rules can refuse."""
+        origins = {f"https://{urlsplit(item).netloc}" for item in transport.routes if item.startswith("https:")}
+        try:
+            data: bytes = fetch(transport, url, limit=limit, destinations=origins, token=token).body
+        except ContractError:
+            raise Refused from None
+        return data
 
     def collect(self, folder: Path, items: list[tuple[str, bytes]]) -> None:
         """Each item is one run. Its number is the run id and its content the job name."""
@@ -151,12 +162,12 @@ class Collector(Subject):
 
     def bind(self, reviewed: Mapping[str, str], current: Mapping[str, str]) -> None:
         """The run tested ``reviewed``. ``current`` is the pull request now."""
-        if reviewed["patch"] != current["patch"]:
-            raise NotOffered  # No call takes a patch digest.
+        name = "example/synthetic"
+        tested, now = (Patch(name, item["base"], item["head"], item["patch"]) for item in (reviewed, current))
         try:
             receipts = _collect(Hub(
                 "example/synthetic", 1, reviewed["head"], "checks.yml", "unit", pull=reviewed), "example/synthetic", 1, "unit")
-            _qualify(receipts[-1], "example/synthetic", "checks.yml", "unit", current["head"], current["base"])
+            _qualify(receipts[-1], "example/synthetic", "checks.yml", "unit", current["head"], current["base"], patches=(tested, now))
         except ContractError:
             raise Refused from None
 
