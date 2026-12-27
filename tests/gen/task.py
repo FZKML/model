@@ -1,7 +1,8 @@
 """Task record fixtures. Valid here means well formed, never authorized."""
 
-from broker_support import BrokerWorld
+from broker_support import BrokerWorld, ceiling
 from support import copy, encode, reseal
+from trust_support import T1
 
 
 def build() -> dict[str, bytes]:
@@ -14,7 +15,14 @@ def build() -> dict[str, bytes]:
     denied = world.patch(name, paths=["docs/a.md"]).receipt
     action = world.action(name)["record"]
     proposal = world.proposal()
+    run = {"operations": ["run_worker"], "worker_profile": "testing"}
+    limited = world.proposal(
+        schema_version="1.1.0", per_run={"memory_bytes": 1 << 30, "wall_seconds": 60}, **run
+    )
+    working = world.start(name)
+    settled = world.broker.settle(working, outcome="completed", used=ceiling(tokens=0), now=T1)
     ended = world.end(name)
+    audit = world.broker.audit("synthetic:task:1", T1)
     world.close()
 
     def broken(record: object, **changes: object) -> bytes:
@@ -28,6 +36,12 @@ def build() -> dict[str, bytes]:
         "valid/proposal.json": encode(proposal),
         "valid/lease-active.json": encode(lease),
         "valid/lease-cancelled.json": encode(ended),
+        "valid/proposal-per-run.json": encode(limited),
+        "valid/settlement.json": encode(settled),
+        "valid/audit.json": encode(audit),
+        "invalid/unknown_field--per-run-in-old-version.json": broken(limited, schema_version="1.0.0"),
+        "invalid/schema_violation--no-memory-limit.json": broken(limited, per_run={"wall_seconds": 60}),
+        "invalid/schema_violation--settled-as-merged.json": broken(settled, outcome="merged"),
         "valid/action.json": encode(action),
         "valid/decision-allowed.json": encode(allowed),
         "valid/decision-denied.json": encode(denied),

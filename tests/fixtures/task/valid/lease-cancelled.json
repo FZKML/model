@@ -14,7 +14,7 @@
         "cancelled_by_governance"
       ]
     },
-    "digest": "sha256:ff255d8d8acbbee810d89ab0aa50f3adc709074a45d5a8eb29ec0d31873162b3",
+    "digest": "sha256:c5c1406f23f1b9a30d7dcf50302dad7c6cc9f2d917bfb5581a3e0c4210d65b58",
     "inputs": [
       {
         "digest": "sha256:643e955e08c6e06cbc13d9d6a202866dcf0a7839ec767b52b6b445b8f34e0c1f",
@@ -29,7 +29,7 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:9958e71725be548f160c71026efa345d6a05dcbb9b4a0ee695620fa72a089e35",
+      "digest": "sha256:fbc0d873b376689382d9a7e25212e35943a5d002ac681f140afb35f76b6e0910",
       "id": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129"
     }
   },
@@ -63,7 +63,7 @@
     "state": "CANCELLED",
     "task": "synthetic:task:1",
     "used": {
-      "actions": 1,
+      "actions": 2,
       "cost_microunits": 0,
       "cpu_seconds": 0,
       "output_bytes": 0,

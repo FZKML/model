@@ -1,0 +1,59 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:writer",
+      "role": "capability_holder"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:6cb1b2945b69c18b108d2cc53e431d8b4faea6be44a9f4b810452a6c80947259",
+    "inputs": [],
+    "kind": "task.proposal",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4bbcf82ecfc1a26656c1d3d8421dc7fa677d0cdbf7c8ad6b7a7f1bd63cfd2ab5",
+      "id": "synthetic:proposal"
+    }
+  },
+  "payload": {
+    "agent": "agent:writer",
+    "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "budget": {
+      "actions": 5,
+      "cost_microunits": 1000,
+      "cpu_seconds": 600,
+      "output_bytes": 1048576,
+      "tokens": 10000
+    },
+    "expires_at": "2030-01-01T00:20:00Z",
+    "mode": "read",
+    "nonce": "00000000000000000000000000000006",
+    "operations": [
+      "run_worker"
+    ],
+    "parent": null,
+    "paths": [
+      "src/broker"
+    ],
+    "per_run": {
+      "memory_bytes": 1073741824,
+      "wall_seconds": 60
+    },
+    "repository": "git.invalid/alpha/core",
+    "role": "specialist",
+    "schema_version": "1.0.0",
+    "task": "synthetic:task:1",
+    "worker_profile": "testing"
+  }
+}

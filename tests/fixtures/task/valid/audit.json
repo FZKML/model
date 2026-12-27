@@ -1,0 +1,90 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "lease_changed",
+        "receipt_added"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "task_ended"
+      ]
+    },
+    "digest": "sha256:06aee8d1c8645282400f0156338f3721d910cd171b6c6202e5ce790eadd58d6f",
+    "inputs": [],
+    "kind": "task.audit",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0ee15100476dc42340e8f584a46dd7093d737a7201ea2ef86a745b2fc2e811ce",
+      "id": "task:audit:67eab2b537def13290e17c76221352a7db252c0919e8fa5925a70dc1975949dd"
+    }
+  },
+  "payload": {
+    "decisions": [
+      {
+        "allowed": true,
+        "count": 1,
+        "operation": "acquire_lease",
+        "reason": "lease_granted"
+      },
+      {
+        "allowed": false,
+        "count": 1,
+        "operation": "propose_patch",
+        "reason": "path_escape"
+      },
+      {
+        "allowed": true,
+        "count": 2,
+        "operation": "propose_patch",
+        "reason": "within_lease"
+      }
+    ],
+    "executors": {
+      "cancelled": 0,
+      "completed": 1,
+      "failed": 0,
+      "interrupted": 0,
+      "running": 0
+    },
+    "leases": [
+      {
+        "accounted": true,
+        "agent": "agent:writer",
+        "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "budget": {
+          "actions": 5,
+          "cost_microunits": 1000,
+          "cpu_seconds": 600,
+          "output_bytes": 1048576,
+          "tokens": 10000
+        },
+        "ended_by": "cancelled_by_governance",
+        "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+        "mode": "write",
+        "parent": null,
+        "reason": "lease_ended",
+        "role": "specialist",
+        "state": "CANCELLED",
+        "used": {
+          "actions": 2,
+          "cost_microunits": 0,
+          "cpu_seconds": 0,
+          "output_bytes": 0,
+          "tokens": 0
+        }
+      }
+    ],
+    "schema_version": "1.0.0",
+    "status": "task_ended",
+    "task": "synthetic:task:1"
+  }
+}

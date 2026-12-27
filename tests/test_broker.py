@@ -464,6 +464,14 @@ class Ending(Leases):
             self.refused("inside_transaction", self.world.end, lease)
             self.refused("inside_transaction", self.broker.sweep, T1)
 
+    def test_documented_codes_exist(self) -> None:
+        text = (ROOT / "src/broker/README.md").read_text()
+        source = "".join(path.read_text() for path in (ROOT / "src/broker").glob("*.py"))
+        section = text.split("## Main refusals")[1].split("##")[0]
+        for code in re.findall(r"`([a-z_]+)`", section):
+            if code not in ("resource_mismatch", "capability_replayed", "stopped"):
+                self.assertIn(f'"{code}"', source, code)
+
     def test_transition_table_matches_the_code(self) -> None:
         text = (ROOT / "src/broker/README.md").read_text()
         documented = set(re.findall(r"^\| `ACTIVE` \| `([A-Z]+)` \|", text, re.M))
