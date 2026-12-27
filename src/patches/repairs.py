@@ -44,13 +44,14 @@ class Worktree:
 
 
 def still_in(records: Ledger, kind: str, states: Sequence[str]) -> list[Record]:
-    """The latest record of every subject that is in one of these states, oldest subject first.
+    """The latest record of every subject that is in one of these states.
 
     The query only says where to look, so that a long history costs little. Each record that is found is verified.
     """
     rows = records.db.execute(
-        "SELECT subject, max(revision), json_extract(CAST(body AS TEXT), '$.payload.state') FROM records"
-        " WHERE kind = ? GROUP BY subject ORDER BY min(seq)", (kind,)
+        # With one max() SQLite takes the other columns from that same row. A second aggregate would break that.
+        "SELECT subject, max(seq) AS last, json_extract(CAST(body AS TEXT), '$.payload.state') FROM records"
+        " WHERE kind = ? GROUP BY subject ORDER BY last", (kind,)
     ).fetchall()
     heads = [records.head(kind, subject) for subject, _, state in rows if state in states]
     return [head for head in heads if head is not None and head["payload"]["state"] in states]

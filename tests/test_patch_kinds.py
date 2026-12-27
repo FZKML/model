@@ -195,7 +195,10 @@ class Unfinished(Kinds):
         left = self.edited({"src/sum.py": FIXED})
         with mock.patch.object(self.world.store.records, "history", side_effect=AssertionError("reads everything")):
             self.assertEqual(self.repairs.recover(T1), [left.id])
-        self.assertEqual(self.repairs.recover(T1), [])
+            self.assertEqual(self.repairs.recover(T1), [])
+            # Opened a second time, so an older record says that it was removed.
+            self.repairs.open(left.lease_id, T1)
+            self.assertEqual(self.repairs.recover(T1), [left.id])
 
     def test_withdrawing_without_the_copy(self) -> None:
         record = self.propose("repair", {"src/sum.py": FIXED}, BAD, GOOD)
