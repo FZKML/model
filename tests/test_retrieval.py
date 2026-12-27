@@ -2,7 +2,9 @@
 
 import json
 import math
+from contextlib import nullcontext
 from typing import Any
+from unittest.mock import patch
 
 import source_support as src
 from claim_support import chain, claim, item, review, run, sealed
@@ -15,7 +17,7 @@ from claim_graph import Graph, accept, assess, edge
 from fzkml_common import ContractError, canonical, sha256
 from repo_index import MemorySource
 from repo_index import build as build_index
-from retrieval import Corpus, Query, check_answer, claim_chunks
+from retrieval import Corpus, Query, benchmark, check_answer, claim_chunks
 from retrieval.rank import ONE, log2, names, tokens
 
 SUM, RULE = "Where is checked_sum defined?", "What happens when an addition overflows?"
@@ -453,3 +455,50 @@ class RankTest(ContractTest):
         self.assertNotIn("harbour", stored)
         self.assertIn(sha256(text.encode()), stored)
         self.assertEqual(src.T0, T0)
+
+
+class BenchmarkTest(ContractTest):
+    """The generated benchmark, and proof that it can fail."""
+
+    def test_small_corpus(self) -> None:
+        row = benchmark.measure(100)
+        self.assertEqual((row["citations_wrong"], row["leaks"]), (0, 0))
+        self.assertGreater(row["citations"], 100)
+        rows = {kind: value for kind, value in row["kinds"].items() if kind != "other_words"}
+        self.assertEqual(set(rows), set(benchmark.KINDS) - {"other_words"})
+        for kind, value in rows.items():
+            with self.subTest(kind):
+                self.assertGreater(value["asked"], 0)
+                self.assertEqual(value["right"], value["asked"])
+
+    def test_same_seed_same_questions(self) -> None:
+        self.assertEqual(benchmark.World(60).questions, benchmark.World(60).questions)
+        self.assertNotEqual(benchmark.World(60, seed=8).questions, benchmark.World(60).questions)
+
+    def test_words_that_the_source_lacks_make_it_abstain(self) -> None:
+        """A known gap, stated in the README. If this fails because it improved, update both."""
+        world = benchmark.World(40)
+        desk = benchmark.Desk(world, "r1")
+        [question, *_] = [item for item in world.questions if item.kind == "other_words"]
+        self.assertEqual(desk.ask(question.text)["payload"]["passages"], [])
+        word = question.text.removesuffix("?").rsplit(" ", 1)[1]
+        self.assertEqual(desk.ask(word)["payload"]["passages"][0]["citation"]["path"], question.expected[0][1])
+
+    def test_a_wrong_citation_is_counted(self) -> None:
+        world = benchmark.World(40)
+        desk = benchmark.Desk(world, "r1")
+        pack = desk.ask(world.questions[0].text)
+        self.assertTrue(pack["payload"]["passages"])
+        self.assertEqual(benchmark.misquoted(desk, pack), 0)
+        for change in ({"span": [1, 1]}, {"blob": "0" * 40}, {"commit": "0" * 40}, {"path": "src/none.rs"}):
+            with self.subTest(change):
+                changed = copy(pack)
+                changed["payload"]["passages"][0]["citation"].update(change)
+                self.assertEqual(benchmark.misquoted(desk, changed), 1)
+
+    def test_a_leak_and_a_wrong_answer_are_counted(self) -> None:
+        with patch.object(benchmark.Grants, "permitted", lambda self, operation, identities, now: dict.fromkeys(
+                identities, "sha256:" + "0" * 64)), patch.object(benchmark.Grants, "hold", lambda *a: nullcontext()):
+            row = benchmark.measure(40)
+        self.assertGreater(row["leaks"], 0)
+        self.assertEqual((row["kinds"]["restricted"]["right"], row["kinds"]["withdrawn"]["right"]), (0, 0))

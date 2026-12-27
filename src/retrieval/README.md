@@ -99,6 +99,35 @@ with the real engine; all six gave the same passages.
 A claim is shown only while its recorded decision holds. Once it expires, or any withdrawal raises the
 policy epoch, the passage is left out until the claim is decided and indexed again.
 
+## Measured on invented repositories of growing size
+
+`python3 -m retrieval.benchmark` generates two repositories, two revisions and questions whose answers
+it knows. It recomputes each citation from the files without using retrieval code.
+
+| Functions (files) | Index, s | Question, ms | Same again, ms | Citations wrong | Leaks |
+|---|---|---|---|---|---|
+| 200 (33) | 0.02 | 8 | 7 | 0 of 425 | 0 |
+| 1,000 (113) | 0.08 | 11 | 7 | 0 of 445 | 0 |
+| 4,000 (413) | 0.31 | 24 | 9 | 0 of 445 | 0 |
+| 10,000 (1,013) | 0.84 | 54 | 14 | 0 of 445 | 0 |
+
+Every size, and four seeds at 1,000 functions, gave the same result for each kind of question:
+
+| Kind | Right |
+|---|---|
+| Exact symbol, wording of a rule, same name in two repositories, text of the asked revision | All |
+| Two reports that contradict each other: both are shown | All |
+| No such name, no such subject, file never permitted, file withdrawn after its answer was cached: nothing is shown | All |
+| **A rule asked for in words that it does not use** | **None.** It abstains |
+
+The last row is a real gap. Unknown words weigh the most, so two of them outweigh the one that matches,
+and the best passage stays under the 40% limit. Closing it needs a vocabulary or a local semantic ranker.
+
+The wording is regular, so the first rows only show that nothing breaks as the corpus grows. They are not
+a score for real questions; the section above is closer to that. Lexical search alone gave the same rows.
+Times are from one run on a shared machine and use a stand-in for the rights engine. The real one takes
+far longer, see the limits.
+
 ## Limits
 
 - The rights engine scans its ledger for each source. A few hundred files take tens of seconds per
