@@ -23,10 +23,10 @@
         "independent_acceptance_missing"
       ]
     },
-    "digest": "sha256:c4c76b6160878000c9fa267da31b923f2e832bfd40293036dade0f846a21173d",
+    "digest": "sha256:7463fd79fd2b996b8b9059d4bd3eb210303f6e28a85a1f22e0ac319dfc4fe1be",
     "inputs": [
       {
-        "digest": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+        "digest": "sha256:bbc711cbdbc7b89d604e62828193d98b1cc8bbb16b526d0abe7a5cb15fa90c13",
         "id": "github:1:workflow:11:run:101:attempt:2",
         "revision": "1",
         "role": "receipt"
@@ -38,7 +38,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:7845d4eeb99d7923f1cbda7a6a39b5d8bb18f9d56a10ccbf87c8992503e346df",
+      "digest": "sha256:756c9f4a47f7e580acdc4895928f8274215187524c91d15574bd2e852301a0ac",
       "id": "github:1:workflow:11:run:101:attempt:2"
     }
   },
@@ -88,7 +88,7 @@
         "state": "AS_EXPECTED"
       }
     ],
-    "receipt": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+    "receipt": "sha256:bbc711cbdbc7b89d604e62828193d98b1cc8bbb16b526d0abe7a5cb15fa90c13",
     "schema_version": "1.1.0",
     "subject": {
       "base": null,

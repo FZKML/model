@@ -18,10 +18,10 @@
         "collection_complete"
       ]
     },
-    "digest": "sha256:cd918dd74626b8d75109fac1ca610faf4395b46564fddee86d883a8c0eed37cd",
+    "digest": "sha256:bbc711cbdbc7b89d604e62828193d98b1cc8bbb16b526d0abe7a5cb15fa90c13",
     "inputs": [
       {
-        "digest": "sha256:9c273e96aad965e5e9e4ca209b1929654014bdf76dd64aad303551128a1c17b2",
+        "digest": "sha256:0e3b607675736b5d1e5275bef192b657bc6e7fb23b5ce896a133de030a2a226b",
         "id": "github:1:workflow:11:run:101:attempt:1",
         "revision": "1",
         "role": "earlier_attempt"
@@ -33,7 +33,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:2658dad795afa5577210507fa008ef5d30c9a945ad8a917245c4496b78641182",
+      "digest": "sha256:05bcd8987042559bb9e82339fdcb20551c623ccd46942bdf9f05a6c0e61dc7b9",
       "id": "github:1:workflow:11:run:101:attempt:2"
     }
   },
@@ -129,14 +129,14 @@
       "api_version": "2022-11-28",
       "config": "sha256:c8ad50910996df64e9691c75c8b4640138e97df48c0dac8089591880c16161a5",
       "page_size": 100,
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "earlier_attempts": [
       {
         "attempt": 1,
         "conclusion": "failure",
-        "receipt": "sha256:9c273e96aad965e5e9e4ca209b1929654014bdf76dd64aad303551128a1c17b2"
+        "receipt": "sha256:0e3b607675736b5d1e5275bef192b657bc6e7fb23b5ce896a133de030a2a226b"
       }
     ],
     "jobs": [

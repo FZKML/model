@@ -9,7 +9,7 @@ from fzkml_common import ContractError, Record, parse_time, payload_digest, refe
 
 from .transport import API_VERSION, Transport, require_metadata
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PAGE = 100
 MAX_PAGES = 100
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
@@ -62,6 +62,8 @@ class _Pages:
                 break
         if len(items) < (total or 0):
             self.incomplete.add(f"{name}_page_missing")
+        if len(items) > (total or 0):
+            self.contradictory.add(f"{name}_count_differs")
         if len({item["id"] for item in items}) != len(items):
             self.contradictory.add(f"duplicate_{name}")
         return items
@@ -151,11 +153,49 @@ def _observe(pages: _Pages, repository: str, branch: str, observed_at: str) -> l
     return found
 
 
+def _file(pages: _Pages, path: str, run: Mapping[str, Any], missing: str, differs: str) -> Any:
+    """A file as the run saw it, or None and a reason.
+
+    A pull request run reads files from a merge commit that the metadata does not
+    name. If base and head hold the same file, so does the merge. A run for
+    pull_request_target reads the base.
+    """
+    links = run.get("pull_requests") or []
+    base = links[0]["base"]["sha"] if len(links) == 1 else run["head_sha"]
+    refs = {"pull_request": [run["head_sha"], base], "pull_request_review": [run["head_sha"], base],
+            "pull_request_target": [base]}.get(run["event"], [run["head_sha"]])
+    found = [pages.one(path, ref=ref) for ref in dict.fromkeys(refs)]
+    if None in found:
+        pages.incomplete.add(missing)
+        return None
+    if len({item.get("sha", item.get("content")) for item in found}) != 1:
+        pages.incomplete.add(differs)
+        return None
+    return found[0]
+
+
+def _disagreements(
+    run: Mapping[str, Any], jobs: list[dict[str, Any]], checks: list[dict[str, Any]],
+    artifacts: list[dict[str, Any]],
+) -> set[str]:
+    """Statements in the metadata that cannot all be true."""
+    found = set()
+    if any(item["status"] != "completed" and item["conclusion"] is not None for item in (run, *jobs, *checks)):
+        found.add("conclusion_before_end")
+    # A GitHub Actions job and its check run share an id.
+    by_id = {item["id"]: (item["name"], item["conclusion"]) for item in checks}
+    if any(by_id.get(job["id"], (job["name"], job["conclusion"])) != (job["name"], job["conclusion"]) for job in jobs):
+        found.add("job_and_check_differ")
+    for item in artifacts:
+        source = item.get("workflow_run") or {}
+        if (source.get("id", run["id"]), source.get("head_sha", run["head_sha"])) != (run["id"], run["head_sha"]):
+            found.add("artifact_from_another_run")
+    return found
+
+
 def _workflow(pages: _Pages, base: str, run: Mapping[str, Any]) -> dict[str, Any]:
     path = run["path"].split("@")[0]
-    file = pages.one(f"{base}/contents/{path}", ref=run["head_sha"])
-    if file is None:
-        pages.incomplete.add("workflow_file_missing")
+    file = _file(pages, f"{base}/contents/{path}", run, "workflow_file_missing", "workflow_version_unknown")
     called = []
     for item in run.get("referenced_workflows") or ():
         where = item["path"].split("@")[0].split("/", 2)
@@ -201,9 +241,14 @@ def _attempt(
         pages.contradictory.add("job_from_another_attempt")
     checks = pages.every("check", f"{base}/commits/{commit}/check-runs", "check_runs", filter="all")
     artifacts = pages.every("artifact", f"{base}/actions/runs/{run['id']}/artifacts", "artifacts")
-    if any(item["expired"] for item in artifacts):
+    if any(
+        item["expired"] or item["expires_at"] and parse_time(item["expires_at"]) < parse_time(observed_at)
+        for item in artifacts
+    ):
         pages.incomplete.add("artifact_expired")
-    toolchain = pages.one(f"{base}/contents/rust-toolchain.toml", ref=commit)
+    pages.contradictory |= _disagreements(run, jobs, checks, artifacts)
+    aside = _Pages(pages.transport)  # A repository without this file is not an incomplete collection.
+    toolchain = _file(aside, f"{base}/contents/rust-toolchain.toml", run, "missing", "differs")
     pin = _CHANNEL.search(b64decode(toolchain["content"]).decode("utf-8", "replace")) if toolchain else None
     if run["status"] != "completed":
         pages.incomplete.add("run_not_finished")
@@ -314,6 +359,12 @@ def collect(
                 pages, base, about, run, latest["run_attempt"], snapshots, list(receipts),
                 observed_at, refuse,
             ))
+        again = first.one(f"{base}/actions/runs/{run_id}")
+        if again is None:
+            raise ContractError("run_unavailable")
+        if any(again[key] != latest[key] for key in ("run_attempt", "status", "conclusion", "head_sha")):
+            # A retry began or a job ended meanwhile. Receipts from before it would hide that.
+            raise ContractError("run_changed_while_reading")
     except ContractError:
         raise
     except (AttributeError, IndexError, KeyError, TypeError, ValueError):
