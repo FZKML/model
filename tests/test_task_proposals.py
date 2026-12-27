@@ -4,6 +4,7 @@ Workers are mocks and all repositories are synthetic and disposable. Nothing is 
 """
 
 import hashlib
+import re
 import tempfile
 from collections.abc import Callable
 from dataclasses import replace
@@ -16,7 +17,7 @@ from fzkml_common import ContractError
 from patch_support import FIXED, make_repository, run_git
 from patches import replay
 from pipeline_support import PipelineWorld, Prepared, Proposal, states
-from support import note, reseal
+from support import ContractTest, note, reseal
 from trust_support import T1
 
 from test_patch_kinds import CLEANER, FEATURE
@@ -557,6 +558,18 @@ class InterruptedRecovery(Interrupted):
             if first is None:
                 break
         self.assertGreater(combinations, 20)
+
+
+class Map(ContractTest):
+    def test_the_acceptance_map_names_real_tests(self) -> None:
+        folder = Path(__file__).parent
+        text = (folder.parent / "src/task_pipeline/acceptance.md").read_text()
+        code = "\n".join(path.read_text() for path in folder.glob("test_*.py"))
+        names = set(re.findall(r"`(test_\w+)`", text))
+        self.assertGreater(len(names), 60)
+        self.assertEqual([name for name in names if f"def {name}(" not in code], [])
+        for name in re.findall(r"`(test_\w+\.py)`", text):
+            self.assertTrue((folder / name).exists(), name)
 
 
 # Imported for its helpers, not to run it again.
