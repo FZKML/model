@@ -40,8 +40,8 @@
         "dependency [pinned_elsewhere] calc at os@3fad9b72b2:Cargo.toml:4-4"
       ],
       "must_not_assume": [
-        "cross_repository_version_mismatch: calc",
-        "uses_names_from_outside"
+        "cross_repository_use_not_resolved: calc",
+        "cross_repository_version_mismatch: calc"
       ]
     },
     {

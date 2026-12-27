@@ -197,8 +197,6 @@ def dependencies(case: Case) -> Found:
     for target, rows in edges.items():
         status = min((row["confidence"] for row in rows), key=("resolved", "ambiguous").index)
         found.symbol_item(view, "dependency", target, status, key, {row["kind"] for row in rows})
-    if view.index.symbols[key]["external"]:
-        found.note("uses_names_from_outside")
     _packages(case, view, view.index.symbols[key]["path"], found)
     return found
 
@@ -414,6 +412,8 @@ def _packages(case: Case, view: View, path: str, found: Found) -> None:
             continue
         pin = _pin(case, row)
         status = pin[1] if pin else "declared"
+        if pin:
+            found.note("cross_repository_use_not_resolved", row["name"])
         if status in ("not_pinned", "pinned_elsewhere"):
             code = {"pinned_elsewhere": "cross_repository_version_mismatch"}.get(status, status)
             found.note(code, row["name"])

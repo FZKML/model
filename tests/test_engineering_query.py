@@ -7,8 +7,10 @@ import sys
 import tempfile
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from itertools import combinations
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from engineering_support import (
     CANARY,
@@ -28,11 +30,13 @@ from engineering_support import (
 )
 from support import ContractTest, copy, reseal
 
+import claim_graph
 from engineering_query import World, answers, checked, resolve
 from engineering_query.__main__ import _plain
 from engineering_query.bench import measure
 from engineering_query.demo import QUESTIONS, REPLAY, WORLD, replay
-from fzkml_common import canonical, load, sha256
+from engineering_query.workspace import KEPT_VIEWS, Claims
+from fzkml_common import ContractError, canonical, load, sha256
 from repo_index.source import object_id
 from retrieval import Access
 
@@ -148,6 +152,10 @@ class Relations(Case):
         answer = desk.ask("affected", f"{CORE}#item:calc::round::Rounds::apply")
         self.assertNotIn("item:calc::user::user", items(answer, "caller"))
         self.assertIn("matched_by_name_only", findings(answer))
+        used = desk.ask("dependencies", "calc::user::user")
+        self.assertEqual((items(used, "dependency"), findings(used)), ({}, {"matched_by_name_only"}))
+        self.assertIn("matched_by_name_only", findings(desk.ask("gaps", f"{CORE}#item:calc::round::Rounds::apply")))
+        self.assertNotIn("matched_by_name_only", findings(desk.ask("gaps", SUM)))
 
 
 class Evidence(Case):
@@ -537,6 +545,346 @@ class Staleness(Case):
             self.assertEqual(outcome(self.desk.ask("definition", SUM)), ("abstained", "no_readable_answer"))
         finally:
             self.desk.world.now = now
+
+
+class Details(ContractTest):
+    """What a reader could wrongly conclude if a small step were left out."""
+
+    def test_package_declarations(self) -> None:
+        def crates(world: Any) -> None:
+            put(world, "Cargo.toml", ["[package]", 'name = "kernel"', "# calc is pinned", "[dependencies]",
+                                      'calc-extra = "=1.0.0"', 'calc = "=0.1.0"'], repository=OS)
+            put(world, "tools/Cargo.toml", ["[package]", 'name = "tool"', "[dependencies]", 'helper = "=2.0.0"'],
+                repository=OS)
+            put(world, "tools/src/lib.rs", ["pub fn run() {}"], repository=OS)
+            put(world, "requirements.txt", ["calc==9"], repository=OS)
+
+        desk = Asker(crates)
+        kernel = items(desk.ask("dependencies", "frames_needed"), "dependency")
+        self.assertEqual({k: (v["status"], v["citation"]["span"]) for k, v in kernel.items()},
+                         {"calc": ("declared", [6, 6]), "calc-extra": ("declared", [5, 5])})
+        self.assertEqual(set(items(desk.ask("dependencies", "tool::run"), "dependency")), {"helper"})
+
+    def test_declaration_without_a_line_of_its_own(self) -> None:
+        def table(world: Any) -> None:
+            put(world, "Cargo.toml", ["[package]", 'name = "kernel"', "[dependencies]",
+                                      '"\\u0063alc" = "=1.0.0"'], repository=OS)
+
+        answer = Asker(table).ask("dependencies", "frames_needed")
+        self.assertEqual(outcome(answer), ("abstained", "no_evidence_found"))
+        self.assertIn("declaration_not_located", findings(answer))
+
+    def test_references(self) -> None:
+        desk = Asker()
+        self.assertIn("cross_repository_use_not_resolved", findings(desk.ask("dependencies", "frames_needed")))
+        inside = items(desk.ask("dependencies", TOTAL), "dependency")
+        self.assertEqual((inside["item:calc::checked_sum"]["status"], inside["item:calc::checked_sum"]["notes"]),
+                         ("resolved", ["references"]))
+        # What a module holds is not what it depends on.
+        self.assertEqual(outcome(desk.ask("dependencies", f"{CORE}#module:calc::round")), ("abstained", "no_evidence_found"))
+
+    def test_other_repository_without_a_dependency_or_with_another_pin(self) -> None:
+        desk = Asker()
+        mine = desk.ask("affected", f"{OS}#item:kernel::frames::frames_needed")
+        self.assertNotIn("cross_repository_use_not_resolved", findings(mine))
+        self.assertNotIn("cross_repository_version_mismatch", findings(desk.ask("affected", SUM)))
+        self.assertIn("cross_repository_version_mismatch", findings(desk.ask("affected", SUM, "r2")))
+
+    def test_document_that_reaches_a_caller(self) -> None:
+        answer = Asker().ask("affected", SUM)
+        self.assertEqual(items(answer, "document")["Overflow"]["about"], SUM)
+
+    def test_a_rule_that_is_linked_and_then_loses_a_place(self) -> None:
+        """Both ways round: with every place readable it is linked, and only then."""
+        def whole(world: Any) -> None:
+            repo = world["repositories"][0]
+            for name, role in (("reference", "reference"), ("circuit", "constraint")):
+                put(world, f"src/{name}.txt", ["ties to even"])
+                repo["rules"].append(copy(repo["rules"][0]) | {
+                    "name": name, "path": f"src/{name}.txt", "role": role, "pattern": r"ties to (\w+)"})
+                world["grants"][0]["paths"].append(f"src/{name}.txt")
+
+        desk = Asker(whole)
+        rule = "numeric:spec/rounding"
+        answer = desk.ask("specifications", "half_even")
+        self.assertEqual(items(answer, "rule")[rule]["status"], "linked")
+        self.assertEqual(items(desk.ask("gaps", "half_even"), "rule"), {})
+        self.assertNotIn("no_specification_found", findings(desk.ask("gaps", "half_even")))
+        self.assertEqual(items(desk.ask("regression", "half_even", "r2", "r1"), "rule")[rule]["status"], "stale")
+
+        def beside(world: Any) -> None:
+            whole(world)
+            put(world, "src/round.rs", ["// A note.", *lines_of(world, "src/round.rs")], "r2")
+            put(world, "src/lib.rs", lines_of(world, "src/lib.rs"), "r2")
+            put(world, "tests/round.rs", [line.replace("(3), 2", "(5), 2") for line in lines_of(world, "tests/round.rs")],
+                "r2")
+            put(world, "specs/numeric.json", lines_of(world, "specs/numeric.json"), "r2")
+
+        def hide(world: Any) -> None:
+            beside(world)
+            world["grants"][0]["paths"].remove("src/circuit.txt")
+
+        shown = Asker(beside).ask("regression", "half_even", "r2", "r1")
+        barred = Asker(hide).ask("regression", "half_even", "r2", "r1")
+        self.assertNotIn("contract_edited_in_place", findings(shown))
+        self.assertNotEqual(items(barred, "rule").get(rule, {}).get("status"), "linked")
+
+    def test_a_comment_above_a_symbol_belongs_to_it_and_code_does_not(self) -> None:
+        desk = Asker()
+        self.assertEqual(set(items(desk.ask("specifications", "half_even"), "rule")), {"numeric:spec/rounding"})
+        self.assertEqual(set(items(desk.ask("specifications", "RANGE"), "rule")), {"numeric:spec/range"})
+        self.assertEqual(outcome(desk.ask("specifications", "Rounds")), ("abstained", "no_evidence_found"))
+
+    def test_contract_that_cannot_be_read(self) -> None:
+        def vague(world: Any) -> None:
+            lines = lines_of(world, "specs/numeric.json")
+            put(world, "specs/numeric.json", [line.replace("version", "edition") for line in lines], "r2")
+
+        desk = Asker(vague)
+        self.assertIn("specification_not_read", findings(desk.ask("gaps", "ties_even", "r2")))
+        self.assertIn("specification_not_read", findings(desk.ask("regression", "ties_even", "r2", "r1")))
+        self.assertNotIn("specification_not_read", findings(desk.ask("gaps", "half_even")))
+
+    def test_only_a_base_has_the_specification(self) -> None:
+        def later(world: Any) -> None:
+            put(world, "specs/numeric.json", None, "r2")
+
+        answer = Asker(later).ask("regression", "ties_even", "r2", "r1")
+        self.assertEqual(outcome(answer)[0], "answered")
+        self.assertEqual(items(answer, "rule"), {})
+
+    def test_moved_file_and_changed_interface_are_noted_only_then(self) -> None:
+        desk = Asker()
+        for name in (SUM, "half_even"):
+            self.assertNotIn("file_moved", next(iter(items(desk.ask("changes", name, "r2", "r1"), "after").values()))["notes"])
+        self.assertEqual(items(desk.ask("changes", SUM, "r2", "r1"), "after")["item:calc::checked_sum"]["notes"], [])
+
+        def widen(world: Any) -> None:
+            put(world, "src/lib.rs", [line.replace("b: u64)", "b: u128)") for line in lines_of(world, "src/lib.rs", "r2")],
+                "r2")
+
+        wide = Asker(widen)
+        self.assertEqual(items(wide.ask("changes", SUM, "r2", "r1"), "after")["item:calc::checked_sum"]["notes"],
+                         ["interface_changed"])
+        everything = wide.ask("changes", None, "r2", "r1")
+        self.assertEqual(items(everything, "after")["item:calc::checked_sum"]["notes"], ["interface_changed"])
+        self.assertNotIn("something_it_uses_changed", findings(wide.ask("changes", SUM, "r2", "r1")))
+
+    def test_whole_revision_pairs_renames_and_leaves_out_files(self) -> None:
+        answer = Asker().ask("changes", None, "r2", "r1")
+        after = items(answer, "after")
+        self.assertEqual((after["item:calc::round::ties_even"]["status"], after["item:calc::round::ties_even"]["about"]),
+                         ("renamed", f"{CORE}#item:calc::round::half_even"))
+        self.assertNotIn("item:calc[test round]::half_goes_to_even", after)
+        for role in ("before", "after"):
+            self.assertFalse({v["kind"] for v in items(answer, role).values()} & {"file", "module"})
+            self.assertFalse([k for k, v in items(answer, role).items() if v["status"] == "added"])
+
+    def test_dropped_type_in_a_test_file_is_not_a_removed_test(self) -> None:
+        def helper(world: Any) -> None:
+            put(world, "tests/sum.rs", [*lines_of(world, "tests/sum.rs"), "struct Helper;"])
+            put(world, "tests/sum.rs", lines_of(data(), "tests/sum.rs"), "r2")
+
+        answer = Asker(helper).ask("regression", None, "r2", "r1")
+        self.assertEqual({k for k, v in items(answer, "test").items() if v["status"] == "deleted"},
+                         {"item:calc[test round]::half_goes_to_even"})
+
+    def test_assertions(self) -> None:
+        def weak(world: Any) -> None:
+            lines = [line.replace("assert_eq!(checked_sum(u64::MAX, 1), None);", "checked_sum(u64::MAX, 1);")
+                     for line in lines_of(world, "tests/sum.rs")]
+            put(world, "tests/sum.rs", lines)
+
+        self.assertIn("no_assertion_found", findings(Asker(weak).ask("gaps", SUM)))
+        found = findings(Asker().ask("gaps", SUM))
+        self.assertFalse({"no_assertion_found", "no_test_found", "no_specification_found", "no_claim_found"} & found)
+
+    def test_gaps_of_claims(self) -> None:
+        """Supported claims are no gap. The others are."""
+        claims = items(Asker().ask("gaps", SUM), "claim")
+        self.assertEqual({k: v["status"] for k, v in claims.items()}, {"claim:sum-hides-inputs": "insufficient"})
+
+    def test_files_that_were_not_parsed(self) -> None:
+        def broken(world: Any) -> None:
+            put(world, "src/broken.rs", ["fn open( {"])
+            world["grants"][0]["paths"].append("src/broken.rs")
+
+        self.assertIn("file_not_parsed", findings(Asker(broken).ask("gaps", SUM)))
+        self.assertNotIn("file_not_parsed", findings(Asker().ask("gaps", SUM)))
+
+    def test_claims_in_two_repositories_and_on_two_names(self) -> None:
+        def both(world: Any) -> None:
+            other = copy(world["repositories"][0]["claims"]["nodes"][0])
+            other["place"]["path"] = "docs/boot.md"
+            world["repositories"][1]["claims"] = {"nodes": [other], "edges": []}
+
+        self.assertEqual(outcome(Asker(both).ask("evidence", CLAIM)), ("abstained", "ambiguous_symbol"))
+        # A node that is not a claim is not a claim's name.
+        self.assertEqual(outcome(Asker().ask("evidence", "run:sum-cases")), ("abstained", "no_readable_answer"))
+
+    def test_how_each_piece_of_evidence_is_described(self) -> None:
+        def pending(world: Any) -> None:
+            nodes = world["repositories"][0]["claims"]["nodes"]
+            next(row for row in nodes if row["id"] == "run:sum-cases")["outcome"] = None
+
+        shown = items(Asker().ask("evidence", CLAIM), "evidence")
+        self.assertEqual(shown["run:sum-cases"]["notes"], ["property_arithmetic", "run_passed", "test"])
+        waiting = Asker(pending).ask("evidence", CLAIM)
+        self.assertEqual(items(waiting, "evidence")["run:sum-cases"]["notes"], ["not_run", "property_arithmetic", "test"])
+        self.assertEqual(outcome(waiting), ("abstained", "claim_not_supported"))
+        code = items(Asker().ask("evidence", CLAIM), "dependency")["code:checked-sum"]
+        self.assertEqual((code["citation"]["path"], code["citation"]["span"], code["notes"]), ("src/lib.rs", [5, 7], []))
+
+    def test_implementation_recorded_for_a_whole_file(self) -> None:
+        def file(world: Any) -> None:
+            node = next(row for row in world["repositories"][0]["claims"]["nodes"] if row["id"] == "code:checked-sum")
+            node["place"]["symbol"] = None
+
+        desk = Asker(file)
+        self.assertEqual(set(items(desk.ask("evidence", TOTAL), "claim")), {CLAIM, "claim:sum-hides-inputs"})
+        self.assertEqual(outcome(desk.ask("evidence", "RANGE")), ("abstained", "no_evidence_found"))
+
+    def test_a_hidden_node_elsewhere_changes_nothing(self) -> None:
+        def aside(world: Any) -> None:
+            put(world, "claims/private.json", ["{}"])
+            next(row for row in world["repositories"][0]["claims"]["nodes"]
+                 if row["id"] == "source:adder-note")["place"]["path"] = "claims/private.json"
+
+        self.assertEqual(outcome(Asker(aside).ask("evidence", CLAIM))[0], "answered")
+
+    def test_empty_file(self) -> None:
+        def empty(world: Any) -> None:
+            put(world, "src/round/nothing.rs", [])
+            put(world, "src/round.rs", ["pub mod nothing;", *lines_of(world, "src/round.rs")])
+            world["grants"][0]["paths"].append("src/round/nothing.rs")
+
+        answer = Asker(empty).ask("definition", "calc::round::nothing")
+        self.assertEqual((outcome(answer), findings(answer)), (("abstained", "no_evidence_found"), {"nothing_to_cite"}))
+
+    def test_base_is_readable_and_head_is_not(self) -> None:
+        def gone(world: Any) -> None:
+            for path in ("src/lib.rs", "src/round.rs", "tests/sum.rs"):
+                put(world, path, None, "r2")
+
+        self.assertEqual(outcome(Asker(gone).ask("definition", SUM, "r2", "r1")), ("abstained", "only_in_base_revision"))
+
+    def test_older_views_are_dropped_and_built_again(self) -> None:
+        desk = Asker()
+        workspace = desk.world.workspace
+        revision = workspace.get(CORE, desk.world.commits[CORE, "r1"])
+        assert revision is not None
+        self.refused("revision_already_added", workspace.add, revision)
+        paths = sorted(revision.identities)
+        first = workspace.view(revision, frozenset(paths[:1]))
+        for some in list(combinations(paths, 3))[:KEPT_VIEWS + 1]:
+            workspace.changes(first, workspace.view(revision, frozenset(some)))
+        self.assertEqual(len(workspace._views), KEPT_VIEWS)
+        self.assertLessEqual(len(workspace._changes), KEPT_VIEWS)
+        self.assertIsNot(workspace.view(revision, frozenset(paths[:1])), first)
+        self.refused("citation_mismatch", first.lines, "src/none.rs")
+
+    def test_faults_of_the_program_are_not_hidden_as_abstentions(self) -> None:
+        desk = Asker()
+        with patch.dict(answers.QUESTIONS, definition=lambda case: self.fail_with("broken_here")):
+            self.refused("broken_here", desk.ask, "definition", SUM)
+
+    @staticmethod
+    def fail_with(code: str) -> Any:
+        raise ContractError(code)
+
+    def test_faults_below_the_rules_are_not_hidden(self) -> None:
+        def broken(*arguments: Any) -> Any:
+            raise ContractError("broken_here")
+
+        with patch("engineering_query.workspace.build_spec", broken):
+            self.refused("broken_here", Asker().ask, "definition", SUM)
+
+    def test_a_linked_change_with_a_hidden_place_is_unknown(self) -> None:
+        def world(shown: bool) -> Any:
+            def change(content: Any) -> None:
+                repo = content["repositories"][0]
+                for path in ("src/lib.rs", "src/round.rs", "tests/round.rs", "specs/numeric.json"):
+                    put(content, path, lines_of(content, path), "r2")
+                for name, role in (("reference", "reference"), ("circuit", "constraint"), ("other", "implementation")):
+                    put(content, f"src/{name}.txt", ["ties to even", name], "r2" if name == "circuit" else "r1")
+                    repo["rules"].append(copy(repo["rules"][0]) | {
+                        "name": name, "path": f"src/{name}.txt", "role": role, "pattern": r"ties to (\w+)"})
+                    if shown or name != "other":
+                        content["grants"][0]["paths"].append(f"src/{name}.txt")
+            return change
+
+        for shown, status in ((True, "linked"), (False, "unknown")):
+            with self.subTest(shown):
+                answer = Asker(world(shown)).ask("regression", "half_even", "r2", "r1")
+                self.assertEqual(items(answer, "rule")["numeric:spec/rounding"]["status"], status)
+                self.assertNotIn(b"other.txt" if not shown else b"nothing", canonical(answer))
+
+    def test_one_revoked_piece_of_evidence(self) -> None:
+        desk = Asker()
+        revision = desk.world.workspace.get(CORE, desk.world.commits[CORE, "r1"])
+        assert revision is not None and revision.claims is not None
+        desk.world.store.revoke(revision.claims.graph.nodes["run:sum-cases"]["digest"])
+        desk.access = desk.world.access()
+        shown = items(desk.ask("evidence", CLAIM), "evidence")
+        self.assertEqual({k: v["status"] for k, v in shown.items()},
+                         {"run:sum-cases": "evidence_withdrawn", "run:sum-cases-again": "reruns"})
+        self.assertNotIn("not_run", items(desk.ask("evidence", CLAIM), "claim")[CLAIM]["notes"])
+
+    def test_dependency_on_a_repository_outside_the_request(self) -> None:
+        def lock(world: Any) -> None:
+            lines = lines_of(world, "Cargo.toml", repository=OS)
+            put(world, "Cargo.toml", [*lines, 'helper = "=1.0.0"',
+                                      f'bare = {{ git = "https://{CORE}" }}'], repository=OS)
+            put(world, "Cargo.lock", ["[[package]]", 'name = "calc"', 'version = "0.1.0"',
+                                      f'source = "git+https://{CORE}#{"a" * 40}"'], repository=OS)
+
+        desk = Asker(lock)
+        system = request(desk.world, "definition", "x", "r1", None)["repositories"][1:]
+        alone = items(desk.ask("dependencies", "frames_needed", repositories=system), "dependency")
+        self.assertEqual({v["status"] for v in alone.values()}, {"declared"})
+        both = items(desk.ask("dependencies", "frames_needed"), "dependency")
+        self.assertEqual({k: v["status"] for k, v in both.items()},
+                         {"calc": "pinned_here", "helper": "declared", "bare": "not_pinned"})
+        rows = desk.ask("affected", SUM)["payload"]["findings"]
+        self.assertEqual({row["subject"] for row in rows if row["code"].startswith("cross_")}, {f"{OS}:kernel"})
+
+    def test_a_copy_beside_the_renamed_symbol(self) -> None:
+        """Asked about either of two possible new names, neither is said to be the rename."""
+        def twice(world: Any) -> None:
+            lines = lines_of(world, "src/round.rs", "r2")
+            put(world, "src/round.rs", lines + [line.replace("ties_even", "ties_again") for line in lines[14:]], "r2")
+
+        self.assertEqual(outcome(Asker(twice).ask("changes", "ties_again", "r2", "r1")), ("abstained", "ambiguous_rename"))
+
+    def test_deleted_symbol_has_no_missing_test(self) -> None:
+        def drop(world: Any) -> None:
+            put(world, "src/lib.rs", lines_of(world, "src/lib.rs", "r2")[:12], "r2")
+
+        rows = Asker(drop).ask("regression", "quick_total", "r2", "r1")["payload"]["findings"]
+        self.assertNotIn("no_test_found", {row["code"] for row in rows})
+
+    def test_base_whose_contract_cannot_be_read(self) -> None:
+        def vague(world: Any) -> None:
+            lines = lines_of(world, "specs/numeric.json")
+            put(world, "specs/numeric.json", [line.replace("version", "edition") for line in lines])
+
+        desk = Asker(vague)
+        for question in ("gaps", "regression"):
+            self.assertIn("specification_not_read", findings(desk.ask(question, "ties_even", "r2", "r1")))
+
+    def test_met_obligations_are_no_gap(self) -> None:
+        self.assertFalse([code for code in findings(Asker().ask("gaps", "half_even")) if code.startswith("obligation_")])
+
+    def test_a_section_is_cited_instead_of_its_document(self) -> None:
+        def preamble(world: Any) -> None:
+            put(world, "specs/overflow.md", ["See `checked_sum`.", "", *lines_of(world, "specs/overflow.md")])
+
+        found = items(Asker(preamble).ask("specifications", SUM), "specification")
+        self.assertEqual({row["kind"] for row in found.values()}, {"section"})
+
+    def test_claims_need_a_place(self) -> None:
+        graph = claim_graph.Graph([claim_graph.node("a", "assumption", "r", sha256(b""), author="worker:agent")], [])
+        self.refused("claim_without_source", Claims, graph, {})
 
 
 class Requests(ContractTest):

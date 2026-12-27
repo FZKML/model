@@ -103,7 +103,8 @@ So the cache helps little in total. Skipping those checks would be faster and is
   Only a Cargo `git` dependency with a full `rev` counts as pinned.
 - Rules and claims are those that the operator registered. There is no loader for the real Core and OS here.
 - An answer holds at most 400 items, and says how many were left out.
-- Rights attach to content. Two files with the same bytes have the same rights.
+- Rights attach to content. Two files of a repository with the same bytes have the
+  same rights, so a grant for one also shows the path of the other.
 - That an answer can come out `insufficient` for a hidden reason can tell a persistent caller that
   something is hidden. It does not tell what or where.
 - The sessions and signatures use the shared-secret stand-in of #5.
