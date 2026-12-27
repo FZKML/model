@@ -290,10 +290,12 @@ class Ending(Leases):
         self.assertEqual(states, ["CANCELLED", "REVOKED", "REVOKED"])
 
     def test_child_is_never_wider(self) -> None:
+        self.world.heads["git.invalid/alpha/os"] = BASE
         parent = self.world.lease(paths=["src/broker"], expires_at="2030-01-01T00:10:00Z")
         narrow = {"parent": parent, "budget": {**LIMITS, "actions": 1}, "expires_at": "2030-01-01T00:10:00Z"}
         for changes in (
             {"paths": ["src"]}, {"paths": ["src/gateway"]}, {"write": True},
+            {"write": True, "operations": ["read_files"]}, {"repository": "git.invalid/alpha/os"},
             {"operations": ["read_files", "search_index"]}, {"expires_at": SOON}, {"task": "synthetic:task:9"},
             {"operations": ["run_worker"], "worker_profile": "testing"}, {"base_sha": NEXT},
             {"budget": {**LIMITS, "tokens": LIMITS["tokens"] + 1}},

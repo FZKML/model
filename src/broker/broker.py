@@ -379,6 +379,13 @@ class Broker:
             self.store.db.execute("UPDATE task_running SET seen_at = ? WHERE decision = ?", (now, decision))
             return scope
 
+    def unsettled(self, decision: str) -> bool:
+        """True if a tracked executor took this decision and has not reported that it stopped."""
+        with self.store.transaction():
+            return any(not row["settled"] for row in self._rows(
+                "SELECT settled FROM task_running WHERE decision = ?", decision
+            ))
+
     def settle(self, decision: str, *, outcome: str, used: dict[str, int] | None, now: str) -> Record:
         """For tracked executors: nothing of this action runs any more, and this is what it used.
 

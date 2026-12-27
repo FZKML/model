@@ -83,7 +83,9 @@ class Tracking(Execution):
 class Settling(Execution):
     def test_once_and_repeatable(self) -> None:
         decision = self.world.start(self.world.lease(write=True), ceiling=ceiling(tokens=5))
+        self.assertTrue(self.broker.unsettled(decision))
         first = self.settle(decision, tokens=5)
+        self.assertFalse(self.broker.unsettled(decision) or self.broker.unsettled(digest("0")))
         self.assertEqual((first["permission"], first["within_ceiling"]), ("in_force", True))
         # Repeating the same report after a crash is safe. Changing it is not possible.
         self.assertEqual(self.settle(decision, now=T2, tokens=5), first)
@@ -221,6 +223,10 @@ class PerRun(Execution):
             self.assertEqual(self.lease_with("second", per_run=limits, **small).reason, "exceeds_parent")
         self.assertEqual(self.world.acquire("second", **RUN, **small).reason, "exceeds_parent")
         self.assertTrue(self.lease_with("second", **small).allowed)
+        # A child that runs no worker has nothing to limit.
+        both = {"operations": ["run_worker", "read_files"], "worker_profile": "testing"}
+        parent = self.lease_with(**both).lease["envelope"]["subject"]["id"]
+        self.assertTrue(self.world.acquire("second", **{**small, "parent": parent}).allowed)
 
 
 class Auditing(Execution):
