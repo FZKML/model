@@ -23,8 +23,28 @@ sources that are not synthetic are refused before that.
 | Refused before the run began | Nothing recorded. The error is raised |
 
 The calling process still compares the result with the source. For that it reads the bytes as text, line by
-line. It never opens an archive or reads JSON from the source, so two things rest on the worker alone:
-whether a JSON text is one unambiguous value, and what is in an archive. That is why archives are refused here.
+line, and archives as described below. It never unpacks anything and never reads JSON from the source, so one thing
+rests on the worker alone: whether a JSON text is one unambiguous value.
+
+## Checking a listing
+
+A listing says for each member where its bytes begin in the archive (`offset`). `read_listing` in
+[`listing.py`](listing.py) walks the archive a second time, with its own code and without unpacking, and takes the
+digest of the bytes at each place. The listing must be exactly the same. So a parser or worker that drops, invents,
+renames or moves a member is found out, and so is one that does not report an unsafe archive.
+
+This works only if the members are in the archive as they are:
+
+| Archive | Can it be checked? |
+|---|---|
+| Plain `ustar` | Yes |
+| Zip whose members are all stored without compression | Yes |
+| Zip with a compressed member, or with sizes only after the content | **No.** `listing_not_verifiable`, in a worker and in this process |
+| Compressed tar, 7z, RAR and everything else | Not supported at all |
+
+To check a compressed member, the calling process would have to unpack hostile input, which is what the worker is for.
+Asking two workers does not help while both use the same code. **Most zip files in real life are compressed, so
+they are refused.** Convert them outside, and register the result as a source of its own.
 
 ## Formats
 
@@ -33,8 +53,8 @@ whether a JSON text is one unambiguous value, and what is in an archive. That is
 | `text` | `text` 1.0.0 | Paragraphs |
 | `markdown` | `markdown` 1.0.0 | Headings, paragraphs, fenced code |
 | `json` | `json` 1.0.0 | The text, after checking it is one unambiguous value |
-| `zip` | `zip_listing` 1.0.0 | Members with path, digest, size |
-| `tar` | `tar_listing` 1.0.0 | The same, uncompressed tar only |
+| `zip` | `zip_listing` 2.0.0 | Members with path, digest, size and place |
+| `tar` | `tar_listing` 2.0.0 | The same, uncompressed tar only |
 
 A request names parser and version exactly. The receipt adds a digest of the parser's code. PDF, office
 files, HTML and compressed tar are not supported: they need larger parsers, and those need the worker.
@@ -52,8 +72,7 @@ request for it, with its own rights.
 5. The gate (#5) accepts a `parse` capability for this exact request, once.
 6. The parser runs. `check_document` then compares its output with the source, without trusting it:
    every segment must equal the lines it names, with the right kind, and no line with text may be missing.
-   An archive listing is only checked for form, so `worker_job` refuses archives: a listing from a worker
-   could not be compared without unpacking the archive outside it.
+   An archive listing must equal a second reading of the archive.
 7. Rights are checked again, and the receipt is written.
 
 ## Limits
@@ -84,12 +103,16 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 | `encrypted`, `unsupported_format` | Cannot be read, or uses a feature that is refused |
 | `expansion_exceeded`, `too_many_members`, `output_too_large` | Over a limit |
 | `time_exceeded` | Too slow. The only reason that may be tried again |
+| `listing_not_verifiable` | An archive whose listing nobody could compare with the source |
+| `listing_evidence_missing` | A listing of the older form, which does not say where the members are |
 | `unexpected_output`, `output_incomplete`, `not_reproducible` | The parser's output is wrong |
 | `parser_failed` | Any other failure |
 
 ## Limits of this module
 
-- Zip extra fields are allowed and not reported, because common tools write them. They can carry data.
+- Zip extra fields, times, permissions and owner names are allowed and not reported, because common tools write
+  them. They can carry data.
+- Both readings share the rules for names and for nested archives. A mistake there is not found by comparing.
 - Tar must be plain `ustar`. Older and GNU headers are refused.
 - Python's own `zipfile`, `tarfile`, `zlib` and `json` read the input. A flaw there is not contained.
 - Time is checked between steps. One long step, such as reading a large JSON value, is not interrupted.

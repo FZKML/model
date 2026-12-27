@@ -1,0 +1,78 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:parser",
+      "role": "parser"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "parser_changed",
+        "rights_withdrawn",
+        "source_changed"
+      ],
+      "outcome": "PASS",
+      "reasons": [
+        "output_verified"
+      ]
+    },
+    "digest": "sha256:2dc95f4af56769f3c39b5beff97987ecbed39e890a283ea8b7324b2f4df857a2",
+    "inputs": [
+      {
+        "digest": "sha256:8f1576c31bfe591c75f4caefe9ee70fafecb18a0586ede9c9dd1eb6c66651516",
+        "id": "synthetic:parse",
+        "revision": "1",
+        "role": "request"
+      },
+      {
+        "digest": "sha256:d0a7cbccdca287fa03e729d341370b4655761cba0d290850db029592bbdbd41b",
+        "id": "rights:decision:1",
+        "revision": "1",
+        "role": "rights"
+      }
+    ],
+    "kind": "parser.run",
+    "policy_epoch": 0,
+    "purpose": "indexing",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:a2a07fd8f18ee264fd5b8ef4464e0e397c85a51ffb7c5918b4c6f1a121dabd99",
+      "id": "parser:run:8bc656b0b93ecfbe84a01367a60e4001a91a5559fad4051708172276162ea798"
+    }
+  },
+  "payload": {
+    "attempt": 1,
+    "capability": "sha256:efb69c0ea4741c48cd4d05205a64fb22d5868b0e161a00b86770573c932084ee",
+    "format": "markdown",
+    "isolation": "in_process_synthetic",
+    "limits": {
+      "compression_ratio": 100,
+      "expanded_bytes": 67108864,
+      "input_bytes": 8388608,
+      "members": 2000,
+      "seconds": 10,
+      "segment_bytes": 65536,
+      "segments": 5000
+    },
+    "output": {
+      "digest": "sha256:accdf71b6b22b189a852c58ab6c4f5bb3d7a07a00ba89cdd214095b96ceb108b",
+      "schema": "parser/document-1.0.0.json"
+    },
+    "parser": {
+      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
+      "name": "markdown",
+      "version": "1.0.0"
+    },
+    "reason": "output_verified",
+    "request": "sha256:8f1576c31bfe591c75f4caefe9ee70fafecb18a0586ede9c9dd1eb6c66651516",
+    "rights": "sha256:d0a7cbccdca287fa03e729d341370b4655761cba0d290850db029592bbdbd41b",
+    "schema_version": "1.0.0",
+    "source": {
+      "digest": "sha256:77ef6f0eee92867ed8723f0fce6e5a602d22eacbfb566e66f5fbfbf3349ef3d9",
+      "identity": "source:acquired_artifact:6eaa62bfb8ad908d2cd828bcc7d18c4e5c4928afaca4a543ac341e169fbe5c7a",
+      "size": 65
+    },
+    "status": "ACCEPTED"
+  }
+}

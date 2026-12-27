@@ -14,7 +14,7 @@ from unittest import mock
 
 from broker_support import NEXT, REPOSITORY, ceiling
 from fzkml_common import ContractError
-from parsing_support import TEXT, ParsingWorld, zipped
+from parsing_support import TEXT, ParsingWorld, stored, zipped
 from patch_support import FIXED
 from patches import pull_request, replay
 from pipeline_support import EDIT, PipelineWorld, Prepared, states
@@ -212,9 +212,13 @@ class Refused(Tasks):
         self.assertTrue(prepared.run().succeeded)
 
     def test_archives(self) -> None:
-        prepared = Prepared(self.world)
-        listing = Task(self.world.request(self.world.document(zipped()), "zip"), prepared.task.image, prepared.lease, EDIT)
-        self.refused("listing_not_verifiable", self.world.pipeline.request, listing)
+        """A listing counts only if it can be compared with the source. Otherwise the whole task fails."""
+        for number, (data, reason) in enumerate(((stored(), "all_checks_passed"), (zipped(), "listing_not_verifiable"))):
+            prepared = Prepared(self.world, data)
+            prepared.task = replace(prepared.task, request=self.world.request(prepared.source, "zip"))
+            result = prepared.grant().run()
+            self.assertEqual((result.succeeded, result.record["payload"]["reason"]), (not number, reason))
+            self.assertEqual((result.document is None, self.world.left_over()), (bool(number), []))
 
     def test_parts_that_belong_to_different_stores(self) -> None:
         other = PipelineWorld()

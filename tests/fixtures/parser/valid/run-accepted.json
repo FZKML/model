@@ -16,7 +16,7 @@
         "output_verified"
       ]
     },
-    "digest": "sha256:eb1cac26e9151a631595b3003c76d789577051ecb2947107c3ed5a0097f1b046",
+    "digest": "sha256:9cc55bccd27a0f45a808db5eb21ee0bc7c156b0f3fec75db493629f1044d8aac",
     "inputs": [
       {
         "digest": "sha256:8f1576c31bfe591c75f4caefe9ee70fafecb18a0586ede9c9dd1eb6c66651516",
@@ -37,8 +37,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:44cf182548e0ea02a9a254acc994ff556970370340c5b1dbc6e3832599cc46da",
-      "id": "parser:run:2822804af38ea1bfb850ef786648c961aa708928056e52b9af13b995b1e474a6"
+      "digest": "sha256:2c925f74f69e3769d33ce61343f9ec572101e172fb826da73c1584936af28621",
+      "id": "parser:run:8bc656b0b93ecfbe84a01367a60e4001a91a5559fad4051708172276162ea798"
     }
   },
   "payload": {
@@ -56,23 +56,24 @@
       "segments": 5000
     },
     "output": {
-      "digest": "sha256:b837b13a7b95988ea136b8ae4e8753f37797def65c0bd9cbf1e540e1dd2d6d63",
+      "digest": "sha256:accdf71b6b22b189a852c58ab6c4f5bb3d7a07a00ba89cdd214095b96ceb108b",
       "schema": "parser/document-1.0.0.json"
     },
     "parser": {
-      "implementation": "sha256:7e269e2d403ab8b6eec811287e1e2022b581e68a05b0981c6f2ecf029ed0777c",
+      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
       "name": "markdown",
       "version": "1.0.0"
     },
     "reason": "output_verified",
     "request": "sha256:8f1576c31bfe591c75f4caefe9ee70fafecb18a0586ede9c9dd1eb6c66651516",
     "rights": "sha256:d0a7cbccdca287fa03e729d341370b4655761cba0d290850db029592bbdbd41b",
-    "schema_version": "1.0.0",
+    "schema_version": "1.2.0",
     "source": {
       "digest": "sha256:77ef6f0eee92867ed8723f0fce6e5a602d22eacbfb566e66f5fbfbf3349ef3d9",
       "identity": "source:acquired_artifact:6eaa62bfb8ad908d2cd828bcc7d18c4e5c4928afaca4a543ac341e169fbe5c7a",
       "size": 65
     },
-    "status": "ACCEPTED"
+    "status": "ACCEPTED",
+    "worker": null
   }
 }
