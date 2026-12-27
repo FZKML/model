@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from broker_support import NEXT, REPOSITORY
 from fzkml_common import ContractError
@@ -244,6 +245,24 @@ class Ending(Lifecycle):
         head = self.world.store.records.history("repair.proposal")[-1]["payload"]
         self.assertEqual((head["status"], head["lease"]), ("PROPOSED", second.lease_id))
 
+    def test_a_proposal_of_the_older_version(self) -> None:
+        """Records from before this check existed can still be judged, shown and withdrawn."""
+        world = self.world
+        worktree, record = self.proposed()
+        old = copy(record)
+        old["payload"]["schema_version"] = "1.0.0"
+        del old["payload"]["tests"], old["payload"]["plan"]
+        old = reseal(old)
+        with mock.patch.object(world.store.records, "require_current"):
+            self.repairs.approved(old, world.approve("accept_patch", self.repairs.resource(old)), T1)
+        self.assertIn("` not recorded `", pull_request(old, 23)["body"])
+        with mock.patch.object(world.store.records, "head", side_effect=lambda kind, name: (
+                old if kind == "repair.proposal" else type(world.store.records).head(world.store.records, kind, name))), \
+                mock.patch.object(world.store.records, "append") as append:
+            self.repairs.abandon(worktree, self.release(worktree), T1)
+        withdrawn = next(call.args[0] for call in append.call_args_list if call.args[0]["envelope"]["kind"] == "repair.proposal")
+        self.assertEqual((withdrawn["payload"]["status"], withdrawn["payload"]["tests"]), ("WITHDRAWN", None))
+
     def test_a_changed_patch_needs_everything_again(self) -> None:
         world = self.world
         worktree = self.edited({"src/sum.py": FIXED})
@@ -340,6 +359,10 @@ class Planning(Lifecycle):
         self.repairs.approved(record, review, T1)
         self.world.store.revoke(first["envelope"]["digest"])
         self.refused("revoked", self.repairs.approved, record, review, T1)
+        current = self.world.store.records.history("repair.plan")[-1]
+        (worktree.files / "src/b.py").write_bytes(b"")
+        self.world.store.revoke(current["envelope"]["digest"])
+        self.refused("revoked", self.attempt, worktree, plan=current)
 
 
 class Metadata(Lifecycle):
