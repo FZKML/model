@@ -1,0 +1,404 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:capacity",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "estimate_only"
+      ]
+    },
+    "digest": "sha256:b1685136f44fe2250e4d1a8731cfaddd553a3cb168179909e787a600fe24f18c",
+    "inputs": [
+      {
+        "digest": "sha256:b47db17c2411611fadb37f7444c0b62f5b85c99a6ee68e20d7adf230f7823056",
+        "id": "metrics:host:synthetic",
+        "revision": "1",
+        "role": "host"
+      },
+      {
+        "digest": "sha256:0be840e84baa47b18ada6126bfa6b4de6c84fee9ffcc11c9eaea80704f8a8ad9",
+        "id": "metrics:layout:synthetic",
+        "revision": "1",
+        "role": "layout"
+      },
+      {
+        "digest": "sha256:6cf4b1dfefd299fc3be3cb4ea468f990be02762cbc082e4c8d735927494ff6bf",
+        "id": "metrics:layout:synthetic",
+        "revision": "1",
+        "role": "layout"
+      }
+    ],
+    "kind": "metrics.capacity",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:430e0005110cc85f197b79321fa59ee2eda0b330f50c0f3f7c5dd396338db808",
+      "id": "metrics:capacity:synthetic"
+    }
+  },
+  "payload": {
+    "authorizes_run": false,
+    "builds": [
+      {
+        "assumed": [
+          "activation_bytes_per_token",
+          "host/accelerator_bytes",
+          "host/ram_bytes",
+          "host/reserved/accelerator_bytes",
+          "host/reserved/ram_bytes",
+          "mapped_bytes",
+          "runtime_bytes/accelerator_bytes",
+          "runtime_bytes/ram_bytes",
+          "temporary_bytes/accelerator_bytes",
+          "temporary_bytes/ram_bytes",
+          "weights_bytes"
+        ],
+        "build": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "combinations": [
+          {
+            "accelerator_bytes": 1675488,
+            "batch_tokens": 512,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 0,
+            "spare_bytes": 1824512
+          },
+          {
+            "accelerator_bytes": 2199776,
+            "batch_tokens": 512,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 0,
+            "spare_bytes": 1300224
+          },
+          {
+            "accelerator_bytes": 3248352,
+            "batch_tokens": 512,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 0,
+            "spare_bytes": 251648
+          },
+          {
+            "accelerator_bytes": 5345504,
+            "batch_tokens": 512,
+            "context_tokens": 2048,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 1845504,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 1829088,
+            "batch_tokens": 2048,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 0,
+            "spare_bytes": 1670912
+          },
+          {
+            "accelerator_bytes": 2353376,
+            "batch_tokens": 2048,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 0,
+            "spare_bytes": 1146624
+          },
+          {
+            "accelerator_bytes": 3401952,
+            "batch_tokens": 2048,
+            "context_tokens": 2048,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 0,
+            "spare_bytes": 98048
+          },
+          {
+            "accelerator_bytes": 5499104,
+            "batch_tokens": 2048,
+            "context_tokens": 2048,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 1999104,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 3248352,
+            "batch_tokens": 512,
+            "context_tokens": 8192,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 0,
+            "spare_bytes": 251648
+          },
+          {
+            "accelerator_bytes": 5345504,
+            "batch_tokens": 512,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 1845504,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 9539808,
+            "batch_tokens": 512,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 6039808,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 17928416,
+            "batch_tokens": 512,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 14428416,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 3401952,
+            "batch_tokens": 2048,
+            "context_tokens": 8192,
+            "feasible": true,
+            "limited_by": null,
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 0,
+            "spare_bytes": 98048
+          },
+          {
+            "accelerator_bytes": 5499104,
+            "batch_tokens": 2048,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 1999104,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 9693408,
+            "batch_tokens": 2048,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 6193408,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 18082016,
+            "batch_tokens": 2048,
+            "context_tokens": 8192,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 14582016,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 9539808,
+            "batch_tokens": 512,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 6039808,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 17928416,
+            "batch_tokens": 512,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 14428416,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 34705632,
+            "batch_tokens": 512,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 31205632,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 68260064,
+            "batch_tokens": 512,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 64760064,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 9693408,
+            "batch_tokens": 2048,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 1,
+            "short_bytes": 6193408,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 18082016,
+            "batch_tokens": 2048,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 2,
+            "short_bytes": 14582016,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 34859232,
+            "batch_tokens": 2048,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 4,
+            "short_bytes": 31359232,
+            "spare_bytes": 0
+          },
+          {
+            "accelerator_bytes": 68413664,
+            "batch_tokens": 2048,
+            "context_tokens": 32768,
+            "feasible": false,
+            "limited_by": "accelerator",
+            "ram_bytes": 1250000,
+            "sequences": 8,
+            "short_bytes": 64913664,
+            "spare_bytes": 0
+          }
+        ],
+        "layout": "sha256:0be840e84baa47b18ada6126bfa6b4de6c84fee9ffcc11c9eaea80704f8a8ad9",
+        "most_sequences": [
+          {
+            "batch_tokens": 512,
+            "context_tokens": 2048,
+            "sequences": 4
+          },
+          {
+            "batch_tokens": 2048,
+            "context_tokens": 2048,
+            "sequences": 4
+          },
+          {
+            "batch_tokens": 512,
+            "context_tokens": 8192,
+            "sequences": 1
+          },
+          {
+            "batch_tokens": 2048,
+            "context_tokens": 8192,
+            "sequences": 1
+          },
+          {
+            "batch_tokens": 512,
+            "context_tokens": 32768,
+            "sequences": 0
+          },
+          {
+            "batch_tokens": 2048,
+            "context_tokens": 32768,
+            "sequences": 0
+          }
+        ],
+        "precision": "q4_0",
+        "status": "ASSESSED",
+        "unknown": []
+      },
+      {
+        "assumed": [
+          "activation_bytes_per_token",
+          "host/accelerator_bytes",
+          "host/ram_bytes",
+          "host/reserved/accelerator_bytes",
+          "host/reserved/ram_bytes",
+          "mapped_bytes",
+          "runtime_bytes/accelerator_bytes",
+          "runtime_bytes/ram_bytes",
+          "temporary_bytes/accelerator_bytes",
+          "temporary_bytes/ram_bytes",
+          "weights_bytes"
+        ],
+        "build": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "combinations": [],
+        "layout": "sha256:6cf4b1dfefd299fc3be3cb4ea468f990be02762cbc082e4c8d735927494ff6bf",
+        "most_sequences": [],
+        "precision": null,
+        "status": "UNASSESSED",
+        "unknown": [
+          "precision"
+        ]
+      }
+    ],
+    "host": "sha256:b47db17c2411611fadb37f7444c0b62f5b85c99a6ee68e20d7adf230f7823056",
+    "planned_at": "2030-01-01T00:01:00Z",
+    "schema_version": "1.0.0",
+    "usable": {
+      "accelerator_bytes": 3500000,
+      "ram_bytes": 8000000
+    }
+  }
+}

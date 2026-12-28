@@ -1,0 +1,89 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:capacity",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:f7870773eb11084e2df05efd406a3c9050996dacae7931943d12babe1fc8fbab",
+    "inputs": [],
+    "kind": "metrics.layout",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:4b05e9fbf667eaa4eba16282e817fbdbb749f1946f0e031a626452272f7d3d8e",
+      "id": "metrics:layout:synthetic"
+    }
+  },
+  "payload": {
+    "activation_bytes_per_token": {
+      "basis": "estimated",
+      "value": 100
+    },
+    "build": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "cache": {
+      "block_tokens": 256,
+      "groups": [
+        {
+          "head_dim": 8,
+          "kind": "attention",
+          "kv_heads": 4,
+          "layers": 2,
+          "window": null,
+          "window_known": true
+        }
+      ],
+      "row_block": {
+        "bytes": 2,
+        "elements": 1
+      }
+    },
+    "context_tokens": 32768,
+    "mapped_bytes": {
+      "basis": "estimated",
+      "value": 1000000
+    },
+    "placement": "accelerator",
+    "precision": "tiny",
+    "runtime": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "runtime_bytes": {
+      "accelerator_bytes": {
+        "basis": "estimated",
+        "value": 100000
+      },
+      "ram_bytes": {
+        "basis": "estimated",
+        "value": 50000
+      }
+    },
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "temporary_bytes": {
+      "accelerator_bytes": {
+        "basis": "estimated",
+        "value": 0
+      },
+      "ram_bytes": {
+        "basis": "estimated",
+        "value": 200000
+      }
+    },
+    "weights_bytes": {
+      "basis": "estimated",
+      "value": 1000000
+    }
+  }
+}
