@@ -5,8 +5,9 @@ from collections.abc import Iterable
 from typing import Any
 
 from fzkml_common import ContractError
-from scorecard.confidence import bound, supports
-from scorecard.sampling import fair_sample
+from routing.compare import _by_luck
+from scorecard.confidence import bound
+from scorecard.sampling import chance
 
 from .planner import RESULTS
 
@@ -48,15 +49,35 @@ def account(results: Iterable[str]) -> dict[str, Any]:
     }
 
 
-def paired_sample(share_basis_points: int, discordant_basis_points: int, confidence: int = 95, power: int = POWER) -> dict[str, int]:
-    """How many families it takes to show that one arm is better than another, with an exact sign test.
+def _looks(candidates: int) -> int:
+    if candidates < 1:
+        raise ContractError("invalid_sample")
+    return candidates
+
+
+def paired_sample(
+    share_basis_points: int, discordant_basis_points: int, *, candidates: int, confidence: int = 95, power: int = POWER,
+) -> dict[str, int]:
+    """How many families it takes to show that one arm is better than the baseline, with the sign test of #39.
 
     Only families where the arms differ say anything. ``share_basis_points`` is how many of those the better arm wins, and
     ``discordant_basis_points`` is how many families differ at all. Both are assumptions to be written down before the run.
+    ``candidates`` is how many arms are compared with the baseline: they share the allowed error.
     """
-    if not 0 < discordant_basis_points <= 10_000:
+    looks = _looks(candidates)
+    if not 0 < discordant_basis_points <= 10_000 or share_basis_points > 10_000:
         raise ContractError("invalid_sample")
-    differing, losses = fair_sample(50, confidence, share_basis_points, power)
+    # Closer to a coin than this takes thousands of differing families.
+    if share_basis_points < 5_500:
+        raise ContractError("no_margin")
+    differing = losses = 0
+    while True:
+        while _by_luck(differing - losses, losses, confidence, looks):
+            differing += 1
+        if chance(differing, losses, share_basis_points) >= power * 100:
+            break
+        losses += 1
+        differing += 1
     return {
         "differing": differing, "losses_allowed": losses,
         # On average. A run with fewer differing families than needed stays open.
@@ -64,12 +85,16 @@ def paired_sample(share_basis_points: int, discordant_basis_points: int, confide
     }
 
 
-def paired(baseline: Iterable[tuple[str, str]], candidate: Iterable[tuple[str, str]], confidence: int = 95) -> dict[str, Any]:
+def paired(
+    baseline: Iterable[tuple[str, str]], candidate: Iterable[tuple[str, str]], *, candidates: int, confidence: int = 95,
+) -> dict[str, Any]:
     """Judge two arms on the same tasks, given as (family, result) for each task in the same order.
 
     A family counts once, as good only if all its tasks are correct. One ungraded task leaves its family out of the
-    comparison, and any open family keeps the verdict open.
+    comparison, and any open family keeps the verdict open. ``candidates`` counts every arm that is compared with this
+    baseline, not only this one.
     """
+    looks = _looks(candidates)
     left, right = list(baseline), list(candidate)
     if [family for family, _ in left] != [family for family, _ in right]:
         raise ContractError("arms_not_matched")
@@ -90,8 +115,7 @@ def paired(baseline: Iterable[tuple[str, str]], candidate: Iterable[tuple[str, s
             wins += now and not was
             losses += was and not now
             ties += was == now
-    differing = wins + losses
-    # The sign test asks whether the winner takes more than half of the differing families.
-    state = "open" if open_ else "candidate_better" if supports(wins, differing, 50, confidence) else (
-        "baseline_better" if supports(losses, differing, 50, confidence) else "not_shown")
+    # The same rule as for single tasks in #39, applied to families.
+    state = "open" if open_ else "candidate_better" if not _by_luck(wins, losses, confidence, looks) else (
+        "baseline_better" if not _by_luck(losses, wins, confidence, looks) else "not_shown")
     return {"families": len(found), "wins": wins, "losses": losses, "ties": ties, "open": open_, "state": state}

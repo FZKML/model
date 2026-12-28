@@ -68,13 +68,19 @@ Suggested stages, each useful alone:
 
 `paired` gives both arms the same families and applies an exact sign test. Only families where the arms differ say anything.
 
-| The better arm wins, of those that differ | Differing families needed | Losses allowed | Families, if 30 % differ | If 10 % differ |
-|---|---|---|---|---|
-| 90 % | 8 | 1 | 27 | 80 |
-| 80 % | 18 | 5 | 60 | 180 |
-| 70 % | 37 | 13 | 124 | 370 |
-| 60 % | 158 | 68 | 527 | 1,580 |
+| The better arm wins, of those that differ | Candidates | Differing families needed | Losses allowed | Families, if 30 % differ | If 10 % differ |
+|---|---|---|---|---|---|
+| 90 % | 1 | 8 | 1 | 27 | 80 |
+| 80 % | 1 | 18 | 5 | 60 | 180 |
+| 70 % | 1 | 37 | 13 | 124 | 370 |
+| 60 % | 1 | 158 | 68 | 527 | 1,580 |
+| 90 % | 4 | 13 | 2 | 44 | 130 |
+| 80 % | 4 | 24 | 6 | 80 | 240 |
+| 70 % | 4 | 58 | 20 | 194 | 580 |
+| 60 % | 4 | 240 | 102 | 800 | 2,400 |
 
+- **Several candidates against one baseline share the allowed error**, or one of them would soon win by luck. The study of #171 has four.
+  The rule is the one of #39 (`routing.compare`), applied to families.
 - At these numbers the better arm is recognized at least 80 % of the time. The family counts are averages, so plan some more.
 - Write both assumptions down before the run. A verdict is `candidate_better`, `baseline_better`, `not_shown` or `open`.
 - Looking again and again until a result appears breaks the 95 %. Fix the number first, and test once.

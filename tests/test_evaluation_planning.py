@@ -235,33 +235,48 @@ class Pairs(ContractTest):
         # Five wins in a row happen by chance once in 32, which is under 5 %. Four happen once in 16.
         for counts, state in (((4, 0, 90), "not_shown"), ((5, 0, 0), "candidate_better"), ((0, 5, 9), "baseline_better"),
                               ((7, 1, 0), "candidate_better"), ((6, 1, 0), "not_shown"), ((0, 0, 50), "not_shown")):
-            found = paired(*self.arms(*counts))
+            found = paired(*self.arms(*counts), candidates=1)
             self.assertEqual((found["wins"], found["losses"], found["ties"], found["state"]), (*counts, state))
 
     def test_a_family_is_one_pair(self):
         base = [("a", "incorrect")] * 20
-        self.assertEqual(paired(base, [("a", "correct")] * 20)["state"], "not_shown")
-        self.assertEqual(paired([("a", "correct")] * 2, [("a", "correct"), ("a", "null")])["losses"], 1)
+        self.assertEqual(paired(base, [("a", "correct")] * 20, candidates=1)["state"], "not_shown")
+        self.assertEqual(paired([("a", "correct")] * 2, [("a", "correct"), ("a", "null")], candidates=1)["losses"], 1)
 
     def test_an_open_grade_keeps_the_verdict_open(self):
         base, candidate = map(list, self.arms(9, 0, 0))
-        found = paired([*base, ("x", "correct")], [*candidate, ("x", "ungraded")])
+        found = paired([*base, ("x", "correct")], [*candidate, ("x", "ungraded")], candidates=1)
         self.assertEqual((found["state"], found["open"], found["wins"]), ("open", 1, 9))
 
     def test_arms_have_to_match(self):
-        self.refused("arms_not_matched", paired, [("a", "correct")], [("b", "correct")])
-        self.refused("arms_not_matched", paired, [("a", "correct")], [])
-        self.refused("no_tasks", paired, [], [])
-        self.refused("unknown_result", paired, [("a", "correct")], [("a", "better")])
+        self.refused("arms_not_matched", paired, [("a", "correct")], [("b", "correct")], candidates=1)
+        self.refused("arms_not_matched", paired, [("a", "correct")], [], candidates=1)
+        self.refused("no_tasks", paired, [], [], candidates=1)
+        self.refused("unknown_result", paired, [("a", "correct")], [("a", "better")], candidates=1)
 
     def test_the_planned_number_is_enough_and_one_less_is_not(self):
-        self.assertEqual(paired_sample(7000, 3000), {"differing": 37, "losses_allowed": 13, "families": 124})
+        self.assertEqual(paired_sample(7000, 3000, candidates=1), {"differing": 37, "losses_allowed": 13, "families": 124})
         half, seven = Fraction(1, 2), Fraction(3, 10)
         self.assertLessEqual(at_most(13, 37, half), Fraction(5, 100))
         self.assertGreater(at_most(14, 37, half), Fraction(5, 100))
         self.assertGreaterEqual(at_most(13, 37, seven), Fraction(80, 100))
-        self.assertEqual(paired(*self.arms(24, 13, 5))["state"], "candidate_better")
-        self.assertEqual(paired(*self.arms(23, 14, 5))["state"], "not_shown")
-        self.refused("no_margin", paired_sample, 5000, 3000)
+        self.assertEqual(paired(*self.arms(24, 13, 5), candidates=1)["state"], "candidate_better")
+        self.assertEqual(paired(*self.arms(23, 14, 5), candidates=1)["state"], "not_shown")
+        self.refused("no_margin", paired_sample, 5400, 3000, candidates=1)
         for rate in (0, 10_001):
-            self.refused("invalid_sample", paired_sample, 7000, rate)
+            self.refused("invalid_sample", paired_sample, 7000, rate, candidates=1)
+        self.refused("invalid_sample", paired_sample, 10_001, 3000, candidates=1)
+
+    def test_several_candidates_share_the_allowed_error(self):
+        # Five wins in a row are enough for one candidate. Four candidates get four chances to be lucky.
+        self.assertEqual(paired(*self.arms(5, 0, 0), candidates=1)["state"], "candidate_better")
+        self.assertEqual(paired(*self.arms(6, 0, 0), candidates=4)["state"], "not_shown")
+        self.assertEqual(paired(*self.arms(7, 0, 0), candidates=4)["state"], "candidate_better")
+        self.assertEqual(paired(*self.arms(0, 6, 0), candidates=4)["state"], "not_shown")
+        self.assertEqual(paired_sample(7000, 3000, candidates=4), {"differing": 58, "losses_allowed": 20, "families": 194})
+        half, quarter = Fraction(1, 2), Fraction(5, 400)
+        self.assertLessEqual(at_most(20, 58, half), quarter)
+        self.assertGreater(at_most(21, 58, half), quarter)
+        self.assertGreaterEqual(at_most(20, 58, Fraction(3, 10)), Fraction(80, 100))
+        self.refused("invalid_sample", paired_sample, 7000, 3000, candidates=0)
+        self.refused("invalid_sample", paired, [("a", "correct")], [("a", "correct")], candidates=0)
