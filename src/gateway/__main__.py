@@ -92,7 +92,6 @@ def demo() -> dict[str, Any]:
     return {
         "answers": answers, "something_happens_before_it_is_shown": between,
         "the_model_has_no_room_to_answer": lines(desk.answerer.answer(desk.session(), small)),
-        "provider_calls": {"made": len(desk.provider.calls), "tools_run": 0},
     }
 
 
