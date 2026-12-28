@@ -12,10 +12,11 @@ from engineering_query.demo import CORE, OS, SUM, request
 from engineering_support import CANARY, data, lines_of
 from fzkml_common import ContractError, canonical, sha256
 from gateway.__main__ import comparable, lines, main
-from gateway.answering import Answer
+from gateway.answering import _CONFLICTS, _STALE, _USABLE, Answer
 from gateway.desk import Desk
 from gateway.provider import ToolCall
 from gateway.statements import Passage, read_statements
+from support import copy, reseal
 
 THERE = "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {"
 OTHERS = f"{OS}#item:kernel::checked_sum"
@@ -152,7 +153,7 @@ class AnsweredTest(AnswerCase):
         self.assertEqual({row["support"] for row in record["statements"]}, {"not_checked"})
         used = record["tokens"]["used"]
         self.assertEqual(used["input_tokens"], record["tokens"]["prompt_limit"])
-        self.assertIn("not checked", lines(answer)[-1])
+        self.assertIn("not checked", "\n".join(lines(answer)))
 
     def test_the_replay_record_has_no_text(self) -> None:
         answer = self.ask("definition", SUM)
@@ -213,6 +214,34 @@ class AnsweredTest(AnswerCase):
         self.assertIn("[stale", "\n".join(lines(answer)))
         prompt = [json.loads(item.text) for item in self.host.provider.calls[-1].messages if item.source]
         self.assertIn("stale", [state for passage in prompt for state in passage["states"]])
+
+    def test_every_state_is_decided(self) -> None:
+        """A state of evidence stops an answer unless it is known to be harmless, also one that is added later."""
+        real = self.host.engine.ask
+
+        def ask_with(state: str, role: str | None, question: str = "definition") -> Answer:
+            def changed(*given: Any) -> Any:
+                record = copy(real(*given))
+                if record["payload"]["items"]:
+                    record["payload"]["items"][0].update({"status": state, **({"role": role} if role else {})})
+                return reseal(record)
+
+            with mock.patch.object(self.host.engine, "ask", changed):
+                return self.ask(question, SUM, fallback="retrieval_only")
+
+        for state, role, reason in (
+            ("contradicts", None, "evidence_conflicts"), ("conflicting_evidence", None, "evidence_conflicts"),
+            ("evidence_expired", None, "evidence_stale"), ("superseded", None, "evidence_stale"),
+            ("changed", "dependency", "evidence_stale"), ("disputed_by_someone", None, "evidence_state_unknown"),
+        ):
+            with self.subTest(state):
+                self.abstained(reason, ask_with(state, role))
+        self.assertFalse(_USABLE & (_STALE | _CONFLICTS))
+
+    def test_what_was_not_established_is_shown(self) -> None:
+        answer = self.ask("affected", SUM)
+        self.assertIn("cross_repository_use_not_resolved", answer.do_not_assume)
+        self.assertIn("Not established: ", "\n".join(lines(answer)))
 
     def test_whole_passages_or_none(self) -> None:
         everything = self.ask("affected", SUM)

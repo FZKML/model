@@ -33,11 +33,31 @@ INSTRUCTIONS = (
     '[{"passage": "p1", "text": "..."}]}]}. Every statement needs at least one quote, copied exactly from the '
     "passage it names. If the passages do not answer the question, set insufficient to true and give no statement."
 )
-_CONFLICTS = {"contradicted", "contradicts"}
-_STALE = {"evidence_withdrawn", "gone", "stale"}
+_CONFLICTS = {
+    "claim_contradicted", "conflicting_evidence", "contradicted", "contradiction_recorded", "contradicts",
+}
+_STALE = {
+    "dependency_not_live", "evidence_expired", "evidence_withdrawn", "gone", "obligation_stale", "place_changed",
+    "stale", "stale_dependency", "superseded",
+}
+_USABLE = {
+    # Symbols, and how sure a link between two of them is.
+    "activation_changed", "active", "added", "ambiguous", "changed", "deleted", "inactive", "name_only", "rebound",
+    "relocated", "renamed", "resolved", "unchanged", "unknown",
+    # Packages.
+    "declared", "not_pinned", "pinned_elsewhere", "pinned_here",
+    # Rules and their places.
+    "linked", "same_value", "tests",
+    # Claims, and evidence that does not count for the claim but does not speak against it either.
+    "assumed", "assumption_dropped", "condition_dropped", "counts", "current", "insufficient", "method_insufficient",
+    "not_executed", "parameter_not_covered", "predicate_mismatch", "property_mismatch",
+    "quantifier_exceeds_evidence", "reruns", "revision_mismatch", "subject_mismatch", "support_not_grounded",
+    "supported",
+}
+"""May go before a model, which is told the state, as the reader is. A state that is on no list ends the question."""
 _ABOUT_CHANGE = {"changes", "gaps", "regression"}
 """Here a stale rule is what was asked for."""
-_NEVER_SHOWN = {"citation_mismatch", "evidence_conflicts", "evidence_stale", "stale_answer"}
+_NEVER_SHOWN = {"citation_mismatch", "evidence_conflicts", "evidence_stale", "evidence_state_unknown", "stale_answer"}
 _LEAST = ("definition", "claim", "rule", "before", "after")
 """An answer without the first of these would be about something else."""
 _CLASS = "internal"
@@ -74,6 +94,8 @@ class Answer:
     statements: tuple[Statement, ...] = ()
     passages: tuple[Passage, ...] = ()
     """Only in ``retrieval_only`` mode: what was found. No model wrote anything here."""
+    do_not_assume: tuple[str, ...] = ()
+    """What the engineering query could not establish. Codes, for the reader and the model."""
 
     @property
     def mode(self) -> str:
@@ -146,13 +168,17 @@ class Answerer:
         payload = evidence["payload"]
         if payload["status"] != "answered":
             raise ContractError(evidence["envelope"]["decision"]["reasons"][0])
-        words = {item["status"] for item in payload["items"]}
-        words |= {row["code"].rsplit("_", 1)[-1] for row in payload["findings"]}
+        states = {item["status"] for item in payload["items"]}
+        words = states | {row["code"] for row in payload["findings"]}
+        # A dependency of a claim that changed is outdated. A symbol that changed may be what was asked for.
+        changed = any((item["role"], item["status"]) == ("dependency", "changed") for item in payload["items"])
         work.evidence = evidence
         if words & _CONFLICTS:
             raise ContractError("evidence_conflicts")
-        if words & _STALE and question["query"]["question"] not in _ABOUT_CHANGE:
+        if (changed or words & _STALE) and question["query"]["question"] not in _ABOUT_CHANGE:
             raise ContractError("evidence_stale")
+        if states - _USABLE - _STALE:
+            raise ContractError("evidence_state_unknown")
         work.passages = self._passages(payload)
         if not work.passages:
             raise ContractError("nothing_to_quote")
@@ -281,7 +307,7 @@ class Answerer:
                 if self._text(dict(passage.citation)) != passage.text:
                     raise ContractError("citation_mismatch")
             record = self._record(question, work, mode, reason, statements, now)
-            return Answer(record, statements, work.passages if mode == "retrieval_only" else ())
+            return Answer(record, statements, work.passages if mode == "retrieval_only" else (), _findings(evidence))
 
     def _instead(self, session: Session, question: Any, work: _Work, reason: str) -> Answer:
         """No statement. If the question allows it and the evidence still holds, what was found."""
@@ -347,6 +373,10 @@ class Answerer:
         return record
 
 
+def _findings(evidence: Record) -> tuple[str, ...]:
+    return tuple(sorted({row["code"] for row in evidence["payload"]["findings"]}))
+
+
 def _task(query: dict[str, Any], evidence: Record | None) -> str:
     """The question in fixed words. What the caller typed stands in it as data."""
     assert evidence is not None
@@ -354,5 +384,5 @@ def _task(query: dict[str, Any], evidence: Record | None) -> str:
     return canonical({
         "question": query["question"], "symbol": payload["symbol"] or query["symbol"],
         "revisions": [{"repository": row["repository"], "commit": row["commit"]} for row in payload["revisions"]],
-        "do_not_assume": sorted({row["code"] for row in payload["findings"]}),
+        "do_not_assume": list(_findings(evidence)),
     }).decode()

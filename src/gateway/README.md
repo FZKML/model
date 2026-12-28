@@ -147,7 +147,8 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | Reason | Cause |
 |---|---|
 | `evidence_conflicts` | Something speaks for it and something against it. No fallback either |
-| `evidence_stale` | A rule or its evidence is outdated or withdrawn. No fallback either |
+| `evidence_stale` | A rule, a dependency of a claim or its evidence is outdated, expired, replaced or withdrawn. No fallback either |
+| `evidence_state_unknown` | The evidence has a state that this pipeline does not know. No fallback either |
 | `evidence_too_large` | The passage it is about does not fit |
 | `nothing_to_quote` | No cited place has text |
 | `stale_answer` | The evidence is not the same when asked for again: a right, revision or claim has changed |

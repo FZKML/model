@@ -49,6 +49,8 @@ def lines(answer: Answer) -> list[str]:
             at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{first}-{last}"
             shown.append(f"- {_plain(at)}{_states(passage)}")
             shown += [f"    | {_plain(line)}" for line in passage.text.split("\n")]
+    if answer.do_not_assume:
+        shown.append(f"Not established: {', '.join(answer.do_not_assume)}")
     left = answer.record["payload"]["passages_left_out"]
     if left:
         shown.append(f"{left} more passages did not fit, and are missing here.")
