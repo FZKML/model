@@ -9,7 +9,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from unittest.mock import patch
+from random import Random
+from unittest.mock import MagicMock, patch
 
 from support import ContractTest
 
@@ -294,6 +295,50 @@ class Damage(CacheTest):
                 self.assertTrue(counts["unavailable"] or counts["extracted"])
                 clear(self.path)
                 self.assertEqual(self.build(many(100))["stored"], 102)
+
+    def test_damage_that_sqlite_reports_in_bytes_that_are_no_text(self):
+        self.build(many(20))
+        whole = self.path.read_bytes()
+        for seed in (19, 127, 232):  # Each made the message of an error undecodable.
+            with self.subTest(seed):
+                self.path.write_bytes(whole[:200] + Random(seed).randbytes(len(whole) - 200))
+                self.assertTrue(self.build(many(20))["unavailable"])
+        clear(self.path)
+        cache = self.cache()
+        cache._db.close()
+        broken = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "")
+        cache._db = MagicMock(in_transaction=False, **{"execute.side_effect": broken})
+        self.refused("storage_unavailable", cache.size)
+        cache._used.add("key")
+        cache.flush()
+        self.assertTrue(cache.counts()["unavailable"])
+
+    def test_a_body_that_is_no_longer_bytes(self):
+        self.build()
+        with sqlite3.connect(self.path) as db:
+            columns = "key TEXT PRIMARY KEY, repository, oid, body, digest, used"
+            db.executescript(f"ALTER TABLE facts_1 RENAME TO old; CREATE TABLE facts_1 ({columns});"
+                             "INSERT INTO facts_1 SELECT * FROM old; DROP TABLE old;"
+                             "UPDATE facts_1 SET body = CASE used % 2 WHEN 0 THEN 'text' ELSE 7 END;")
+        db.close()
+        self.assertEqual(self.build()["damaged"], 6)
+
+    def test_a_withdrawal_from_a_damaged_file_is_never_called_done(self):
+        """The index no longer knows a row, so a deletion that looks it up there misses it."""
+        self.build()
+        entry = MemorySource(CORE, FILES).entries[0]
+        with sqlite3.connect(self.path) as db:
+            db.execute("PRAGMA writable_schema = ON")
+            kept = db.execute("SELECT name, sql, rootpage FROM sqlite_schema WHERE name = 'facts_1_source'").fetchone()
+            db.execute("DELETE FROM sqlite_schema WHERE name = 'facts_1_source'")
+        db.close()
+        with sqlite3.connect(self.path) as db:  # Written while the index is out of sight.
+            db.execute("UPDATE facts_1 SET oid = 'moved' WHERE oid = ?", (entry.oid,))
+            db.execute("PRAGMA writable_schema = ON")
+            db.execute("INSERT INTO sqlite_schema VALUES ('index', ?, 'facts_1', ?, ?)", (kept[0], kept[2], kept[1]))
+        db.close()
+        self.refused("storage_unavailable", self.cache().withdraw, CORE, ["moved"])
+        clear(self.path)
 
     def test_other_layout_is_left_alone(self):
         self.build()
