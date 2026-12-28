@@ -24,7 +24,7 @@ from gateway.attempts import ATTEMPT, NOTHING, OPEN
 from gateway.gateway import RECEIPT
 from gateway.mock import MockProvider
 from gateway.provider import Call, Reply
-from gateway_support import ANSWER, PUBLIC, GatewayWorld
+from gateway_support import ANSWER, PUBLIC, GatewayWorld, verify_model_once
 from observability import Budget, Metrics
 from support import digest, reseal
 from trust_support import T1
@@ -539,6 +539,7 @@ class ReconcileTest(RecoveryCase):
 class AccountTest(RecoveryCase):
     def test_a_hundred_attempts_against_a_ledger_kept_by_hand(self) -> None:
         world = self.world
+        verify_model_once(world)
         expected: dict[str, tuple[str, int | None]] = {}
         for number in range(105):
             request, decision = world.ready()
