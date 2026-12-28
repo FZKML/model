@@ -65,6 +65,9 @@ level is reached. So each verdict must name a `readiness.observation` record amo
 | `observation_out_of_scope` | It is about another requirement, product, domain or commit |
 | `observation_incomplete` | A source cannot be read, or the scorecard or control matrix is not among the sources |
 
+**Some kinds never count, whatever they are called:** practice reports, evaluation plans, specialization records, replayed trials, and results on
+exposed tasks. The answers of the 50 historical tasks are public, so passing them shows no improvement on fresh ones.
+
 Real and invented sources together do not count either. Keep the tests in a separate verdict.
 
 ## The machine and the model

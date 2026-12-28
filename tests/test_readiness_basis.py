@@ -49,6 +49,18 @@ class Basis(WithWorld):
         for source in (canonical(reseal(practice)), canonical(reseal(marked)), on_mock):
             self.refused("synthetic_evidence_only", self.readiness.claim, self.with_one("rights_decided", source), T1)
 
+    def test_exposed_tasks_do_not_show_an_improvement(self) -> None:
+        """The answers of the 50 historical tasks are public. A pass on them says nothing about fresh tasks."""
+        exposed = (Path(__file__).parent / "fixtures/eval_request/valid/regression-first-pass.json").read_bytes()
+        world = climbed(4)
+        self.addCleanup(world.close)
+        given = world.verdicts(5)
+        item = next(item for _, item in EVERY if item["id"] == "fresh_task_improvement")
+        for files in ([exposed], [RAW, exposed]):
+            other = world.verdict(*place(item), files=files)
+            self.refused("synthetic_evidence_only", world.readiness.claim, world.ask(5, given={**given, item["id"]: other}), T1)
+        self.assertEqual(world.states(), "QQQQQU")
+
     def test_real_and_invented_sources_together_do_not_count(self) -> None:
         rehearsed = copy(matrix())
         rehearsed["envelope"]["subject"]["id"] = "synthetic:controls"
@@ -276,6 +288,9 @@ class Marks(ContractTest):
             self.assertTrue(invented({**plain, "payload": {**plain["payload"], **change}}), change)
         for change in ({"synthetic": False}, {"basis": "operational"}, {"boundary": "microvm"}, {"run": None}):
             self.assertFalse(invented({**plain, "payload": {**plain["payload"], **change}}), change)
+        for kind in ("eval_request.regression", "eval_request.exposure", "evaluation_planning.assessment", "scorecard.specialist_report",
+                     "specialization.adapter", "trial_replay.report"):
+            self.assertTrue(invented({**plain, "envelope": {**plain["envelope"], "kind": kind}}), kind)
         for name in ("subject", "actor"):
             other = copy(plain)
             other["envelope"][name]["id"] = "synthetic:x"

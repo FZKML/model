@@ -36,6 +36,13 @@ _DECIDING = (CARD, MATRIX)
 _ACTING = 2
 
 
+# Practice, plans and tasks whose answers are public. Such a record never shows a level, whatever it is called.
+_PRACTICE = (
+    "eval_request.exposure", "eval_request.regression", "evaluation_planning.", "scorecard.practice", "scorecard.specialist_",
+    "specialization.", "trial_replay.",
+)
+
+
 def claim_subject(product: str, domain: str, level: int) -> str:
     return f"readiness:{product}:{domain}:l{level}"
 
@@ -55,11 +62,11 @@ def _digest(record: Record) -> str:
 
 
 def invented(record: Record) -> bool:
-    """Whether a record itself says that it describes nothing real: a fixture, a practice task or a mock."""
+    """Whether a record shows nothing about the real system: a fixture, a practice task, an exposed task or a mock."""
     envelope, payload = record["envelope"], record["payload"]
     names = (envelope["subject"]["id"], envelope["actor"]["id"], payload.get("run"))
     return (
-        payload.get("synthetic") is True or payload.get("basis") in ("synthetic", "emulated")
+        envelope["kind"].startswith(_PRACTICE) or payload.get("synthetic") is True or payload.get("basis") in ("synthetic", "emulated")
         or payload.get("boundary") == "mock" or envelope["purpose"] == "synthetic_test"
         or any(isinstance(name, str) and name.startswith(("synthetic:", "practice:")) for name in names)
     )
