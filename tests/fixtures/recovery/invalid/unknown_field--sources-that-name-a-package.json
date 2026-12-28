@@ -1,0 +1,67 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "sources_incomplete"
+      ]
+    },
+    "digest": "sha256:65e3c8e9722c04e9224f2a90d89e7d97e6afd46cd82e5e2f476fce4da3861567",
+    "inputs": [],
+    "kind": "recovery.sources",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2553d70132fc71c1ef3f29a85cbf9a569fb3a8e5fa14660816a1a1dddfd2160a",
+      "id": "synthetic:recovery:sources"
+    }
+  },
+  "payload": {
+    "expected_rows": 3,
+    "gaps": [
+      {
+        "code": "batches_withdrawn",
+        "count": 1,
+        "package": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "code": "packages_never_absorbed",
+        "count": 1
+      },
+      {
+        "code": "packages_not_checked",
+        "count": 2
+      },
+      {
+        "code": "packages_withdrawn",
+        "count": 1
+      }
+    ],
+    "packages": {
+      "changed": 0,
+      "missing": 0,
+      "not_checked": 2,
+      "present": 1,
+      "unreadable": 0
+    },
+    "rows": {
+      "checkable_now": 3,
+      "contested": 0,
+      "not_recorded": 0,
+      "supported": 3,
+      "unsupported": 0
+    },
+    "schema_version": "1.0.0",
+    "status": "gaps"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "combination_incompatible"
+      ]
+    },
+    "digest": "sha256:5c1557b624c948d23772d6aaa0d178c4392b4ab1a20cac5c19c8081c72042608",
+    "inputs": [],
+    "kind": "common.integration",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:3ea4531fd41919aa2a13e43fc16b149af256f4996a085cef033cf466d417eaba",
+      "id": "git:commit:0000000000000000000000000000000000000000"
+    }
+  },
+  "payload": {
+    "base": {
+      "commit": "000000000000",
+      "tree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "candidates": [
+      {
+        "commit": "1111111111111111111111111111111111111111",
+        "covered_by": null,
+        "merge_bases": [
+          "0000000000000000000000000000000000000000"
+        ],
+        "new_commits": 1,
+        "position": 1,
+        "state": "merged"
+      },
+      {
+        "commit": "2222222222222222222222222222222222222222",
+        "covered_by": null,
+        "merge_bases": [
+          "0000000000000000000000000000000000000000"
+        ],
+        "new_commits": 1,
+        "position": 2,
+        "state": "merged"
+      }
+    ],
+    "combinations": [
+      {
+        "position": 0,
+        "problems": [],
+        "problems_total": 0,
+        "state": "clean",
+        "tree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "position": 1,
+        "problems": [],
+        "problems_total": 0,
+        "state": "clean",
+        "tree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "position": 2,
+        "problems": [
+          {
+            "actual": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "detail": null,
+            "expected": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "generator": "small",
+            "kind": "fixture_stale",
+            "path": "tests/fixtures/small/valid/one.json"
+          }
+        ],
+        "problems_total": 1,
+        "state": "incompatible",
+        "tree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "environment": {
+      "platform": "linux",
+      "python": "3"
+    },
+    "independent_acceptance": "NOT_OBTAINED",
+    "introduced": [
+      {
+        "candidate": "2222222222222222222222222222222222222222",
+        "combination": [
+          "1111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222"
+        ],
+        "kinds": [
+          "fixture_stale"
+        ],
+        "position": 2,
+        "problems": 1
+      }
+    ],
+    "last_state": "incompatible",
+    "limitations": [
+      "synthetic"
+    ],
+    "mode": "rehearsal",
+    "not_run": [
+      "Tests"
+    ],
+    "schema_version": "1.0.0"
+  }
+}

@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 
 from . import documents, manifests, python, rust
+from .text import split_lines
 
-EXTRACTOR = "repo-index-extract/3"
+EXTRACTOR = "repo-index-extract/4"
 MAX_BYTES = 2_000_000
 _VENDORED = re.compile(r"(^|/)(licenses?|vendor|third[_-]party|node_modules)/", re.I)
 _TEXT = (".toml", ".txt", ".sh", ".cfg", ".ini", ".ld", ".s", ".S", ".csv", ".cff")
@@ -66,7 +67,10 @@ def extract(path: str, body: bytes) -> dict:
             "workflow": lambda: documents.workflow(text),
             "markdown": lambda: documents.markdown(path, text),
             "json": lambda: documents.json_document(text),
-            "text": lambda: {"mentions": documents.mentions(text), "lines": text.count("\n") + 1},
+            "text": lambda: {
+                "mentions": documents.mentions(text),
+                "lines": max(1, len(split_lines(text))),
+            },
         }[kind]()
     except (
         rust.RustError,

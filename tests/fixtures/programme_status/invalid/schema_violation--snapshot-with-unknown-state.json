@@ -15,10 +15,10 @@
         "recorded_state_only"
       ]
     },
-    "digest": "sha256:4c796121fd7bb8dc9b30f28066c3e7a55b309fea2424aade98accdac4f48cf30",
+    "digest": "sha256:5b209c294bc881b191c58fe4c82a2dbd846d5f497f3725fffdd8631fb489e9c4",
     "inputs": [
       {
-        "digest": "sha256:25548114c5b1b52feb806e8a58edfc0e2cc30274d73daef97d60b1eed53a3d90",
+        "digest": "sha256:b436d5fa7ecd2deec0d523944a5e9ea46158c6baf5cca2ab761b40910bcbb595",
         "id": "programme:plan",
         "revision": "1",
         "role": "plan"
@@ -30,7 +30,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:a36efa9e1e680621090993b897507e14911142ff8eb22451b4decb624c42dad0",
+      "digest": "sha256:37da2604cf10987ffec12277a74310a8086abd9465eb6911ce0438c7cf9672a5",
       "id": "programme:snapshot:f193f41e1c43291e1c673b99a974a2d189764314"
     }
   },
@@ -39,7 +39,8 @@
     "base": {
       "branch": "main",
       "checks": "PASSED",
-      "commit": "f193f41e1c43291e1c673b99a974a2d189764314"
+      "commit": "f193f41e1c43291e1c673b99a974a2d189764314",
+      "committed_at": "2030-01-01T00:00:00Z"
     },
     "captured_at": "2030-01-02T03:04:05Z",
     "controls": null,
@@ -61,7 +62,9 @@
     "levels": [],
     "pulls": [
       {
+        "after_base": false,
         "base_branch": "main",
+        "carried_by": null,
         "conflict": null,
         "head_checks": "PASSED",
         "head_commit": "ea29cbdc183270e366370bb8c1638cb732df22d6",
@@ -76,7 +79,9 @@
         "state": "SHIPPED"
       },
       {
+        "after_base": false,
         "base_branch": "parent",
+        "carried_by": null,
         "conflict": null,
         "head_checks": "PASSED",
         "head_commit": "be10176dc17ea494d1c9e4804eaa02c8a615aa27",
@@ -94,7 +99,9 @@
         "state": "MERGED"
       },
       {
+        "after_base": false,
         "base_branch": "main",
+        "carried_by": null,
         "conflict": null,
         "head_checks": "PASSED",
         "head_commit": "1d6429d31000f439233d31b84c8f1cd2f34088a7",
@@ -110,6 +117,6 @@
       }
     ],
     "repository": "synthetic.invalid/programme",
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0"
   }
 }

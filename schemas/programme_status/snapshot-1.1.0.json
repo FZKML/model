@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/programme_status/snapshot-1.1.0.json",
+  "title": "Programme snapshot payload, version 1.1.0",
+  "description": "Exported GitHub metadata, with ancestry resolved in a local clone. No titles, bodies or names.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "captured_at",
+    "base",
+    "coverage",
+    "issues",
+    "pulls",
+    "acceptances",
+    "controls",
+    "levels"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "captured_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "commit",
+        "checks"
+      ],
+      "properties": {
+        "branch": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "checks": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "PENDING",
+            "UNKNOWN"
+          ]
+        },
+        "committed_at": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "missing_numbers",
+        "unresolved_links"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "missing_numbers": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "uniqueItems": true
+        },
+        "unresolved_links": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "state"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "pulls": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "state",
+          "base_branch",
+          "head_commit",
+          "merge_commit",
+          "head_checks",
+          "merge_checks",
+          "conflict",
+          "issues",
+          "on_base",
+          "replacement"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "MERGED"
+            ]
+          },
+          "base_branch": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "head_commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "merge_commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "head_checks": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "UNKNOWN"
+            ]
+          },
+          "merge_checks": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "UNKNOWN"
+            ]
+          },
+          "conflict": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999
+            },
+            "uniqueItems": true
+          },
+          "on_base": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "by",
+                  "proven"
+                ],
+                "properties": {
+                  "by": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999999
+                  },
+                  "proven": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carried_by": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999999
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A later pull request whose branch contains this merge, and whose squashed commit on the base has the same changes as that branch."
+          },
+          "after_base": {
+            "type": "boolean",
+            "description": "The merge came after the base commit, so the base cannot contain it."
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "acceptances": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issue",
+          "commit",
+          "record",
+          "expires_at",
+          "covers"
+        ],
+        "properties": {
+          "issue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "record": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "expires_at": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "covers": {
+            "type": "boolean"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "controls": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit",
+            "current",
+            "exercised",
+            "failed",
+            "prepared_only",
+            "not_assessed",
+            "records"
+          ],
+          "properties": {
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "current": {
+              "type": "boolean"
+            },
+            "exercised": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "failed": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "prepared_only": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "not_assessed": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "pattern": "^c(0[1-9]|1[0-2])$"
+              },
+              "uniqueItems": true
+            },
+            "records": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "levels": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "domain",
+          "effective_level",
+          "as_of",
+          "current",
+          "record"
+        ],
+        "properties": {
+          "product": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "domain": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "effective_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_of": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "record": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": true
+    }
+  }
+}

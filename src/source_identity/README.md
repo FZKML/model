@@ -60,7 +60,7 @@ governance plane. `Resolutions(store, authority).record(statement, now, content)
 | Its evidence is a new sighting of that identity, after every other report and at most 7 days old | `evidence_not_fresh` |
 | No evidence counts twice, also after a withdrawal | `evidence_already_used` |
 | The observer is enrolled and not revoked | `unknown_principal`, `revoked` |
-| The reviewer does not share a controller with the observer or anyone enrolled who reported the conflict | `reviewer_not_independent` |
+| The reviewer never shared a controller with the observer or anyone enrolled who reported the conflict | `reviewer_not_independent` |
 
 What follows from it:
 

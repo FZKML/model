@@ -71,13 +71,23 @@ def _load(root: Path) -> tuple[dict[str, Any], Registry[Any]]:
             raise ContractError("schema_id_mismatch", relative)
         found[relative] = schema
     registry: Registry[Any] = Registry(retrieve=_offline)  # type: ignore[call-arg]
+    # Crawled once here. Otherwise every validation indexes all schemas again.
     return found, registry.with_resources(
         (schema["$id"], Resource.from_contents(schema)) for schema in found.values()
-    )
+    ).crawl()
 
 
 def schemas(root: Path = SCHEMAS) -> dict[str, Any]:
     return _load(root)[0]
+
+
+@cache
+def _validator(name: str, root: Path) -> Any:
+    """One validator for each schema. It holds no state from the values it checked."""
+    found, registry = _load(root)
+    if name not in found:
+        raise ContractError("unknown_schema")
+    return _Validator(found[name], registry=registry, format_checker=_formats)
 
 
 def _code(error: ValidationError) -> str:
@@ -90,16 +100,12 @@ def _code(error: ValidationError) -> str:
 
 def validate(value: Any, name: str, root: Path = SCHEMAS) -> None:
     """Validate against ``schemas/<name>``. Error details give a location, not content."""
-    found, registry = _load(root)
-    if name not in found:
-        raise ContractError("unknown_schema")
-    validator = _Validator(found[name], registry=registry, format_checker=_formats)
     problems = sorted(
         (
             _code(error),
             "/".join(str(part) for part in error.absolute_schema_path),
         )
-        for error in validator.iter_errors(value)
+        for error in _validator(name, root).iter_errors(value)
     )
     if problems:
         # Sorting puts malformed_timestamp and schema_violation ahead of unknown_field.

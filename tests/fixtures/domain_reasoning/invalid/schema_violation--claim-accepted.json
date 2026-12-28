@@ -1,0 +1,137 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:domain-reasoning",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "evidence_changed",
+        "recipe_changed",
+        "subject_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "claim_supported_in_scope",
+        "draft_kept"
+      ]
+    },
+    "digest": "sha256:e7313a2fec0057bfce87bd5f094b23b269c5cb902e8d3ac9725e1278baffe51b",
+    "inputs": [
+      {
+        "digest": "sha256:464dcee7c2f00ce9e7f207490ec47aca9d28e4098cae698fb3ed9fad1bf650a4",
+        "id": "synthetic:domain:privacy#assessment",
+        "revision": "1",
+        "role": "checker_result"
+      },
+      {
+        "digest": "sha256:764cb4d6c1d19ddda34ba7838e11f3d70dbaec38067fd54181f79aa625c8c1c3",
+        "id": "synthetic:domain:privacy",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:125a877d2d295817f3de0f9696b2347b594dab212b7029343b31658767483e67",
+        "id": "synthetic:domain:differential_privacy-both-attempts-paid",
+        "revision": "1",
+        "role": "proposal"
+      }
+    ],
+    "kind": "domain_reasoning.finding",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d9101b5f34407731533195097c5fcbaf5c954c19724cc98254aad8f01bccced7",
+      "id": "finding:125a877d2d295817f3de0f9696b2347b"
+    }
+  },
+  "payload": {
+    "assumptions": [
+      {
+        "code": "aggregation_threshold_holds",
+        "source": "checker"
+      },
+      {
+        "code": "declared_views_are_complete",
+        "source": "checker"
+      },
+      {
+        "code": "hiding_assumptions_hold",
+        "source": "checker"
+      },
+      {
+        "code": "independent_privacy_review",
+        "source": "checker"
+      },
+      {
+        "code": "range_proof_is_sound",
+        "source": "checker"
+      },
+      {
+        "code": "sampler_has_the_stated_law",
+        "source": "checker"
+      },
+      {
+        "code": "sensitivity_derivation_is_correct",
+        "source": "checker"
+      },
+      {
+        "code": "timing_does_not_reveal_noise",
+        "source": "checker"
+      }
+    ],
+    "checkers": [
+      {
+        "code": "sha256:411d6b9ae288729e821406fcbaefa6d4879f641721767a86d9645c4c84c69cd8",
+        "name": "privacy",
+        "outcome": "NO_DECISION",
+        "reasons": [
+          "case_consistent"
+        ],
+        "record": "sha256:464dcee7c2f00ce9e7f207490ec47aca9d28e4098cae698fb3ed9fad1bf650a4"
+      }
+    ],
+    "claim": {
+      "asked": "accounting_consistent",
+      "draft": "kept",
+      "standing": "accepted",
+      "strongest": "accounting_consistent"
+    },
+    "computation": null,
+    "contradictions": [],
+    "evidence": [
+      {
+        "digest": "sha256:764cb4d6c1d19ddda34ba7838e11f3d70dbaec38067fd54181f79aa625c8c1c3",
+        "id": "synthetic:domain:privacy",
+        "kind": "observer.case",
+        "role": "case"
+      }
+    ],
+    "explanation": {
+      "counts_as_evidence": false,
+      "digest": "sha256:18e517e194759d1fcbc6475f5e21cc047ea817d1d6864be5224df023ebdaf954",
+      "origin": "generated"
+    },
+    "family": "differential_privacy",
+    "independent_review": "NOT_OBTAINED",
+    "limitations": [
+      "Only discrete Laplace noise with basic composition is modelled."
+    ],
+    "missing": [],
+    "not_shown": [
+      "implementation",
+      "independent_review"
+    ],
+    "proposal": "sha256:125a877d2d295817f3de0f9696b2347b594dab212b7029343b31658767483e67",
+    "recipe": "1.0.0",
+    "schema_version": "1.0.0",
+    "subject": {
+      "id": "example.invalid/synthetic/toy",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+  }
+}
