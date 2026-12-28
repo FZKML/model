@@ -19,7 +19,7 @@
         "independently_verified"
       ]
     },
-    "digest": "sha256:e1753612dacf9c8d25556a76bab8bbcb6e136f1cd0eff7315aab2d4e7783a238",
+    "digest": "sha256:d74fc4e22d4a136596009bfa50a78e69b9cb3367e8d7f1adc70363751ffb8668",
     "inputs": [
       {
         "digest": "sha256:8b4a0c44f7f03d16c172aa3ce38ac1497dfc18b838b7dd6240389c6a6f7e2b84",
@@ -40,7 +40,7 @@
         "role": "review"
       },
       {
-        "digest": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
+        "digest": "sha256:af2ebcf8cf1b6024331037913068090785a1d4d5f59dcfdd6b16cf5784ce1c70",
         "id": "rights:decision:2",
         "revision": "1",
         "role": "rights_decision"
@@ -52,7 +52,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:ba7329c83f7d00e920009eec52e6adbb3268ba92cc107b20bdf12d74ef7317f0",
+      "digest": "sha256:a8e4a1e3d44a743d7262e3dc1a2e8ba35b8cc9956bee99bb486d9ad68f91e3aa",
       "id": "memory:item:e384b0bfdf98bab977b17d046dd201d1b602d344a06a92ee8be9af9c9680faf5"
     }
   },
@@ -64,7 +64,7 @@
     "parents": [],
     "review": "sha256:c06c793e55615cacabd778f315174194aa6e953d5edd7c9dc1e381876cc12679",
     "reviewer": "reviewer:one",
-    "rights": "sha256:c712b1e2cac45fba0380b6803713f9c14c150d91e340f546b733fce216aa4f1b",
+    "rights": "sha256:af2ebcf8cf1b6024331037913068090785a1d4d5f59dcfdd6b16cf5784ce1c70",
     "schema_version": "1.0.0",
     "sources": [
       {
