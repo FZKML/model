@@ -1,12 +1,12 @@
 """How long permission checks take as the governance store grows (#164, #165). Synthetic, offline.
 
   PYTHONPATH=src:tests python3 tests/policy_measure.py build FILE GRANTS
-  PYTHONPATH=src:tests python3 tests/policy_measure.py run FILE [--scan] [CHECKS SOURCES]
+  PYTHONPATH=src:tests python3 tests/policy_measure.py run FILE [--scan | --old] [CHECKS SOURCES]
   PYTHONPATH=src:tests python3 tests/policy_measure.py write FILE
 
 ``build`` writes sealed records in bulk, without the indexes. The first ``run`` or ``write`` adds them, so use a copy.
 ``run`` asks for CHECKS decisions about SOURCES files each. ``--scan`` uses the lookup from before the index on the same
-file and gives the same ``answers``. ``write`` times appends with the indexes and without them.
+file, and ``--old`` also the evaluation from before #165. All give the same ``answers``. ``write`` times appends with the indexes and without them.
 """
 
 import json
@@ -22,16 +22,14 @@ from unittest import mock
 from fzkml_common import Ledger, Record, canonical, reference
 from fzkml_common.canonical import envelope_digest, payload_digest
 from fzkml_common.ledger import _INDEXED, transaction
+from policy import RightsEngine
+from rights_reference import Reference, reason, scan
 from rights_support import READER, RightsWorld
 from source_support import git, repository, subject
 from trust_support import T1
 
 FILES_PER_REPOSITORY = 100
 SEED = 164
-OLD_FIND = (
-    "SELECT body FROM records WHERE kind = ?"
-    " AND json_extract(CAST(body AS TEXT), '$.payload.' || ?) = ? ORDER BY seq"
-)
 
 
 INSERT = "INSERT INTO records (digest, kind, subject, revision, policy_epoch, body) VALUES (?, ?, ?, ?, ?, ?)"
@@ -41,11 +39,6 @@ def drop_indexes(ledger: Ledger) -> None:
     """Turn a database back into one from before #164."""
     for name, _ in _INDEXED.values():
         ledger.db.execute(f"DROP INDEX IF EXISTS {name}")
-
-
-def scan(ledger: Ledger, kind: str, field: str, value: str) -> list[Record]:
-    """The lookup before #164, word for word."""
-    return [ledger.reader.load(row[0]) for row in ledger.db.execute(OLD_FIND, (kind, field, value)).fetchall()]
 
 
 def remade(
@@ -145,17 +138,19 @@ def percentile(values: list[float], share: float) -> float:
     return sorted(values)[min(len(values) - 1, int(len(values) * share))]
 
 
-def run(path: Path, old: bool, checks: int, sources: int) -> dict[str, Any]:
-    if old:
+def run(path: Path, mode: str, checks: int, sources: int) -> dict[str, Any]:
+    if mode != "new":
         Ledger.find = lambda self, kind, field, value: scan(self, kind, field, value)  # type: ignore[method-assign]
     began = time.perf_counter()
     world = RightsWorld(store=str(path))
     opened = time.perf_counter() - began
+    if mode == "old":
+        world.engine = Reference(world.store, world.ledger, world.authority)
     records = world.store.records
     choose = random.Random(SEED)
     names = [row[0] for row in records.db.execute(
         "SELECT DISTINCT subject FROM records WHERE kind = 'source.identity' AND subject LIKE 'source:git_blob:%' ORDER BY seq")]
-    lookups, decided, used, allowed, answers = [], [], [], 0, []
+    lookups, decided, used, allowed, answers = [], [], [], [], []
     cpu = time.process_time()
     for _ in range(checks):
         picked = [records.head("source.identity", name) for name in choose.sample(names, sources)]
@@ -169,24 +164,43 @@ def run(path: Path, old: bool, checks: int, sources: int) -> dict[str, Any]:
         decided.append((time.perf_counter() - start) * 1000)
         answers.append([decision["payload"][key] for key in ("allowed", "reason", "grants", "expires_at")])
         if decision["payload"]["allowed"]:
-            allowed += 1
+            allowed.append((decision, subject(picked[0])))  # type: ignore[arg-type]
             start = time.perf_counter()
             with world.engine.using(decision, principal=READER, operation="retrieval", identity=subject(picked[0]), now=T1):  # type: ignore[arg-type]
                 pass
             used.append((time.perf_counter() - start) * 1000)
     cpu = time.process_time() - cpu
+    rounds: dict[str, list[float]] = {"each": [], "batch": []}
+    for _ in range(1 if mode == "old" else 5):
+        for name, ask in (("each", one_by_one), ("batch", batch)):
+            if name == "batch" and mode == "old":
+                continue  # There was no such call.
+            start = time.perf_counter()
+            assert ask(world.engine, allowed) == [None] * len(allowed)
+            rounds[name].append((time.perf_counter() - start) * 1000 / max(1, len(allowed)))
     found = {
-        "grants": records.count("rights.grant"), "lookup": "scan" if old else "index", "checks": checks, "sources": sources,
-        "allowed": allowed, "open_ms": round(opened * 1000, 1), "cpu_s": round(cpu, 2),
-        "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+        "grants": records.count("rights.grant"), "mode": mode, "checks": checks, "sources": sources,
+        "allowed": len(allowed), "open_ms": round(opened * 1000, 1), "cpu_s": round(cpu, 2),
+        "decisions_per_s": round(1000 / statistics.mean(decided), 1), "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
         "db_mb": round(path.stat().st_size / 1e6, 2), "answers": digest_of(answers),
     }
     for name, values in (("lookup", lookups), ("decide", decided), ("use", used)):
         if values:
             found[f"{name}_p50_ms"] = round(statistics.median(values), 3)
             found[f"{name}_p95_ms"] = round(percentile(values, 0.95), 3)
+    for name, values in rounds.items():
+        if values and allowed:
+            found[f"again_{name}_ms"] = round(statistics.median(values), 3)
     world.close()
     return found
+
+
+def one_by_one(engine: RightsEngine, uses: list[tuple[Record, str]]) -> list[str | None]:
+    return [reason(engine, item, name, principal=READER, operation="retrieval", now=T1) for item, name in uses]
+
+
+def batch(engine: RightsEngine, uses: list[tuple[Record, str]]) -> list[str | None]:
+    return engine.refusals(uses, principal=READER, operation="retrieval", now=T1)
 
 
 def digest_of(value: Any) -> str:
@@ -200,5 +214,6 @@ if __name__ == "__main__":
     elif command == "write":
         print(json.dumps(write(Path(file))))
     else:
+        mode = "old" if "--old" in rest else "scan" if "--scan" in rest else "new"
         numbers = [int(item) for item in rest if item.isdigit()] or [40, 1]
-        print(json.dumps(run(Path(file), "--scan" in rest, *numbers)))
+        print(json.dumps(run(Path(file), mode, *numbers)))

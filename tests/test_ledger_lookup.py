@@ -11,7 +11,8 @@ from typing import Any
 
 from fzkml_common import Ledger, Record
 from fzkml_common.ledger import _EQUAL, _INDEXED
-from policy_measure import OLD_FIND, drop_indexes, scan
+from policy_measure import drop_indexes
+from rights_reference import OLD_FIND, scan
 from rights_support import RightsWorld
 from source_support import git, repository, subject
 from support import ContractTest
