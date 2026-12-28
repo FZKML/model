@@ -35,6 +35,7 @@ INSTRUCTIONS = (
 )
 _CONFLICTS = {
     "claim_contradicted", "conflicting_evidence", "contradicted", "contradiction_recorded", "contradicts",
+    "pins_disagree",
 }
 _STALE = {
     "dependency_not_live", "evidence_expired", "evidence_withdrawn", "gone", "obligation_stale", "place_changed",

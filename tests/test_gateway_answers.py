@@ -231,7 +231,7 @@ class AnsweredTest(AnswerCase):
                 return self.ask(question, SUM, fallback="retrieval_only")
 
         for state, role, reason in (
-            ("contradicts", None, "evidence_conflicts"), ("conflicting_evidence", None, "evidence_conflicts"),
+            ("contradicts", None, "evidence_conflicts"), ("pins_disagree", None, "evidence_conflicts"), ("conflicting_evidence", None, "evidence_conflicts"),
             ("evidence_expired", None, "evidence_stale"), ("superseded", None, "evidence_stale"),
             ("changed", "dependency", "evidence_stale"), ("disputed_by_someone", None, "evidence_state_unknown"),
         ):
@@ -240,9 +240,20 @@ class AnsweredTest(AnswerCase):
         self.assertFalse(_USABLE & (_STALE | _CONFLICTS))
 
     def test_what_was_not_established_is_shown(self) -> None:
-        answer = self.ask("affected", SUM)
-        self.assertIn("cross_repository_use_not_resolved", answer.do_not_assume)
-        self.assertIn("Not established: ", "\n".join(lines(answer)))
+        """The finding is put in here, because what the query can establish gets more over time."""
+        real = self.host.engine.ask
+
+        def ask(*given: Any) -> Any:
+            record = copy(real(*given))
+            record["payload"]["findings"] = [{"code": "no_test_found", "subject": None, "count": 1}]
+            return reseal(record)
+
+        with mock.patch.object(self.host.engine, "ask", ask):
+            answer = self.ask("definition", SUM)
+        self.assertEqual((answer.mode, answer.do_not_assume), ("answered", ("no_test_found",)))
+        self.assertIn("Not established: no_test_found", lines(answer))
+        prompt = self.host.provider.calls[-1].messages[1].text
+        self.assertEqual(json.loads(prompt)["do_not_assume"], ["no_test_found"])
 
     def test_whole_passages_or_none(self) -> None:
         everything = self.ask("affected", SUM)
