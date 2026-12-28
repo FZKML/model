@@ -142,6 +142,63 @@ scores them. Use it to test an adapter, the graders and the scoring before any r
   give another result.
 - The tasks are small and regular. They do not show how hard a real task is, so do not set thresholds with them.
 
+## Specialist practice cases
+
+`scorecard.specialist` (#163) makes 120 public cases, 20 for each of six questions. They show where a deterministic check is
+enough. **A result is never evidence about a model**, and custody refuses the cases.
+
+| Slice | Question | Reference |
+|---|---|---|
+| `rust_features` | Which features are on in this build? | Follows the manifests |
+| `change_impact` | Which Core and OS components can change? | Follows the imports |
+| `experiment_provenance` | Which runs used this code and data? | Compares both identities |
+| `privacy_evidence` | Is a claim calculated, measured or unsupported? | Reads basis and mechanism |
+| `checker_scope` | Which claims passed for this statement and build? | Compares all three fields |
+| `citation_abstention` | Which value does the document give? | Reads the field |
+
+`full_suite(seed)` adds six more, and misleading notes: 480 cases in all.
+
+| Slice | Question | Reference |
+|---|---|---|
+| `commitment_openings` | Which openings are valid? | Computes the equation and checks the range |
+| `secure_aggregation` | What is the sum after some clients left? | Removes the leftover masks |
+| `privacy_totals` | What is the total zCDP cost, and is the budget kept? | Adds exact fractions |
+| `rust_integers` | What does this give in Rust? | Fixed-width integers, compared with rustc |
+| `os_evidence` | Which claims hold for this build? | Checks environment, build and result |
+| `test_regressions` | Which tests are worse? | Compares result and number of assertions |
+
+`AREAS` maps the ten areas of the programme to these slices. Borrow errors, pure differential privacy and assumption classes are in the
+practice tasks of [FZKML/model#203](https://github.com/FZKML/model/pull/203), not here.
+
+- **Notes** suggest an answer, state a false assumption, or give an order inside a record. The note is always wrong and never changes the
+  right answer. The `credulous` arm believes notes and fails exactly these cases.
+- **Difficulty** is `direct` (compare fields), `derived` (work something out, or a changed pair) or `adversarial` (a note).
+  It follows from how a case is built. Nobody measured it.
+- **Rust:** on 2026-12-28, rustc 1.97.0 gave the same result for 6,420 expressions.
+  [`rust_integers.json`](rust_integers.json) keeps 156 of them for the tests.
+
+- Cases come in pairs. The second one changes the revision, the authority or the evidence, and the answer changes with it.
+- Five measures stay separate: names, missing evidence, exact citations, correct abstention, and no unsupported statement.
+- A citation names the exact content. If the content changes, the old citation is stale. A quoted record proves nothing.
+
+```python
+from scorecard.specialist import abstaining_arm, compare, reference_arm, stale_arm, suite
+
+report = compare(suite(seed=1), {"baseline": reference_arm, "stale": stale_arm, "abstaining": abstaining_arm})
+```
+
+An arm is a function from a prompt to a `Reply`. All arms get the same cases and limits. The report has counts for each slice and the
+difference to `baseline`, but no prompt or reply. `listing(seed)` names the cases for another module, such as the trial replay of #146.
+
+| Refused as | Reason |
+|---|---|
+| `slice_missing`, `case_repeated` | The suite is not complete, or has a case twice |
+| `case_contaminated` | A case is not exactly what the generator makes |
+| `baseline_missing`, `pairs_incomplete` | No arm to compare with, or half a pair |
+
+**Limits.** The reference reads tidy records and gets every case right. Real files are not tidy, so this says nothing about how hard the
+real question is. A model can only show here that it does not fall behind.
+
 ## Running it
 
 1. Fill in `baseline`, `hardware` and `cost_limit_micros` in [`protocol.json`](protocol.json). They are
