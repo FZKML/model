@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/pipeline/suggestion-1.0.0.json",
+  "title": "Pipeline suggestion payload, version 1.0.0",
+  "description": "What a model asked to change, and what became of it. The model authorized nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt",
+    "build_digest",
+    "asked_by",
+    "asked_under",
+    "repository",
+    "base_sha",
+    "edit",
+    "files",
+    "state",
+    "reason",
+    "plan",
+    "lease",
+    "work",
+    "outcome"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "receipt": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "inference.receipt of the reply that asked for this change."
+    },
+    "build_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "asked_by": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "asked_under": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$",
+      "description": "The read-only lease under which the model was asked."
+    },
+    "repository": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "edit": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Paths and content digests. The content itself is not kept."
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "state": {
+      "enum": [
+        "SUGGESTED",
+        "TAKEN",
+        "ENDED"
+      ],
+      "description": "SUGGESTED gives no permission. TAKEN means that a lease was granted for exactly this record."
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lease": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^lease:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The write lease, never the one under which the model was asked."
+    },
+    "work": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Last pipeline.proposal record of the work."
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "succeeded",
+            "failed"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "succeeded means that a proposal waits for independent review."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "SUGGESTED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "plan": {
+            "type": "null"
+          },
+          "lease": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "plan": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "lease": {
+            "type": "string",
+            "pattern": "^lease:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "ENDED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "succeeded",
+              "failed"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "outcome": {
+            "type": "null"
+          },
+          "work": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "succeeded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "work": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    }
+  ]
+}
