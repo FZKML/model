@@ -1,0 +1,129 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:retriever",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "index_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "retrieved"
+      ]
+    },
+    "digest": "sha256:59770fcb7d5baabdd3381745ddf87c42cdbc12a5755ff14d89e32c5e4a7200c3",
+    "inputs": [],
+    "kind": "context.pack",
+    "policy_epoch": 0,
+    "purpose": "rag",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b452f125ddd3b160aa468cd5ac1629f650d4a0ef573d11b56dc2bea7e876d24a",
+      "id": "context:pack:1"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "declared_purpose": "internal_research",
+    "passages": [
+      {
+        "citation": {
+          "blob": "768e46d98b457040edf8e4105756c513ca0accbf",
+          "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+          "path": "specs/limits.md",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            3,
+            5
+          ],
+          "symbol": "example.invalid/synthetic/core#section:specs/limits.md#Update",
+          "tree": "e415f99575448c6a6090824bd7b1e8fdfa9636e3"
+        },
+        "evidence_class": "specification",
+        "found_by": "lexical",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:8ccdecfbc4d5c8b170bb7b4d408b63369d066f29a608828bde3b1ab9f526f1f4",
+        "text": "## Update\n\nEvery vombat must stay below 7 units.",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "768e46d98b457040edf8e4105756c513ca0accbf",
+          "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+          "path": "specs/limits.md",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            2
+          ],
+          "symbol": "example.invalid/synthetic/core#section:specs/limits.md#Limits",
+          "tree": "e415f99575448c6a6090824bd7b1e8fdfa9636e3"
+        },
+        "evidence_class": "specification",
+        "found_by": "graph",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:8ccdecfbc4d5c8b170bb7b4d408b63369d066f29a608828bde3b1ab9f526f1f4",
+        "text": "# Limits\n",
+        "treat_as": "data"
+      }
+    ],
+    "principal": "worker:reader",
+    "question": "sha256:75255080d52daeb0dadd094ab24089cbf64a6d04a6c9a8f5c9b2488007e5eddd",
+    "revisions": [
+      {
+        "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+        "repository": "example.invalid/synthetic/core",
+        "requested": "9421c693a9c30d43794f97ba625302f46503f151"
+      }
+    ],
+    "schema_version": "1.1.0",
+    "search": {
+      "downgraded": [],
+      "models": [
+        {
+          "build": "sha256:12fba553d407a0664fce5b93638123df424592c3a86864a8cd6ff3676de09b41",
+          "dimensions": 64,
+          "name": "synthetic/words",
+          "normalization": "l2",
+          "passage_prefix": "passage: ",
+          "placement": "local",
+          "pooling": "mean",
+          "quantization": "int8",
+          "query_prefix": "query: ",
+          "role": "embedding",
+          "synthetic": false,
+          "tokenizer": "sha256:908b1a85dce173caf8231c1785eb79a82569f52699fc8ed5ba77323e9c9d3785"
+        },
+        {
+          "build": "sha256:456eff2198b2a257716ece7b7a973e4ef56c5683893639933b23664a4ea32d81",
+          "dimensions": 0,
+          "name": "synthetic/overlap",
+          "normalization": "none",
+          "passage_prefix": "",
+          "placement": "local",
+          "pooling": "none",
+          "quantization": "int8",
+          "query_prefix": "",
+          "role": "reranking",
+          "synthetic": true,
+          "tokenizer": "sha256:908b1a85dce173caf8231c1785eb79a82569f52699fc8ed5ba77323e9c9d3785"
+        }
+      ],
+      "requested": "fused",
+      "used": "fused"
+    }
+  }
+}

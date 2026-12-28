@@ -460,7 +460,8 @@ class LimitTest(ContractTest):
         reader = access.principal, access.purpose, access.audience, (where["id"],)
         most = 0
         for number in range(10_000):
-            service._search(access, Query(f"common word{number % 12} q{number}", pins), reader, allowed, frozenset())
+            service._search(access, Query(f"common word{number % 12} q{number}", pins), reader, allowed, frozenset(),
+                            lambda *given: {}, NOW)
             most = max(most, service._cache.used)
         kept = service.kept()
         self.assertLessEqual(most, limits.ranking_bytes)

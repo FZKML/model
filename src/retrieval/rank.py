@@ -210,12 +210,12 @@ def select(
     kept: list[Chunk] = []
     while heap and len(kept) < limit:
         chunk = corpus.chunks[heapq.heappop(heap)[1]]
-        if not any(_overlap(chunk, other) for other in kept):
+        if not any(overlap(chunk, other) for other in kept):
             kept.append(chunk)
     return [(chunk.id, *scores[chunk.id]) for chunk in kept]
 
 
-def _overlap(one: Chunk, two: Chunk) -> bool:
+def overlap(one: Chunk, two: Chunk) -> bool:
     """The same lines twice help nobody. Claims are kept: they add a review state."""
     return (
         (one.repository, one.path) == (two.repository, two.path)

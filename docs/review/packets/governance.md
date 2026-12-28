@@ -40,6 +40,7 @@ A review covers these commits only.
 - `src/readiness/`
 - `src/retrieval/`
 - `src/reviewer/`
+- `src/semantic_retrieval/`
 - `src/task_pipeline/`
 - `src/trust_boundary/`
 - `src/verifier/`
