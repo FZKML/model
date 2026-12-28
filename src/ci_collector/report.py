@@ -21,12 +21,12 @@ from fzkml_common import ContractError, Record, reference, seal, sha256
 from . import HttpsTransport, Response, Transport, collect, decide
 
 MAX_RECORDING = 64 << 20
-_VERSION = "ci-recording-1"
+_VERSION = "ci-recording-2"  # 1 had neither a run's repository nor a job's run_id.
 # Fields that the collector reads. Nothing else is written down: names, addresses, commit messages, settings.
 _KEPT = frozenset({
     "actor", "app", "artifacts", "base", "check_runs", "conclusion", "content", "digest", "event", "expired", "expires_at",
     "full_name", "head", "head_commit", "head_sha", "id", "jobs", "labels", "name", "number", "path", "pull_requests",
-    "referenced_workflows", "run_attempt", "run_started_at", "sha", "size_in_bytes", "status", "steps", "total_count", "tree_id",
+    "referenced_workflows", "repository", "run_attempt", "run_id", "run_started_at", "sha", "size_in_bytes", "status", "steps", "total_count", "tree_id",
     "type", "updated_at", "workflow_id", "workflow_run",
 })
 # These hold a person's or an app's name beside the id.

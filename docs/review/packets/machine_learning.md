@@ -21,6 +21,7 @@ A review covers these commits only.
 - `src/gateway/`
 - `src/model_manifest/`
 - `src/semantic_retrieval/`
+- `src/specialization_plan/`
 
 ## Expertise needed
 

@@ -27,6 +27,54 @@
         "reranking"
       ],
       "why": "Small. Only reorders what a first search found, so it cannot repair a missed source."
+    },
+    "qwen3-4b": {
+      "roles": [
+        "generalist"
+      ],
+      "why": "Small general baseline. Four bits fit a laptop, so it can be compared everywhere."
+    },
+    "qwen2.5-coder-7b-instruct": {
+      "roles": [
+        "coding"
+      ],
+      "why": "Small coding baseline from an older family."
+    },
+    "qwen3-coder-30b-a3b-instruct": {
+      "roles": [
+        "coding"
+      ],
+      "why": "Between the small and the large coder. Few of its experts work on each token, but all must be loaded. Carries a Python file that must be left out."
+    },
+    "deepseek-r1-distill-qwen-7b": {
+      "roles": [
+        "mathematical_reasoning"
+      ],
+      "why": "Small sibling of the 32B distill, with the same open question about its base model."
+    },
+    "deepseek-prover-v2-7b": {
+      "roles": [
+        "formal_proof"
+      ],
+      "why": "Published for Lean 4 proofs. The hub states no licence label, so its licence file has to be read."
+    },
+    "goedel-prover-v2-8b": {
+      "roles": [
+        "formal_proof"
+      ],
+      "why": "Published for Lean 4 proofs. Labelled apache-2.0 without a licence file. Carries a Python file that must be left out."
+    },
+    "qwen3-embedding-4b": {
+      "roles": [
+        "embedding"
+      ],
+      "why": "Larger sibling of the small embedding model. Another model means a new index."
+    },
+    "qwen3-reranker-4b": {
+      "roles": [
+        "reranking"
+      ],
+      "why": "Larger sibling of the small reranker."
     }
   },
   "runtimes": {
@@ -37,10 +85,9 @@
     "sentence-transformers": "Runs the embedding and reranking models."
   },
   "not_looked_up": [
-    "llama.cpp releases and GGUF builds",
-    "a small general model as baseline",
-    "proof assistant models",
-    "any hosted model"
+    "any hosted model",
+    "quantized builds of the other models",
+    "provers larger than 8B"
   ],
   "capabilities": [
     {
@@ -49,11 +96,12 @@
         "generalist"
       ],
       "models": [
+        "qwen3-4b",
         "deepseek-r1-distill-qwen-32b",
         "qwen3-coder-next"
       ],
       "category": "multi_file_feature",
-      "baseline": null,
+      "baseline": "qwen3-4b",
       "success": "Patch accepted, no regression",
       "settled_by": "Tests and an independent review"
     },
@@ -63,10 +111,12 @@
         "coding"
       ],
       "models": [
+        "qwen2.5-coder-7b-instruct",
+        "qwen3-coder-30b-a3b-instruct",
         "qwen3-coder-next"
       ],
       "category": "rust_os_evidence",
-      "baseline": null,
+      "baseline": "qwen2.5-coder-7b-instruct",
       "success": "Every required piece of evidence is right",
       "settled_by": "Compiler, tests, emulator or board (#36)"
     },
@@ -76,10 +126,12 @@
         "coding"
       ],
       "models": [
+        "qwen2.5-coder-7b-instruct",
+        "qwen3-coder-30b-a3b-instruct",
         "qwen3-coder-next"
       ],
       "category": "mandatory_calculation",
-      "baseline": null,
+      "baseline": "qwen2.5-coder-7b-instruct",
       "success": "Every required calculation right",
       "settled_by": "Recomputation outside the model"
     },
@@ -89,10 +141,11 @@
         "generalist"
       ],
       "models": [
+        "qwen3-4b",
         "deepseek-r1-distill-qwen-32b"
       ],
       "category": "research_accuracy",
-      "baseline": null,
+      "baseline": "qwen3-4b",
       "success": "Every claim supported by a permitted source",
       "settled_by": "Cited passages (#16), checked by a person"
     },
@@ -102,10 +155,11 @@
         "mathematical_reasoning"
       ],
       "models": [
+        "deepseek-r1-distill-qwen-7b",
         "deepseek-r1-distill-qwen-32b"
       ],
       "category": "mandatory_calculation",
-      "baseline": null,
+      "baseline": "deepseek-r1-distill-qwen-7b",
       "success": "Every required calculation right",
       "settled_by": "Recomputation outside the model"
     },
@@ -114,7 +168,10 @@
       "roles": [
         "formal_proof"
       ],
-      "models": [],
+      "models": [
+        "goedel-prover-v2-8b",
+        "deepseek-prover-v2-7b"
+      ],
       "category": null,
       "baseline": "No model",
       "success": "The checker accepts, for the stated claim",
@@ -126,6 +183,8 @@
         "coding"
       ],
       "models": [
+        "qwen2.5-coder-7b-instruct",
+        "qwen3-coder-30b-a3b-instruct",
         "qwen3-coder-next"
       ],
       "category": "repository_comprehension",
@@ -139,6 +198,7 @@
         "embedding"
       ],
       "models": [
+        "qwen3-embedding-4b",
         "qwen3-embedding-0.6b"
       ],
       "category": "research_accuracy",
@@ -153,6 +213,8 @@
         "reranking"
       ],
       "models": [
+        "qwen3-embedding-4b",
+        "qwen3-reranker-4b",
         "qwen3-embedding-0.6b",
         "qwen3-reranker-0.6b"
       ],
@@ -167,10 +229,12 @@
         "coding"
       ],
       "models": [
+        "qwen2.5-coder-7b-instruct",
+        "qwen3-coder-30b-a3b-instruct",
         "qwen3-coder-next"
       ],
       "category": "regression_detection",
-      "baseline": null,
+      "baseline": "qwen2.5-coder-7b-instruct",
       "success": "New test fails on the defect and passes on the fix",
       "settled_by": "Test run in the worker (#21)"
     },
@@ -180,10 +244,11 @@
         "generalist"
       ],
       "models": [
+        "qwen3-4b",
         "deepseek-r1-distill-qwen-32b"
       ],
       "category": "privacy_security",
-      "baseline": null,
+      "baseline": "qwen3-4b",
       "success": "Every planted fault named, none invented",
       "settled_by": "An appointed reviewer (#6). A model only assists"
     }

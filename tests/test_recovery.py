@@ -1,6 +1,6 @@
 """Historical reconciliation rules (#3)."""
 
-from gen.recovery import SPACE, saved_history, tables
+from gen.recovery import SPACE, first_version, package, private, saved_history, tables, two_sources
 from support import ContractTest, copy, digest, reseal
 
 from fzkml_common import ContractError, sha256
@@ -16,6 +16,9 @@ from recovery import (
     reconcile_agents,
     resolve_label,
     screen,
+    source_report,
+    standing,
+    withdraw,
 )
 
 
@@ -180,6 +183,154 @@ class Resuming(ContractTest):
         record = copy(saved_history())
         record["payload"]["rows"].append({**record["payload"]["rows"][0], "digest": digest("b")})
         self.refused("row_repeated", History.load, reseal(record))
+
+
+ONE, TWO, THREE = (SPACE, "evidence", "E-1"), (SPACE, "sources", "S-1"), (SPACE, "sources", "S-2")
+
+
+class Lineage(ContractTest):
+    def test_each_row_names_the_batches_that_agree(self):
+        history = two_sources()
+        self.assertEqual({at: len(found) for at, found in history.support.items()}, {ONE: 2, TWO: 1, THREE: 2})
+        self.assertEqual(standing(history), {ONE: "supported", TWO: "contested", THREE: "supported"})
+
+    def test_withdrawing_the_first_source(self):
+        history = two_sources()
+        kept = dict(history.rows)
+        change = withdraw(history, package("a"), "source_withdrawn")
+        self.assertEqual(change, {"lost_support": [TWO], "no_longer_contested": [], "cannot_tell": []})
+        self.assertEqual(standing(history), {ONE: "supported", TWO: "unsupported", THREE: "supported"})
+        self.assertEqual(history.rows, kept)  # The rival value does not move in.
+
+    def test_withdrawing_the_rival(self):
+        history = two_sources()
+        self.assertEqual(withdraw(history, package("b"), "wrong_source")["no_longer_contested"], [TWO])
+        self.assertEqual(set(standing(history).values()), {"supported"})
+        self.assertEqual(withdraw(history, package("b"), "superseded"), {"lost_support": [], "no_longer_contested": [], "cannot_tell": []})
+        self.assertEqual(history.refused, {package("b"): "wrong_source"})  # The first reason stays.
+
+    def test_a_withdrawn_source_cannot_come_back(self):
+        history, batch = two_sources(), read_batch(SPACE, tables())
+        withdraw(history, package("a"), "rights_withdrawn")
+        before = history.save()
+        for origin in (None, package("a")):
+            self.refused("source_withdrawn", history.absorb, batch, None, origin)
+        self.refused("source_withdrawn", history.absorb, read_batch("OTHER", tables()), None, package("a"))
+        self.assertEqual(history.save(), before)
+        history.absorb(batch, package=package("c"))  # The same rows from an independent package do stand.
+        self.assertEqual(standing(history)[TWO], "contested")
+        self.refused("source_withdrawn", history.absorb, batch, None, package("a"))  # Not even then.
+
+    def test_a_batch_in_two_packages_survives_the_loss_of_one(self):
+        history, batch = History(), read_batch(SPACE, tables())
+        for origin in (package("a"), package("b")):
+            history.absorb(batch, package=origin)
+        self.assertEqual(withdraw(history, package("a"), "source_withdrawn")["lost_support"], [])
+        self.assertEqual(len(withdraw(history, package("b"), "source_withdrawn")["lost_support"]), 3)
+
+    def test_a_withdrawn_batch_is_gone_from_every_package(self):
+        history, batch = History(), read_batch(SPACE, tables())
+        history.absorb(batch, package=package("a"))
+        self.assertEqual(len(withdraw(history, batch.digest, "superseded")["lost_support"]), 3)
+        self.refused("source_withdrawn", history.absorb, batch, None, package("b"))
+        withdraw(history, batch.digest, "wrong_source")
+        self.assertEqual(history.sources[batch.digest]["withdrawn"], "superseded")
+
+    def test_only_newly_lost_rows_are_named(self):
+        history = two_sources()
+        withdraw(history, package("a"), "source_withdrawn")
+        self.assertEqual(withdraw(history, package("b"), "source_withdrawn")["lost_support"], [ONE, THREE])
+
+    def test_an_alias_claim_does_not_contest_a_row_of_that_name(self):
+        history = History()
+        history.absorb(read_batch(SPACE, {"alias": ("id", [{"id": "S-1"}])}), {"S-1": "OTHER/S-1"})
+        self.assertEqual(list(standing(history).values()), ["supported"])
+
+    def test_withdrawals_survive_an_interruption(self):
+        history = two_sources()
+        withdraw(history, package("a"), "source_withdrawn")
+        resumed = History.load(private(history.save()))
+        self.assertEqual((resumed.save(), standing(resumed)), (history.save(), standing(history)))
+        self.refused("source_withdrawn", resumed.absorb, read_batch(SPACE, tables()), None, package("a"))
+
+    def test_an_old_history_does_not_know_its_sources(self):
+        history = History.load(first_version())
+        self.assertEqual(set(standing(history).values()), {"not_recorded"})
+        history.absorb(read_batch(SPACE, tables()), package=package("a"))  # Reading the package again fills it in.
+        self.assertEqual(set(standing(history).values()), {"supported"})
+
+    def test_bad_withdrawals_and_records(self):
+        self.refused("unknown_source", withdraw, two_sources(), digest("f"), "superseded")
+        self.refused("unknown_reason", withdraw, two_sources(), package("a"), "because")
+        payload = two_sources().save()
+        payload["sources"].pop()
+        self.refused("unknown_source", History.load, private(payload))
+        payload = two_sources().save()
+        payload["batches"].pop()
+        self.refused("unknown_source", History.load, private(payload))
+
+
+class SourceReport(ContractTest):
+    EXPECTED = {"sources": 2, "evidence": 1}
+
+    def report(self, history, listed=("a",), seen=None, expected=None):
+        found = {package(name): state for name, state in (seen or {"a": "present"}).items()}
+        return source_report(history, self.EXPECTED if expected is None else expected, map(package, listed), found)
+
+    def codes(self, *args, **more):
+        return {gap["code"]: gap["count"] for gap in self.report(*args, **more)["gaps"]}
+
+    def one(self):
+        history = History()
+        history.absorb(read_batch(SPACE, tables()), package=package("a"))
+        return history
+
+    def test_complete_needs_every_package_and_row(self):
+        report = self.report(self.one())
+        self.assertEqual((report["status"], report["gaps"], report["rows"]["checkable_now"]), ("complete", [], 3))
+        self.assertEqual(self.report(History(), (), {"a": "present"}, {})["status"], "gaps")  # Nothing is not complete.
+
+    def test_a_package_that_nobody_looked_at_is_not_present(self):
+        report = source_report(self.one(), self.EXPECTED)
+        self.assertEqual((report["gaps"], report["rows"]["checkable_now"]), ([{"code": "packages_not_checked", "count": 1}], 0))
+        for state in ("missing", "unreadable", "changed"):
+            self.assertEqual(self.codes(self.one(), seen={"a": state}), {f"packages_{state}": 1})
+            self.assertEqual(self.report(self.one(), seen={"a": state})["rows"]["checkable_now"], 0)
+
+    def test_listed_but_never_read_and_found_but_not_listed(self):
+        seen = {"a": "present", "c": "present", "d": "present"}
+        self.assertEqual(self.codes(self.one(), ("a", "c"), seen), {"packages_never_absorbed": 1, "packages_not_in_list": 1})
+
+    def test_rows_and_sources(self):
+        history = two_sources()
+        seen = {"a": "present", "b": "present"}
+        self.assertEqual(self.codes(history, seen=seen), {"rows_contested": 1, "tables_short": 1})
+        withdraw(history, package("a"), "source_withdrawn")
+        self.assertEqual(self.codes(history, seen=seen), {
+            "batches_withdrawn": 1, "packages_withdrawn": 1, "rows_unsupported": 1, "tables_short": 1})
+        self.assertEqual(self.report(history, seen=seen)["rows"]["checkable_now"], 2)
+
+    def test_other_gaps(self):
+        history = History()
+        history.absorb(read_batch(SPACE, tables()), {"S-1": "OTHER/S-1"})
+        self.assertEqual(self.codes(history, (), {"a": "present"}, {"sources": 1, "lost": 4}), {
+            "aliases_across_projects": 1, "batches_without_package": 1, "packages_not_in_list": 1, "tables_over": 2, "tables_short": 1})
+        self.assertEqual(self.codes(History.load(first_version()))["rows_not_recorded"], 3)
+
+    def test_a_withdrawn_package_checks_nothing_even_if_it_is_there(self):
+        history, batch = self.one(), read_batch(SPACE, tables())
+        history.absorb(batch, package=package("b"))
+        withdraw(history, package("a"), "rights_withdrawn")
+        report = self.report(history, seen={"a": "present", "b": "missing"})
+        self.assertEqual((report["rows"]["supported"], report["rows"]["checkable_now"]), (3, 0))
+
+    def test_an_empty_history_without_expectations_is_a_gap(self):
+        self.assertEqual(source_report(History(), {})["gaps"], [{"code": "nothing_expected", "count": 1}])
+
+    def test_bad_input(self):
+        self.refused("invalid_digest", source_report, self.one(), {}, ["secret-name.zip"])
+        self.refused("invalid_digest", source_report, self.one(), {}, [], {"secret-name.zip": "present"})
+        self.refused("unknown_state", source_report, self.one(), {}, [], {package("a"): "fine"})
 
 
 class Package(ContractTest):

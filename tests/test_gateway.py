@@ -11,7 +11,7 @@ from gateway.adapters import ADAPTERS, HttpProvider
 from gateway.mock import MockProvider
 from gateway.provider import Call
 from gateway.shapes import json_schema, read
-from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld
+from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld, verify_model_once
 from support import copy, digest, reseal
 from trust_boundary.labels import Label
 from trust_support import LATER
@@ -207,6 +207,10 @@ class LocalTest(GatewayCase):
 
 
 class ReplyTest(GatewayCase):
+    def setUp(self) -> None:
+        super().setUp()
+        verify_model_once(self.world)
+
     def test_tool_calls_are_only_proposals(self) -> None:
         result = self.world.run(ToolCall("1", "lookup", '{"query": "cats"}'), tools=["lookup"])
         (proposal,) = result.tools
@@ -248,6 +252,10 @@ class ReplyTest(GatewayCase):
         self.failed("reply_truncated", "word " * 17)
         self.failed("budget_exceeded", self.reply(output_tokens=17))
         self.failed("reply_too_large", self.reply(text="a" * 4097))
+        # More than the decision allowed, whoever's fault it was, ends the lease (#20).
+        with self.assertRaisesRegex(AssertionError, "lease_ended"):
+            self.world.run()
+        self.world.renew()
         for reply in (
             self.reply(finish="tool_calls"), self.reply(finish="error"), self.reply(output_tokens=-1),
             self.reply(input_tokens=True), self.reply(text="\ud800"), self.reply(text=None),
@@ -277,7 +285,7 @@ class FailureTest(GatewayCase):
 
     def test_a_crash_before_the_call(self) -> None:
         class Broken(MockProvider):
-            def count(self, call: Call) -> int:
+            def count(self, call: Call, step: Any = None) -> int:
                 raise RuntimeError(SECRET)
         self.refused("provider_failed", provider=Broken(self.world.identity))
 
@@ -288,7 +296,7 @@ class FailureTest(GatewayCase):
 
     def test_cancelling_the_lease_stops_the_call(self) -> None:
         world = self.world
-        world.ticks = ["2030-01-01T00:01:00Z"] * 3 + [lambda: world.end(world.name)]
+        world.ticks = ["2030-01-01T00:01:00Z"] * 4 + [lambda: world.end(world.name)]
         self.failed("lease_ended", "a long answer", state="CANCELLED")
 
     def test_a_provider_that_ignores_the_stop(self) -> None:
@@ -300,11 +308,11 @@ class FailureTest(GatewayCase):
                     pass
                 return super().complete(call, lambda: None)
         world = self.world
-        world.ticks = ["2030-01-01T00:01:00Z"] * 3 + [lambda: world.end(world.name)]
+        world.ticks = ["2030-01-01T00:01:00Z"] * 4 + [lambda: world.end(world.name)]
         self.failed("lease_ended", provider=Deaf(world.identity), state="CANCELLED")
 
     def test_time_limit(self) -> None:
-        early = ["2030-01-01T00:01:00Z"] * 3
+        early = ["2030-01-01T00:01:00Z"] * 4
         self.world.ticks = [*early, "2030-01-01T00:01:59Z"]
         self.assertEqual(self.world.run().state, "COMPLETED")
         self.world.now = "2030-01-01T00:01:00Z"
@@ -335,7 +343,7 @@ class FailureTest(GatewayCase):
         for count in (-1, 2.0, True, None, "2"):
             with self.subTest(count):
                 provider = MockProvider(self.world.identity)
-                provider.count = lambda call, count=count: count  # type: ignore[method-assign, misc]
+                provider.count = lambda call, step, count=count: count  # type: ignore[method-assign, misc]
                 self.refused("token_count_unavailable", provider=provider)
 
     def test_impossible_token_counts_still_leave_a_receipt(self) -> None:
@@ -354,7 +362,7 @@ class FailureTest(GatewayCase):
                 self.refused("revoked")
         self.world = GatewayWorld()
         self.addCleanup(self.world.close)
-        self.world.ticks = ["2030-01-01T00:01:00Z"] * 3 + [lambda: self.world.store.revoke(manifest["subject"]["id"])]
+        self.world.ticks = ["2030-01-01T00:01:00Z"] * 4 + [lambda: self.world.store.revoke(manifest["subject"]["id"])]
         self.failed("revoked", "a long answer", state="CANCELLED")
 
     def test_stop_everything(self) -> None:

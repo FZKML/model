@@ -14,7 +14,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:5d0eb7dbef3285a939d9c5f82470323e408fbc516b257e2b7c989bfb577775e0",
+    "digest": "sha256:9c00545555b5a6fb37314f140bdf3201f21a3b2c3bfb138572ecf19f7e3f467b",
     "inputs": [],
     "kind": "recovery.history",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:e05f2ee6e4a6aa5dcbd3171b271d3a55d6113e0b6c62f38e84dc8e7aa4cc9bf9",
+      "digest": "sha256:ca0c0e857af46b30699f8501381dec74b72199b41c325b984f324772c523cb75",
       "id": "synthetic:recovery:history"
     }
   },
@@ -33,32 +33,58 @@
     ],
     "conflicts": [
       {
+        "batch": "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
         "code": "resolved_by_order",
+        "digest": "sha256:10be8c38c14b0a1fe38d8195060039c927106b3bd3e6700def7d434cf43ac5db",
         "key": "S-1",
         "namespace": "SYNTHETIC-LOCAL",
         "table": "sources"
       }
     ],
+    "refused": [],
     "rows": [
       {
+        "batches": [
+          "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
         "digest": "sha256:0d596aa722d472eed4f371baa3c81cf4412b189c2663d3913d9885f6e94419eb",
         "key": "E-1",
         "namespace": "SYNTHETIC-LOCAL",
         "table": "evidence"
       },
       {
+        "batches": [
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
         "digest": "sha256:6237aaf90288111b477b357e101d822399f4164880874141ecfc01ad1c54ac46",
         "key": "S-1",
         "namespace": "SYNTHETIC-LOCAL",
         "table": "sources"
       },
       {
+        "batches": [
+          "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+          "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700"
+        ],
         "digest": "sha256:d96f9f0aac655917ce7490005c11d1efc63078004b38703fc78ca41c1a91f015",
         "key": "S-2",
         "namespace": "SYNTHETIC-LOCAL",
         "table": "sources"
       }
     ],
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0",
+    "sources": [
+      {
+        "batch": "sha256:f6e6244f38d3b155c135df48b2b4cec13399306537e48c99c469ac95207a4a4e",
+        "packages": [],
+        "withdrawn": null
+      },
+      {
+        "batch": "sha256:fdee310f8c579608838f27d292f878152776ac655cc41775d1f17d030809a700",
+        "packages": [],
+        "withdrawn": null
+      }
+    ]
   }
 }

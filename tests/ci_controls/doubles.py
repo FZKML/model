@@ -400,6 +400,12 @@ class TakesLatest(Reference):
         super().attribute(expected, reported)
 
 
+@broken("c08", "missing_artifact")
+class ForgivesSilence(Reference):
+    def attribute(self, expected: Mapping[str, Any], reported: Mapping[str, Any]) -> None:
+        super().attribute(expected, {**reported, "artifact": reported["artifact"] or expected["artifact"]})
+
+
 @broken("c09", "passing_job_broken_pipe", "failing_job_broken_pipe", "failing_job_timeout")
 class FailsWithTelemetry(Reference):
     def finish(self, exit_code: int, telemetry: Callable[[bytes], None]) -> int:

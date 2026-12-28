@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/specialist_suite-1.0.0.json",
+  "title": "Specialist practice suite payload, version 1.0.0",
+  "description": "Which public practice cases a run used. Prompts and answers have no field here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "development",
+    "seed",
+    "per_slice",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "development": {
+      "const": true
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "per_slice": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 2400,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slice",
+          "prompt_sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^specialist:[a-z_]+:-?[0-9]+:[0-9]+(:(suggested_answer|false_assumption|embedded_instruction))?$"
+          },
+          "slice": {
+            "enum": [
+              "rust_features",
+              "change_impact",
+              "experiment_provenance",
+              "privacy_evidence",
+              "checker_scope",
+              "citation_abstention",
+              "commitment_openings",
+              "secure_aggregation",
+              "privacy_totals",
+              "rust_integers",
+              "os_evidence",
+              "test_regressions"
+            ]
+          },
+          "prompt_sha256": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    }
+  }
+}

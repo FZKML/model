@@ -15,8 +15,7 @@ class PortfolioTest(ContractTest):
     def test_every_capability_has_a_disposition_and_none_is_ready(self) -> None:
         rows = {row["capability"]: row for row in assess(self.plan, self.records)}
         self.assertEqual((len(rows), tuple(rows)), (11, CAPABILITIES))
-        self.assertEqual(rows["formal_methods"], {
-            "capability": "formal_methods", "missing": ["no_benchmark_category", "no_candidate_formal_proof"], "blocked": {}})
+        self.assertEqual(rows["formal_methods"]["missing"], ["no_benchmark_category"])
         for name, row in rows.items():
             self.assertTrue(row["missing"] or row["blocked"], name)
             for found in row["blocked"].values():
@@ -54,7 +53,9 @@ class PortfolioTest(ContractTest):
         plan = copy(self.plan)
         plan["capabilities"][8]["models"] = ["qwen3-embedding-0.6b"]
         self.assertEqual(assess(plan, self.records)[8]["missing"], ["no_candidate_reranking"])
-        self.assertEqual(assess(self.plan, self.records)[1]["missing"], ["no_baseline"])
+        plan["capabilities"][5]["models"], plan["capabilities"][1]["baseline"] = [], None
+        rows = assess(plan, self.records)
+        self.assertEqual((rows[5]["missing"], rows[1]["missing"]), (["no_benchmark_category", "no_candidate_formal_proof"], ["no_baseline"]))
 
     def test_memory_estimates_and_the_table_agree(self) -> None:
         text = (ROOT / "README.md").read_text()

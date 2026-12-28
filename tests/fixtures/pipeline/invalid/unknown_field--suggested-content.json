@@ -1,0 +1,56 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:pipeline",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "decision_revoked",
+        "model_revoked"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "nothing_authorized"
+      ]
+    },
+    "digest": "sha256:b72e44cd0c2d2065ecaf2893ef8765226ca9c944310b25273dca169c447e8e2e",
+    "inputs": [
+      {
+        "digest": "sha256:9ba0de59b865496e98bc2d54d58c598b32be363340cb1f910d2ce3f4ee9e39eb",
+        "id": "inference:receipt:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "pipeline.suggestion",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:afa9338175337c1bfae3cad078fd2d79816b1f64cd2e0421044463f2cdbb18a0",
+      "id": "pipeline:suggestion:9ba0de59b865496e98bc2d54d58c598b32be363340cb1f910d2ce3f4ee9e39eb"
+    }
+  },
+  "payload": {
+    "asked_by": "agent:writer",
+    "asked_under": "lease:1e3fce29f5aa7f65d82a099cf1392c48a7f79b5361ab0c10ade649ccc30720f8",
+    "base_sha": "4cda577e6118e8460b480e71e935c742905a3903",
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "content": "synthetic",
+    "edit": "sha256:dffe572c638e866a886b950737727a4543f511a12d0e55307f40b720c0b9c6ba",
+    "files": 1,
+    "lease": null,
+    "outcome": null,
+    "plan": null,
+    "reason": "nothing_authorized",
+    "receipt": "sha256:9ba0de59b865496e98bc2d54d58c598b32be363340cb1f910d2ce3f4ee9e39eb",
+    "repository": "git.invalid/alpha/core",
+    "schema_version": "1.0.0",
+    "state": "SUGGESTED",
+    "work": null
+  }
+}

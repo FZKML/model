@@ -17,7 +17,7 @@
         "repair_shown"
       ]
     },
-    "digest": "sha256:7fb0827f4122885b1d36cdacff03998ff2ff3ff7798b6dbd9c31a8110727cf39",
+    "digest": "sha256:d7ebea0b6cb8fe49ebfe25b43ec454f012e4424e825b785f73de4db3ccc7c832",
     "inputs": [
       {
         "digest": "sha256:dc58624256a33b6078a76ea88efe521726a91662719d66358fcd300f41096b4c",
@@ -44,7 +44,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:024d8e56027f18a2afd66b7372ae0d63e1951bb53d675569513bee1783f5a347",
+      "digest": "sha256:23c80769f8cddaf86f85501e01bc1207dc6122bcf8edb83475d59a86be21bf7a",
       "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6"
     }
   },
@@ -85,6 +85,7 @@
         "path": "src/sum.py"
       }
     ],
+    "kind": "repair",
     "lease": "lease:403c80fd4648cc57138e5a3f6ed4cd1bfe15a2289303e67f1e83e640f223849d",
     "limitations": [
       "Synthetic run on a mock worker"
@@ -95,7 +96,7 @@
     "reason": "repair_shown",
     "repository": "git.invalid/alpha/core",
     "residual_risks": [],
-    "schema_version": "1.1.0",
+    "schema_version": "1.2.0",
     "status": "PROPOSED",
     "task": "synthetic:task:1",
     "test_map": [

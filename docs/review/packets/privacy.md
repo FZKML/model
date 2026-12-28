@@ -18,6 +18,7 @@ A review covers these commits only.
 
 ## Scope in this repository
 
+- `src/domain_reasoning/`
 - `src/observability/`
 - `src/privacy/`
 

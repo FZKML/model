@@ -20,6 +20,7 @@ A review covers these commits only.
 
 - `adapters/formal/`
 - `benchmarks/conformance/`
+- `src/domain_reasoning/`
 
 ## Expertise needed
 

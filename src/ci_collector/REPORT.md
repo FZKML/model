@@ -21,7 +21,8 @@ PYTHONPATH=src:. python3 -m ci_collector.report replay runs.jsonl
 ## Public runs of FZKML/model, 2026-12-25T21:59:21Z
 
 20 of the 190 runs that existed then: all 9 failures, 4 of 20 cancelled runs and 7 successes, in two recordings.
-Each run had one attempt.
+Each run had one attempt. The collector was version 1.1.0. Version 1.2.0 records two more fields, so it refuses those
+recordings, and its receipts have other digests.
 
 | Event | Source conclusion | Runs | Collection | Outcome |
 |---|---|---|---|---|

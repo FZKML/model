@@ -4,22 +4,26 @@ Only mock providers are accepted. A real one needs authorization and a change to
 """
 
 import re
+import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
-from broker import Broker
-from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256, verify
+from broker import Broker, Grant
+from fzkml_common import ContractError, Record, canonical, parse_time, reference, seal, sha256, verify
 from fzkml_common.ledger import refuse_nested
 from model_manifest import Verifier, build_digest, tokenizer_digest
 from trust_boundary import Gate
 from trust_boundary.labels import CLASSES, Label
 
+from .attempts import NOTHING, OPERATION, Attempts, Books, run_name
 from .messages import Message, check_messages, messages_digest
 from .provider import Call, Identity, Provider, Reply
 from .shapes import check_fields, read
+from .supervise import Outcome, supervise
 
 PROFILE, REQUEST, RECEIPT = (f"inference.{name}" for name in ("profile", "request", "receipt"))
 # Codes a provider may report itself. Anything else it raises becomes provider_failed.
@@ -28,8 +32,8 @@ _PROVIDER_CODES = {
     "structured_output_unsupported", "token_count_unavailable", "tokenizer_mismatch", "unexpected_destination",
 }
 _CANCELLED = {
-    "lease_ended", "lease_expired", "revoked", "stale_policy_epoch", "stopped", "stale_restore",
-    "time_exceeded",
+    "already_settled", "attempt_superseded", "clock_moved_back", "executor_stalled", "lease_ended",
+    "lease_expired", "revoked", "stale_policy_epoch", "stale_restore", "stopped", "time_exceeded",
 }
 _MOST_TOKENS = 1 << 31
 _CALL_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
@@ -53,6 +57,14 @@ class ToolProposal:
     arguments: Mapping[str, Any] = field(repr=False)
 
 
+def reply_digest(text: str, tools: Sequence[ToolProposal]) -> str:
+    """What ``response_digest`` in a receipt stands for: the text, and with it any tool the model asked for."""
+    if not tools:
+        return sha256(text.encode())
+    called = [{"id": item.id, "name": item.name, "arguments": dict(item.arguments)} for item in tools]
+    return sha256(canonical({"text": text, "tools": called}))
+
+
 @dataclass(frozen=True)
 class Result:
     record: Record
@@ -61,6 +73,10 @@ class Result:
     tools: tuple[ToolProposal, ...] = ()
     label: Label = Label()
     """Generated text is never trusted, and is at least as sensitive as the prompt."""
+    attempt: Record | None = None
+    """What was stored about this attempt (``inference.attempt``). None if it never began."""
+    seconds: Mapping[str, float] = field(default_factory=dict)
+    """Measured time of each stage: authorize, count, generate, settle. Never in a record."""
 
     @property
     def state(self) -> str:
@@ -72,14 +88,22 @@ class Result:
 
 
 class Gateway:
+    poll_seconds = 0.2
+    """How often permission is checked while a provider reports no progress."""
+    grace_seconds = 0.5
+    """How long a provider gets to stop before its call is abandoned."""
+
     def __init__(
         self, broker: Broker, gate: Gate, verifier: Verifier, provider: Provider,
-        clock: Callable[[], str], *, offline: bool = True,
+        clock: Callable[[], str], *, offline: bool = True, budget: Any = None,
     ) -> None:
+        """``budget`` is a ``Budget`` (#40) on the governance store. Without one, only the broker reserves."""
         if provider.boundary != "mock":
             raise ContractError("execution_disabled")
         # One stop, one revocation list and one epoch for every check below.
         if not broker.store is gate.store is verifier.authority.store is verifier.engine.store:
+            raise ContractError("different_store")
+        if budget is not None and budget.records.db is not broker.store.db:
             raise ContractError("different_store")
         self.broker = broker
         self.gate = gate
@@ -88,6 +112,10 @@ class Gateway:
         self.clock = clock
         self.offline = offline
         self.ledger = broker.ledger
+        self.budget = budget
+        self.attempts = Attempts(self.ledger)
+        self.books = Books(broker, budget)
+        self._abandoned: list[tuple[Record | None, threading.Thread]] = []
 
     def infer(
         self, request: Record, messages: Sequence[Message], *, profile: Any, decision: Record,
@@ -108,37 +136,43 @@ class Gateway:
         }
         inputs: list[dict[str, str]] = []
         messages = tuple(messages)
+        run = _Run(facts, inputs)
         result: dict[str, Any] = {}
-        started = False
         try:
-            now = self.clock()
+            run.now = now = self.clock()
             parse_time(now)
+            self._free(now)
             wanted, allowed = self._documents(request, profile, facts, inputs, now)
+            run.until = time.monotonic() + allowed["timeout_seconds"]
             label = self._content(wanted, allowed, messages)
             identity = self._model(allowed, model, facts, now)
-            if self._ask(self.provider.describe) != identity:
+            if self._describe(run) != identity:
                 raise ContractError("identity_mismatch")
             if allowed["route"] == "hosted":
                 self._exportable(wanted, export)
             digest = request["envelope"]["digest"]
-            grant = self.broker.redeem(
-                decision, operation="request_inference", subject=digest, now=now
-            )
-            facts["lease"] = grant.lease_id
+            # Stored first. Whatever happens from here on, this attempt can be found again.
+            run.attempt = self._intend(decision, digest, allowed, facts, now)
+            self._reserve(run, now)
+            grant = self.broker.redeem(decision, operation=OPERATION, subject=digest, now=now, tracked=True)
+            run.advance(self.attempts, "AUTHORIZED")
             agent = grant.lease["agent"]
             self._rights(wanted, allowed, rights or {}, agent, now)
             if export is not None:
-                self._cross(request, export, agent, now)
+                self._cross(request, "external_inference", export, agent, now)
             # Counting already shows the prompt to the provider, so every permission comes first.
             offered = [tool for tool in allowed["tools"] if tool["name"] in wanted["tools"]]
             call = Call(
                 allowed["served_name"], messages, tuple(deepcopy(offered)),
                 deepcopy(wanted["response"]), wanted["max_output_tokens"], **wanted["sampling"],
             )
-            step, ended = self._watch(grant.lease_id, allowed, now)
+            step = self._watch(grant, allowed, run)
             step()
+            run.advance(self.attempts, "COUNTING")
+            run.stage("authorize")
             facts["provider_called"] = True
-            counted = self._count(call)
+            counted = self._count(call, step, run)
+            run.stage("count")
             if counted + wanted["max_output_tokens"] > allowed["context_tokens"]:
                 raise ContractError("context_exceeded")
             most = _cost(allowed["price"], counted, wanted["max_output_tokens"])
@@ -148,17 +182,89 @@ class Gateway:
             ):
                 raise ContractError("budget_exceeded")
             step()
-            started = True
-            reply = self._call(call, step, ended)
-            result = self._accept(reply, identity, wanted, offered, counted, grant.ceiling, allowed, facts)
+            run.advance(self.attempts, "GENERATING", generation="unknown")
+            reply = self._call(call, step, run)
+            run.stage("generate")
+            result = self._accept(reply, identity, wanted, offered, counted, grant.ceiling, allowed, run)
             result["label"] = Label(label.data_class, trusted=False)
             state, reason = "COMPLETED", "reply_accepted"
         except ContractError as error:
             reason, result = error.code, {}
             state = "REFUSED"
-            if started:
-                state = "CANCELLED" if reason in _CANCELLED else "FAILED"
-        return Result(self._record(state, reason, facts, inputs), **result)
+            if run.state in ("COUNTING", "GENERATING") and reason in _CANCELLED:
+                state = "CANCELLED"
+            elif run.state == "GENERATING":
+                state = "FAILED"
+        return self._finish(state, reason, run, result)
+
+    # The attempt
+
+    def _intend(
+        self, decision: Any, request: str, allowed: dict[str, Any], facts: dict[str, Any], now: str
+    ) -> Record:
+        """Check that the decision is for this request, and store that it is about to be used."""
+        verify(decision)
+        held = decision["payload"]
+        stored = self.ledger.get(decision["envelope"]["digest"])
+        if stored != decision or decision["envelope"]["kind"] != "task.decision":
+            raise ContractError("unknown_decision")
+        if not held["allowed"] or held["reserved"] is None:
+            raise ContractError("decision_denied")
+        if held["operation"] != OPERATION:
+            raise ContractError("operation_mismatch")
+        if held["subject"] != request:
+            raise ContractError("resource_mismatch")
+        facts["lease"] = held["lease"]
+        end = parse_time(now) + timedelta(seconds=allowed["timeout_seconds"])
+        return self.attempts.create({
+            **{name: facts[name] for name in ("request", "profile", "build_digest", "lease", "route", "backend")},
+            "decision": decision["envelope"]["digest"], "reserved": held["reserved"],
+            "budget": None if self.budget is None else self.budget.name,
+            "deadline": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }, now)
+
+    def _reserve(self, run: "_Run", now: str) -> None:
+        """Hold the highest cost of this attempt in the budget, before the permission is spent."""
+        item = run.held["payload"]
+        if self.budget is not None:
+            self.budget.admit(run_name(item["request"]), item["number"], item["reserved"]["cost_microunits"], now)
+        run.advance(self.attempts, "RESERVED")
+
+    def _finish(self, state: str, reason: str, run: "_Run", result: dict[str, Any]) -> Result:
+        """Store how it ended, then tell the broker and the budget. Only then is anything returned."""
+        run.now = self.clock()
+        with self.ledger.transaction():
+            if run.attempt is not None and self.attempts.moved(run.attempt):
+                # Recovery has already said that this answer is not known, and that stands.
+                state, reason, result = "CANCELLED", "attempt_superseded", {}
+            record = self._record(state, reason, run)
+            if run.attempt is not None:
+                if reason == "attempt_superseded":
+                    run.attempt = self.attempts.again(run.attempt)
+                else:
+                    run.end(self.attempts, reason, record["envelope"]["digest"])
+        if run.thread is not None:
+            self._abandoned.append((run.attempt, run.thread))
+        if run.attempt is not None:
+            self._close(run.attempt, run.now)
+        run.stage("settle")
+        return Result(record, attempt=run.attempt, seconds=run.seconds, **result)
+
+    def _close(self, attempt: Record, now: str, stopped: bool = False) -> None:
+        try:
+            self.books.close(attempt, now, stopped)
+        except ContractError:
+            # The attempt says everything that recovery needs in order to finish this.
+            return
+
+    def _free(self, now: str) -> None:
+        """A call that was given up on may still run. There is no second one until it has stopped."""
+        if any(thread.is_alive() for _, thread in self._abandoned):
+            raise ContractError("provider_busy")
+        while self._abandoned:
+            attempt, _ = self._abandoned.pop()
+            if attempt is not None:
+                self._close(self.attempts.again(attempt), now, stopped=True)
 
     # Before the call
 
@@ -261,15 +367,25 @@ class Gateway:
         if wanted["redaction"] is None:
             raise ContractError("redaction_missing")
 
-    @staticmethod
-    def _ask(question: Callable[[], Any]) -> Any:
-        try:
-            return question()
-        except Exception as error:
-            raise _provider_error(error) from None
+    def _ask(self, question: Callable[[Callable[[], None]], Any], step: Callable[[], None], run: "_Run") -> Any:
+        """One provider call that ends in time, whatever the provider does."""
+        found: Outcome = supervise(question, step, run.until, poll=self.poll_seconds, grace=self.grace_seconds)
+        run.thread = found.abandoned
+        if found.ended is not None:
+            # A provider that ignored the stop does not get its answer used.
+            run.quarantine(found.value)
+            raise ContractError(found.ended)
+        if found.error is not None:
+            if not isinstance(found.error, Exception):
+                raise found.error
+            raise _provider_error(found.error) from None
+        return found.value
 
-    def _count(self, call: Call) -> int:
-        counted: int = self._ask(lambda: self.provider.count(call))
+    def _describe(self, run: "_Run") -> Any:
+        return self._ask(lambda _: self.provider.describe(), lambda: None, run)
+
+    def _count(self, call: Call, step: Callable[[], None], run: "_Run") -> int:
+        counted: int = self._ask(lambda inner: self.provider.count(call, inner), step, run)
         if type(counted) is not int or counted < 0:
             raise ContractError("token_count_unavailable")
         return counted
@@ -287,13 +403,17 @@ class Gateway:
             ):
                 pass
 
-    def _cross(self, request: Record, export: Export, agent: str, now: str) -> None:
-        """Spend an independently reviewed permission to send exactly this request out."""
-        envelope = request["envelope"]
+    def admit_context(self, evidence: Record, crossing: Any, capability: Any, *, agent: str, now: str) -> None:
+        """Spend the permission to put exactly this evidence before the model of ``agent`` (``e04``)."""
+        self._cross(evidence, "read_context", Export(crossing, capability, None), agent, now)
+
+    def _cross(self, about: Record, action: str, export: Export, agent: str, now: str) -> None:
+        """Spend a permission for exactly this record. Sending one out also needs an independent review."""
+        envelope = about["envelope"]
         resource = {"id": envelope["subject"]["id"], "digest": envelope["digest"]}
         try:
             wanted = export.crossing["record"]["payload"]
-            exact = wanted["action"] == "external_inference" and wanted["resource"] == resource
+            exact = wanted["action"] == action and wanted["resource"] == resource
             holder = export.crossing["record"]["envelope"]["actor"]["id"]
         except (KeyError, TypeError):
             raise ContractError("schema_violation") from None
@@ -307,43 +427,54 @@ class Gateway:
 
     # The call
 
-    def _watch(
-        self, lease: str, allowed: dict[str, Any], started: str
-    ) -> tuple[Callable[[], None], list[str]]:
-        """A check for every step, and the list of reasons it has given to stop."""
-        deadline = parse_time(started) + timedelta(seconds=allowed["timeout_seconds"])
-        ended: list[str] = []
+    def _watch(self, grant: Grant, allowed: dict[str, Any], run: "_Run") -> Callable[[], None]:
+        """A check for every step."""
+        deadline = run.held["payload"]["deadline"]
+        seen = run.now
 
         def step() -> None:
-            try:
-                now = self.clock()
-                if parse_time(now) >= deadline:
-                    raise ContractError("time_exceeded")
-                self.broker.require_live(lease, now)
-                self._not_revoked(allowed)
-            except ContractError as error:
-                ended.append(error.code)
-                raise
+            nonlocal seen
+            now = self.clock()
+            parse_time(now)
+            if now >= deadline:
+                raise ContractError("time_exceeded")
+            if now == seen:
+                self.broker.require_live(grant.lease_id, now)
+            else:
+                # Also tells the broker that this executor still runs. Once per second is enough.
+                self.broker.alive(grant.decision, now)
+                seen = run.now = now
+            self._not_revoked(allowed)
 
-        return step, ended
+        return step
 
-    def _call(self, call: Call, step: Callable[[], None], ended: list[str]) -> Reply:
+    def _call(self, call: Call, step: Callable[[], None], run: "_Run") -> Any:
+        reply = self._ask(lambda inner: self.provider.complete(call, inner), step, run)
         try:
-            reply = self.provider.complete(call, step)
-        except Exception as error:
-            raise ContractError(ended[0]) if ended else _provider_error(error) from None
-        # A provider that ignored the stop does not get its answer used.
-        if ended:
-            raise ContractError(ended[0])
-        step()
+            step()
+        except ContractError:
+            run.quarantine(reply)
+            raise
         return reply
 
     # After the call
 
     def _accept(
         self, reply: Any, identity: Identity, wanted: dict[str, Any], tools: list[dict[str, Any]],
-        counted: int, ceiling: dict[str, int], allowed: dict[str, Any], facts: dict[str, Any],
+        counted: int, ceiling: dict[str, int], allowed: dict[str, Any], run: "_Run",
     ) -> dict[str, Any]:
+        run.generation = "done"
+        try:
+            return self._read(reply, identity, wanted, tools, counted, ceiling, allowed, run)
+        except ContractError:
+            run.quarantine(reply)
+            raise
+
+    def _read(
+        self, reply: Any, identity: Identity, wanted: dict[str, Any], tools: list[dict[str, Any]],
+        counted: int, ceiling: dict[str, int], allowed: dict[str, Any], run: "_Run",
+    ) -> dict[str, Any]:
+        facts = run.facts
         if not isinstance(reply, Reply) or any(
             type(count) is not int or not 0 <= count <= _MOST_TOKENS for count in (reply.input_tokens, reply.output_tokens)
         ):
@@ -353,19 +484,21 @@ class Gateway:
             "cost_microunits": _cost(allowed["price"], reply.input_tokens, reply.output_tokens),
         }
         # Asked again, because a server can load something else between two calls.
-        if reply.identity != identity or self._ask(self.provider.describe) != identity:
+        if reply.identity != identity or self._describe(run) != identity:
             raise ContractError("identity_mismatch")
         # Fewer tokens than counted means that the prompt was cut.
         if reply.input_tokens != counted:
             raise ContractError("token_count_mismatch")
-        if reply.output_tokens > wanted["max_output_tokens"]:
-            raise ContractError("budget_exceeded")
         try:
             size = len(reply.text.encode()) + sum(
                 len(part.encode()) for item in reply.tool_calls for part in (item.id, item.name, item.arguments)
             )
         except (AttributeError, TypeError, UnicodeEncodeError):
             raise ContractError("malformed_reply") from None
+        # Known from here on: the right model reported it, for the prompt that was counted.
+        run.usage = {**facts["usage"], "output_bytes": size}
+        if reply.output_tokens > wanted["max_output_tokens"]:
+            raise ContractError("budget_exceeded")
         if size > ceiling["output_bytes"]:
             raise ContractError("reply_too_large")
         if reply.finish == "length":
@@ -388,30 +521,91 @@ class Gateway:
         value = None
         if wanted["response"] is not None and not proposals:
             value = read(reply.text, wanted["response"], "invalid_structured_output")
-        facts.update(response_digest=sha256(reply.text.encode()), tool_calls=len(proposals))
+        facts.update(response_digest=reply_digest(reply.text, proposals), tool_calls=len(proposals))
         return {"text": reply.text, "value": value, "tools": tuple(proposals)}
 
-    def _record(
-        self, state: str, reason: str, facts: dict[str, Any], inputs: list[dict[str, str]]
-    ) -> Record:
+    def _record(self, state: str, reason: str, run: "_Run") -> Record:
         # COMPLETED says that a well-formed reply arrived, not that it is right.
         outcome = {"COMPLETED": "NOT_APPLICABLE", "REFUSED": "DENY"}.get(state, "FAIL")
         with self.ledger.transaction():
             record = seal(
                 kind=RECEIPT,
                 subject_id=f"inference:receipt:{self.ledger.count(RECEIPT) + 1}",
-                payload={"schema_version": "1.0.0", "state": state, "reason": reason, **facts},
+                payload={"schema_version": "1.0.0", "state": state, "reason": reason, **run.facts},
                 purpose="evidence",
                 actor={"id": "execution:gateway", "role": "gateway"},
                 policy_epoch=self.ledger.epoch,
-                created_at=self.clock(),
-                inputs=inputs,
+                created_at=run.now,
+                inputs=run.inputs,
                 outcome=outcome,
                 reasons=[reason],
                 invalidated_by=["model_revoked", "profile_changed"],
             )
             self.ledger.append(record)
         return record
+
+
+@dataclass
+class _Run:
+    """What is known about the attempt being made. Everything that must last is in its record."""
+
+    facts: dict[str, Any]
+    inputs: list[dict[str, str]]
+    now: str = ""
+    until: float = 0.0
+    attempt: Record | None = None
+    generation: str = "none"
+    usage: dict[str, int] | None = None
+    quarantined: dict[str, Any] | None = None
+    thread: threading.Thread | None = None
+    seconds: dict[str, float] = field(default_factory=dict)
+    since: float = field(default_factory=time.perf_counter)
+
+    @property
+    def held(self) -> Record:
+        assert self.attempt is not None
+        return self.attempt
+
+    @property
+    def state(self) -> str | None:
+        return None if self.attempt is None else str(self.attempt["payload"]["state"])
+
+    def stage(self, name: str) -> None:
+        now = time.perf_counter()
+        self.seconds[name], self.since = now - self.since, now
+
+    def advance(self, attempts: Attempts, state: str, **changes: Any) -> None:
+        self.attempt = attempts.advance(self.held, state, self.now, **changes)
+        self.generation = self.attempt["payload"]["generation"]
+
+    def quarantine(self, reply: Any) -> None:
+        """An answer that arrived and must not be used. Only its digest and size are kept."""
+        text = getattr(reply, "text", None)
+        try:
+            data = text.encode() if isinstance(text, str) else None
+        except UnicodeEncodeError:
+            data = None
+        if data is not None:
+            self.generation = "done"
+            self.quarantined = {"digest": sha256(data), "bytes": len(data)}
+
+    def end(self, attempts: Attempts, reason: str, receipt: str) -> None:
+        """The last state. Usage is null as soon as a provider may have worked and did not say how much."""
+        if self.state == "GENERATING":
+            if self.usage is not None:
+                state = "SETTLED"
+            elif reason in _CANCELLED and self.thread is None:
+                state = "CANCELLED"
+            else:
+                state = "INDETERMINATE"
+        else:
+            state = "CANCELLED"
+        usage = self.usage if self.facts["provider_called"] else NOTHING
+        self.advance(
+            attempts, state, reason=reason, receipt=receipt, usage=usage, generation=self.generation,
+            quarantined=self.quarantined, provider_stopped=self.thread is None,
+            settled_by=None if usage is None else "gateway",
+        )
 
 
 def _provider_error(error: Exception) -> ContractError:

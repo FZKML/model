@@ -347,6 +347,37 @@ class BudgetTest(MetricsTest):
         self.budget.admit(self.one, 1, 100, NOW)
         Budget(self.world.ledger, "other", 100).admit(self.one, 1, 100, NOW)
 
+    def test_two_holders_of_one_budget_see_each_other(self) -> None:
+        other = Budget(self.world.ledger, "weekly", 100)
+        self.budget.admit(self.one, 1, 60, NOW)
+        self.assertEqual((other.charged(), self.budget.charged()), (60, 60))
+        other.settle(self.one, 1, 30, NOW)
+        self.assertEqual((other.charged(), self.budget.charged()), (30, 30))
+        other.admit(self.two, 1, 60, NOW)
+        self.refused("budget_overrun", self.budget.admit, self.one, 2, 20, NOW)
+
+    def test_what_was_rolled_back_is_not_remembered(self) -> None:
+        ledger = self.world.ledger
+        self.budget.admit(self.one, 1, 10, NOW)
+        with self.assertRaises(ZeroDivisionError), ledger.transaction():
+            self.budget.admit(self.two, 1, 50, NOW)
+            self.budget.admit(self.two, 2, 40, NOW)
+            self.assertEqual(self.budget.charged(), 100)
+            self.refused("budget_overrun", self.budget.admit, self.two, 3, 0, NOW)
+            raise ZeroDivisionError
+        self.assertEqual(self.budget.charged(), 10)
+        # The next record gets a number that was used before, and must still be seen.
+        Budget(ledger, "weekly", 100).admit(self.two, 1, 90, NOW)
+        self.assertEqual(self.budget.charged(), 100)
+
+    def test_a_record_is_read_once(self) -> None:
+        """A thousand attempts must not cost a million reads."""
+        with mock.patch.object(self.world.ledger, "reader", wraps=self.world.ledger.reader) as reader:
+            for number in range(1, 11):
+                self.budget.admit(self.one, number, 1, NOW)
+            self.budget.charged()
+            self.assertEqual(reader.load.call_count, 10)
+
     def test_a_budget_that_cannot_be_read_admits_nothing(self) -> None:
         ledger = Ledger()
         budget = Budget(ledger, "weekly", 100)

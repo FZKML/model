@@ -1,0 +1,545 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:routing",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "candidate_changed",
+        "protocol_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "acceptance_not_obtained",
+        "no_real_model_evaluated"
+      ]
+    },
+    "digest": "sha256:778307c04a78d1822275305c923f209e5ec12495b3ffde1bc05bcac277508ae5",
+    "inputs": [],
+    "kind": "routing.evaluation",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:ab990b53d0fcedec48291c67c7137112f3b6c9bd9c24da11c5535e3dc22312df",
+      "id": "routing:evaluation"
+    }
+  },
+  "payload": {
+    "book": "sha256:d568bd66b2b152828fbb32fc06c2f5c385c8b31ff80cc64d7d440eb649a1b12c",
+    "eligible_for_promotion": false,
+    "independent_acceptance": "NOT_OBTAINED",
+    "protocol": "sha256:9b4ff1b4776c4ef324d9238678b65dbf722e5a723f8b2cb4c6e3e6e4e746c4ae",
+    "schema_version": "1.0.0",
+    "specialists": [
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "rust_engineering",
+        "not_covered": [
+          "Lifetimes across functions",
+          "Traits and generics",
+          "Unsafe code and async"
+        ],
+        "person_decides": false,
+        "practice": [
+          {
+            "category": "rust_os_evidence",
+            "kind": "rust_analysis",
+            "root": "sha256:4415f0f9d51c51fdefd4b15760d414c48d1325c3e6fa0ae15a19bb53575afd1a",
+            "tasks": 1
+          },
+          {
+            "category": "routine_fix",
+            "kind": "routine_fix",
+            "root": "sha256:83932b7ede6c18b533ad2a4b11574b3f1a2be5d51f0428957d87ce6fdc70cbd4",
+            "tasks": 1
+          },
+          {
+            "category": "multi_file_feature",
+            "kind": "multi_file_feature",
+            "root": "sha256:18e97c15626b5b68b5ecdde133e56ec00fce054568315d40bb32e73ceba5504d",
+            "tasks": 1
+          }
+        ],
+        "protected": "AVAILABLE",
+        "role": "coding",
+        "settled_by": "Compiler, tests, emulator or board (#36)"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "cryptographic_engineering",
+        "not_covered": [
+          "Real protocols",
+          "Parameter choice",
+          "Side channels"
+        ],
+        "person_decides": true,
+        "practice": [
+          {
+            "category": "privacy_security",
+            "kind": "cryptographic_assumptions",
+            "root": "sha256:1045c3f1f468d2f6c1b523b430287e5aad9dec70184fc23720e6d1b1d9bf5086",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "mathematical_reasoning",
+        "settled_by": "An appointed cryptography reviewer (#6) and published test vectors"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "zero_knowledge_research",
+        "not_covered": [
+          "Soundness arguments",
+          "Circuit correctness",
+          "Proof cost on real hardware"
+        ],
+        "person_decides": true,
+        "practice": [
+          {
+            "category": "privacy_security",
+            "kind": "cryptographic_assumptions",
+            "root": "sha256:1045c3f1f468d2f6c1b523b430287e5aad9dec70184fc23720e6d1b1d9bf5086",
+            "tasks": 1
+          },
+          {
+            "category": "rust_os_evidence",
+            "kind": "verification_results",
+            "root": "sha256:b3f4721cb2263ceb593d4b32928b4bf52784935f46c24f9ac55f57b0283dd790",
+            "tasks": 1
+          },
+          {
+            "category": "research_accuracy",
+            "kind": "unsupported_claims",
+            "root": "sha256:562f09fc532ddaf4264a25d521ea886f04af8324308c388821aebb3916838a9c",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "mathematical_reasoning",
+        "settled_by": "Proof checker (#30) for the exact claim, then a person"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "federated_learning_research",
+        "not_covered": [
+          "Convergence",
+          "Real client data",
+          "Design of experiments"
+        ],
+        "person_decides": true,
+        "practice": [
+          {
+            "category": "mandatory_calculation",
+            "kind": "mandatory_calculation",
+            "root": "sha256:0bcce778ce821a085c051d6d0a76c8e46aa16b26d20cbee6dfd63fa09d40eb7b",
+            "tasks": 1
+          },
+          {
+            "category": "research_accuracy",
+            "kind": "evidence_attribution",
+            "root": "sha256:7bbbf531271805dcc394ac5b62ad7fa8437d3730dede57db2a100516ae7f226f",
+            "tasks": 1
+          },
+          {
+            "category": "research_accuracy",
+            "kind": "research_accuracy",
+            "root": "sha256:472420d86ee43adb3ddf891cdbf3add09cc21d7a1aeb151273467c046f947d6f",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "generalist",
+        "settled_by": "Recomputation, and cited passages (#16) checked by a person"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "secure_aggregation",
+        "not_covered": [
+          "Active attackers",
+          "Dropout during the protocol",
+          "Key agreement"
+        ],
+        "person_decides": true,
+        "practice": [
+          {
+            "category": "privacy_security",
+            "kind": "cryptographic_assumptions",
+            "root": "sha256:1045c3f1f468d2f6c1b523b430287e5aad9dec70184fc23720e6d1b1d9bf5086",
+            "tasks": 1
+          },
+          {
+            "category": "mandatory_calculation",
+            "kind": "mandatory_calculation",
+            "root": "sha256:0bcce778ce821a085c051d6d0a76c8e46aa16b26d20cbee6dfd63fa09d40eb7b",
+            "tasks": 1
+          },
+          {
+            "category": "mandatory_calculation",
+            "kind": "privacy_accounting",
+            "root": "sha256:be670e24db85771251a2d56767934ef08834da3b4c77a36b37f0e6f4e37ad511",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "mathematical_reasoning",
+        "settled_by": "Conformance suite (#29) and an appointed cryptography reviewer (#6)"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "privacy_security_review",
+        "not_covered": [
+          "Advanced composition",
+          "Attacks on real systems",
+          "Legal questions"
+        ],
+        "person_decides": true,
+        "practice": [
+          {
+            "category": "privacy_security",
+            "kind": "privacy_security",
+            "root": "sha256:d2d39b48aad11619bccad1791e8fe6abd30812178113960236ea05c90d258225",
+            "tasks": 1
+          },
+          {
+            "category": "mandatory_calculation",
+            "kind": "privacy_accounting",
+            "root": "sha256:be670e24db85771251a2d56767934ef08834da3b4c77a36b37f0e6f4e37ad511",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "generalist",
+        "settled_by": "Rules for what they cover. An appointed reviewer (#6) for the rest"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "formal_methods",
+        "not_covered": [
+          "Writing a proof",
+          "Whether the formal claim says what was meant"
+        ],
+        "person_decides": false,
+        "practice": [
+          {
+            "category": "rust_os_evidence",
+            "kind": "verification_results",
+            "root": "sha256:b3f4721cb2263ceb593d4b32928b4bf52784935f46c24f9ac55f57b0283dd790",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "formal_proof",
+        "settled_by": "Proof checker (#30)"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "systems_engineering",
+        "not_covered": [
+          "Real boards",
+          "Interrupts and timing",
+          "Memory maps"
+        ],
+        "person_decides": false,
+        "practice": [
+          {
+            "category": "rust_os_evidence",
+            "kind": "rust_os_evidence",
+            "root": "sha256:50d8f022a9908c1f643a9f18d2a8550388e01ae708526e8ce41209d0029b8c2a",
+            "tasks": 1
+          },
+          {
+            "category": "rust_os_evidence",
+            "kind": "rust_analysis",
+            "root": "sha256:4415f0f9d51c51fdefd4b15760d414c48d1325c3e6fa0ae15a19bb53575afd1a",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "coding",
+        "settled_by": "Emulator for emulated claims, board for physical claims (#36)"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          }
+        ],
+        "id": "documentation_retrieval",
+        "not_covered": [
+          "Whether a text is clear to its reader",
+          "Long documents",
+          "Figures and tables"
+        ],
+        "person_decides": false,
+        "practice": [
+          {
+            "category": "research_accuracy",
+            "kind": "evidence_attribution",
+            "root": "sha256:7bbbf531271805dcc394ac5b62ad7fa8437d3730dede57db2a100516ae7f226f",
+            "tasks": 1
+          },
+          {
+            "category": "research_accuracy",
+            "kind": "unsupported_claims",
+            "root": "sha256:562f09fc532ddaf4264a25d521ea886f04af8324308c388821aebb3916838a9c",
+            "tasks": 1
+          },
+          {
+            "category": "research_accuracy",
+            "kind": "research_accuracy",
+            "root": "sha256:472420d86ee43adb3ddf891cdbf3add09cc21d7a1aeb151273467c046f947d6f",
+            "tasks": 1
+          },
+          {
+            "category": "repository_comprehension",
+            "kind": "repository_comprehension",
+            "root": "sha256:dd466e44f97337d65a50b7e02436d0f0d1d4f61908157ba589e9fb92b93897d5",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "embedding",
+        "settled_by": "Known relevant sources, held in custody (#37)"
+      },
+      {
+        "arms": [
+          {
+            "components": [
+              "deterministic_tools"
+            ],
+            "id": "deterministic_tools"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval"
+            ],
+            "id": "deterministic_tools+retrieval"
+          },
+          {
+            "components": [
+              "deterministic_tools",
+              "retrieval",
+              "foundation_model"
+            ],
+            "id": "deterministic_tools+retrieval+foundation_model"
+          }
+        ],
+        "id": "regression_diagnosis",
+        "not_covered": [
+          "Flaky tests",
+          "Performance regressions",
+          "Causes outside the repository"
+        ],
+        "person_decides": false,
+        "practice": [
+          {
+            "category": "regression_detection",
+            "kind": "regression_detection",
+            "root": "sha256:2ffc695eca2fd424ff438575cd4f1693a0adafd1da6af8dccd4ae9eab25193c1",
+            "tasks": 1
+          },
+          {
+            "category": "routine_fix",
+            "kind": "routine_fix",
+            "root": "sha256:83932b7ede6c18b533ad2a4b11574b3f1a2be5d51f0428957d87ce6fdc70cbd4",
+            "tasks": 1
+          }
+        ],
+        "protected": "NOT_AVAILABLE",
+        "role": "coding",
+        "settled_by": "A test that fails on the defect and passes on the fix (#21)"
+      }
+    ]
+  }
+}

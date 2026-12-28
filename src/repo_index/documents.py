@@ -133,7 +133,7 @@ def json_document(text: str) -> dict:
         else [],
         "refs": sorted(refs),
         "keys": sorted(top),
-        "lines": text.count("\n") + 1,
+        "lines": max(1, len(split_lines(text))),
         "mentions": sorted({m for s in strings for m in mentions(s)}),
     }
 

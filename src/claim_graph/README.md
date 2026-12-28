@@ -69,6 +69,23 @@ reviewer.
 there are prose, so each claim is read as holding for every input. Digests come from the files at that
 commit, and Core's recorded digests become the pins.
 
+## Reading papers
+
+`papers.load_papers(catalogue, read, recorded_by=…)` gives nodes and edges for a [literature
+catalogue](../../docs/research/literature/README.md) of version 1.2.0. They can stand in one graph with runs and
+reviews, and four things stay apart:
+
+| Node | Is | Can be supported by |
+|---|---|---|
+| `result:` | What a paper claims, about its own model | A proof or analysis that somebody records here. Never by the paper |
+| `assertion:` | That some code does what the paper describes. Property `conformance` only | Tests or a proof about that code |
+| Observation, added by others | What was measured here | |
+| `reproduction`, added by others | A rerun of such a run | |
+
+A dispute contests the result. A withdrawn source takes every result down that relies on it. An assumption
+that the code violates contests the assertion. A changed file ends it. A replication that a paper reports is
+that paper's statement and not a `reproduction` here. A `limitation` says how the source showed its result.
+
 ## From claim to code
 
 ```bash

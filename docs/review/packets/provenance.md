@@ -23,6 +23,7 @@ A review covers these commits only.
 - `src/recovery/`
 - `src/register/`
 - `src/remote_evidence/`
+- `src/semantic_overlay/`
 - `src/source_identity/`
 - `src/spec_graph/`
 - `src/traceability/`

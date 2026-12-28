@@ -1,133 +1,178 @@
 # Decisions for the owner (#1)
 
-One packet per decision: the question, the facts, the options, a proposal, and what follows. Facts are from `main` at
-`4409df2` on 2026-12-25.
+One packet per decision. Facts are from `main` at `39bb59d` on 2026-12-27.
+[`status.md`](status.md) lists the issues that wait for each one, by the same numbers.
 
 **The proposals come from an AI session and decide nothing.** A decision counts once the owner records it in the
 issue. No agent may certify, sign or accept for a person. Nothing here is legal advice.
 
-| | Decision | Blocks |
-|---|---|---|
-| 1 | [Sign-off of agent-written commits](#1-sign-off-dco) | A clean contribution record |
-| 2 | [Licence](#2-licence) | Reuse of anything here |
-| 3 | [ADR 0001](#3-adr-0001-boundaries-language-and-storage) | #2 |
-| 4 | [ADR 0002](#4-adr-0002-eleven-fields-detached-payload) | #2 |
-| 5 | [Independent reviewers](#5-independent-reviewers) | **Every level** |
-| 6 | [Research register and originals](#6-research-register-and-private-originals) | **L0**, and so every level |
-| 7 | [Missing thresholds and task numbers](#7-thresholds-and-task-numbers) | L1 to L3 |
-| 8 | [Who writes the fresh tasks](#8-author-of-the-fresh-tasks) | L1 to L3, L5 |
-| 9 | [Execution host and first models](#9-execution-host-and-first-models) | Any real measurement |
-| 10 | [CI controls](#10-ci-controls) | L2 |
-| 11 | [The 22 readiness requirements](#11-the-22-readiness-requirements) | Every claim |
+| | Decision | State | Blocks |
+|---|---|---|---|
+| 1 | [Sign-off of agent-written commits](#1-sign-off-dco) | Open | A clean contribution record |
+| 2 | [Licence](#2-licence) | Open | Reuse of anything here |
+| 3 | [ADR 0001](#3-adr-0001-boundaries-language-and-storage) | Open | #2 |
+| 4 | [ADR 0002](#4-adr-0002-eleven-fields-detached-payload) | Open | #2 |
+| 5 | [Independent reviewers](#5-independent-reviewers) | Open | **Every level** |
+| 6 | [Research register and originals](#6-research-register-and-private-originals) | Open | **L0**, and so every level |
+| 7 | [Missing thresholds and task numbers](#7-thresholds-and-task-numbers) | Open | L1 to L3 |
+| 8 | [Who writes the fresh tasks](#8-author-of-the-fresh-tasks) | Open | L1 to L3, L5 |
+| 9 | [Execution host and first models](#9-execution-host-and-first-models) | Open | Any real measurement |
+| 10 | [CI controls](#10-ci-controls) | **Decided 2026-12-25** | – |
+| 11 | [The 22 readiness requirements](#11-the-22-readiness-requirements) | Open | Every claim |
 
 If there is time for one, take 5. Nothing can pass without it, whatever else is decided.
 
-Decisions about hardware, the OS signing key and Core's test vectors are prepared in
-[#123](https://github.com/FZKML/model/pull/123), with one review packet per domain.
+Decisions about the reference board, the OS signing key and Core's test vectors are in
+[the page of #6](../review/owner-decisions.md). They are not repeated here.
 
 ## 1. Sign-off (DCO)
 
-**Question.** Who certifies commits that an agent wrote, and how?
+**Decide.** Who certifies commits that an agent wrote, and how?
 
-**Facts.** `CONTRIBUTING.md` requires a sign-off under the DCO 1.1, says that an agent cannot give one, and says that
-such pull requests are not ready to merge until this is decided. All 141 commits on `main` that are not merges were
-written by agents. None has a sign-off. They are merged already.
+**Evidence today.** `CONTRIBUTING.md` requires a sign-off under the DCO 1.1 and says that an agent cannot give one. `main` has 248 commits
+that are not merges. 245 name an agent as author, 3 a person. **None has a sign-off**, and all are merged.
 
-| Option | For | Against |
-|---|---|---|
-| A. A maintainer reads the listed commits and signs one statement that names them by range | Keeps history and every recorded commit id | The maintainer must really be able to certify each one |
-| B. The rule changes: agent commits need a named human sponsor instead | Matches how the work is done | Differs from FZKML/fzkml |
-| C. History is rewritten with sign-offs | Looks uniform | **Breaks every recorded commit id**, in matrices, receipts and review records |
+| Option | Consequence |
+|---|---|
+| A. A maintainer reads the listed commits and signs one statement that names them by range | Keeps history and every recorded commit id. The maintainer must really be able to certify each one |
+| B. The rule changes: agent commits need a named human sponsor instead | Matches how the work is done. Differs from FZKML/fzkml |
+| C. History is rewritten with sign-offs | **Breaks every recorded commit id**, in matrices, receipts and review records |
 
 **Proposal.** A for what is merged, and one written rule for the future. Not C. Take legal advice on whether the DCO's
 wording fits text written by a machine.
 
-**Afterwards.** #2 updates `CONTRIBUTING.md`. A check for sign-offs can be added only once the rule is known.
+| | |
+|---|---|
+| Blocks | #2. No code waits for it |
+| Independent reviewer | None. Only the person who certifies can do it |
+| Goes on without it | Everything. Pull requests keep saying that the sign-off is missing |
 
 ## 2. Licence
 
-**Question.** Is Apache-2.0 the licence of this repository?
+**Decide.** Is Apache-2.0 the licence of this repository?
 
-**Facts.** `LICENSE` is a byte-exact copy of the file in FZKML/fzkml, and GitHub shows the repository as Apache-2.0. No
-record shows that the owner chose it here. The repository is public. The direct and transitive Python dependencies
-are under MIT, with one under PSF-2.0. No model, dataset or package is included.
+**Evidence today.** `LICENSE` is a byte-exact copy of the file in FZKML/fzkml. The repository is public, and GitHub shows it as Apache-2.0.
+No record shows that the owner chose it here. The Python dependencies are under MIT, with one under PSF-2.0. No model,
+dataset or package is included.
 
-| Option | For | Against |
-|---|---|---|
-| A. Confirm Apache-2.0 | Same as Core, includes a patent grant | Cannot be taken back for copies already made |
-| B. Choose another | | Mixing with Core needs a check first |
-| C. Reserve all rights for now | Leaves the choice open | The public file already says otherwise |
+| Option | Consequence |
+|---|---|
+| A. Confirm Apache-2.0 | Same as Core, with a patent grant. Cannot be taken back for copies already made |
+| B. Choose another | Mixing with Core needs a check first |
+| C. Reserve all rights for now | Contradicts the public file, which has to be removed |
 
 **Proposal.** A, together with decision 1. Whether text written by a machine is protected at all differs by country, so
 ask a lawyer before relying on it.
 
+| | |
+|---|---|
+| Blocks | #2, and anyone who wants to reuse this code |
+| Independent reviewer | None in #6. A lawyer, if the answer matters commercially |
+| Goes on without it | Everything here. Do not copy code between this repository and another until it is decided |
+
 ## 3. ADR 0001, boundaries, language and storage
 
-**Question.** Accept [ADR 0001](../adr/0001-boundaries.md)?
+**Decide.** Accept [ADR 0001](../adr/0001-boundaries.md)?
 
-**Facts.** All modules on `main` already follow it: Python, SQLite, JSON Schema files, one package per module. The check
-passes on Python 3.13 and 3.11. No module writes to Core or OS. The record's own condition for a new look, more than
-one host that writes, has not occurred.
+**Evidence today.** All modules on `main` follow it: Python, SQLite, JSON Schema files, one package per module. The check passes on Python
+3.13 and 3.11. No module writes to Core or OS. The record's own reason for a new look, more than one host that writes, has
+not occurred.
 
-| Option | Follows |
+| Option | Consequence |
 |---|---|
 | A. Accept | Later changes need a new record |
-| B. Accept, but review the storage choice before a second host writes | The same, with a fixed trigger |
+| B. Accept, and look at storage again before a second host writes | The same, with a fixed trigger |
 | C. Reject | Every module is affected |
 
-**Proposal.** B. The trigger is already in the text; name who watches it.
+**Proposal.** B. The trigger is already in the text. Name who watches it.
+
+| | |
+|---|---|
+| Blocks | #2 |
+| Independent reviewer | `governance` and `software` |
+| Goes on without it | All modules. #165 and #159 make lookups faster inside the same storage |
 
 ## 4. ADR 0002, eleven fields, detached payload
 
-**Question.** Accept [ADR 0002](../adr/0002-detached-payload.md)?
+**Decide.** Accept [ADR 0002](../adr/0002-detached-payload.md)?
 
-**Facts.** Every record on `main` uses it. Several open pull requests add version 1.1.0 of a payload. In each case the
-envelope stayed the same and old records still load. That is the behaviour the record promises.
+**Evidence today.** Every record on `main` uses it. 30 schemas now have a version 1.1.0. In each case the envelope stayed the same and old
+records still load, as the record promises.
 
-**The price of changing it later is high:** every digest, and so every review, verdict and receipt, would have to be made
-again.
+| Option | Consequence |
+|---|---|
+| A. Accept | Digests made from now on stay valid |
+| B. Change it now | Every digest, review, verdict and receipt has to be made again. All of them are synthetic today |
+| C. Change it after the first real verdict | The same, but real evidence and real signatures are lost |
 
-**Proposal.** Accept before the first real verdict exists.
+**Proposal.** A, before the first real verdict exists.
+
+| | |
+|---|---|
+| Blocks | #2 |
+| Independent reviewer | `governance` and `cryptography` |
+| Goes on without it | All modules |
 
 ## 5. Independent reviewers
 
-**Question.** Who reviews, for which of the [13 domains](../review/README.md)?
+**Decide.** Who reviews, for which of the [13 domains](../review/README.md), and until when?
 
-**Facts.** Nobody is appointed. Every verdict needs an accepted review, and every level needs one more over all its
-verdicts. The code refuses a reviewer who wrote the change, or whose side did. All AI sessions here are run by one
-person, so they count as one side.
+**Evidence today.** Nobody is appointed. Every verdict needs an accepted review, and every level needs one more over all its verdicts. The
+code refuses a reviewer who wrote the change, or whose side did. All AI sessions here are run by one person, so they count
+as one side. A [packet](../review/packets/README.md) is ready for each domain.
 
-| Option | For | Against |
-|---|---|---|
-| A. Start with the domains L0 needs: governance, provenance, rights | Smallest useful start | L1 and above still wait |
-| B. Appoint all 13 | Complete | Hard to find people for each |
-| C. Accept AI review as independent | Quick | **The rules forbid it**, and it would make every later result worthless |
+| Option | Consequence |
+|---|---|
+| A. Start with the domains L0 needs: governance, provenance, rights | Smallest useful start. L1 and above still wait |
+| B. Appoint all 13 | Complete, but hard to find people for each |
+| C. Accept AI review as independent | **The rules forbid it**, and it would make every later result worthless |
 
 **Proposal.** A, governance first, because the rules for every other review depend on it. One person can hold several
-domains. Someone who reports to the owner may still be on the owner's side;
-that must be stated in the appointment.
+domains. Someone who reports to the owner may still be on the owner's side, and the appointment must say so.
+
+| | |
+|---|---|
+| Blocks | Every issue, and every level |
+| Independent reviewer | This is the decision |
+| Goes on without it | Engineering, and tests on invented data. Nothing can be accepted |
 
 ## 6. Research register and private originals
 
-**Question.** Where is the authoritative register (#4), and who may read the historical package (#3, #7) and the private
-threat matrix (#5)?
+**Decide.** Where is the authoritative register (#4), and who may read the historical package (#3, #7) and the
+private threat matrix (#5)?
 
-**Facts.** No session has found the register or can read the originals. The import and comparison tools are written and
-tested on invented rows. L0 carries the block `authoritative_register_unresolved`, which only a reviewed change can
+**Evidence today.** An [audit of 2026-12-27](https://github.com/FZKML/model/issues/1) reports that the package, its checksum list and the project
+folder were found. **Nobody has checked their bytes, rights or origin.** It also says that the tracker in use is not the
+register of 28 tabs, and that this register was not found. No session here has seen any of it. The import and comparison
+tools work on invented rows. L0 carries the block `authoritative_register_unresolved`, which only a reviewed change can
 remove.
 
-The exact list of what to supply is in [#129](https://github.com/FZKML/model/pull/129).
+| Option for the register | Consequence |
+|---|---|
+| A. The register is found and named | It can be confirmed, then compared in a dry run |
+| B. It is lost, and the owner approves a new starting point | The requirement `authoritative_register` has to be decided again. The new register proves nothing about the old rows |
+| C. Leave it open | L0 stays blocked. Nothing breaks |
 
-**Proposal.** Name the register and its owner first. If it does not exist, say so: then the requirement itself has to be
-decided again, not worked around. Evaluator answers stay out of this in every case.
+| Option for the originals | Consequence |
+|---|---|
+| A. One session gets read-only access to one folder | Comparison can be run at once. That account must not reach evaluator folders |
+| B. The owner runs the comparison and publishes only the summary | No access is given. The owner has to run the tools where the files are readable |
+
+**Proposal.** For the originals B, because no session needs access then. For the register, say first whether A or B is true.
+Evaluator answers stay out of this in every case. The exact list is in [l0-private-inputs.md](l0-private-inputs.md).
+
+| | |
+|---|---|
+| Blocks | #3, #4, #7, part of #5, and #15 for real papers. L0 |
+| Independent reviewer | `provenance` and `rights` |
+| Goes on without it | Contracts and validation for the import, on invented data |
 
 ## 7. Thresholds and task numbers
 
-**Question.** Which results are good enough in four categories, and how many tasks show it?
+**Decide.** Which results are good enough in four categories, and how many tasks show it?
 
-**Facts.** Research accuracy, privacy and security, Rust and OS evidence, and regression detection have no threshold.
-On `main`, a system that fails all four can still meet both levels.
-[#94](https://github.com/FZKML/model/pull/94) closes that: a missing threshold leaves the level unassessed.
+**Evidence today.** Research accuracy, privacy and security, Rust and OS evidence, and regression detection have no threshold. While one is
+missing, no level can be met. No fresh task exists.
 
 | Category | Proposed, supervised | Proposed, independent |
 |---|---|---|
@@ -136,60 +181,99 @@ On `main`, a system that fails all four can still meet both levels.
 | Rust and OS evidence | 80 % | 95 % |
 | Regression detection | 80 % | 95 % |
 
-Tasks per product under these thresholds:
+Tasks for each product under these thresholds:
 
 | | Just enough if nothing goes wrong | Enough for a fair chance |
 |---|---|---|
 | Supervised | 124 | 500 |
 | Independent | 604 | 1,130 |
 
-- To show 99 % regression-free patches with 95 % confidence takes **299 accepted patches without one regression**, for
-  Core and again for OS.
-- That minimum is harsh: a system that is truly right 99.7 % of the time passes it only 41 % of the time.
-- The present plans of 150 and 500 tasks cover both products together, so neither can show the independent level.
+To show 99 % regression-free patches with 95 % confidence takes **299 accepted patches without one regression**, for Core
+and again for OS. A system that is truly right 99.7 % of the time passes that only 41 % of the time.
 
-**Proposal.** Decide the four thresholds now. Start with the supervised plan only, and keep its tasks out of any later
-independent evaluation.
+| Option | Consequence |
+|---|---|
+| A. Accept the proposed thresholds | Task numbers above apply. The present plans of 150 and 500 tasks cover both products together and cannot show the independent level |
+| B. Set others | `scorecard.shortfalls` gives the new numbers ([protocol](../../benchmarks/protocol/README.md)) |
+| C. Lower them to fit a budget | Fewer tasks, and a level that says less than its name |
+
+**Proposal.** A, now. Start with the supervised plan only, and keep its tasks out of any later independent evaluation.
+
+| | |
+|---|---|
+| Blocks | #38, and through it #171 and #172. L1 to L3 |
+| Independent reviewer | `evaluation`, and `machine_learning` for the numbers |
+| Goes on without it | Practice tasks (#163) and the planner (#172) |
 
 ## 8. Author of the fresh tasks
 
-**Question.** Who writes, holds and grades new tasks?
+**Decide.** Who writes, holds and grades new tasks?
 
-**Facts.** The 50 historical tasks count as exposed and serve for regression only. Custody, screening and scoring code
-exists. Tasks written by a session of this programme can never be blind.
+**Evidence today.** The 50 historical tasks count as exposed and serve for regression only. Custody, screening and scoring code exists. Tasks
+written by a session of this programme can never be blind.
 
-**Proposal.** One author and one custodian from outside engineering, on different sides, with storage that no engineering
-account can read.
+| Option | Consequence |
+|---|---|
+| A. One author and one custodian from outside engineering, on different sides | Results can count as independent |
+| B. One outside person does both | Cheaper. The code refuses to let an author score their own tasks (`same_author_scoring`) |
+| C. Engineering writes them | Practice only, for ever |
+
+**Proposal.** A, with storage that no engineering account can read.
+
+| | |
+|---|---|
+| Blocks | #17, #37, #38. L1 to L3 and L5 |
+| Independent reviewer | `evaluation`. Not the author or the custodian |
+| Goes on without it | Practice tasks, which never count as an evaluation |
 
 ## 9. Execution host and first models
 
-**Question.** Where may untrusted work run (#21, #22), and which model may be fetched first (#10, #11, #39)?
+**Decide.** Where may untrusted work run (#21, #22), and which model may be fetched first (#10, #11, #39)?
 
-**Facts.** Execution is disabled everywhere. No model was fetched, and no candidate has a rights decision. The weights
-alone of the largest candidate need about 159 GB at 16 bits and about 40 GB at 4 bits.
+**Evidence today.** Execution is disabled everywhere, and every worker is a mock. No model was fetched, and no candidate has a rights
+decision. The largest candidate needs about 159 GB for its weights at 16 bits and about 40 GB at 4 bits.
 
-**Proposal.** After the threat review of #21, approve one small embedding model first: about 1.2 GB, no generated code, and
-a real baseline to beat in lexical search. Decide the coding model once a host exists. Hosted models stay off until
-someone decides which data may leave.
+| Option for the host | Consequence |
+|---|---|
+| A. Separate Linux server, B. second Mac, C. machine erased after each job, or wait | Compared in [the packet of #22](../infra/isolation/owner-decision.md), with sizes, costs to clarify and who judges |
+
+| Option for the first model | Consequence |
+|---|---|
+| A. A small embedding model, about 1.2 GB | Generates no code. Lexical search is a real baseline to beat |
+| B. A coding model | Needs the host first, and a small general model as its baseline |
+| C. A hosted model | Someone must first decide which data may leave |
+| D. None yet | Everything stays on mocks. Nothing breaks |
+
+**Proposal.** For the host, A as a trial. For the model, A, once its rights are decided and it can be acquired through
+quarantine. #162 prepares the checklist.
+
+| | |
+|---|---|
+| Blocks | #12, #21, #22, #23 for real runs. #10, #11, #19, #39, #40 for real models |
+| Independent reviewer | `ci_security` for the host, `rights` and `machine_learning` for the model |
+| Goes on without it | Mocks, capacity estimates (#161) and the preflight (#162) |
 
 ## 10. CI controls
 
-**Question.** Are the six controls about artifacts and logs satisfied by code that is switched off?
+**Decided on 2026-12-25. Nothing to do.** c02, c04, c05, c09, c10 and c11 stay open until a component downloads artifacts or
+logs, and that component must pass them. There is no "not applicable".
 
-**Facts.** The owner decided on 2026-12-25 that c02, c04, c05, c09, c10 and c11 stay open until a component downloads
-artifacts or logs, and that it must pass them. [#118](https://github.com/FZKML/model/pull/118) adds such code, unused and
-switched off. [#91](https://github.com/FZKML/model/pull/91) and [#93](https://github.com/FZKML/model/pull/93) address
-c01, c03 and c12.
+**Evidence today.** At `93f0d20` the collector passes c01, c03, c06, c07, c08 and c12. The six others pass only in code that
+is switched off, which does not close them ([results](../verification/ci/results.md)).
 
-**Proposal.** Keep the decision as it is. Test results for switched-off code are recorded apart and do not close a control.
+| | |
+|---|---|
+| Blocks | `ci_controls` at L2 |
+| Independent reviewer | `ci_security` |
+| Goes on without it | Everything below L2 |
 
 ## 11. The 22 readiness requirements
 
-**Question.** Are these the right requirements, at the right levels?
+**Decide.** Are these the right requirements, at the right levels?
 
-**Facts.** They were derived from the issues by the session of #43. "Model" means the evidence is about this repository.
-"Product" means Core and OS each need their own. "What exists" is code tested on invented data, or a finding from reading
-the public source. **None of the 22 has a verdict.**
+**Evidence today.** They were derived from the issues by the session of #43. "Model" means the evidence is about this repository. "Product"
+means Core and OS each need their own. "What exists" is code tested on invented data, or a finding from reading the public
+source. **None of the 22 has a verdict.**
 
 | Level | Requirement | About | Issues | What exists | What would satisfy it |
 |---|---|---|---|---|---|
@@ -216,11 +300,21 @@ the public source. **None of the 22 has a verdict.**
 | L5 | `improvement_repeated` | Product | #32 | Experiment records | The same, a second time |
 | L5 | `rollback_rehearsal` | Model | #43 | Rollback in the ledger | A rehearsal that restores a real earlier state |
 
-Points to decide with it:
+| Option | Consequence |
+|---|---|
+| A. Confirm all | Claims can be judged against them once there are reviewers |
+| B. Confirm L0 to L2 now, L3 to L5 after the first real scorecard | The first levels can start, and nothing far away is fixed without experience |
+| C. Change some | `criteria.json` is code, so it needs a review like any other change |
 
-- **`history_reconciled` cannot be met** while nobody can read the originals (decision 6).
-- **`release_traceability` at L4** means that no team level is possible before both products publish releases.
-- `criteria.json` is part of the code, so a change to it needs review like any other. A claim does not
-  notice when a requirement keeps its name and changes its meaning.
+Two points to decide with it:
 
-**Proposal.** Confirm L0 to L2 now, and look at L3 to L5 again after the first real scorecard.
+- `history_reconciled` cannot be met while nobody compares the originals (decision 6).
+- `release_traceability` at L4 means that no team level is possible before both products publish releases.
+
+**Proposal.** B.
+
+| | |
+|---|---|
+| Blocks | #43, and every claim about a level |
+| Independent reviewer | `governance` |
+| Goes on without it | Rules and tests of the ledger. No claim can be made |

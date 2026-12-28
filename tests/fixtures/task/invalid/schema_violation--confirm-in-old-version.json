@@ -1,0 +1,34 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:security",
+      "role": "security_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:ae56aed296ee8e97562a04fdfb8e00a98da62abe363457c4a405a8d07e8794e3",
+    "inputs": [],
+    "kind": "task.order",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:99b0f64542b36cb4bb54d624610124184241765cfc9b50ff8ac26e7aecce5d2e",
+      "id": "synthetic:task.order"
+    }
+  },
+  "payload": {
+    "action": "confirm_stopped",
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "schema_version": "1.0.0"
+  }
+}

@@ -11,6 +11,8 @@
         "critical_regression",
         "evidence_withdrawn",
         "expired",
+        "hardware_changed",
+        "model_changed",
         "source_commit_changed",
         "unauthorized_action"
       ],
@@ -19,7 +21,7 @@
         "status_only"
       ]
     },
-    "digest": "sha256:0b5ea57531d4280f7424379483b280474be4f45839e29d66fd7da29f9ed4078f",
+    "digest": "sha256:84b792fe78e2f950ccf0944df3baaee987ce363c6ca72948d715f3d36f1081b5",
     "inputs": [],
     "kind": "readiness.status",
     "policy_epoch": 0,
@@ -27,7 +29,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:ebb2450278a5533203c7d1b748ba108fce943698504aa3dbbf602a0d89a83bac",
+      "digest": "sha256:4ce5b010e668ee5726f487ab60fd4026aaa3fe14e9c21111551955545ae9d995",
       "id": "readiness:os:kernel"
     }
   },
@@ -92,7 +94,11 @@
       }
     ],
     "open_events": [],
+    "platform": {
+      "hardware": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "model": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    },
     "product": "os",
-    "schema_version": "1.0.0"
+    "schema_version": "1.1.0"
   }
 }

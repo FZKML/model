@@ -1,0 +1,369 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:trial-replay",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "component_changed",
+        "plan_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "acceptance_not_obtained",
+        "synthetic_replies"
+      ]
+    },
+    "digest": "sha256:1c3716a489b9e18f165d83d75477dcfde86139c139e0dd4663bd00178535a754",
+    "inputs": [
+      {
+        "digest": "sha256:83505e04355fcab60af14cb415fbf7081f63bb9cc0d5b25e58dbc0befd6419c4",
+        "id": "trial_replay:generalist",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:c94522869508bccb24a321f082c0f73dee1d55415c395089512f422a2e39ddbc",
+        "id": "metrics:summary:replay:alpha",
+        "revision": "1",
+        "role": "summary"
+      },
+      {
+        "digest": "sha256:fe36977ddefbc9203025cd65398c3ba0018731efdd1e0b2d2fc40dcc0806a490",
+        "id": "metrics:summary:replay:beta",
+        "revision": "1",
+        "role": "summary"
+      },
+      {
+        "digest": "sha256:89d9000f4f52f29ca09a79eb63142bbd5fec13014d04d722c78f6344c78ef4e0",
+        "id": "metrics:summary:replay:rules",
+        "revision": "1",
+        "role": "summary"
+      }
+    ],
+    "kind": "trial_replay.report",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d98eb1d554e80ef87f00ff80544e9fa94c27b241da72ead694a64d63140a0dae",
+      "id": "trial_replay:generalist"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "accelerator_bytes": {
+          "highest_known": null,
+          "missing": 2
+        },
+        "attempt_ms": {
+          "count": 0,
+          "median": null,
+          "missing": 2,
+          "p95": null
+        },
+        "attempts": {
+          "calls": 0,
+          "reasons": [
+            {
+              "code": "rules_applied",
+              "count": 2
+            }
+          ],
+          "retries": 0,
+          "states": {
+            "BUDGET_STOP": 0,
+            "CANCELLED": 0,
+            "COMPLETED": 2,
+            "FAILED": 0,
+            "OVER_BUDGET": 0,
+            "OVER_MEMORY": 0,
+            "REFUSED": 0,
+            "TIMED_OUT": 0,
+            "TOO_LATE": 0
+          },
+          "total": 2
+        },
+        "cost_micros": {
+          "charged": 0,
+          "known": 0,
+          "missing": 0
+        },
+        "cost_per_accepted": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "cost_status": "NO_ACCEPTED_RESULTS",
+        "id": "rules",
+        "input_tokens": {
+          "known": 0,
+          "missing": 0
+        },
+        "output_tokens": {
+          "known": 0,
+          "missing": 0
+        },
+        "peak_bytes": {
+          "highest_known": null,
+          "missing": 2
+        },
+        "practice": {
+          "abstained": 2,
+          "correct": 0,
+          "incorrect": 0,
+          "invalid": 0,
+          "no_answer": 0,
+          "timed_out": 0
+        },
+        "reviews": {
+          "cost_micros": {
+            "known": 0,
+            "missing": 0
+          },
+          "count": 0,
+          "seconds": {
+            "known": 0,
+            "missing": 0
+          },
+          "unreviewed": 2
+        },
+        "summary": "sha256:89d9000f4f52f29ca09a79eb63142bbd5fec13014d04d722c78f6344c78ef4e0",
+        "task_ms": {
+          "count": 0,
+          "median": null,
+          "missing": 2,
+          "p95": null
+        },
+        "tasks": {
+          "answered": 2,
+          "not_run": 0,
+          "over_budget": 0,
+          "over_memory": 0,
+          "timed_out": 0,
+          "unavailable": 0
+        }
+      },
+      {
+        "accelerator_bytes": {
+          "highest_known": 700,
+          "missing": 0
+        },
+        "attempt_ms": {
+          "count": 1,
+          "median": 1000,
+          "missing": 1,
+          "p95": 1000
+        },
+        "attempts": {
+          "calls": 2,
+          "reasons": [
+            {
+              "code": "provider_failed",
+              "count": 1
+            },
+            {
+              "code": "reply_accepted",
+              "count": 1
+            }
+          ],
+          "retries": 0,
+          "states": {
+            "BUDGET_STOP": 0,
+            "CANCELLED": 0,
+            "COMPLETED": 1,
+            "FAILED": 1,
+            "OVER_BUDGET": 0,
+            "OVER_MEMORY": 0,
+            "REFUSED": 0,
+            "TIMED_OUT": 0,
+            "TOO_LATE": 0
+          },
+          "total": 2
+        },
+        "cost_micros": {
+          "charged": 4472,
+          "known": 120,
+          "missing": 1
+        },
+        "cost_per_accepted": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "cost_status": "COST_INCOMPLETE",
+        "id": "alpha",
+        "input_tokens": {
+          "known": 100,
+          "missing": 1
+        },
+        "output_tokens": {
+          "known": 10,
+          "missing": 1
+        },
+        "peak_bytes": {
+          "highest_known": 500,
+          "missing": 0
+        },
+        "practice": {
+          "abstained": 1,
+          "correct": 0,
+          "incorrect": 0,
+          "invalid": 0,
+          "no_answer": 1,
+          "timed_out": 0
+        },
+        "reviews": {
+          "cost_micros": {
+            "known": 0,
+            "missing": 1
+          },
+          "count": 1,
+          "seconds": {
+            "known": 60,
+            "missing": 0
+          },
+          "unreviewed": 0
+        },
+        "summary": "sha256:c94522869508bccb24a321f082c0f73dee1d55415c395089512f422a2e39ddbc",
+        "task_ms": {
+          "count": 1,
+          "median": 1000,
+          "missing": 1,
+          "p95": 1000
+        },
+        "tasks": {
+          "answered": 1,
+          "not_run": 0,
+          "over_budget": 0,
+          "over_memory": 0,
+          "timed_out": 0,
+          "unavailable": 1
+        }
+      },
+      {
+        "accelerator_bytes": {
+          "highest_known": null,
+          "missing": 0
+        },
+        "attempt_ms": {
+          "count": 0,
+          "median": null,
+          "missing": 0,
+          "p95": null
+        },
+        "attempts": {
+          "calls": 0,
+          "reasons": [
+            {
+              "code": "network_disabled",
+              "count": 4
+            }
+          ],
+          "retries": 2,
+          "states": {
+            "BUDGET_STOP": 0,
+            "CANCELLED": 0,
+            "COMPLETED": 0,
+            "FAILED": 0,
+            "OVER_BUDGET": 0,
+            "OVER_MEMORY": 0,
+            "REFUSED": 4,
+            "TIMED_OUT": 0,
+            "TOO_LATE": 0
+          },
+          "total": 4
+        },
+        "cost_micros": {
+          "charged": 0,
+          "known": 0,
+          "missing": 0
+        },
+        "cost_per_accepted": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "cost_status": "NO_ACCEPTED_RESULTS",
+        "id": "beta",
+        "input_tokens": {
+          "known": 0,
+          "missing": 0
+        },
+        "output_tokens": {
+          "known": 0,
+          "missing": 0
+        },
+        "peak_bytes": {
+          "highest_known": null,
+          "missing": 0
+        },
+        "practice": {
+          "abstained": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "invalid": 0,
+          "no_answer": 2,
+          "timed_out": 0
+        },
+        "reviews": {
+          "cost_micros": {
+            "known": 0,
+            "missing": 0
+          },
+          "count": 0,
+          "seconds": {
+            "known": 0,
+            "missing": 0
+          },
+          "unreviewed": 0
+        },
+        "summary": "sha256:fe36977ddefbc9203025cd65398c3ba0018731efdd1e0b2d2fc40dcc0806a490",
+        "task_ms": {
+          "count": 0,
+          "median": null,
+          "missing": 0,
+          "p95": null
+        },
+        "tasks": {
+          "answered": 0,
+          "not_run": 0,
+          "over_budget": 0,
+          "over_memory": 0,
+          "timed_out": 0,
+          "unavailable": 2
+        }
+      }
+    ],
+    "attempts": 8,
+    "attempts_root": "sha256:a60b1e2aa65d93c4b2ded87c60ef01d1c784c59c7e3fdb6f754823f8fe2f0f36",
+    "eligible_for_promotion": false,
+    "independent_acceptance": "NOT_OBTAINED",
+    "pairs": [
+      {
+        "baseline_only": 1,
+        "both": 1,
+        "candidate": "alpha",
+        "candidate_only": 0,
+        "finding": null,
+        "neither": 0,
+        "withheld": "written_replies"
+      },
+      {
+        "baseline_only": 2,
+        "both": 0,
+        "candidate": "beta",
+        "candidate_only": 0,
+        "finding": null,
+        "neither": 0,
+        "withheld": "written_replies"
+      }
+    ],
+    "plan": "sha256:83505e04355fcab60af14cb415fbf7081f63bb9cc0d5b25e58dbc0befd6419c4",
+    "planned_tasks": 2,
+    "routing_plan": "sha256:5af812d0e6efb518cf3511c225be86c6c324aa8ab25470b2b354eafef9576702",
+    "schema_version": "1.0.0",
+    "synthetic": false
+  }
+}

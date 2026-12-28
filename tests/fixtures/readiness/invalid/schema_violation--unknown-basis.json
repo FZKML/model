@@ -1,0 +1,43 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:observer",
+      "role": "evidence_producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "hardware_changed",
+        "model_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "acceptance_not_obtained"
+      ]
+    },
+    "digest": "sha256:754d8caef95fb58057391b3c7f8b6f59fe21fca7df70f1e5e39fad01a04f0092",
+    "inputs": [],
+    "kind": "readiness.observation",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c0faf1b9a3d0c0993901b2ed59a8da1ffb4298d625eda0a30f5f8f1e8905bac2",
+      "id": "observation:core_kernel_worker_isolation"
+    }
+  },
+  "payload": {
+    "basis": "mostly_real",
+    "commit": "1111111111111111111111111111111111111111",
+    "platform": {
+      "hardware": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "model": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    },
+    "schema_version": "1.0.0",
+    "scope": "core_kernel_worker_isolation",
+    "sources": [
+      "sha256:e0177cb9f23951bbf164e29926f0cc67a367b1e91128d620cf28c412f8f0168f"
+    ]
+  }
+}

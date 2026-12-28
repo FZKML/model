@@ -1,7 +1,9 @@
 # Measurement plan (#22)
 
-Version 2.0.0. Before anything was measured, version 2 added a limit for erasing a physical machine and the
-number of runs per check. No limit was loosened. Commands: [qualification](qualification.md).
+Version 3.0.0. Before anything was measured, version 2 added a limit for erasing a physical machine and the
+number of runs per check. Version 3, also before any measurement, added that all stages run on one unchanged machine,
+that evidence is void 90 days after the first stage began, that the judge has no interest in the result, and
+that every input is named by digest. A machine without guests no longer has to name a hypervisor. No limit was loosened. Commands: [qualification](qualification.md).
 
 Fixed before anything is measured, so results cannot choose the rules. **Nothing here has been run.** It
 needs a host, a reviewed backend for #21 and approval. Change this plan only with a new version and a reason.

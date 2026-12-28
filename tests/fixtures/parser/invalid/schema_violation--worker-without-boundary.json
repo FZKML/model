@@ -16,7 +16,7 @@
         "output_verified"
       ]
     },
-    "digest": "sha256:1dfb1db7becfb4259ecfba5742fda04059949236b08b7e7476c6837e9fdd841d",
+    "digest": "sha256:e7cd7c47b71d6bb7cd2534b735f4c02edc175d87e8f6625922413e02d8f102e8",
     "inputs": [
       {
         "digest": "sha256:b6036b05d9f686af82d62605c994296097c6b404a3d46881c0b9d84b7047aa3d",
@@ -37,8 +37,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:97a187097182da1356231cb9181a422b09b1fb27404a5b69871ff665e8b263de",
-      "id": "parser:run:cbbff0aae1f920949a7f504f13199bd2293262eeb975660904cdf18b7df423d0"
+      "digest": "sha256:f8fc42afca13b23c23913fb0d5c56482719b5599f339905671e5cc58757b8fc4",
+      "id": "parser:run:505f73acc01adf2994ec03559862ae36d6ced44aff914fc83a99dbc6ca1198b4"
     }
   },
   "payload": {
@@ -56,18 +56,18 @@
       "segments": 5000
     },
     "output": {
-      "digest": "sha256:915c7687ad2e3b4f81707ef255faf8148843cb40ab615163ff8341fc742d0f16",
+      "digest": "sha256:5205fba45cb5d2d2d48d2f585e15857c94b58e37a36dbcfcb792616dc6ea3476",
       "schema": "parser/document-1.0.0.json"
     },
     "parser": {
-      "implementation": "sha256:7e269e2d403ab8b6eec811287e1e2022b581e68a05b0981c6f2ecf029ed0777c",
+      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
       "name": "text",
       "version": "1.0.0"
     },
     "reason": "output_verified",
     "request": "sha256:b6036b05d9f686af82d62605c994296097c6b404a3d46881c0b9d84b7047aa3d",
     "rights": "sha256:ecb1fe960fc5c3ca7e046111d5fb50dd6e9961961fe00611b9276fbf8ee85810",
-    "schema_version": "1.1.0",
+    "schema_version": "1.2.0",
     "source": {
       "digest": "sha256:4b51018d6d7b6311e8784cfac32c3c4bacf73510ca3b1b51a36f707e50a7ae5c",
       "identity": "source:acquired_artifact:75da56be2556dad49a9a982bd29e77cb4132aee756145db7ab9ac4c60f0dfcc2",
@@ -75,7 +75,7 @@
     },
     "status": "ACCEPTED",
     "worker": {
-      "run": "sha256:7ed9304277deb46c2b0c6c3ee11bc911a822a173926708b5c264d2b62def5371",
+      "run": "sha256:212ce668ed1acf7fb3d22e1526dacfa8e0f42527ba97589ac445a247c5d064c8",
       "state": "SUCCEEDED"
     }
   }

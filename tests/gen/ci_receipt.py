@@ -54,7 +54,7 @@ class World:
     def job(id: int, name: str, conclusion: str, attempt: int) -> dict[str, Any]:
         return {
             "id": id, "name": name, "status": "completed", "conclusion": conclusion,
-            "labels": ["ubuntu-24.04"], "head_sha": COMMIT, "run_attempt": attempt,
+            "labels": ["ubuntu-24.04"], "head_sha": COMMIT, "run_attempt": attempt, "run_id": 101,
             "steps": [{"number": 1, "name": "Synthetic step", "status": "completed",
                        "conclusion": conclusion}],
         }
@@ -65,7 +65,7 @@ class World:
 
     def run(self, number: int) -> dict[str, Any]:
         return {
-            "id": 101, "run_attempt": number, "workflow_id": 11, "path": self.contract["workflow"]["path"],
+            "id": 101, "repository": {"id": 1, "full_name": self.repository}, "run_attempt": number, "workflow_id": 11, "path": self.contract["workflow"]["path"],
             "event": self.event, "status": "completed", "conclusion": self.attempts[number - 1]["conclusion"],
             "head_sha": COMMIT, "head_commit": {"tree_id": TREE}, "run_started_at": START, "updated_at": END,
             "actor": {"id": 5, "type": "User", "login": "synthetic-person"},
@@ -84,7 +84,8 @@ class World:
         own = [self.check(job["id"], job["name"], job["conclusion"])
                for item in self.attempts for job in item["jobs"]]
         found[f"{self.base}/commits/{COMMIT}/check-runs"] = ("check_runs", own + self.other_checks)
-        found[f"{self.base}/actions/runs/101/artifacts"] = ("artifacts", self.artifacts)
+        found[f"{self.base}/actions/runs/101/artifacts"] = ("artifacts", [
+            {"workflow_run": {"id": 101, "head_sha": COMMIT}, **item} for item in self.artifacts])
         return found
 
     def get(self, path: str, params: Mapping[str, str]) -> Response:

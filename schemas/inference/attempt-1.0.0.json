@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/inference/attempt-1.0.0.json",
+  "title": "Inference attempt, version 1.0.0",
+  "description": "One use of one decision, from before it is redeemed until its usage is known. No prompt or answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "state",
+    "reason",
+    "number",
+    "request",
+    "profile",
+    "build_digest",
+    "route",
+    "backend",
+    "decision",
+    "lease",
+    "reserved",
+    "budget",
+    "deadline",
+    "generation",
+    "usage",
+    "provider_stopped",
+    "receipt",
+    "quarantined",
+    "settled_by",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "state": {
+      "enum": [
+        "CREATED",
+        "RESERVED",
+        "AUTHORIZED",
+        "COUNTING",
+        "GENERATING",
+        "SETTLED",
+        "INDETERMINATE",
+        "CANCELLED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "A retry is another attempt with its own decision."
+    },
+    "request": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "build_digest": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "route": {
+      "enum": [
+        "local",
+        "hosted"
+      ]
+    },
+    "backend": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "decision": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "The broker's one-use decision. It serves one attempt, whatever happens."
+    },
+    "lease": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "reserved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actions",
+        "cpu_seconds",
+        "tokens",
+        "output_bytes",
+        "cost_microunits"
+      ],
+      "properties": {
+        "actions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cpu_seconds": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "tokens": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "output_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_microunits": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      },
+      "description": "The most this attempt may use, as the broker reserved it."
+    },
+    "budget": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Budget (#40) that holds the highest cost, if there is one."
+    },
+    "deadline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp",
+      "description": "No answer is accepted from here on."
+    },
+    "generation": {
+      "enum": [
+        "none",
+        "unknown",
+        "done"
+      ],
+      "description": "none: the provider was never asked to generate. done: a reply arrived."
+    },
+    "usage": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "input_tokens",
+            "output_tokens",
+            "output_bytes",
+            "cost_microunits"
+          ],
+          "properties": {
+            "input_tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "output_tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "output_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cost_microunits": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null while it is not known. Never an estimate, and never 0 instead of unknown."
+    },
+    "provider_stopped": {
+      "type": "boolean",
+      "description": "False if a call was given up on and had not ended."
+    },
+    "receipt": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The inference receipt, once the attempt has ended."
+    },
+    "quarantined": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "bytes"
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An answer that arrived and was not used. Never its text."
+    },
+    "settled_by": {
+      "anyOf": [
+        {
+          "enum": [
+            "gateway",
+            "reconciliation"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What a reconciliation rests on."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CREATED",
+              "RESERVED",
+              "AUTHORIZED",
+              "COUNTING",
+              "GENERATING"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "usage": {
+            "type": "null"
+          },
+          "receipt": {
+            "type": "null"
+          },
+          "quarantined": {
+            "type": "null"
+          },
+          "settled_by": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "receipt": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CREATED",
+              "RESERVED",
+              "AUTHORIZED",
+              "COUNTING"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "generation": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "SETTLED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "usage": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "INDETERMINATE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "usage": {
+            "type": "null"
+          },
+          "generation": {
+            "enum": [
+              "unknown",
+              "done"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "settled_by": {
+            "const": "reconciliation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "state": {
+            "const": "SETTLED"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "evidence": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usage": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "settled_by": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "settled_by": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

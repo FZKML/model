@@ -1,0 +1,189 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:fce42336571c3d2557327f0c0a50aed7cb9a58289a666c5ee6977adc6aa191e6",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:f083b75c973be119ab4bf904991f940e977088e807b144ad6ecbde51a89c80fc",
+   "id": "candidate:huggingface.co/Goedel-LM/Goedel-Prover-V2-8B@dfd02e6271a58375dfbf3ece0175277cf6b6a89a"
+  }
+ },
+ "payload": {
+  "base_models": [
+   "Qwen/Qwen3-8B"
+  ],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 1570
+   },
+   {
+    "format": "markdown",
+    "git_blob": "f06f39d6ea0b2db729663736cffa43ccaf02ebe5",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 11797
+   },
+   {
+    "format": null,
+    "git_blob": "b54f9135e44c1e81047e8d05cb027af8bc039eed",
+    "path": "added_tokens.json",
+    "role": null,
+    "sha256": null,
+    "size": 707
+   },
+   {
+    "format": "json",
+    "git_blob": "438963d328ee4f13244d79aa1207dea549ed8cc8",
+    "path": "config.json",
+    "role": "config",
+    "sha256": null,
+    "size": 730
+   },
+   {
+    "format": "json",
+    "git_blob": "e4f1d3193e99a3e5d7047edf56e93a6e933fa31b",
+    "path": "generation_config.json",
+    "role": "generation_config",
+    "sha256": null,
+    "size": 214
+   },
+   {
+    "format": null,
+    "git_blob": "4745bfb67183e16dbc0f77a5774e2197da0439c8",
+    "path": "latest",
+    "role": null,
+    "sha256": null,
+    "size": 15
+   },
+   {
+    "format": "text",
+    "git_blob": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "path": "merges.txt",
+    "role": "merges",
+    "sha256": null,
+    "size": 1671853
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00001-of-00004.safetensors",
+    "role": "weights",
+    "sha256": "sha256:72c82e0977a9627569f2e562ed86eaa2bade1a00b8cd09bbc3522954c2318950",
+    "size": 4902257696
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00002-of-00004.safetensors",
+    "role": "weights",
+    "sha256": "sha256:ef80cce6b59ee8be7504ab5bf2cf1b40da0dd37d1cdf322874c09a4d071478bc",
+    "size": 4915960368
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00003-of-00004.safetensors",
+    "role": "weights",
+    "sha256": "sha256:052321b8825a7266b7c8e3b81977dd4e96fc8d1e04a01030042a651dcea5fb6f",
+    "size": 4983068496
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00004-of-00004.safetensors",
+    "role": "weights",
+    "sha256": "sha256:b13cdd833655cd9a968ac1bd053eb36f8f963e9ae6372bcaab9b3d49a7b3f5ae",
+    "size": 1580230264
+   },
+   {
+    "format": "json",
+    "git_blob": "10c7a17197289024c4b2801e53b9662e95f5ad83",
+    "path": "model.safetensors.index.json",
+    "role": "weights_index",
+    "sha256": null,
+    "size": 32878
+   },
+   {
+    "format": null,
+    "git_blob": "ac23c0aaa2434523c494330aeb79c58395378103",
+    "path": "special_tokens_map.json",
+    "role": null,
+    "sha256": null,
+    "size": 613
+   },
+   {
+    "format": "json",
+    "git_blob": null,
+    "path": "tokenizer.json",
+    "role": "tokenizer",
+    "sha256": "sha256:aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "size": 11422654
+   },
+   {
+    "format": "json",
+    "git_blob": "e8bb905c2fb94a128cc19a801677504be2183910",
+    "path": "tokenizer_config.json",
+    "role": "tokenizer_config",
+    "sha256": null,
+    "size": 9789
+   },
+   {
+    "format": "json",
+    "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569",
+    "path": "vocab.json",
+    "role": "vocabulary",
+    "sha256": null,
+    "size": 2776833
+   },
+   {
+    "format": null,
+    "git_blob": "0e759146cadd92ddfefab3680146c2bd6a2b5c04",
+    "path": "zero_to_fp32.py",
+    "role": null,
+    "sha256": null,
+    "size": 33272
+   }
+  ],
+  "gated": false,
+  "license": "apache-2.0",
+  "metadata_digest": "sha256:4261df6fff5737bd60a1267f6eb547220258d27d54803c2e560c09727f1c2160",
+  "needs_own_code": false,
+  "parameters": 8190735360,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "Goedel-LM/Goedel-Prover-V2-8B",
+   "revision": "dfd02e6271a58375dfbf3ece0175277cf6b6a89a"
+  },
+  "status": "CANDIDATE",
+  "stored_as": [
+   "BF16"
+  ]
+ }
+}

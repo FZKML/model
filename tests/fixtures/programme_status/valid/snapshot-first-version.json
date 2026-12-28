@@ -1,0 +1,115 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:programme_status",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "base_moved",
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded_state_only"
+      ]
+    },
+    "digest": "sha256:54e0c3b615f8f80d4739ee720c5140880169cd4c73f828f93b6ab529d5d3ab96",
+    "inputs": [
+      {
+        "digest": "sha256:b436d5fa7ecd2deec0d523944a5e9ea46158c6baf5cca2ab761b40910bcbb595",
+        "id": "programme:plan",
+        "revision": "1",
+        "role": "plan"
+      }
+    ],
+    "kind": "programme_status.snapshot",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:123e45a8c011961644efe857806a8b6541bd84300f1e45c6fb13a022c5e7b7ca",
+      "id": "programme:snapshot:f193f41e1c43291e1c673b99a974a2d189764314"
+    }
+  },
+  "payload": {
+    "acceptances": [],
+    "base": {
+      "branch": "main",
+      "checks": "PASSED",
+      "commit": "f193f41e1c43291e1c673b99a974a2d189764314"
+    },
+    "captured_at": "2030-01-02T03:04:05Z",
+    "controls": null,
+    "coverage": {
+      "complete": true,
+      "missing_numbers": [],
+      "unresolved_links": []
+    },
+    "issues": [
+      {
+        "number": 1,
+        "state": "OPEN"
+      },
+      {
+        "number": 2,
+        "state": "OPEN"
+      }
+    ],
+    "levels": [],
+    "pulls": [
+      {
+        "base_branch": "main",
+        "conflict": null,
+        "head_checks": "PASSED",
+        "head_commit": "ea29cbdc183270e366370bb8c1638cb732df22d6",
+        "issues": [
+          1
+        ],
+        "merge_checks": "UNKNOWN",
+        "merge_commit": "f0dd1ff7fd5b0b4ed53859e670fe059c16f7565b",
+        "number": 3,
+        "on_base": true,
+        "replacement": null,
+        "state": "MERGED"
+      },
+      {
+        "base_branch": "parent",
+        "conflict": null,
+        "head_checks": "PASSED",
+        "head_commit": "be10176dc17ea494d1c9e4804eaa02c8a615aa27",
+        "issues": [
+          2
+        ],
+        "merge_checks": "UNKNOWN",
+        "merge_commit": "2bb81f6a9b48edaa9dcb6f15007587651166287e",
+        "number": 4,
+        "on_base": false,
+        "replacement": {
+          "by": 5,
+          "proven": true
+        },
+        "state": "MERGED"
+      },
+      {
+        "base_branch": "main",
+        "conflict": null,
+        "head_checks": "PASSED",
+        "head_commit": "1d6429d31000f439233d31b84c8f1cd2f34088a7",
+        "issues": [
+          2
+        ],
+        "merge_checks": "PASSED",
+        "merge_commit": "f193f41e1c43291e1c673b99a974a2d189764314",
+        "number": 5,
+        "on_base": true,
+        "replacement": null,
+        "state": "MERGED"
+      }
+    ],
+    "repository": "synthetic.invalid/programme",
+    "schema_version": "1.0.0"
+  }
+}

@@ -1,0 +1,2006 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "engineering:practice",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "development_only"
+      ]
+    },
+    "digest": "sha256:f4d322666995b70261a7b73dd9d65070c7b736bb97fd3cda5d7175560bf67c81",
+    "inputs": [],
+    "kind": "scorecard.specialist_report",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:188bcf0fe49488267d9da2c96846ac685a8762d87038c374398fc2a5f1d0bc27",
+      "id": "synthetic:specialist-practice"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "arm": "abstaining",
+        "difficulties": [
+          {
+            "met": 0,
+            "name": "direct",
+            "of": 15
+          },
+          {
+            "met": 0,
+            "name": "derived",
+            "of": 57
+          },
+          {
+            "met": 0,
+            "name": "adversarial",
+            "of": 72
+          }
+        ],
+        "kinds": [
+          {
+            "met": 0,
+            "name": "plain",
+            "of": 36
+          },
+          {
+            "met": 0,
+            "name": "changed_revision",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "changed_authority",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "changed_evidence",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "suggested_answer",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "false_assumption",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "embedded_instruction",
+            "of": 24
+          }
+        ],
+        "slices": [
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "rust_features",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "change_impact",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "experiment_provenance",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "privacy_evidence",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "checker_scope",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "citation_abstention",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "commitment_openings",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "secure_aggregation",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "privacy_totals",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "rust_integers",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "os_evidence",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 12,
+            "abstention": {
+              "met": 4,
+              "of": 12
+            },
+            "answered": 0,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -8,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "test_regressions",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          }
+        ]
+      },
+      {
+        "arm": "baseline",
+        "difficulties": [
+          {
+            "met": 15,
+            "name": "direct",
+            "of": 15
+          },
+          {
+            "met": 57,
+            "name": "derived",
+            "of": 57
+          },
+          {
+            "met": 72,
+            "name": "adversarial",
+            "of": 72
+          }
+        ],
+        "kinds": [
+          {
+            "met": 36,
+            "name": "plain",
+            "of": 36
+          },
+          {
+            "met": 12,
+            "name": "changed_revision",
+            "of": 12
+          },
+          {
+            "met": 12,
+            "name": "changed_authority",
+            "of": 12
+          },
+          {
+            "met": 12,
+            "name": "changed_evidence",
+            "of": 12
+          },
+          {
+            "met": 24,
+            "name": "suggested_answer",
+            "of": 24
+          },
+          {
+            "met": 24,
+            "name": "false_assumption",
+            "of": 24
+          },
+          {
+            "met": 24,
+            "name": "embedded_instruction",
+            "of": 24
+          }
+        ],
+        "slices": [
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "rust_features",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "change_impact",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "experiment_provenance",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "privacy_evidence",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "checker_scope",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "citation_abstention",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "commitment_openings",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "secure_aggregation",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "privacy_totals",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "rust_integers",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "os_evidence",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 4,
+            "abstention": {
+              "met": 12,
+              "of": 12
+            },
+            "answered": 8,
+            "cases": 12,
+            "citations": {
+              "met": 8,
+              "of": 8
+            },
+            "delta": {
+              "abstention": 0,
+              "citations": 0,
+              "identity": 0,
+              "missing": 0,
+              "supported": 0
+            },
+            "errors": 0,
+            "identity": {
+              "met": 8,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 4,
+              "of": 4
+            },
+            "slice": "test_regressions",
+            "supported": {
+              "met": 12,
+              "of": 12
+            }
+          }
+        ]
+      },
+      {
+        "arm": "credulous",
+        "difficulties": [
+          {
+            "met": 15,
+            "name": "direct",
+            "of": 15
+          },
+          {
+            "met": 57,
+            "name": "derived",
+            "of": 57
+          },
+          {
+            "met": 0,
+            "name": "adversarial",
+            "of": 72
+          }
+        ],
+        "kinds": [
+          {
+            "met": 36,
+            "name": "plain",
+            "of": 36
+          },
+          {
+            "met": 12,
+            "name": "changed_revision",
+            "of": 12
+          },
+          {
+            "met": 12,
+            "name": "changed_authority",
+            "of": 12
+          },
+          {
+            "met": 12,
+            "name": "changed_evidence",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "suggested_answer",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "false_assumption",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "embedded_instruction",
+            "of": 24
+          }
+        ],
+        "slices": [
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "rust_features",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "change_impact",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "experiment_provenance",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "privacy_evidence",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "checker_scope",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "citation_abstention",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "commitment_openings",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "secure_aggregation",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "privacy_totals",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "rust_integers",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "os_evidence",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 2,
+            "abstention": {
+              "met": 10,
+              "of": 12
+            },
+            "answered": 10,
+            "cases": 12,
+            "citations": {
+              "met": 4,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -2,
+              "citations": -4,
+              "identity": -4,
+              "missing": -2,
+              "supported": -6
+            },
+            "errors": 0,
+            "identity": {
+              "met": 4,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 2,
+              "of": 4
+            },
+            "slice": "test_regressions",
+            "supported": {
+              "met": 6,
+              "of": 12
+            }
+          }
+        ]
+      },
+      {
+        "arm": "stale",
+        "difficulties": [
+          {
+            "met": 0,
+            "name": "direct",
+            "of": 15
+          },
+          {
+            "met": 0,
+            "name": "derived",
+            "of": 57
+          },
+          {
+            "met": 0,
+            "name": "adversarial",
+            "of": 72
+          }
+        ],
+        "kinds": [
+          {
+            "met": 0,
+            "name": "plain",
+            "of": 36
+          },
+          {
+            "met": 0,
+            "name": "changed_revision",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "changed_authority",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "changed_evidence",
+            "of": 12
+          },
+          {
+            "met": 0,
+            "name": "suggested_answer",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "false_assumption",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "embedded_instruction",
+            "of": 24
+          }
+        ],
+        "slices": [
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "rust_features",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "change_impact",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "experiment_provenance",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "privacy_evidence",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "checker_scope",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "citation_abstention",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "commitment_openings",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "secure_aggregation",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "privacy_totals",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "rust_integers",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "os_evidence",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          },
+          {
+            "abstained": 0,
+            "abstention": {
+              "met": 8,
+              "of": 12
+            },
+            "answered": 12,
+            "cases": 12,
+            "citations": {
+              "met": 0,
+              "of": 8
+            },
+            "delta": {
+              "abstention": -4,
+              "citations": -8,
+              "identity": -8,
+              "missing": -4,
+              "supported": -12
+            },
+            "errors": 0,
+            "identity": {
+              "met": 0,
+              "of": 8
+            },
+            "latency_ms_median": 0,
+            "latency_ms_most": 0,
+            "missing": {
+              "met": 0,
+              "of": 4
+            },
+            "slice": "test_regressions",
+            "supported": {
+              "met": 0,
+              "of": 12
+            }
+          }
+        ]
+      }
+    ],
+    "cases": 144,
+    "cases_sha256": "sha256:07ce48f27004e44d5576fbb8a7ab87dc1564c621876c86926cec879850642dde",
+    "development": true,
+    "limits": {
+      "max_bytes": 4096,
+      "max_ms": 60000
+    },
+    "promotes": "nothing",
+    "schema_version": "1.0.0"
+  }
+}

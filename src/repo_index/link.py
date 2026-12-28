@@ -40,6 +40,9 @@ class Linker:
         self.symbols: dict[str, dict] = {}
         self.edges: set[tuple[str, str, str, str]] = set()
         self.dependencies: list[dict] = []
+        self.names: dict[str, frozenset[str]] = {}
+        self.crates: dict[tuple[str, str], list[dict]] = {}
+        self.libraries: dict[str, str] = {}
         self.unresolved = 0
         self.memo: dict[tuple, frozenset[str]] = {}
         self.py_memo: dict[tuple, frozenset[str]] = {}
@@ -97,6 +100,7 @@ class Linker:
         """Bind the names an item takes from outside the repository. No edge can show those."""
         if names:
             self.symbols[key]["external"] = digest(sorted(names))
+            self.names[key] = frozenset(names)
 
     def edge(self, source: str, target: str, kind: str, confidence: str = RESOLVED):
         if source != target and source in self.symbols and target in self.symbols:
@@ -175,6 +179,7 @@ class Linker:
         for directory, data in self.cargo.items():
             lib = next((t for t in data["targets"] if t["kind"] == "lib"), {})
             self.lib_ident[directory] = lib.get("name") or data["package"].replace("-", "_")
+            self.libraries[data["package"]] = self.lib_ident[directory]
         self.links: dict[str, dict[str, str]] = {}
         for directory, data in self.cargo.items():
             package, local = self.key("package", data["package"]), {}
@@ -192,21 +197,22 @@ class Linker:
                         row["path"] = posixpath.relpath(
                             posixpath.join(origin or ".", shared["path"]), directory or "."
                         )
-                self.dependencies.append(
-                    self.dep(
-                        "cargo",
-                        data["path"],
-                        data["package"],
-                        row["name"],
-                        row["version"],
-                        row["section"],
-                        source=row["git"],
-                        rev=row["rev"],
-                        features=row["features"],
-                        target=row["target"],
-                        optional=row["optional"],
-                    )
+                declared = self.dep(
+                    "cargo",
+                    data["path"],
+                    data["package"],
+                    row["name"],
+                    row["version"],
+                    row["section"],
+                    source=row["git"],
+                    rev=row["rev"],
+                    features=row["features"],
+                    target=row["target"],
+                    optional=row["optional"],
                 )
+                self.dependencies.append(declared)
+                alias = (data["package"], row["alias"])
+                self.crates.setdefault(alias, []).append(declared)
                 if row["path"]:
                     place = posixpath.normpath(posixpath.join(directory, row["path"]))
                     place = "" if place == "." else place

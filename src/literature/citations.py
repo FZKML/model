@@ -48,6 +48,8 @@ def check_citations(catalogue: Catalogue) -> list[dict[str, Any]]:
             if not any(result["at"].values()):
                 problems.add("location_not_given")
             if cited["use"] == "relies_on":
+                if target["source_class"] == "generated_explanation":
+                    problems.add("relies_on_generated_explanation")
                 if target["id"] == key:
                     problems.add("relies_on_itself")
                 elif any(not _carried(target, name, citing) for name in result["assumptions"]):

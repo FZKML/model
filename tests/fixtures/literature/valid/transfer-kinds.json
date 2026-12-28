@@ -1,0 +1,68 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "assumptions_revised",
+        "catalogue_changed",
+        "code_changed",
+        "replication_reported",
+        "source_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "relies_on_unshown"
+      ]
+    },
+    "digest": "sha256:3c00f259c6e7b903b963f3cb90ae836704ee7c415cba46547f3118971b7e61d9",
+    "inputs": [
+      {
+        "digest": "sha256:eda900188f440260537a75c7835f27eaa2e91a48cff45f2702153b56dca7c550",
+        "id": "synthetic:literature",
+        "revision": "1",
+        "role": "catalogue"
+      }
+    ],
+    "kind": "literature.transfer",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:05250f94622f7cb1ae5eb7955f111ac9ac19c98d2b2b9dfbbe866995f03d9db0",
+      "id": "literature:transfer:4acb2a9f8aaa81ebb8c5f22f328c1609"
+    }
+  },
+  "payload": {
+    "field": "secure_aggregation",
+    "implementation": {
+      "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "path": "src/noise.rs",
+      "repository": "example.invalid/synthetic/core",
+      "span": [
+        1,
+        3
+      ],
+      "symbol": null
+    },
+    "link": "link:noise",
+    "nature": "theorem",
+    "replication": {
+      "replication": "none",
+      "reproduction": "none"
+    },
+    "result": "main",
+    "rights": "NOT_VERIFIED",
+    "rows": [],
+    "schema_version": "1.1.0",
+    "source_class": "preprint",
+    "transferable": false,
+    "version": "version:secure_aggregation",
+    "version_digest": "sha256:6722cfc5ec3631ee5b243ab6a1af1a0705dc865168fafc19cef0a6e4a3ac8c5c"
+  }
+}

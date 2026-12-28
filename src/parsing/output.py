@@ -1,13 +1,12 @@
 """Check a document against its source without trusting the parser that made it."""
 
 import re
-from itertools import pairwise
 from typing import Any
 
 from fzkml_common import ContractError, sha256, validate
-from source_identity.paths import check_members
 
 from .limits import Meter
+from .listing import read_listing
 from .parsers import blocks, decode, lines_of
 
 # A fixed list, so that the count does not depend on Python's Unicode version.
@@ -18,6 +17,10 @@ _HIDDEN = re.compile(
 ARCHIVES = ("zip", "tar")
 
 
+def document_schema(format: str) -> str:
+    return f"parser/document-{'1.1.0' if format in ARCHIVES else '1.0.0'}.json"
+
+
 def hidden_characters(text: str) -> int:
     return len(_HIDDEN.findall(text))
 
@@ -25,10 +28,14 @@ def hidden_characters(text: str) -> int:
 def check_document(document: Any, request: dict[str, Any], data: bytes, implementation: str) -> None:
     """Refuse output that says anything the source does not.
 
-    Text is derived again and must be equal. **An archive listing is only checked for form**, because
-    comparing it means unpacking the archive here. So a listing counts only from a parser that is trusted.
+    Text is derived again and must be equal. A listing is compared with a second reading of the archive that
+    unpacks nothing. Where that is impossible, for example with compressed members, the document is refused.
     """
-    validate(document, "parser/document-1.0.0.json")
+    archive = request["format"] in ARCHIVES
+    if archive and isinstance(document, dict) and document.get("schema_version") == "1.0.0":
+        # An older listing does not say where a member is, so there is nothing to follow.
+        raise ContractError("listing_evidence_missing")
+    validate(document, document_schema(request["format"]))
     wanted = {**request["parser"], "implementation": implementation}
     if (document["source"], document["format"], document["parser"]) != (
         request["source"], request["format"], wanted
@@ -37,15 +44,11 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
     segments, members, limits = document["segments"], document["members"], request["limits"]
     if len(segments) > limits["segments"] or len(members) > limits["members"]:
         raise ContractError("output_too_large")
-    if request["format"] in ARCHIVES:
+    if archive:
         if segments or document["hidden_characters"]:
             raise ContractError("unexpected_output", "segments")
-        paths = [item["path"] for item in members]
-        if any(left >= right for left, right in pairwise(paths)):
+        if members != read_listing(data, request["format"], limits, Meter(limits["seconds"])):
             raise ContractError("unexpected_output", "members")
-        check_members(paths)
-        if sum(item["size"] for item in members) > limits["expanded_bytes"]:
-            raise ContractError("expansion_exceeded")
         return
     if members:
         raise ContractError("unexpected_output", "members")
