@@ -11,7 +11,7 @@ from gateway.adapters import ADAPTERS, HttpProvider
 from gateway.mock import MockProvider
 from gateway.provider import Call
 from gateway.shapes import json_schema, read
-from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld
+from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld, verify_model_once
 from support import copy, digest, reseal
 from trust_boundary.labels import Label
 from trust_support import LATER
@@ -207,6 +207,10 @@ class LocalTest(GatewayCase):
 
 
 class ReplyTest(GatewayCase):
+    def setUp(self) -> None:
+        super().setUp()
+        verify_model_once(self.world)
+
     def test_tool_calls_are_only_proposals(self) -> None:
         result = self.world.run(ToolCall("1", "lookup", '{"query": "cats"}'), tools=["lookup"])
         (proposal,) = result.tools

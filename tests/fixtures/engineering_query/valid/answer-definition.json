@@ -1,0 +1,101 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:engineering_query",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "evidence_withdrawn",
+        "expired",
+        "grant_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "revision_withdrawn",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "answered"
+      ]
+    },
+    "digest": "sha256:c8db5d8eaad6626e4d4074e9200b2b6a6d0c969a3c2666b46e42ecc26503efca",
+    "inputs": [
+      {
+        "digest": "sha256:95611f262db1978c9ef9c593822fe2fe1f7585ca2afd17dc8968cf5be077bf3c",
+        "id": "rights:decision:11",
+        "revision": "1",
+        "role": "rights_decision"
+      }
+    ],
+    "kind": "engineering_query.answer",
+    "policy_epoch": 0,
+    "purpose": "retrieval",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f5b5373dbb64c0aff97eebf4d79f109a22938e7c3dae9096f58206256d3759a4",
+      "id": "engineering:answer:414cd8cc6b34f681773ffd5e95583dd7"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "caller": "worker:reader",
+    "destination": "reader",
+    "findings": [],
+    "items": [
+      {
+        "about": null,
+        "citation": {
+          "blob": "71826656b912617f1622cb1cc2764db654da9abd",
+          "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+          "lines": "sha256:3d641dd99caf32a3ca335dde91353297140129ad6870319e2dcb746bff3c83d4",
+          "path": "src/lib.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            5,
+            7
+          ],
+          "symbol": "example.invalid/synthetic/core#item:calc::checked_sum",
+          "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+        },
+        "kind": "fn",
+        "notes": [
+          "public"
+        ],
+        "role": "definition",
+        "source": "source:git_blob:8d1b94629b7f2feb0c848630373a9e8f2999e206614518d7c7bb6f0f364c6419",
+        "status": "active",
+        "subject": "example.invalid/synthetic/core#item:calc::checked_sum",
+        "text": "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {\n    a.checked_add(b)\n}"
+      }
+    ],
+    "limitations": [
+      "Covers only what this caller may read. Anything else is neither listed nor counted.",
+      "Static text analysis: no macro is expanded, no type is inferred, and no code or test was run.",
+      "An item shows where something is written, not that it is correct."
+    ],
+    "purpose": "engineering",
+    "question": "definition",
+    "request": "sha256:414cd8cc6b34f681773ffd5e95583dd739566f7193d0083d5cbba91458b8adb8",
+    "revisions": [
+      {
+        "commit": "bd6436cdf5f377ca4fdc8f4f6f1410936476dde9",
+        "current": false,
+        "repository": "example.invalid/synthetic/core",
+        "tree": "537e4527b917fb7f7fc9d50cc902a12736e6886a"
+      },
+      {
+        "commit": "3fad9b72b2d5440c406a01902e9b3055fcd7c889",
+        "current": true,
+        "repository": "example.invalid/synthetic/os",
+        "tree": "080e859df94c49c1aae6021ebe4b82d160d52200"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "status": "answered",
+    "symbol": "example.invalid/synthetic/core#item:calc::checked_sum",
+    "treat_as": "data"
+  }
+}
