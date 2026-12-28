@@ -1,19 +1,23 @@
 """Default-deny rights engine. No operation implies another and no path falls back to allow."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
+from itertools import islice
 from typing import Any
 
 from fzkml_common import ContractError, Ledger, Record, parse_time, reference, seal, verify
 from source_identity import Registry
 from trust_boundary import Authority, GovernanceStore
 
+from .snapshot import Snapshot, VerifiedReader
+
 GRANT = "rights.grant"
 REQUEST = "rights.request"
 DECISION = "rights.decision"
 MAX_TTL_SECONDS = 900
+MAX_BATCH = 512  # About a second under the lock. Another writer gives up after ten.
 
 # Strongest first. When several apply, the first is reported.
 REASONS = (
@@ -50,6 +54,7 @@ class RightsEngine:
         self.ledger = ledger
         self.authority = authority
         self.registry = Registry(store.records, store)
+        self._reader = VerifiedReader(store.records.reader)
 
     # Grants
 
@@ -106,7 +111,7 @@ class RightsEngine:
             self._require_open(record["envelope"]["policy_epoch"])
             permission: _Permission | None = None
             try:
-                permission = self._evaluate(principal.id, request, now)
+                permission = self._evaluate(self._snapshot(), principal.id, request, now)
                 reason = "rights_verified"
             except ContractError as error:
                 if error.code not in REASONS:
@@ -152,38 +157,104 @@ class RightsEngine:
         for the body to finish, or is seen before it starts. Keep the body short.
         """
         parse_time(now)
+        if not self._well_formed(decision):
+            raise ContractError("unknown_decision")
+        with self._locked():
+            stored = self._stored(decision)
+            if stored is None:
+                raise ContractError("unknown_decision")
+            self._require_usable(self._snapshot(), stored, principal, operation, identity, now)
+            yield stored
+
+    def refusals(
+        self, uses: Iterable[tuple[Record, str]], *, principal: str, operation: str, now: str
+    ) -> list[str | None]:
+        """For each decision and identity: None if ``using`` would accept it now, else its code.
+
+        All are answered for one moment, under one lock, and what several share is read once.
+        At most MAX_BATCH pairs, and as many sources in all their decisions together.
+        The answers are already old when this returns. To act on one, call ``using``.
+        """
+        parse_time(now)
+        asked = list(islice(uses, MAX_BATCH + 1))
+        if len(asked) > MAX_BATCH:
+            raise ContractError("batch_too_large")
+        given = {id(decision): decision for decision, _ in asked}
+        formed = {key: decision for key, decision in given.items() if self._well_formed(decision)}
+        answers: list[str | None] = []
+        with self._locked():
+            known = {key: self._stored(decision) for key, decision in formed.items()}
+            sources = {
+                item["envelope"]["digest"]: len(item["payload"]["sources"]) for item in known.values() if item
+            }
+            if sum(sources.values()) > MAX_BATCH:
+                raise ContractError("batch_too_large")
+            snapshot = self._snapshot()
+            for decision, identity in asked:
+                stored = known.get(id(decision))
+                try:
+                    if stored is None:
+                        raise ContractError("unknown_decision")
+                    self._require_usable(snapshot, stored, principal, operation, identity, now)
+                    answers.append(None)
+                except ContractError as error:
+                    answers.append(error.code)
+        return answers
+
+    @staticmethod
+    def _well_formed(decision: Record) -> bool:
         try:
             verify(decision)
         except ContractError:
-            raise ContractError("unknown_decision") from None
-        with self._locked():
-            stored = self.ledger.get(decision["envelope"]["digest"])
-            if stored is None or stored != decision or stored["envelope"]["kind"] != DECISION:
-                raise ContractError("unknown_decision")
-            payload = stored["payload"]
-            if not payload["allowed"]:
-                raise ContractError("decision_denied")
-            if payload["principal"] != principal:
-                raise ContractError("principal_mismatch")
-            if payload["operation"] != operation:
-                raise ContractError("operation_mismatch")
-            if identity not in {source["identity"] for source in payload["sources"]}:
-                raise ContractError("source_mismatch")
-            if not stored["envelope"]["created_at"] <= now < payload["expires_at"]:
-                raise ContractError("decision_expired")
-            self._require_open(stored["envelope"]["policy_epoch"])
-            self.authority.require_live(
-                payload["key_id"], principal=principal, role="rights_requester", now=now
-            )
-            pinned = [stored["envelope"]["digest"]] + [
-                item["digest"] for item in stored["envelope"]["inputs"] if item["role"] == "request"
-            ]
-            if any(self.store.is_revoked(digest) for digest in pinned):
-                raise ContractError("revoked")
-            current = self._evaluate(principal, payload, now)
-            if sorted(item["envelope"]["digest"] for item in current.grants) != payload["grants"]:
-                raise ContractError("stale_authorization")
-            yield stored
+            return False
+        return True
+
+    def _stored(self, decision: Record) -> Record | None:
+        """The ledger's own copy, if it is exactly this decision."""
+        stored = self.ledger.get(decision["envelope"]["digest"])
+        if stored is None or stored != decision or stored["envelope"]["kind"] != DECISION:
+            return None
+        return stored
+
+    def _require_usable(
+        self, snapshot: Snapshot, stored: Record, principal: str, operation: str, identity: str, now: str
+    ) -> None:
+        payload = stored["payload"]
+        if not payload["allowed"]:
+            raise ContractError("decision_denied")
+        if payload["principal"] != principal:
+            raise ContractError("principal_mismatch")
+        if payload["operation"] != operation:
+            raise ContractError("operation_mismatch")
+        if identity not in {source["identity"] for source in payload["sources"]}:
+            raise ContractError("source_mismatch")
+        if not stored["envelope"]["created_at"] <= now < payload["expires_at"]:
+            raise ContractError("decision_expired")
+        self._require_open(stored["envelope"]["policy_epoch"])
+        self.authority.require_live(
+            payload["key_id"], principal=principal, role="rights_requester", now=now
+        )
+        pinned = [stored["envelope"]["digest"]] + [
+            item["digest"] for item in stored["envelope"]["inputs"] if item["role"] == "request"
+        ]
+        if any(self.store.is_revoked(digest) for digest in pinned):
+            raise ContractError("revoked")
+        digest = stored["envelope"]["digest"]
+        if digest not in snapshot.current:
+            try:
+                current = self._evaluate(snapshot, principal, payload, now)
+                snapshot.current[digest] = sorted(item["envelope"]["digest"] for item in current.grants)
+            except ContractError as error:
+                snapshot.current[digest] = error
+        grants = snapshot.current[digest]
+        if isinstance(grants, ContractError):
+            raise ContractError(grants.code)
+        if grants != payload["grants"]:
+            raise ContractError("stale_authorization")
+
+    def _snapshot(self) -> Snapshot:
+        """Call with the lock held, and let go of it before the lock."""
+        return Snapshot(self.store, self._reader)
 
     @contextmanager
     def _locked(self) -> Iterator[None]:
@@ -201,14 +272,18 @@ class RightsEngine:
 
     # Evaluation
 
-    def _evaluate(self, principal: str, request: dict[str, Any], now: str) -> _Permission:
+    def _evaluate(
+        self, snapshot: Snapshot, principal: str, request: dict[str, Any], now: str
+    ) -> _Permission:
         """Intersect every source and every container above it."""
         reasons: set[str] = set()
         found: list[_Permission] = []
         for source in request["sources"]:
             try:
-                found.extend(self._source(source, principal, request, now))
+                found.extend(self._source(snapshot, source, principal, request, now))
             except ContractError as error:
+                if error.code not in REASONS:
+                    raise  # A damaged record is no answer about rights.
                 reasons.add(error.code)
         if reasons:
             raise ContractError(_strongest(reasons))
@@ -228,36 +303,37 @@ class RightsEngine:
         )
 
     def _source(
-        self, source: dict[str, Any], principal: str, request: dict[str, Any], now: str
+        self, snapshot: Snapshot, source: dict[str, Any], principal: str, request: dict[str, Any], now: str
     ) -> list[_Permission]:
-        payload = self._known(source["identity"])
+        payload = self._known(snapshot, source["identity"])
         if payload["artifact"] is None or (source["revision"], source["artifact_digest"]) != (
             payload["revision"], payload["artifact"]["digest"]
         ):
             raise ContractError("rights_unknown")
-        permissions = [self._object(source["identity"], principal, request, now)]
+        permissions = [self._object(snapshot, source["identity"], principal, request, now)]
         # Restrictions flow down from parents. Permission never does.
         parent = payload["locator"].get("container")
         while parent:
-            permissions.append(self._object(parent, principal, request, now))
-            payload = self._known(parent)
+            permissions.append(self._object(snapshot, parent, principal, request, now))
+            payload = self._known(snapshot, parent)
             parent = payload["locator"].get("container")
         repository = payload["locator"].get("repository")
         if repository:
-            self._restrictions(self._grants(repository, principal, request)[1])
+            self._restrictions(self._grants(snapshot, repository, principal, request)[1])
         return permissions
 
-    def _known(self, identity: str) -> dict[str, Any]:
+    @staticmethod
+    def _known(snapshot: Snapshot, identity: str) -> dict[str, Any]:
         """Payload of an unconflicted source. Unknown looks the same as having no rights."""
         try:
-            payload: dict[str, Any] = self.registry.require(identity)["payload"]
+            payload: dict[str, Any] = snapshot.registry.require(identity)["payload"]
         except ContractError as error:
             conflict = error.code == "source_conflict"
             raise ContractError("rights_conflicting" if conflict else "rights_unknown") from None
         return payload
 
     def _grants(
-        self, identity: str, principal: str, request: dict[str, Any]
+        self, snapshot: Snapshot, identity: str, principal: str, request: dict[str, Any]
     ) -> tuple[list[Record], list[Record]]:
         """Latest revision of every grant naming this object and operation, then all that restrict.
 
@@ -265,11 +341,15 @@ class RightsEngine:
         withdrawing it cannot make it disappear from view.
         """
         operation = request["operation"]
+        # Everything about the request that the result depends on.
+        key = (identity, principal, operation, request["declared_purpose"], request["audience"])
+        if key in snapshot.grants:
+            return snapshot.grants[key]
         latest: dict[str, Record] = {}
         restricting: dict[str, list[Record]] = {}
         covering: set[str] = set()
         reached: set[str] = set()
-        for record in self.store.records.find(GRANT, "identity", identity):
+        for record in snapshot.records.find(GRANT, "identity", identity):
             subject, payload = record["envelope"]["subject"]["id"], record["payload"]
             latest[subject] = record
             covers = self._covers(payload, principal, request)
@@ -289,10 +369,11 @@ class RightsEngine:
             if covers:
                 reached.add(subject)
         subjects = sorted(covering)
-        return (
+        snapshot.grants[key] = (
             [latest[subject] for subject in subjects],
             [record for subject in subjects for record in restricting[subject]],
         )
+        return snapshot.grants[key]
 
     @staticmethod
     def _covers(payload: dict[str, Any], principal: str, request: dict[str, Any]) -> bool:
@@ -321,9 +402,9 @@ class RightsEngine:
             raise ContractError("rights_prohibited")
 
     def _object(
-        self, identity: str, principal: str, request: dict[str, Any], now: str
+        self, snapshot: Snapshot, identity: str, principal: str, request: dict[str, Any], now: str
     ) -> _Permission:
-        grants, restricting = self._grants(identity, principal, request)
+        grants, restricting = self._grants(snapshot, identity, principal, request)
         self._restrictions(restricting)
         usable: list[Record] = []
         reasons: set[str] = set()
@@ -331,7 +412,7 @@ class RightsEngine:
             if grant["payload"]["effect"] == "permit":
                 reason = self._unusable(grant, principal, request, now)
                 # Unblocking a source brings no permission back: a reviewer must grant it again.
-                if not self.registry.follows_resolution(identity, grant):
+                if not snapshot.registry.follows_resolution(identity, grant):
                     reason = reason or "rights_not_verified"
                 if reason:
                     reasons.add(reason)
