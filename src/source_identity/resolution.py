@@ -39,14 +39,14 @@ class Resolutions:
                 raise ContractError("resolution_mismatch")
             previous = records.head(RESOLUTION, record["envelope"]["subject"]["id"])
             if finding["status"] == "active":
-                self._check(record, selected, reviewer.controller, content, now)
+                self._check(record, selected, reviewer.id, content, now)
             elif previous is None or previous["payload"]["status"] != "active":
                 raise ContractError("nothing_to_withdraw")
             records.append(record)
         return record
 
     def _check(
-        self, record: Record, selected: Record, controller: str, content: bytes | None, now: str
+        self, record: Record, selected: Record, reviewer: str, content: bytes | None, now: str
     ) -> None:
         finding, chosen = record["payload"], selected["envelope"]["subject"]["id"]
         group, conflicts = self.registry.conflict(selected["payload"])
@@ -61,7 +61,7 @@ class Resolutions:
             raise ContractError("artifact_mismatch")
         evidence = self._evidence(record, selected, conflicts, now)
         reporters = {item["envelope"]["actor"]["id"] for item in (evidence, *conflicts)}
-        if controller in self.authority.controllers(reporters):
+        if self.authority.controllers([reviewer]) & self.authority.controllers(reporters):
             raise ContractError("reviewer_not_independent")
 
     def _evidence(
