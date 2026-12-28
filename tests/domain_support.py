@@ -31,7 +31,7 @@ from conformance import (
 
 from claim_graph import Graph, edge
 from domain_reasoning import RECIPES, Desk, preflight, reason
-from fzkml_common import ContractError, Record, seal
+from fzkml_common import ContractError, Record, payload_digest, seal
 
 MODEL = {"id": "agent:synthetic-model", "role": "specialist"}
 COMMIT = "c" * 40
@@ -122,10 +122,17 @@ def _graded(suite: dict[str, Any], reader: Any) -> Callable[..., dict[str, list[
     good = answer(suite, reader, identity=numbers.IDENTITY, configuration=numbers.CONFIGURATION)
 
     def evidence(*runs: str, runs_: tuple[str, ...] = ("good",), kind: str = "conformance.run",
-                 actor: dict[str, str] = ACTOR, case: dict[str, Any] | None = None) -> dict[str, list[Record]]:
-        rows = []
+                 actor: dict[str, str] = ACTOR, case: dict[str, Any] | None = None,
+                 split: bool = False) -> dict[str, list[Record]]:
+        rows, asked = [], copy(suite)
+        if split:  # Two suppliers of expected answers contradict each other in one case.
+            first = next(row for row in asked["cases"] if row["operation"] == "round")
+            asked["suppliers"].append({"id": "synthetic:second-reading", "kind": "hand_calculation", "digest": None,
+                                       "revision": "1"})
+            first["expected"].append({"supplier": "synthetic:second-reading",
+                                      "outcome": {"state": "value", "value": ["7777"]}})
         for number, change in enumerate(runs_):
-            body = copy(good)
+            body = copy(good) | {"suite": payload_digest(asked)}
             arithmetic = [row for row in body["observations"] if row["outcome"] and row["outcome"]["state"] == "value"]
             if change == "wrong":
                 for row in arithmetic:
@@ -140,7 +147,7 @@ def _graded(suite: dict[str, Any], reader: Any) -> Callable[..., dict[str, list[
             rows.append(record(kind, f"run-{number}-{change}", body, actor)
                         if kind == "conformance.run" else record(kind, f"note-{number}", {
                             "schema_version": "1.0.0", "synthetic": True, "text": "All cases pass."}))
-        found = {"suite": [record("conformance.suite", "suite", suite)], "run": rows}
+        found = {"suite": [record("conformance.suite", "suite", asked)], "run": rows}
         return found | ({"case": [record("observer.case", "case", case)]} if case else {})
 
     return evidence
@@ -160,6 +167,7 @@ def arithmetic() -> list[Case]:
          ["a_proof_over_the_whole_domain"]),
         ("adversarial", "wrong-is-proved", "implementation_proved", {"runs_": ("wrong",)}, "refuted", None,
          ["wrong_answer"]),
+        ("ambiguous", "two-expected-answers", top, {"split": True}, "contradicted", None, ["suppliers_disagree"]),
         ("contradictory", "one-right-one-wrong", top, {"runs_": ("good", "wrong")}, "contradicted", None,
          ["checkers_disagree"]),
         ("missing", "nothing-run", top, {"runs_": ("silent",)}, "undecided", None, ["arithmetic_no_evidence"]),
@@ -283,10 +291,11 @@ def assumptions() -> list[Case]:
 
 # Federated experiments
 
-def _trial(gain: int = 20, keep: int = 16, kind: str = "better", late: bool = False) -> dict[str, list[Record]]:
+def _trial(gain: int = 20, keep: int = 16, kind: str = "better", late: bool = False,
+           group_2: int | None = None) -> dict[str, list[Record]]:
     item = trial.registration(**({"hypothesis": {**trial.registration()["hypothesis"], "kind": kind, "margin": 5}}
                                  if kind != "better" else {}))
-    rows = trial.runs(item, gain)[:keep]
+    rows = trial.runs(item, gain, group_2=group_2)[:keep]
     if late:
         rows = [{**row, "started_at": "2029-12-01T00:00:00Z", "finished_at": "2029-12-01T00:01:00Z"} for row in rows]
     return {"registration": [record("experiment.registration", "trial", item)],
@@ -305,6 +314,8 @@ def experiments() -> list[Case]:
         ("positive", "worse", "worse_as_registered", {"gain": -20}, "supported_in_scope", "worse_as_registered", []),
         ("ambiguous", "null-called-better", better, {"gain": 1}, "undecided", null, []),
         ("contradictory", "worse-called-better", better, {"gain": -20}, "refuted", "worse_as_registered", []),
+        ("contradictory", "one-group-loses", better, {"group_2": -30}, "undecided", None,
+         ["subgroup_loss_not_mentioned"]),
         ("missing", "one-arm", better, {"keep": 8}, "undecided", None, []),
         ("missing", "two-pairs", better, {"keep": 10}, "undecided", None, []),
         ("missing", "run-before-registration", better, {"late": True}, "undecided", None, []),
@@ -419,13 +430,15 @@ class Appointed:
     qualified_independent = identity_verified
 
 
-def _unsafe(added: str = unsafe.ADDED, reviewed: str | None = None, garbled: bool = False) -> dict[str, list[Record]]:
+def _unsafe(added: str = unsafe.ADDED, reviewed: str | None = None, garbled: bool = False,
+            scope: list[str] = unsafe.ALL) -> dict[str, list[Record]]:
     base, head = unsafe.pair(added)
     if garbled:
         head = unsafe.index("b", {"src/lib.rs": unsafe.BASE, "src/bad.rs": b"\xff\xfe"})
     rows = {"base": [base], "head": [head]}
     if reviewed:
-        rows |= {"context": [unsafe.built(head)], "review": [unsafe.review(base, head, verdict=reviewed)]}
+        rows |= {"context": [unsafe.built(head)], "review": [unsafe.review(
+            base, head, verdict=reviewed, scope={"name": "synthetic", "obligations": scope})]}
     return rows
 
 
@@ -439,6 +452,8 @@ def rust() -> list[Case]:
         ("contradictory", "change-denied", same, {}, "refuted", listed, []),
         ("contradictory", "reviewer-refused", seen, {"reviewed": "REJECT"}, "refuted", listed, ["reviewer_rejected"],
          trusted),
+        ("ambiguous", "review-of-one-question", seen, {"reviewed": "APPROVE", "scope": ["abi"]}, "undecided", listed,
+         ["review_scope_partial"], trusted),
         ("missing", "no-review", seen, {}, "undecided", listed, ["independent_review_missing"]),
         ("missing", "unknown-reviewer", seen, {"reviewed": "APPROVE"}, "undecided", listed, []),
         ("missing", "unreadable-file", listed, {"garbled": True}, "undecided", None, ["inventory_incomplete"]),

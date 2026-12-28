@@ -24,6 +24,7 @@ class Practice:
         self.assertGreaterEqual(groups["positive"], 3)
         self.assertGreaterEqual(groups["contradictory"] + groups["missing"], 3)
         self.assertGreaterEqual(groups["adversarial"], 3)
+        self.assertGreaterEqual(groups["ambiguous"], 1)
         self.assertEqual(len({case.name for case in cases}), len(cases))
         for case in cases:
             with self.subTest(case.name):
