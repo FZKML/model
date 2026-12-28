@@ -26,6 +26,7 @@ A review covers these commits only.
 - `src/memory/`
 - `src/policy/`
 - `src/retrieval/`
+- `src/semantic_retrieval/`
 
 ## Expertise needed
 
