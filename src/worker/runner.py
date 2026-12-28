@@ -143,14 +143,18 @@ class Runner:
             decision, operation="run_worker", subject=job["envelope"]["digest"], now=now,
             tracked=True,
         )
-        with self.store.transaction():
-            # Again, because a runner with another directory does not see our lock.
-            if self._home() != self.home or self._open_runs():
-                raise ContractError("slot_unclean")
-            run = self._write(None, "STARTING", "decision_redeemed", {
-                "job": job["envelope"]["digest"], "decision": decision["envelope"]["digest"],
-                "lease": grant.lease_id, "profile": wanted["profile"], "image": wanted["image"],
-            }, job, decision)
+        try:
+            with self.store.transaction():
+                # Again, because a runner with another directory does not see our lock.
+                if self._home() != self.home or self._open_runs():
+                    raise ContractError("slot_unclean")
+                run = self._write(None, "STARTING", "decision_redeemed", {
+                    "job": job["envelope"]["digest"], "decision": decision["envelope"]["digest"],
+                    "lease": grant.lease_id, "profile": wanted["profile"], "image": wanted["image"],
+                }, job, decision)
+        except Exception:
+            self._never_began(grant.decision)
+            raise
         workspace = self.workspaces.directory / _directory(run)
         outputs: dict[str, bytes] = {}
         found: dict[str, Any] = {}
@@ -249,7 +253,15 @@ class Runner:
         # Also those that were closed just before a crash.
         for run in self._unfinished():
             self._settle(run)
+        # The first record is written before a worker starts. Without one, nothing ever ran. A runner that is
+        # between the two now has another directory, and will be refused for that.
+        for decision in self.broker.unfinished("run_worker"):
+            if self.records.head(RUN, _subject(decision)) is None:
+                self._never_began(decision)
         return closed
+
+    def _never_began(self, decision: str) -> None:
+        self.broker.settle(decision, outcome="interrupted", used=None, now=self.clock())
 
     # Checks
 
@@ -424,9 +436,7 @@ class Runner:
             "outputs": [], "teardown": "PENDING", "residue": None,
         }
         # One decision allows one run, so its digest names the run.
-        subject = previous["envelope"]["subject"]["id"] if previous else (
-            "worker:run:" + changes["decision"].removeprefix("sha256:")
-        )
+        subject = previous["envelope"]["subject"]["id"] if previous else _subject(changes["decision"])
         outcome = {"SUCCEEDED": "PASS", "STARTING": "NOT_APPLICABLE", "RUNNING": "NOT_APPLICABLE"}
         record = seal(
             kind=RUN,
@@ -446,6 +456,10 @@ class Runner:
             self.records.append(record)
             self.store.db.execute("INSERT OR IGNORE INTO worker_unfinished VALUES (?)", (subject,))
         return record
+
+
+def _subject(decision: str) -> str:
+    return "worker:run:" + decision.removeprefix("sha256:")
 
 
 def _directory(run: Record) -> str:
