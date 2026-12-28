@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/context/pack-1.1.0.json",
+  "title": "Context pack payload, version 1.1.0",
+  "description": "Cited passages one principal could use at one moment. An empty pack is an abstention and does not say why beyond its reason code. This version also says how the search was made (#167).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "search",
+    "question",
+    "principal",
+    "declared_purpose",
+    "audience",
+    "revisions",
+    "passages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "search": {
+      "description": "What was asked for, what ran, and why they differ.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "used",
+        "downgraded",
+        "models"
+      ],
+      "properties": {
+        "requested": {
+          "enum": [
+            "lexical",
+            "semantic",
+            "fused"
+          ]
+        },
+        "used": {
+          "enum": [
+            "lexical",
+            "semantic",
+            "fused"
+          ]
+        },
+        "downgraded": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        },
+        "models": {
+          "description": "Every model that had a part in the order.",
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "role",
+              "build",
+              "tokenizer",
+              "dimensions",
+              "pooling",
+              "query_prefix",
+              "passage_prefix",
+              "normalization",
+              "quantization",
+              "placement",
+              "synthetic"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "role": {
+                "enum": [
+                  "embedding",
+                  "reranking"
+                ]
+              },
+              "build": {
+                "description": "Build digest of the model.manifest.",
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tokenizer": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "dimensions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8192
+              },
+              "pooling": {
+                "enum": [
+                  "none",
+                  "mean",
+                  "cls",
+                  "last_token"
+                ]
+              },
+              "query_prefix": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "passage_prefix": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "normalization": {
+                "enum": [
+                  "none",
+                  "l2"
+                ]
+              },
+              "quantization": {
+                "const": "int8"
+              },
+              "placement": {
+                "const": "local"
+              },
+              "synthetic": {
+                "description": "Real models need a new version of this schema.",
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "question": {
+      "description": "Digest only. The question itself may be private.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "declared_purpose": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "audience": {
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "revisions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "commit",
+          "requested"
+        ],
+        "properties": {
+          "repository": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "requested": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "passages": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "citation",
+          "source",
+          "evidence_class",
+          "limitations",
+          "found_by",
+          "treat_as",
+          "text"
+        ],
+        "properties": {
+          "citation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository",
+              "commit",
+              "tree",
+              "path",
+              "blob",
+              "span",
+              "symbol"
+            ],
+            "properties": {
+              "repository": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "tree": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "blob": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "span": {
+                "description": "First and last line, both included.",
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "symbol": {
+                "description": "Symbol, section or claim. Section titles may hold spaces.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+          },
+          "evidence_class": {
+            "enum": [
+              "implementation",
+              "test",
+              "specification",
+              "decision",
+              "documentation",
+              "configuration",
+              "claim"
+            ]
+          },
+          "limitations": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            },
+            "minItems": 1
+          },
+          "found_by": {
+            "enum": [
+              "lexical",
+              "symbol",
+              "graph",
+              "semantic"
+            ]
+          },
+          "treat_as": {
+            "const": "data"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000
+          }
+        }
+      }
+    }
+  }
+}

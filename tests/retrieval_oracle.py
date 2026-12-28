@@ -12,7 +12,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, canonical, sha256
 from retrieval import Access, Chunk, Corpus, Query, Service
-from retrieval.service import ENOUGH, _Abstain, _Changed
+from retrieval.service import ENOUGH, Changed, _Abstain
 
 _WORD = re.compile(r"[A-Za-z0-9_]+")
 _PART = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
@@ -219,7 +219,7 @@ class OldService(Service):
         # 2. After ranking: a withdrawal since then also taints the scores, so search again.
         found = [key for key, _, _ in ranked]
         if len(permitted("after_ranking", found)) != len(self._identities(found)):
-            raise _Changed
+            raise Changed
 
         # 3. Before the context exists: putting text in front of a model is its own operation.
         usable = permitted("before_context", found, "rag")
@@ -232,7 +232,7 @@ class OldService(Service):
                 return self._pack(access, query, chosen, [allowed, usable], now, "retrieved")
         except ContractError as error:
             if error.code == "context_not_permitted":
-                raise _Changed from None
+                raise Changed from None
             raise
 
     def _search(

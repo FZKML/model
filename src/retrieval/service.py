@@ -86,8 +86,10 @@ class _Partition:
     """None: too large to keep."""
 
 
-_Reader = tuple[str, str, str, tuple[str, ...]]
+Reader = tuple[str, str, str, tuple[str, ...]]
 """Principal, purpose, audience and projects."""
+Permit = Callable[[str, set[str], str], dict[str, str]]
+"""One rights check: name of the boundary, sources, operation. The trace counts it."""
 _Ranked = tuple[list[tuple[str, int, str]], bool]
 
 
@@ -104,7 +106,7 @@ class Service:
     indexed: bool = True
     """False reads every permitted passage for each question. Same answers, for comparison."""
     _cache: Bounded[tuple[Any, ...], _Ranked] = field(init=False, repr=False)
-    _partitions: Bounded[_Reader, _Partition] = field(init=False, repr=False)
+    _partitions: Bounded[Reader, _Partition] = field(init=False, repr=False)
     _issued: Bounded[str, tuple[str, ...]] = field(init=False, repr=False)
     _epoch: int | None = field(init=False, default=None)
 
@@ -127,7 +129,7 @@ class Service:
             try:
                 pack = self._attempt(access, query, now, steps)
                 break
-            except _Changed:
+            except Changed:
                 continue  # Rights moved under us. Start over without the barred material.
             except _Abstain as error:
                 reason = error.reason
@@ -178,12 +180,12 @@ class Service:
         reader = access.principal, access.purpose, access.audience, tuple(sorted(query.revisions))
         self._turn(access.epoch, reader)
         if any(not self._current(name, query.revisions[name]) for name in sorted(seen)):
-            self._partitions.pop(reader)
+            self._leave(reader)
             raise _Abstain("revision_not_current")
         if not seen:
-            self._partitions.pop(reader)
+            self._leave(reader)
             raise _Abstain("no_permitted_answer")
-        ranked, enough = self._search(access, query, reader, allowed, lapsed)
+        ranked, enough = self._search(access, query, reader, allowed, lapsed, permitted, now)
         if not enough:
             raise _Abstain("no_permitted_answer")
 
@@ -191,12 +193,12 @@ class Service:
         found = [key for key, _, _ in ranked]
         identities = self._identities(found)
         if len(permitted("after_ranking", identities)) != len(identities):
-            raise _Changed
+            raise Changed
 
         # 3. Before the context exists: putting text in front of a model is its own operation.
         usable = permitted("before_context", identities, "rag")
         if not all(key in chunks for key in found):
-            raise _Changed
+            raise Changed
         chosen = [row for row in ranked if self.corpus.chunks[row[0]].identity in usable]
         if not chosen:
             raise _Abstain("no_permitted_answer")
@@ -208,7 +210,7 @@ class Service:
                 return self._pack(access, query, chosen, [allowed, usable], now, "retrieved")
         except ContractError as error:
             if error.code == "context_not_permitted":
-                raise _Changed from None
+                raise Changed from None
             raise
 
     def _identities(self, keys: Iterable[str]) -> set[str]:
@@ -220,7 +222,7 @@ class Service:
             return wanted == commit
         return self.refs.is_current(repository, wanted, commit)
 
-    def _turn(self, epoch: int, reader: _Reader) -> None:
+    def _turn(self, epoch: int, reader: Reader) -> None:
         """After a change of rights, forget all that others left. ``reader`` is brought up to date next."""
         if self._epoch != epoch:
             # Nobody here knows whose rights changed. Others start again when they next ask.
@@ -228,8 +230,13 @@ class Service:
             self._partitions.discard(lambda key: key != reader)
             self._epoch = epoch
 
+    def _leave(self, reader: Reader) -> None:
+        """Nothing is in reach for this question, so what was kept for this reader may be out of date."""
+        self._partitions.pop(reader)
+
     def _search(
-        self, access: Access, query: Query, reader: _Reader, allowed: dict[str, str], lapsed: frozenset[str]
+        self, access: Access, query: Query, reader: Reader, allowed: dict[str, str], lapsed: frozenset[str],
+        permitted: Permit, now: str,
     ) -> _Ranked:
         """The ranking for this question, from the cache if nothing it depends on has changed."""
         projects, sources = reader[-1], frozenset(allowed)
@@ -267,7 +274,7 @@ class Service:
         } - lapsed
 
     def _sync(
-        self, reader: _Reader, state: tuple[Any, ...], old: _Partition | None, reach: set[str]
+        self, reader: Reader, state: tuple[Any, ...], old: _Partition | None, reach: set[str]
     ) -> _Partition:
         """Bring one reader's index to exactly ``reach``, by the difference if that is smaller."""
         # Taken out first: if anything below fails, no half-changed index stays behind.
@@ -314,13 +321,19 @@ class Service:
         ranked = select(self.corpus, stats, within, query.text, limit=query.limit, lexical_only=query.lexical_only)
         enough = bool(ranked) and max(coverage(stats, row[0], terms) for row in ranked) >= ENOUGH
         if enough and not query.lexical_only:
-            # A name that nothing readable defines or mentions means the source is missing.
-            chunks = [self.corpus.chunks[key] for key, _, _ in ranked]
-            enough = all(
-                any(matches(chunk, name) or name in chunk.text for chunk in chunks)
-                for name in names(query.text)
-            )
+            enough = self._names_found(query, [key for key, _, _ in ranked])
         return ranked, enough
+
+    def _names_found(self, query: Query, keys: Iterable[str]) -> bool:
+        """A name that nothing readable defines or mentions means the source is missing."""
+        chunks = [self.corpus.chunks[key] for key in keys]
+        return all(
+            any(matches(chunk, name) or name in chunk.text for chunk in chunks) for name in names(query.text)
+        )
+
+    def _described(self) -> dict[str, Any]:
+        """Version of the pack, and what that version says about the search."""
+        return {"schema_version": "1.0.0"}
 
     def kept(self) -> dict[str, int]:
         """How full the caches are. For governance: an index size hints at how much a reader may see."""
@@ -349,16 +362,16 @@ class Service:
                 continue
             room -= len(chunk.text)
             keys.append(key)
-            passages.append(_passage(chunk, how))
+            passages.append(passage(chunk, how))
         if rows and not passages:
             reason = "context_too_small"
         needed = {held[self.corpus.chunks[key].identity] for key in keys for held in used}
-        shown = {passage["citation"]["repository"] for passage in passages}
+        shown = {item["citation"]["repository"] for item in passages}
         record = seal(
             kind="context.pack",
             subject_id=f"context:pack:{len(self.traces) + 1}",
             payload={
-                "schema_version": "1.0.0",
+                **self._described(),
                 "question": sha256(query.text.encode()),
                 "principal": access.principal,
                 "declared_purpose": access.purpose,
@@ -411,11 +424,11 @@ class Service:
                 name, item["requested"]
             ):
                 raise ContractError("stale_context")
-        for key, passage in zip(keys, body["passages"], strict=True):
+        for key, shown in zip(keys, body["passages"], strict=True):
             chunk = self.corpus.chunks.get(key)
             if chunk is None or not chunk.standing(now, access.epoch):
                 raise ContractError("stale_context")
-            if _passage(chunk, passage["found_by"]) != passage:
+            if passage(chunk, shown["found_by"]) != shown:
                 raise ContractError("stale_context")
         with access.hold(EXPORTS[destination], self._identities(list(keys)), now):
             if pack["envelope"]["policy_epoch"] != access.epoch:
@@ -431,7 +444,7 @@ class Service:
                 kind="context.trace",
                 subject_id=f"context:trace:{len(self.traces) + 1}",
                 payload={
-                    "schema_version": "1.0.0",
+                    "schema_version": self._described()["schema_version"],
                     "question": sha256(query.text.encode()),
                     "principal": access.principal,
                     "steps": steps,
@@ -447,7 +460,7 @@ class Service:
         )
 
 
-class _Changed(Exception):
+class Changed(Exception):
     pass
 
 
@@ -457,7 +470,7 @@ class _Abstain(Exception):
         self.reason = reason
 
 
-def _passage(chunk: Chunk, how: str) -> dict[str, Any]:
+def passage(chunk: Chunk, how: str) -> dict[str, Any]:
     return {
         "citation": chunk.citation(),
         "source": chunk.identity,
