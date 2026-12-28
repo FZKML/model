@@ -158,10 +158,15 @@ class Guesses(OverlayTest):
             payload["references"] = [r for r in payload["references"] if gone not in r["targets"]]
         self.assertIn("calc::m1::Ring::area", self.changed(change))
 
-    def test_nothing_the_static_index_is_sure_of_is_removed(self) -> None:
+    def test_nothing_the_static_index_is_sure_of_is_removed_or_weakened(self) -> None:
         def sure(index: Any) -> set[tuple[str, str, str]]:
             return {(e["source"], e["target"], e["kind"]) for e in index.document["edges"] if e["confidence"] == "resolved"}
         self.assertLessEqual(sure(self.static), sure(self.joined().index))
+        ids = {name: item["id"] for name, item in self.made.items.items()}
+        payload = copy(self.made.payload(self.source))
+        self.row(payload, ids["calc::m0::of_ring"], "Ring").update(
+            status="ambiguous", targets=[ids["calc::m0::Ring"], ids["calc::m0::Line"]])
+        self.assertLessEqual(sure(self.static), sure(join(self.static, [sealed(payload)], self.made.expected).index))
 
 
 class Refusals(OverlayTest):
@@ -300,6 +305,7 @@ class Packages(OverlayTest):
         for change in (
             lambda p: p["items"][0].update(package="tax"),
             lambda p: p["items"].append(copy(self.records[1]["items"][0]) | {"package": "calc"}),
+            lambda p: p["items"].append(copy(self.records[1]["items"][0])),
         ):
             payload = copy(self.records[0])
             change(payload)
