@@ -17,7 +17,6 @@ from fzkml_common import canonical
 from repo_index import (
     FactCache,
     MemorySource,
-    PersistentCache,
     RefTracker,
     build,
     compare,
@@ -26,7 +25,7 @@ from repo_index import (
     stale_keys,
 )
 from repo_index import cache as module
-from repo_index.cache import MIN_BYTES, clear
+from repo_index.cache import MIN_BYTES, PersistentCache, clear
 from repo_index.cache_benchmark import files as many
 
 CORE, OS = "example.invalid/synthetic/core", "example.invalid/synthetic/os"
@@ -43,7 +42,7 @@ FILES = {
 CHILD = """
 import json, sys
 sys.path[:0] = [sys.argv[1]]
-from repo_index import MemorySource, PersistentCache, build, selection
+from repo_index import MemorySource, build, selection
 job = json.load(sys.stdin)
 cache = PersistentCache(job["path"], access="team", allowed=lambda repository, entry: True)
 found = []

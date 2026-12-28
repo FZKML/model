@@ -20,26 +20,6 @@ Four more questions it answers:
 Each chain in `impact` is made of edges in one of the two indexes, and is only as good as its worst
 step: `resolved`, `ambiguous` or `name-only`.
 
-## How it stays correct
-
-1. `source.py` rehashes the commit, the whole tree and every blob. A truncated listing is refused.
-2. `facts.py` extracts facts per file, as a pure function of path and blob.
-3. `link.py` turns all facts into symbols and edges. It cannot tell reused facts from new ones, so
-   an incremental refresh and a clean rebuild give the same bytes.
-4. `index.py` compares two indexes. Drop everything in `stale_keys(changes)` from caches,
-   embeddings and answers.
-
-| Change | Reported as |
-|---|---|
-| Body, signature or `cfg` edited | `changed` |
-| Feature selection or manifest feature changed | `activation_changed` |
-| Declared public and its signature changed, or it is gone | also `interface_changed` |
-| Same text, new line or blob | `relocated`: meaning kept, citation stale |
-| A name now resolves elsewhere, inside or outside the repository | `rebound` |
-| Anything that depends on the above | `invalidated`, or `possibly_invalidated` by method name |
-
-Pull requests are indexed under their own scope (`pull/7`) and never replace `main`.
-
 ## Keeping facts between runs
 
 Off unless you ask for it. Naming a file is what allows the storage:
@@ -51,7 +31,7 @@ python3 -m repo_index cache withdraw facts.db --repo example.invalid/a/b --blob 
 python3 -m repo_index cache clear facts.db
 ```
 
-From code, `PersistentCache(path, access=…, allowed=…)` replaces `FactCache`. `allowed` is asked for each
+From code, `repo_index.cache.PersistentCache(path, access=…, allowed=…)` replaces `FactCache`. `allowed` is asked for each
 file before it is read from the cache and again before it is written, so a caller can connect it to #9.
 
 - **What is stored:** facts per file, keyed by repository, access scope, path, blob, and a digest of the
@@ -88,6 +68,26 @@ shared 4-core machine. The index digest of every warm build equals that of the c
 | 10,000 | Back to the first commit | 0 | 0.73 | 3.36 | 332 | 15.9 |
 
 The cache saves the parsing. Linking stays, and at 10,000 files it is most of a warm build.
+
+## How it stays correct
+
+1. `source.py` rehashes the commit, the whole tree and every blob. A truncated listing is refused.
+2. `facts.py` extracts facts per file, as a pure function of path and blob.
+3. `link.py` turns all facts into symbols and edges. It cannot tell reused facts from new ones, so
+   an incremental refresh and a clean rebuild give the same bytes.
+4. `index.py` compares two indexes. Drop everything in `stale_keys(changes)` from caches,
+   embeddings and answers.
+
+| Change | Reported as |
+|---|---|
+| Body, signature or `cfg` edited | `changed` |
+| Feature selection or manifest feature changed | `activation_changed` |
+| Declared public and its signature changed, or it is gone | also `interface_changed` |
+| Same text, new line or blob | `relocated`: meaning kept, citation stale |
+| A name now resolves elsewhere, inside or outside the repository | `rebound` |
+| Anything that depends on the above | `invalidated`, or `possibly_invalidated` by method name |
+
+Pull requests are indexed under their own scope (`pull/7`) and never replace `main`.
 
 ## Limits
 

@@ -1,6 +1,5 @@
 """Revision-bound static index of the FZKML product repositories (#13)."""
 
-from .cache import PersistentCache
 from .drift import dangling, drift
 from .impact import explain, history
 from .index import (
@@ -25,7 +24,6 @@ __all__ = [
     "IndexSet",
     "ListingSource",
     "MemorySource",
-    "PersistentCache",
     "RefTracker",
     "Refresh",
     "build",

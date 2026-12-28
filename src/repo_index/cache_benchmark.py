@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import FactCache, MemorySource, PersistentCache, build, selection
+from . import FactCache, MemorySource, build, selection
+from .cache import PersistentCache
 
 REPO = "example.invalid/synthetic/core"
 STEPS = ("clean", "cold", "warm", "one_percent", "feature", "rewind")
