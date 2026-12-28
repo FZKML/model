@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/readiness/observation-1.0.0.json",
+  "title": "Readiness observation payload, version 1.0.0",
+  "description": "What the evidence for one requirement was observed on. The verdict on that requirement must name this record, and every source in it, among its artifacts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "commit",
+    "basis",
+    "platform",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scope": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code",
+      "description": "The verdict scope: product, domain and requirement."
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "basis": {
+      "enum": [
+        "operational",
+        "emulated",
+        "synthetic"
+      ],
+      "description": "operational: the real product, sources, people and machine. Only this can qualify a level."
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hardware",
+        "model"
+      ],
+      "description": "What the work runs on: digest of the worker host description (worker.host payload), and build_digest of the model manifest. null means none is used.",
+      "properties": {
+        "hardware": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "description": "Digests of the raw material behind the verdict."
+    }
+  }
+}
