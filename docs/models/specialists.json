@@ -1,0 +1,466 @@
+{
+  "status": "PROPOSAL",
+  "specialists": [
+    {
+      "id": "rust_engineering",
+      "scope": "Rust analysis and patches in Core and OS.",
+      "work": [
+        "rust_analysis",
+        "rust_patch"
+      ],
+      "role": "coding",
+      "capabilities": [
+        "rust_systems",
+        "test_generation_repair"
+      ],
+      "practice": [
+        "rust_analysis",
+        "routine_fix",
+        "multi_file_feature"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "The compiler, lints and tests settle most questions exactly."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "The repository index (#13) supplies callers, types and manifests."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "Writing a patch needs a model."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "The compiler already sorts errors by code."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "Compiler, tests, emulator or board (#36)",
+      "person_decides": false,
+      "not_covered": [
+        "Lifetimes across functions",
+        "Traits and generics",
+        "Unsafe code and async"
+      ]
+    },
+    {
+      "id": "cryptographic_engineering",
+      "scope": "Which assumptions a construction rests on, and changes to code that uses it.",
+      "work": [
+        "assumption_review",
+        "cryptographic_code_change"
+      ],
+      "role": "mathematical_reasoning",
+      "capabilities": [
+        "mathematical_reasoning",
+        "rust_systems"
+      ],
+      "practice": [
+        "cryptographic_assumptions"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Known-answer tests, the source registry (#8) and declared assumptions can be checked by rule."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "The published specification must be quoted, not remembered."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "Only to explain and to point at gaps."
+        },
+        "classifier": {
+          "stage": "later",
+          "why": "Could flag files that need a cryptography reviewer. A miss would be costly, so it may add reviewers and never remove one."
+        },
+        "fine_tuning": {
+          "stage": "no",
+          "why": "A tuned model could sound more certain without being more correct."
+        }
+      },
+      "settled_by": "An appointed cryptography reviewer (#6) and published test vectors",
+      "person_decides": true,
+      "not_covered": [
+        "Real protocols",
+        "Parameter choice",
+        "Side channels"
+      ]
+    },
+    {
+      "id": "zero_knowledge_research",
+      "scope": "Claims about proof systems and what their evidence shows.",
+      "work": [
+        "proof_system_claim"
+      ],
+      "role": "mathematical_reasoning",
+      "capabilities": [
+        "mathematical_reasoning",
+        "literature_retrieval"
+      ],
+      "practice": [
+        "cryptographic_assumptions",
+        "verification_results",
+        "unsupported_claims"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "The claim graph (#28) and checker results decide what is shown."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Papers change between versions, so the exact revision has to be found."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To compare statements across papers."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "Too few labelled examples, and the classes are not agreed."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "Proof checker (#30) for the exact claim, then a person",
+      "person_decides": true,
+      "not_covered": [
+        "Soundness arguments",
+        "Circuit correctness",
+        "Proof cost on real hardware"
+      ]
+    },
+    {
+      "id": "federated_learning_research",
+      "scope": "Claims and calculations about federated training.",
+      "work": [
+        "federated_claim",
+        "aggregation_calculation"
+      ],
+      "role": "generalist",
+      "capabilities": [
+        "federated_learning_research",
+        "mathematical_reasoning"
+      ],
+      "practice": [
+        "mandatory_calculation",
+        "evidence_attribution",
+        "research_accuracy"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Weighted means and conformance cases (#29) are recomputed."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Every claim needs a permitted source."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To relate methods and settings."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "Retrieval by topic is enough so far."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "Recomputation, and cited passages (#16) checked by a person",
+      "person_decides": true,
+      "not_covered": [
+        "Convergence",
+        "Real client data",
+        "Design of experiments"
+      ]
+    },
+    {
+      "id": "secure_aggregation",
+      "scope": "Reviews of protocols that reveal only a sum.",
+      "work": [
+        "aggregation_protocol_review"
+      ],
+      "role": "mathematical_reasoning",
+      "capabilities": [
+        "mathematical_reasoning",
+        "federated_learning_research"
+      ],
+      "practice": [
+        "cryptographic_assumptions",
+        "mandatory_calculation",
+        "privacy_accounting"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Conformance cases cover dropout, thresholds and modular sums."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "The threat model stands in the specification."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To list which steps a dropout or a dishonest server could affect."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "One wrong label could hide an attack."
+        },
+        "fine_tuning": {
+          "stage": "no",
+          "why": "No public set of reviewed protocol faults is known to this project."
+        }
+      },
+      "settled_by": "Conformance suite (#29) and an appointed cryptography reviewer (#6)",
+      "person_decides": true,
+      "not_covered": [
+        "Active attackers",
+        "Dropout during the protocol",
+        "Key agreement"
+      ]
+    },
+    {
+      "id": "privacy_security_review",
+      "scope": "Data use, privacy budgets, access and secrets.",
+      "work": [
+        "privacy_accounting",
+        "access_review"
+      ],
+      "role": "generalist",
+      "capabilities": [
+        "evidence_review",
+        "mathematical_reasoning"
+      ],
+      "practice": [
+        "privacy_security",
+        "privacy_accounting"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Policy, leases and budgets are decided by rule (#5, #15)."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "The policy text and the threat register are the source."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To find what no rule covers."
+        },
+        "classifier": {
+          "stage": "later",
+          "why": "Could order findings for a person. It may not close one."
+        },
+        "fine_tuning": {
+          "stage": "no",
+          "why": "Real incidents are private and may not become training data."
+        }
+      },
+      "settled_by": "Rules for what they cover. An appointed reviewer (#6) for the rest",
+      "person_decides": true,
+      "not_covered": [
+        "Advanced composition",
+        "Attacks on real systems",
+        "Legal questions"
+      ]
+    },
+    {
+      "id": "formal_methods",
+      "scope": "Proof search and reading checker results.",
+      "work": [
+        "checker_result",
+        "proof_search"
+      ],
+      "role": "formal_proof",
+      "capabilities": [
+        "formal_methods"
+      ],
+      "practice": [
+        "verification_results"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Only the checker can accept a proof."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Finds earlier lemmas."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To suggest steps. No candidate has been looked up yet."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "The checker answers exactly."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "Proof checker (#30)",
+      "person_decides": false,
+      "not_covered": [
+        "Writing a proof",
+        "Whether the formal claim says what was meant"
+      ]
+    },
+    {
+      "id": "systems_engineering",
+      "scope": "Operating system and other low-level work.",
+      "work": [
+        "os_evidence",
+        "low_level_patch"
+      ],
+      "role": "coding",
+      "capabilities": [
+        "rust_systems",
+        "repository_comprehension"
+      ],
+      "practice": [
+        "rust_os_evidence",
+        "rust_analysis"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Build, emulator and board results are recorded per commit (#36)."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Finds the requirement and the matching test."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "For patches and their explanation."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "The environment of a run is recorded, so nothing has to be guessed."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "Emulator for emulated claims, board for physical claims (#36)",
+      "person_decides": false,
+      "not_covered": [
+        "Real boards",
+        "Interrupts and timing",
+        "Memory maps"
+      ]
+    },
+    {
+      "id": "documentation_retrieval",
+      "scope": "Finding sources, answering from them and drafting documentation.",
+      "work": [
+        "source_question",
+        "document_draft"
+      ],
+      "role": "embedding",
+      "capabilities": [
+        "literature_retrieval",
+        "embedding_reranking",
+        "repository_comprehension"
+      ],
+      "practice": [
+        "evidence_attribution",
+        "unsupported_claims",
+        "research_accuracy",
+        "repository_comprehension"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Lexical search and the citation check are exact and cheap."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Embeddings and reranking are compared with lexical search."
+        },
+        "foundation_model": {
+          "stage": "later",
+          "why": "Drafting can wait until search is good enough."
+        },
+        "classifier": {
+          "stage": "no",
+          "why": "Source classes are recorded when a source is registered."
+        },
+        "fine_tuning": {
+          "stage": "no",
+          "why": "The sources change faster than a tuned model could."
+        }
+      },
+      "settled_by": "Known relevant sources, held in custody (#37)",
+      "person_decides": false,
+      "not_covered": [
+        "Whether a text is clear to its reader",
+        "Long documents",
+        "Figures and tables"
+      ]
+    },
+    {
+      "id": "regression_diagnosis",
+      "scope": "What got worse, and where the cause may be.",
+      "work": [
+        "test_comparison",
+        "fault_localization"
+      ],
+      "role": "coding",
+      "capabilities": [
+        "test_generation_repair",
+        "repository_comprehension"
+      ],
+      "practice": [
+        "regression_detection",
+        "routine_fix"
+      ],
+      "approach": {
+        "deterministic_tools": {
+          "stage": "compare",
+          "why": "Comparing two runs is a set difference, and bisection finds the commit."
+        },
+        "retrieval": {
+          "stage": "compare",
+          "why": "Earlier failures with the same signature."
+        },
+        "foundation_model": {
+          "stage": "compare",
+          "why": "To suggest a cause once the commit is known."
+        },
+        "classifier": {
+          "stage": "later",
+          "why": "Could separate flaky from real failures once enough repeated runs are recorded. It may not hide a failure."
+        },
+        "fine_tuning": {
+          "stage": "later",
+          "why": "Only after a protected benchmark exists, retrieval and tools have been compared, and rights to training examples are decided."
+        }
+      },
+      "settled_by": "A test that fails on the defect and passes on the fix (#21)",
+      "person_decides": false,
+      "not_covered": [
+        "Flaky tests",
+        "Performance regressions",
+        "Causes outside the repository"
+      ]
+    }
+  ]
+}
