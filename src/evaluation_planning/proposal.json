@@ -11,5 +11,18 @@
     "engineering_reasoning", "rust_systems", "python_scientific", "federated_learning_research", "mathematical_reasoning",
     "formal_methods", "repository_comprehension", "literature_retrieval", "embedding_reranking", "test_generation_repair",
     "evidence_review"
-  ]
+  ],
+  "capability_metrics": {
+    "engineering_reasoning": ["repository_comprehension", "multi_file_feature"],
+    "rust_systems": ["rust_os_evidence", "routine_fix"],
+    "python_scientific": ["routine_fix"],
+    "federated_learning_research": ["research_accuracy"],
+    "mathematical_reasoning": ["formal_checked_statement", "formal_assumptions"],
+    "formal_methods": ["formal_checked_statement", "formal_assumptions", "formal_correspondence", "formal_unsupported_claims"],
+    "repository_comprehension": ["repository_comprehension"],
+    "literature_retrieval": ["research_accuracy"],
+    "embedding_reranking": ["research_accuracy"],
+    "test_generation_repair": ["routine_fix", "regression_detection"],
+    "evidence_review": ["privacy_security", "regression_detection"]
+  }
 }

@@ -236,15 +236,86 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "product",
+          "level",
           "name",
-          "fresh_families"
+          "state",
+          "metrics"
         ],
         "properties": {
+          "product": {
+            "enum": [
+              "core",
+              "os"
+            ]
+          },
+          "level": {
+            "enum": [
+              "supervised",
+              "independent"
+            ]
+          },
           "name": {
             "$ref": "../common/defs-1.0.0.json#/$defs/code"
           },
-          "fresh_families": {
-            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          "state": {
+            "enum": [
+              "cannot_be_shown",
+              "threshold_not_accepted",
+              "can_be_shown"
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "metric",
+                "units",
+                "needed",
+                "state"
+              ],
+              "properties": {
+                "metric": {
+                  "enum": [
+                    "repository_comprehension",
+                    "research_accuracy",
+                    "routine_fix",
+                    "multi_file_feature",
+                    "privacy_security",
+                    "rust_os_evidence",
+                    "regression_detection",
+                    "formal_checked_statement",
+                    "formal_assumptions",
+                    "formal_correspondence",
+                    "formal_unsupported_claims",
+                    "regression_free_acceptance",
+                    "human_intervention"
+                  ]
+                },
+                "units": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "needed": {
+                  "type": "array",
+                  "maxItems": 1,
+                  "items": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  }
+                },
+                "state": {
+                  "enum": [
+                    "threshold_missing",
+                    "empty",
+                    "underpowered",
+                    "only_without_failure",
+                    "possible"
+                  ]
+                }
+              }
+            }
           }
         }
       }

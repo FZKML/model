@@ -1,9 +1,13 @@
 """What a planned evaluation could show (#172)."""
 
+from fractions import Fraction
+
 from planning_support import cell, plan
 from support import ContractTest
 
-from evaluation_planning import allocate, assess, collapse, formal_proposal, sizes, thresholds
+from evaluation_planning import (
+    account, allocate, assess, capability_families, collapse, formal_proposal, interval, paired, paired_sample, sizes, stages, thresholds,
+)
 from evaluation_planning.planner import FORMAL
 from scorecard import proposal, supports
 
@@ -11,6 +15,16 @@ from scorecard import proposal, supports
 def accepted():
     """As if the owner had accepted every proposal. Only a test may say so."""
     return {name: {**rule, "status": "decided"} for name, rule in thresholds().items()}
+
+
+def at_most(misses, trials, rate):
+    """P(at most this many misses), step by step instead of with the binomial formula that the module uses."""
+    chances = [Fraction(1)] + [Fraction(0)] * misses
+    for _ in range(trials):
+        chances = [
+            chances[n] * (1 - rate) + (chances[n - 1] * rate if n else 0) for n in range(misses + 1)
+        ]
+    return sum(chances)
 
 
 def level(report, product="core", name="supervised"):
@@ -36,6 +50,13 @@ class Sizes(ContractTest):
             for failures, trials in enumerate(found):
                 self.assertTrue(supports(trials - failures, trials, percent, 95))
                 self.assertFalse(supports(trials - 1 - failures, trials - 1, percent, 95))
+
+    def test_a_second_calculation_gives_the_same_sizes(self):
+        for percent in (50, 80, 90, 95):
+            for misses, trials in enumerate(sizes(percent, 95)):
+                rate = Fraction(100 - percent, 100)
+                self.assertLessEqual(at_most(misses, trials, rate), Fraction(5, 100))
+                self.assertGreater(at_most(misses, trials - 1, rate), Fraction(5, 100))
 
     def test_certainty_has_no_sample(self):
         for percent in (0, 100):
@@ -93,7 +114,7 @@ class Plans(ContractTest):
         for source in ("practice", "exposed"):
             report = assess([cell("research_accuracy", 500, source=source)])
             self.assertEqual((state(report, "research_accuracy"), report["tasks"][source]), ("empty", 500))
-            self.assertEqual({row["fresh_families"] for row in report["capabilities"]}, {0})
+            self.assertEqual({row["units"] for item in report["capabilities"] for row in item["metrics"]}, {0})
 
     def test_patches_and_help_are_counted_over_all_their_tasks(self):
         report = assess([cell("routine_fix", 200), cell("multi_file_feature", 99), cell("mandatory_calculation", 1)])
@@ -140,3 +161,107 @@ class Families(ContractTest):
     def test_copies_of_one_task_prove_nothing(self):
         found = collapse([("a", "correct")] * 59)
         self.assertFalse(supports(found["good"], found["units"], 95, 95))
+
+
+class Capabilities(ContractTest):
+    def test_each_capability_needs_its_own_families(self):
+        needs = capability_families("supervised")
+        self.assertEqual(set(needs), set(formal_proposal()["capabilities"]))
+        self.assertEqual(needs["formal_methods"], {
+            "formal_checked_statement": 14, "formal_assumptions": 29, "formal_correspondence": 14, "formal_unsupported_claims": 29})
+        self.assertEqual(sum(sum(row.values()) for row in capability_families("independent").values()), 1081)
+        self.refused("unknown_level", capability_families, "team")
+
+    def test_another_capability_does_not_help(self):
+        cells = [cell("research_accuracy", 14, capability="literature_retrieval")]
+        report = assess(cells, rules=accepted())
+        found = {row["name"]: row["state"] for row in report["capabilities"] if (row["product"], row["level"]) == ("core", "supervised")}
+        self.assertEqual((found["literature_retrieval"], found["federated_learning_research"]), ("can_be_shown", "cannot_be_shown"))
+        self.assertEqual({row["state"] for row in report["capabilities"] if row["product"] == "os"}, {"cannot_be_shown"})
+        self.assertEqual(len(report["capabilities"]), 44)
+
+    def test_a_proposed_threshold_keeps_a_capability_open(self):
+        report = assess([cell("research_accuracy", 14, capability="literature_retrieval")])
+        self.assertIn("threshold_not_accepted", {row["state"] for row in report["capabilities"]})
+        self.assertNotIn("can_be_shown", {row["state"] for row in report["capabilities"]})
+
+
+class Stages(ContractTest):
+    def test_a_smaller_budget_shows_less_and_lowers_nothing(self):
+        rows = stages("supervised", [500, 0, 10, 150, 200, 199, 316])
+        self.assertEqual([(row["budget"], row["state"], row["failures_allowed"], row["missing"]) for row in rows], [
+            (0, "nothing", None, 200), (10, "some_metrics", None, 190), (150, "some_metrics", None, 50), (199, "some_metrics", None, 1),
+            (200, "whole_level", 0, 0), (316, "whole_level", 1, 0), (500, "whole_level", 2, 0)])
+        # Each metric that is shown got its full number.
+        for row in rows[:4]:
+            self.assertLessEqual(sum(allocate("supervised")[name] for name in row["metrics"]), row["budget"])
+        self.assertEqual([row["state"] for row in stages("independent", [150, 500, 830])], ["some_metrics", "some_metrics", "whole_level"])
+        self.refused("invalid_budget", stages, "supervised", [-1])
+
+
+class Accounts(ContractTest):
+    def test_every_result_stays_in_the_denominator(self):
+        found = account(["correct"] * 6 + ["incorrect", "abstained", "abstained", "null"])
+        self.assertEqual((found["correct_of_all"], found["correct_of_answered"], found["coverage"]), (
+            {"met": 6, "of": 10}, {"met": 6, "of": 7}, {"met": 7, "of": 10}))
+        self.assertEqual((found["complete"], account(["ungraded"])["complete"], account([])["complete"]), (True, False, False))
+        # An open grade still counts among all tasks.
+        self.assertEqual(account(["correct", "ungraded"])["correct_of_all"], {"met": 1, "of": 2})
+        self.refused("unknown_result", account, ["passed"])
+
+    def test_the_bounds_are_exact(self):
+        self.assertEqual(interval(59, 59), {"lower": 9504, "upper": 10_000, "each_percent": 95, "both_percent": 90})
+        self.assertEqual(interval(0, 59)["upper"], 496)
+        for good, units in ((50, 60), (7, 10), (299, 300)):
+            found = interval(good, units)
+            self.assertLess(found["lower"], 10_000 * good // units)
+            self.assertGreater(found["upper"], 10_000 * good // units)
+            # At the bound the result is as unlikely as allowed, and one step further it is not.
+            low = Fraction(found["lower"], 10_000)
+            self.assertLessEqual(at_most(units - good, units, 1 - low), Fraction(5, 100))
+            self.assertGreater(at_most(units - good, units, 1 - low - Fraction(1, 10_000)), Fraction(5, 100))
+        self.refused("invalid_sample", interval, 0, 0)
+        self.refused("invalid_sample", interval, 3, 2)
+
+
+class Pairs(ContractTest):
+    @staticmethod
+    def arms(wins, losses, ties):
+        """Results of both arms for this many families with one task each."""
+        rows = [("incorrect", "correct")] * wins + [("correct", "abstained")] * losses + [("correct", "correct")] * ties
+        return ([(f"f{n}", row[side]) for n, row in enumerate(rows)] for side in (0, 1))
+
+    def test_the_sign_test_has_its_known_limits(self):
+        # Five wins in a row happen by chance once in 32, which is under 5 %. Four happen once in 16.
+        for counts, state in (((4, 0, 90), "not_shown"), ((5, 0, 0), "candidate_better"), ((0, 5, 9), "baseline_better"),
+                              ((7, 1, 0), "candidate_better"), ((6, 1, 0), "not_shown"), ((0, 0, 50), "not_shown")):
+            found = paired(*self.arms(*counts))
+            self.assertEqual((found["wins"], found["losses"], found["ties"], found["state"]), (*counts, state))
+
+    def test_a_family_is_one_pair(self):
+        base = [("a", "incorrect")] * 20
+        self.assertEqual(paired(base, [("a", "correct")] * 20)["state"], "not_shown")
+        self.assertEqual(paired([("a", "correct")] * 2, [("a", "correct"), ("a", "null")])["losses"], 1)
+
+    def test_an_open_grade_keeps_the_verdict_open(self):
+        base, candidate = map(list, self.arms(9, 0, 0))
+        found = paired([*base, ("x", "correct")], [*candidate, ("x", "ungraded")])
+        self.assertEqual((found["state"], found["open"], found["wins"]), ("open", 1, 9))
+
+    def test_arms_have_to_match(self):
+        self.refused("arms_not_matched", paired, [("a", "correct")], [("b", "correct")])
+        self.refused("arms_not_matched", paired, [("a", "correct")], [])
+        self.refused("no_tasks", paired, [], [])
+        self.refused("unknown_result", paired, [("a", "correct")], [("a", "better")])
+
+    def test_the_planned_number_is_enough_and_one_less_is_not(self):
+        self.assertEqual(paired_sample(7000, 3000), {"differing": 37, "losses_allowed": 13, "families": 124})
+        half, seven = Fraction(1, 2), Fraction(3, 10)
+        self.assertLessEqual(at_most(13, 37, half), Fraction(5, 100))
+        self.assertGreater(at_most(14, 37, half), Fraction(5, 100))
+        self.assertGreaterEqual(at_most(13, 37, seven), Fraction(80, 100))
+        self.assertEqual(paired(*self.arms(24, 13, 5))["state"], "candidate_better")
+        self.assertEqual(paired(*self.arms(23, 14, 5))["state"], "not_shown")
+        self.refused("no_margin", paired_sample, 5000, 3000)
+        for rate in (0, 10_001):
+            self.refused("invalid_sample", paired_sample, 7000, rate)

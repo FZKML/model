@@ -40,6 +40,18 @@ Independent task families, **for each product**, without mandatory calculations:
 
 Without formal methods, the first row is the 124 and 604 of #38 less its ten calculations. A plan for 0 failures rejects most good systems.
 
+What a smaller budget buys, for one product at the supervised level. **The targets stay the same.** Whole metrics only, the cheapest first:
+
+| Families | Supervised | Independent |
+|---|---|---|
+| 150 | 9 of 11 metrics, 50 families short of the level | 3 of 11 metrics, 680 short |
+| 200 | The level, if nothing fails | 4 of 11 metrics, 630 short |
+| 500 | The level, with two failures in each metric | 9 of 11 metrics, 330 short |
+| 830 | The level, with three failures | The level, if nothing fails |
+
+**A claim for one capability** needs its own families: what another capability did under the same metric does not count. For all eleven that is
+302 supervised and 1,081 independent families for each product. The assignment of metrics to capabilities is a proposal as well.
+
 Suggested stages, each useful alone:
 
 1. Decide the thresholds. Until then no number of tasks shows a level.
@@ -51,6 +63,27 @@ Suggested stages, each useful alone:
 - Write tasks outside engineering, and keep the answers in the custody of #37. Give this planner **counts only**.
 - State the families honestly. Tasks that share a template, a change or an idea are one family. The planner cannot check that.
 - After a run, count with `collapse`: a family is good only if every task in it is.
+
+## Comparing two arms
+
+`paired` gives both arms the same families and applies an exact sign test. Only families where the arms differ say anything.
+
+| The better arm wins, of those that differ | Differing families needed | Losses allowed | Families, if 30 % differ | If 10 % differ |
+|---|---|---|---|---|
+| 90 % | 8 | 1 | 27 | 80 |
+| 80 % | 18 | 5 | 60 | 180 |
+| 70 % | 37 | 13 | 124 | 370 |
+| 60 % | 158 | 68 | 527 | 1,580 |
+
+- At these numbers the better arm is recognized at least 80 % of the time. The family counts are averages, so plan some more.
+- Write both assumptions down before the run. A verdict is `candidate_better`, `baseline_better`, `not_shown` or `open`.
+- Looking again and again until a result appears breaks the 95 %. Fix the number first, and test once.
+- "Better" is not "good enough". The thresholds still decide on a level.
+
+## Counting
+
+- `account` keeps abstentions, empty results and open grades in the denominator. The rate among answers is shown apart, with its coverage.
+- `interval` gives exact bounds. Each holds with 95 % alone, and both together with 90 %.
 
 ## Use
 
@@ -82,5 +115,4 @@ A cell is `{product, metric, capability, source, families, tasks}`.
 
 - `provenance_completeness` is left out: the independent level wants 100 %, which no sample shows. #38 judges it.
 - The scorecard of #38 has no category for formal methods, and it counts tasks, not families. Both need a change there first.
-- A capability without any fresh family is listed with 0. There is no threshold for a capability.
 - The sizes assume independent families with one true success rate.

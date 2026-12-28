@@ -14,7 +14,7 @@
         "thresholds_not_accepted"
       ]
     },
-    "digest": "sha256:0c64b6eee343c96642550eace2e6e20b35890b55891d264df6cb3f381f4d5a68",
+    "digest": "sha256:c5c7fb6e5d3cf06a043886c1adab50b9d1eeeee5ebb2b1b59f57211350ce7d85",
     "inputs": [],
     "kind": "evaluation_planning.assessment",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:832fb93fbda67e54b824e00c784638dbc055b4ce8ffb98b0819608c14318cd3a",
+      "digest": "sha256:ef8af3da09ef1d7f838d1e4c2ea0adc435131a904f17875ef84fee94d0a8ec0f",
       "id": "synthetic:evaluation-plan"
     }
   },
@@ -39,48 +39,964 @@
     },
     "capabilities": [
       {
-        "fresh_families": 400,
-        "name": "engineering_reasoning"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              14
+            ],
+            "state": "only_without_failure",
+            "units": 14
+          },
+          {
+            "metric": "multi_file_feature",
+            "needed": [
+              5
+            ],
+            "state": "only_without_failure",
+            "units": 5
+          }
+        ],
+        "name": "engineering_reasoning",
+        "product": "core",
+        "state": "can_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "rust_systems"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "rust_os_evidence",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "rust_systems",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "python_scientific"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "python_scientific",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "federated_learning_research"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "federated_learning_research",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "mathematical_reasoning"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "mathematical_reasoning",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "formal_methods"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_correspondence",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_unsupported_claims",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "formal_methods",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "repository_comprehension"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "repository_comprehension",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "literature_retrieval"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "literature_retrieval",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "embedding_reranking"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "embedding_reranking",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "test_generation_repair"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "test_generation_repair",
+        "product": "core",
+        "state": "cannot_be_shown"
       },
       {
-        "fresh_families": 0,
-        "name": "evidence_review"
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "privacy_security",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "evidence_review",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              59
+            ],
+            "state": "underpowered",
+            "units": 14
+          },
+          {
+            "metric": "multi_file_feature",
+            "needed": [
+              19
+            ],
+            "state": "underpowered",
+            "units": 5
+          }
+        ],
+        "name": "engineering_reasoning",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "rust_os_evidence",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "rust_systems",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "python_scientific",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "federated_learning_research",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "mathematical_reasoning",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_correspondence",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_unsupported_claims",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "formal_methods",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "repository_comprehension",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "literature_retrieval",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "embedding_reranking",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "test_generation_repair",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "privacy_security",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "evidence_review",
+        "product": "core",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              14
+            ],
+            "state": "only_without_failure",
+            "units": 14
+          },
+          {
+            "metric": "multi_file_feature",
+            "needed": [
+              5
+            ],
+            "state": "only_without_failure",
+            "units": 5
+          }
+        ],
+        "name": "engineering_reasoning",
+        "product": "os",
+        "state": "can_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "rust_os_evidence",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "rust_systems",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "python_scientific",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "federated_learning_research",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "mathematical_reasoning",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_correspondence",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_unsupported_claims",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "formal_methods",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "repository_comprehension",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "literature_retrieval",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "embedding_reranking",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              9
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "test_generation_repair",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "supervised",
+        "metrics": [
+          {
+            "metric": "privacy_security",
+            "needed": [
+              29
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              14
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "evidence_review",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              59
+            ],
+            "state": "underpowered",
+            "units": 14
+          },
+          {
+            "metric": "multi_file_feature",
+            "needed": [
+              19
+            ],
+            "state": "underpowered",
+            "units": 5
+          }
+        ],
+        "name": "engineering_reasoning",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "rust_os_evidence",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "rust_systems",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "python_scientific",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "federated_learning_research",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "mathematical_reasoning",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "formal_checked_statement",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_assumptions",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_correspondence",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "formal_unsupported_claims",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "formal_methods",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "repository_comprehension",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "repository_comprehension",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "literature_retrieval",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "research_accuracy",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "embedding_reranking",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "routine_fix",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "test_generation_repair",
+        "product": "os",
+        "state": "cannot_be_shown"
+      },
+      {
+        "level": "independent",
+        "metrics": [
+          {
+            "metric": "privacy_security",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          },
+          {
+            "metric": "regression_detection",
+            "needed": [
+              59
+            ],
+            "state": "empty",
+            "units": 0
+          }
+        ],
+        "name": "evidence_review",
+        "product": "os",
+        "state": "cannot_be_shown"
       }
     ],
     "confidence_percent": 95,

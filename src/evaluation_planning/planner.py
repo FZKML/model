@@ -56,7 +56,7 @@ def assess(
     rules = thresholds() if rules is None else rules
     confidence = planning_protocol()["confidence_percent"]
     units: dict[tuple[str, str], int] = defaultdict(int)
-    covered: dict[str, int] = defaultdict(int)
+    covered: dict[tuple[str, str, str], int] = defaultdict(int)
     known = {name for name in CATEGORIES} | set(FORMAL)
     capabilities = formal_proposal()["capabilities"]
     seen: set[tuple[str, ...]] = set()
@@ -75,7 +75,7 @@ def assess(
         tasks[cell["source"]] += cell["tasks"]
         if cell["source"] == "fresh":
             units[cell["product"], cell["metric"]] += cell["families"]
-            covered[cell["capability"]] += cell["families"]
+            covered[cell["product"], cell["capability"], cell["metric"]] += cell["families"]
     for product in PRODUCTS:
         units[product, "regression_free_acceptance"] = sum(units[product, name] for name in PATCHES)
         units[product, "human_intervention"] = sum(units[product, name] for name in known)
@@ -94,7 +94,10 @@ def assess(
         "rows": rows,
         "levels": verdicts,
         "all_or_none": sorted(planning_protocol()["mandatory"]),
-        "capabilities": [{"name": name, "fresh_families": covered[name]} for name in capabilities],
+        "capabilities": [
+            _capability(product, level, name, covered, rules, confidence)
+            for product in PRODUCTS for level in LEVELS for name in capabilities
+        ],
         "tasks": tasks,
         "budget": {
             "tasks": budget_tasks,
@@ -102,6 +105,21 @@ def assess(
             "grading_minutes": None if minutes_per_task is None else planned * minutes_per_task,
         },
         "grants": "nothing",
+    }
+
+
+def _capability(
+    product: str, level: str, name: str, covered: Mapping[tuple[str, str, str], int], rules: Mapping[str, Mapping[str, Any]],
+    confidence: int,
+) -> dict[str, Any]:
+    """A capability is judged on its own families. What another capability did under the same metric does not help."""
+    rows = [
+        _row(product, level, metric, covered.get((product, name, metric), 0), rules.get(metric), confidence)
+        for metric in formal_proposal()["capability_metrics"][name]
+    ]
+    return {
+        "product": product, "level": level, "name": name, "state": _level(rows)["state"],
+        "metrics": [{"metric": row["metric"], "units": row["units"], "needed": row["needed"][:1], "state": row["state"]} for row in rows],
     }
 
 
@@ -148,6 +166,45 @@ def allocate(level: str, failures: int = 0, rules: Mapping[str, Mapping[str, Any
     plan["routine_fix"] += max(0, need("regression_free_acceptance") - sum(plan[name] for name in PATCHES))
     plan["routine_fix"] += max(0, need("human_intervention") - sum(plan.values()))
     return plan
+
+
+def capability_families(level: str, failures: int = 0, rules: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, dict[str, int]]:
+    """The families that each capability needs for one product, if a claim is to be made for it alone."""
+    rules = thresholds() if rules is None else rules
+    if level not in LEVELS or not 0 <= failures <= _ERRORS:
+        raise ContractError("unknown_level")
+    confidence = planning_protocol()["confidence_percent"]
+    found: dict[str, dict[str, int]] = {}
+    for name, metrics in formal_proposal()["capability_metrics"].items():
+        if set(metrics) - set(rules):
+            raise ContractError("threshold_missing")
+        found[name] = {metric: sizes(rules[metric][level], confidence)[failures] for metric in metrics}
+    return found
+
+
+def stages(level: str, budgets: Iterable[int], rules: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """What each budget buys, in families for one product. **The targets stay the same**; only what can be shown shrinks.
+
+    A budget that is too small for the level is spent on whole metrics, the cheapest first, because half a metric shows
+    nothing. Metrics that need families of several kinds come last, together with the level itself.
+    """
+    plans = [allocate(level, failures, rules) for failures in range(_ERRORS + 1)]
+    rows = []
+    for budget in sorted(set(budgets)):
+        if budget < 0:
+            raise ContractError("invalid_budget")
+        fits = [failures for failures, plan in enumerate(plans) if sum(plan.values()) <= budget]
+        shown, left = [], budget
+        for metric, count in sorted(plans[0].items(), key=lambda item: (item[1], item[0])):
+            if count <= left:
+                shown.append(metric)
+                left -= count
+        rows.append({
+            "budget": budget, "level": level, "state": "whole_level" if fits else "some_metrics" if shown else "nothing",
+            "failures_allowed": max(fits) if fits else None, "metrics": sorted(plans[0]) if fits else sorted(shown),
+            "missing": max(0, sum(plans[0].values()) - budget),
+        })
+    return rows
 
 
 def collapse(results: Iterable[tuple[str, str]]) -> dict[str, int]:
