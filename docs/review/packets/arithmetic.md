@@ -20,6 +20,7 @@ A review covers these commits only.
 
 - `benchmarks/conformance/`
 - `schemas/native/`
+- `src/domain_reasoning/`
 - `src/os_assurance/conformance/`
 
 ## Expertise needed

@@ -19,8 +19,10 @@ A review covers these commits only.
 ## Scope in this repository
 
 - `schemas/unsafe/`
+- `src/domain_reasoning/`
 - `src/os_assurance/`
 - `src/os_assurance/unsafe_review/`
+- `src/semantic_overlay/`
 
 ## Expertise needed
 
