@@ -18,7 +18,7 @@
         "collection_complete"
       ]
     },
-    "digest": "sha256:0e3b607675736b5d1e5275bef192b657bc6e7fb23b5ce896a133de030a2a226b",
+    "digest": "sha256:d94d4efc35249ae47369d29ac336dfeece1517d4262ccf31a982adbb7216d4da",
     "inputs": [],
     "kind": "ci_receipt.receipt",
     "policy_epoch": 0,
@@ -26,7 +26,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:7d9e8084e53119f08d81b4b5739d596257780a3a08c9a1a62b86e14e5a4cd7c4",
+      "digest": "sha256:0ee6863a6b9e46e8eb4d56db027d4fa0dccd159143a5b6faf236b83a962e5722",
       "id": "github:1:workflow:11:run:101:attempt:1"
     }
   },
@@ -122,7 +122,7 @@
       "api_version": "2022-11-28",
       "config": "sha256:c8ad50910996df64e9691c75c8b4640138e97df48c0dac8089591880c16161a5",
       "page_size": 100,
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "earlier_attempts": [],
