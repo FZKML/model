@@ -132,6 +132,11 @@ class RecoveryCase(unittest.TestCase):
 class KilledTest(RecoveryCase):
     """A process is really ended, before and after every commit and every call to the provider."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        verify_model_once(self.world)
+        self.world.verifier.qualified(*self.world.proof, T1)  # Here, so that no child has to repeat it.
+
     def cut(self, at: int, before: bool, request: Any, decision: Any) -> tuple[bool, list[str]]:
         """Run in a child that dies at event number ``at``. Returns whether it died, and each event that lasts."""
         note = self.world.log.with_name("events")
