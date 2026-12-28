@@ -3,7 +3,7 @@
 from support import ACTOR, NOW, copy, digest, encode, reseal
 
 from fzkml_common import seal
-from recovery import History, assess, read_batch, resolve_label
+from recovery import History, assess, read_batch, resolve_label, source_report, withdraw
 
 SPACE = "SYNTHETIC-LOCAL"
 
@@ -42,6 +42,48 @@ def payload() -> dict:
     }
 
 
+def package(name: str) -> str:
+    return digest(name)
+
+
+def two_sources() -> History:
+    """Package "a" has three rows. Package "b" repeats two of them and changes one."""
+    history, changed = History(), tables()
+    history.absorb(read_batch(SPACE, tables()), package=package("a"))
+    changed["sources"][1][0]["title"] = "other"
+    history.absorb(read_batch(SPACE, changed), package=package("b"))
+    return history
+
+
+def private(payload: dict) -> dict:
+    return seal(
+        kind="recovery.history", subject_id="synthetic:recovery:history", payload=payload,
+        purpose="evidence", actor=ACTOR, policy_epoch=0, created_at=NOW,
+    )
+
+
+def sources() -> dict:
+    history = two_sources()
+    withdraw(history, package("b"), "rights_withdrawn")
+    return seal(
+        kind="recovery.sources", subject_id="synthetic:recovery:sources", purpose="evidence", actor=ACTOR,
+        policy_epoch=0, created_at=NOW, outcome="NO_DECISION", reasons=["sources_incomplete"],
+        payload=source_report(history, {"sources": 2, "evidence": 1}, [package("a"), package("c")], {package("a"): "present"}),
+    )
+
+
+def first_version() -> dict:
+    """As it was before sources were kept."""
+    old = History()
+    old.absorb(read_batch(SPACE, tables()))
+    payload = old.save()
+    for key in ("sources", "refused"):
+        del payload[key]
+    for row in payload["rows"]:
+        del row["batches"]
+    return private(payload | {"schema_version": "1.0.0"})
+
+
 def saved_history() -> dict:
     history = History()
     history.absorb(read_batch(SPACE, tables()))
@@ -72,7 +114,17 @@ def build() -> dict[str, bytes]:
     history = saved_history()
     merged = copy(history)
     merged["payload"]["conflicts"][0]["code"] = "resolved_by_order"
+    after = two_sources()
+    withdraw(after, package("a"), "source_withdrawn")
+    named, hidden = copy(sources()), copy(sources())
+    named["payload"]["gaps"][0]["package"] = digest("a")
+    hidden["payload"]["status"] = "complete"
     return {
+        "valid/history-first-version.json": encode(first_version()),
+        "valid/history-after-a-withdrawal.json": encode(private(after.save())),
+        "valid/sources.json": encode(sources()),
+        "invalid/unknown_field--sources-that-name-a-package.json": encode(reseal(named)),
+        "invalid/schema_violation--sources-that-hide-their-gaps.json": encode(reseal(hidden)),
         "valid/history.json": encode(history),
         "invalid/schema_violation--conflict-resolved-by-order.json": encode(reseal(merged)),
         "valid/reconciliation.json": encode(record),
