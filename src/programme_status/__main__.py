@@ -85,10 +85,20 @@ def _aged(facts: dict[str, Any], now: str, max_age: int) -> list[str]:
     ]
 
 
-def _capture(folder: Path, arguments: argparse.Namespace) -> Path:
-    target = folder / f"snapshot-{arguments.base[:7]}.json"
+def _target(folder: Path, base: str, at: str) -> Path:
+    """A new file, also for a commit that already has a snapshot. That happens when only the plan or GitHub moved on."""
+    earlier = list(folder.glob(f"snapshot-{base[:7]}*.json"))
+    # The newest one is shown, so one that is not newer would change nothing.
+    if any(parse_time(at) <= parse_time(load(path.read_bytes())["payload"]["captured_at"]) for path in earlier):
+        raise ContractError("snapshot_exists")
+    target = folder / (f"snapshot-{base[:7]}-{len(earlier) + 1}.json" if earlier else f"snapshot-{base[:7]}.json")
     if target.exists():
         raise ContractError("snapshot_exists")
+    return target
+
+
+def _capture(folder: Path, arguments: argparse.Namespace) -> Path:
+    target = _target(folder, arguments.base, arguments.at)
     claims: Any = loads(arguments.acceptances.read_bytes()) if arguments.acceptances else ()
     record = capture(
         read_exports(arguments.exports), Repository(arguments.root), name=f"github.com/{NAME.lower()}", branch="main",

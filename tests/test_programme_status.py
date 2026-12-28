@@ -545,6 +545,29 @@ class Command(Case):
         self.capture()
         self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
 
+    def test_a_changed_plan_gets_a_second_snapshot_of_the_same_commit(self) -> None:
+        self.capture()
+        first = {path: path.read_bytes() for path in self.folder.glob("*-*.json")}
+        changed = json.loads((self.folder / "plan.json").read_bytes())
+        changed["issues"][0]["next_action"] = "Something else"
+        (self.folder / "plan.json").write_bytes(canonical(changed))
+        self.assertEqual(self.run_it("write"), (2, "REFUSED plan_changed\n"))
+        self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
+        later = NOW.replace("2030-01-02", "2030-01-03")
+        self.assertNotEqual(later, NOW)
+        for number, at in ((2, later), (3, later.replace("2030-01-03", "2030-01-04"))):
+            base = self.history.head()
+            code, output = self.run_it("capture", "--exports", str(self.exports), "--base", base, "--at", at)
+            self.assertEqual((code, f"report-{base[:7]}-{number}.json" in output), (0, True), output)
+            self.assertEqual(self.run_it("--check", "--base", base)[0], 0)
+            self.assertIn("Something else", (self.folder.parent / "status.md").read_text())
+            # An earlier time would be written and then never shown.
+            self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
+        self.assertEqual({path: path.read_bytes() for path in first}, first)
+        (self.folder / f"snapshot-{base[:7]}.json").unlink()
+        self.assertEqual(self.run_it("capture", "--exports", str(self.exports), "--base", base, "--at", NOW.replace("2030-01-02", "2030-01-05")),
+                         (2, "REFUSED snapshot_exists\n"))
+
     def test_check_finds_edits_staleness_and_rewritten_history(self) -> None:
         self.capture()
         code, output = self.run_it("--check", "--base", "a" * 40)

@@ -24,6 +24,7 @@ PYTHONPATH=src python3 -m programme_status capture --exports /tmp/export --base 
 
 This adds `snapshot-<commit>.json` and `report-<commit>.json` in `docs/programme/status/` and writes `status.md` again. An existing
 snapshot is never replaced. After a change to `plan.json`, a new snapshot is needed: a snapshot names the plan it was made with.
+A second one for the same commit gets the name `snapshot-<commit>-2.json`. It must be newer, and the status always shows the newest.
 
 To check what is committed, and whether it is about the newest `main`:
 
