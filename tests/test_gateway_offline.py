@@ -11,7 +11,7 @@ from gateway import Message, ToolCall
 from gateway.adapters import ADAPTERS, HttpProvider, HttpRequest, HttpResponse
 from gateway.offline import OfflineProvider, ScriptedTransport
 from gateway.provider import Call
-from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld
+from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld, verify_model_once
 from support import digest
 
 ADDRESS = "http://127.0.0.1:8080"
@@ -56,6 +56,7 @@ class Offline(unittest.TestCase):
     def world_for(self, backend: str) -> GatewayWorld:
         world = GatewayWorld()
         self.addCleanup(world.close)
+        verify_model_once(world)
         world.identity = replace(world.identity, backend=backend, destination=ADDRESS)
         return world
 
