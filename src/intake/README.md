@@ -32,6 +32,9 @@ A named review state means that review is still **waiting**. To leave it:
 | `VERIFIED` | `INDEXED` | `indexing` right, and the digest of an index built elsewhere |
 | `INDEXED` | `PUBLISHED` | `retrieval` right, independent `publish` review, and bytes on disk that still match |
 
+"Independent" means that reviewer and requester have never shared a controller. One who changed employer does not
+count.
+
 Ways back or out:
 
 | Result | From | Who |

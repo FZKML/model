@@ -157,6 +157,8 @@ class Acquisitions:
                 raise ContractError("holder_mismatch")
             used = [] if review is None else [reference("review", review["record"])]
             self._refuse_reuse(acquisition, used)
+            if review is not None:
+                self._apart(acquisition, review)
         except (KeyError, TypeError):
             raise ContractError("schema_violation") from None
         passed = self.gate.check(request, capability, review=review, now=now)
@@ -374,9 +376,18 @@ class Acquisitions:
                 self.authority, review, action=action, resource=self.resource(acquisition),
                 apart_from=(requester,), now=now,
             )
+            self._apart(acquisition, review)
             links = [reference("review", review["record"])]
             links += [reference("rights", item) for item in decisions]
             return self._advance(acquisition, target, f"{action}_passed", now, links)
+
+    def _apart(self, acquisition: str, review: Any) -> None:
+        """Refuse a reviewer who ever shared a controller with the requester, not only one who does now."""
+        requester = self.plan(acquisition)["payload"]["requester"]
+        reviewer = review["record"]["envelope"]["actor"]["id"]
+        known = self.authority.controllers
+        if known([reviewer]) & known([requester]):
+            raise ContractError("reviewer_not_independent")
 
     def _require_live(self, acquisition: str, now: str) -> None:
         if now >= self.plan(acquisition)["payload"]["expires_at"]:
