@@ -240,6 +240,10 @@ class Plans(ReplayCase):
             with self.subTest(name):
                 self.refused("not_a_practice_task", self.trials.plan, [replace(blind, id=name)])
         self.refused("not_a_practice_task", self.trials.plan, [blind])
+        for name in ("specialist:rust_features:1", "specialist:other:1:2", "specialist:rust_features:1:1000", "specialist:rust_features:01:2",
+                     "specialist:rust_features:1:2:", "specialist:rust_features:1:2:be_kind", "specialist:rust_features:1:2\n"):
+            with self.subTest(name):
+                self.refused("not_a_practice_task", self.trials.plan, [replace(blind, id=name)])
         # A task that carries a known name brings nothing but the name.
         marked = replace(MEAN, prompt="A held-out question.", answer="secret")
         self.assertEqual(canonical(self.trials.plan([marked])), canonical(self.trials.plan([MEAN])))
