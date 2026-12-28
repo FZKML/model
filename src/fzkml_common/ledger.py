@@ -1,7 +1,7 @@
 """Append-only SQLite store of verified records with revision and epoch control."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -34,6 +34,20 @@ CREATE TRIGGER IF NOT EXISTS epochs_no_delete BEFORE DELETE ON epochs
   BEGIN SELECT RAISE(ABORT, 'append only'); END;
 INSERT OR IGNORE INTO epochs VALUES (0, 'initial');
 """
+
+# SQLite uses an index on an expression only for the same expression with the path written out, so these paths are
+# constants in the query too. The row number ends every index entry, which keeps the append order.
+_FIELD = "json_extract(CAST(body AS TEXT), '$.payload.{}')"
+_INDEXED = {
+    field: (name, f"CREATE INDEX {name} ON records(kind, {_FIELD.format(field)})"
+                  f" WHERE {_FIELD.format(field)} IS NOT NULL")
+    for field, name in (
+        ("identity", "records_by_identity"),
+        ("coordinate", "records_by_coordinate"),
+        ("locator.repository_id", "records_by_repository_id"),
+    )
+}
+_EQUAL = {field: f"SELECT body FROM records WHERE kind = ? AND {_FIELD.format(field)} = ? ORDER BY seq" for field in _INDEXED}
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
@@ -71,7 +85,24 @@ class Ledger:
         # Autocommit mode: every transaction below is explicit. A shared connection must use it too.
         self.db = path if isinstance(path, sqlite3.Connection) else connect(path)
         self.db.executescript(_SCHEMA)
+        self._index()
         self.reader = reader
+
+    def _index(self) -> None:
+        """Add the indexes to a new or older database, all or none. SQLite maintains them with every append."""
+        wanted = dict(_INDEXED.values())
+        if self._indexes(wanted) == wanted:
+            return  # The usual case takes no write lock.
+        with transaction(self.db):
+            found = self._indexes(wanted)
+            for name, statement in wanted.items():
+                if found.get(name) != statement:
+                    self.db.execute(f"DROP INDEX IF EXISTS {name}")
+                    self.db.execute(statement)
+
+    def _indexes(self, names: Iterable[str]) -> dict[str, str]:
+        rows = self.db.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records'")
+        return {name: sql for name, sql in rows if name in names}
 
     def close(self) -> None:
         self.db.close()
@@ -160,11 +191,14 @@ class Ledger:
 
     def find(self, kind: str, field: str, value: str) -> list[Record]:
         """Records whose top-level payload ``field`` equals ``value``, in append order."""
-        rows = self.db.execute(
-            "SELECT body FROM records WHERE kind = ?"
-            " AND json_extract(CAST(body AS TEXT), '$.payload.' || ?) = ? ORDER BY seq",
-            (kind, field, value),
-        ).fetchall()
+        if field in _EQUAL:
+            rows = self.db.execute(_EQUAL[field], (kind, value)).fetchall()
+        else:
+            rows = self.db.execute(
+                "SELECT body FROM records WHERE kind = ?"
+                " AND json_extract(CAST(body AS TEXT), '$.payload.' || ?) = ? ORDER BY seq",
+                (kind, field, value),
+            ).fetchall()
         return [self.reader.load(row[0]) for row in rows]
 
     def require_current(self, record: Record) -> None:

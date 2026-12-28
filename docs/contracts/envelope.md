@@ -94,6 +94,11 @@ ledger.append(record)              # idempotent; refuses stale, forked or out-of
 ledger.require_current(record)     # call at the moment of use, not only at write time
 ```
 
+`Ledger.find(kind, field, value)` returns matching records in append order, each one verified again. For `identity`,
+`coordinate` and `locator.repository_id` it uses an index; any other field reads every record of the kind. The indexes
+hold no decision and no second copy of a record. SQLite updates them in the same transaction as the append. Opening an
+older file adds them once, all or none: 0.3 s for 28,000 records, 3 s for 283,000. Older code can still use the file.
+
 ## Known limits
 
 - No authentication. #5 adds authenticated statements on top.
