@@ -59,6 +59,48 @@ load and generation time, and accelerator memory. The summary then adds:
 Pass `configuration` to refuse a cohort that mixes model arms. Compare arms only on the same tasks, with
 `src/routing/` (#39). Reports without `serving` stay at version 1.0.0 and can be replayed as before.
 
+## Will it fit: capacity planning (#161)
+
+`plan_capacity` calculates, before any host is chosen, which contexts and how many sequences a build fits.
+It is an estimate. Every report says `authorizes_run: false` and `NO_DECISION`.
+
+```bash
+python3 tests/capacity_support.py plan    # one report over invented hosts and builds
+python3 tests/capacity_support.py bench   # time the planner and 10,000 simulated arrivals
+```
+
+| Record | Content |
+|---|---|
+| `metrics.host` | RAM, accelerator memory, what stays reserved, headroom, separate or unified memory, expiry |
+| `metrics.layout` | One exact build in one runtime: weights, mapped weights, runtime, temporary buffers, activations, cache layout |
+| `metrics.capacity` | Each combination: bytes needed, whether it fits, what limits it, and what is unknown or assumed |
+| `metrics.admission` | A simulated queue. Its times are invented and say nothing about the speed of a model |
+
+**How the bytes are counted**
+
+| Part | Rule |
+|---|---|
+| Usable memory | Total less headroom, rounded down, less the reserve. Never below zero |
+| Cache of one sequence | For prompt and longest answer together, in whole blocks: 2 × layers × tokens × ⌈KV heads × head size ÷ block⌉ × block bytes |
+| Sliding window | At most the window. If nobody knows whether there is one, the build is not assessed |
+| Fixed state | For layers that keep state instead of tokens: bytes per sequence, whatever the context |
+| Batch | Activation bytes per token × batch tokens. A batch smaller than the number of sequences does not fit |
+| Unified memory | RAM and accelerator parts are added up. Mapped weights are the same pages and count once |
+
+A precision is a separate build with its own layout, because its real file size and cache type have to be stated.
+
+**When something is unknown.** The build is `UNASSESSED`, `unknown` names each field, and no combination is shown. An
+expired host, or one described in the future, does the same to every build. `assumed` lists what was stated or estimated and not measured.
+`feasible` raises `capacity_unassessed` or `capacity_exceeded`, so a caller cannot read a gap as a yes.
+
+**The queue.** `simulate` serves in order of arrival and reserves the whole need of a request before it starts. A large
+request at the front is not overtaken, so it cannot starve, and smaller ones wait behind it. Memory comes back exactly once,
+on completion, cancellation or the end of the mock lease. It uses no broker: real leases belong to #20.
+
+**Limits.** Not modelled: several accelerators, layers split between memories, shared prompt prefixes, a draft model, adapters,
+images, fragmentation, and cache paged out to disk. Such a setup needs a new layout version, not a guess in an existing field.
+No host has been measured, so every number so far is invented.
+
 ## When telemetry fails
 
 `Metrics.emit` never raises. It returns False and counts the loss in `dropped`, so running work keeps its own outcome.
@@ -117,7 +159,7 @@ one whole. That deletion is not implemented.
 |---|---|---|---|
 | Queue delay and stage times | No | None | `metrics.attempt` from a real worker |
 | Worker limits | No | Profiles in `specs/worker/profiles.json` (#21) | Matched workloads of #22 |
-| Peak model memory | No | Method in `docs/infra/isolation/` (#22) | One model, one host, fixed context |
+| Peak model memory | No | `plan_capacity`, and the method in `docs/infra/isolation/` (#22) | One model, one host, fixed context |
 | Tokens per second, load time | No | None | `serving` of the same run |
 | Energy | No | None | Wall meter. Without one it stays `missing` |
 | Review time | No | None | `metrics.review` |
