@@ -79,9 +79,41 @@ def _ours(path: Path) -> bool:
             head = file.read(72)
     except OSError:
         raise ContractError("cache_unreadable") from None
-    return not head or (
-        head.startswith(b"SQLite format 3\0") and head[68:72] == APPLICATION.to_bytes(4, "big")
-    )
+    if not head:
+        return True
+    if not head.startswith(b"SQLite format 3\0"):
+        return False
+    if head[68:72] == bytes(4) and head[18:20] == b"\1\1":
+        return _unclaimed(path)
+    return head[68:72] == APPLICATION.to_bytes(4, "big")
+
+
+def _unclaimed(path: Path) -> bool:
+    """Whether a database without a name holds nothing, or got our name in the meantime.
+
+    SQLite writes the first page before the name can follow. Another process may look in between,
+    or be killed there. SQLite is asked, because it waits for a writer and undoes half a write.
+    """
+    try:
+        db = sqlite3.connect(
+            f"{path.absolute().as_uri()}?mode=rw", uri=True, isolation_level=None, timeout=10)
+    except sqlite3.Error:
+        return False
+    try:
+        db.execute("BEGIN")
+        return _claimable(db)
+    except sqlite3.Error:
+        return False
+    finally:
+        db.close()
+
+
+def _claimable(db: sqlite3.Connection) -> bool:
+    """Ask inside a transaction, so that the answers belong together."""
+    [name] = db.execute("PRAGMA application_id").fetchone()
+    [version] = db.execute("PRAGMA user_version").fetchone()
+    [objects] = db.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()
+    return name == APPLICATION or not (name or version or objects)
 
 
 def clear(path: str | Path) -> None:
@@ -131,6 +163,9 @@ class PersistentCache(FactCache):
             self._open(self._db)
         except sqlite3.Error:
             self._give_up()
+        except ContractError:
+            self.close()
+            raise
 
     def _open(self, db: sqlite3.Connection) -> None:
         for pragma in ("auto_vacuum = FULL", "secure_delete = ON", "trusted_schema = OFF"):
@@ -138,6 +173,8 @@ class PersistentCache(FactCache):
         [size] = db.execute("PRAGMA page_size").fetchone()
         db.execute(f"PRAGMA max_page_count = {self.max_bytes // size}")
         db.execute("BEGIN IMMEDIATE")
+        if not _claimable(db):
+            raise ContractError("not_a_cache")  # Somebody else took the file after the first look.
         db.execute(f"PRAGMA application_id = {APPLICATION}")
         for statement in _TABLES.split(";"):
             db.execute(statement)

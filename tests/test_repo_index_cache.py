@@ -316,6 +316,62 @@ class Damage(CacheTest):
         self.refused("not_a_cache", PersistentCache, link, access="a", allowed=everyone)
         self.refused("cache_unreadable", PersistentCache, self.path.parent, access="a", allowed=everyone)
 
+    def begin(self):
+        """The first step of making a file: a database that holds nothing and names no program."""
+        db = sqlite3.connect(self.path, isolation_level=None)
+        self.addCleanup(db.close)
+        db.execute("PRAGMA auto_vacuum = FULL")
+        self.assertEqual(self.path.read_bytes()[68:72], bytes(4))
+        return db
+
+    def test_two_processes_that_make_the_file_together(self):
+        first = self.begin()
+        other = self.cache()
+        PersistentCache._open(self.cache(), first)
+        index = build(MemorySource(CORE, FILES), None, other)
+        other.flush()
+        self.assertFalse(other.counts()["unavailable"])
+        self.assertEqual(self.build()["extracted"], 0)
+        self.assertEqual(index.digest, build(MemorySource(CORE, FILES)).digest)
+
+    def test_a_file_left_unfinished(self):
+        def interrupted():
+            """Killed while the first page was written. SQLite still has to take it back."""
+            self.begin().close()
+            journal = bytes.fromhex("d9d505f920a163d7") + bytes(12) + (512).to_bytes(4, "big")
+            journal += (4096).to_bytes(4, "big")
+            self.path.with_name("facts.db-journal").write_bytes(journal.ljust(512, b"\0"))
+
+        for name, leave in (("begun", lambda: self.begin().close()), ("interrupted", interrupted)):
+            with self.subTest(name):
+                leave()
+                clear(self.path)
+                self.assertEqual(list(self.path.parent.iterdir()), [])
+                leave()
+                self.assertEqual(self.build()["stored"], 6)
+                self.assertEqual(self.build()["extracted"], 0)
+                with sqlite3.connect(self.path) as db:
+                    self.assertEqual(db.execute("PRAGMA auto_vacuum").fetchone(), (1,))
+                db.close()
+                clear(self.path)
+
+    def test_an_unnamed_database_that_says_anything_is_not_ours(self):
+        for statement in ("CREATE TABLE theirs (x)", "PRAGMA user_version = 3", "PRAGMA journal_mode = WAL"):
+            with self.subTest(statement):
+                self.begin().execute(statement)
+                before = self.path.read_bytes()
+                self.refused("not_a_cache", self.cache)
+                self.refused("not_a_cache", clear, self.path)
+                self.assertEqual(self.path.read_bytes(), before)
+                self.doCleanups()
+                self.setUp()
+
+    def test_a_file_that_is_taken_after_the_first_look(self):
+        self.begin().execute("CREATE TABLE theirs (x)")
+        with patch.object(module, "_ours", return_value=True):
+            self.refused("not_a_cache", self.cache)
+        self.assertEqual(self.path.read_bytes()[68:72], bytes(4))
+
     def test_settings(self):
         for options in ({"access": ""}, {"access": "x" * 201}, {"max_bytes": MIN_BYTES - 1}):
             self.refused("invalid_cache_setting", self.cache, **options)
