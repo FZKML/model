@@ -76,9 +76,7 @@ def measure(count: int) -> dict[str, Any]:
             result = world.go(request, decision, provider=provider)
             cancelled.append(time.perf_counter() - moment[0])
             assert result.reason == "lease_ended"
-            provider.gone.set()
-            for _, thread in world.used._abandoned:
-                thread.join()
+            provider.let_go()
         account = world.recovery().account()
         states: dict[str, int] = {}
         for row in account["attempts"]:

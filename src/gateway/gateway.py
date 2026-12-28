@@ -13,7 +13,7 @@ from datetime import timedelta
 from typing import Any
 
 from broker import Broker, Grant
-from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256, verify
+from fzkml_common import ContractError, Record, canonical, parse_time, reference, seal, sha256, verify
 from fzkml_common.ledger import refuse_nested
 from model_manifest import Verifier, build_digest, tokenizer_digest
 from trust_boundary import Gate
@@ -55,6 +55,14 @@ class ToolProposal:
     id: str = field(repr=False)
     name: str
     arguments: Mapping[str, Any] = field(repr=False)
+
+
+def reply_digest(text: str, tools: Sequence[ToolProposal]) -> str:
+    """What ``response_digest`` in a receipt stands for: the text, and with it any tool the model asked for."""
+    if not tools:
+        return sha256(text.encode())
+    called = [{"id": item.id, "name": item.name, "arguments": dict(item.arguments)} for item in tools]
+    return sha256(canonical({"text": text, "tools": called}))
 
 
 @dataclass(frozen=True)
@@ -513,7 +521,7 @@ class Gateway:
         value = None
         if wanted["response"] is not None and not proposals:
             value = read(reply.text, wanted["response"], "invalid_structured_output")
-        facts.update(response_digest=sha256(reply.text.encode()), tool_calls=len(proposals))
+        facts.update(response_digest=reply_digest(reply.text, proposals), tool_calls=len(proposals))
         return {"text": reply.text, "value": value, "tools": tuple(proposals)}
 
     def _record(self, state: str, reason: str, run: "_Run") -> Record:
