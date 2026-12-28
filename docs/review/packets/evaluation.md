@@ -25,6 +25,7 @@ A review covers these commits only.
 - `src/routing/`
 - `src/scorecard/`
 - `src/specialization_plan/`
+- `src/trial_replay/`
 
 ## Expertise needed
 
