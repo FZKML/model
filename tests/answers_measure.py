@@ -12,6 +12,7 @@ from multiprocessing import get_context
 from typing import Any
 
 from engineering_query.demo import QUESTIONS, request
+from engineering_support import lines_of
 from fzkml_common import canonical, sha256
 from gateway.__main__ import comparable, fresh, lines
 from test_gateway_answers import said
@@ -49,10 +50,9 @@ def replay(count: int) -> list[dict[str, Any]]:
 def _stands(data: dict[str, Any], names: dict[tuple[str, str], str], quote: Any) -> bool:
     """Look it up in the world's own file, without the code that made the citation."""
     cited = quote.passage.citation
-    repository = next(row for row in data["repositories"] if row["id"] == cited["repository"])
-    revision = next(row for row in repository["revisions"] if row["name"] == names[cited["repository"], cited["commit"]])
+    file = lines_of(data, cited["path"], names[cited["repository"], cited["commit"]], cited["repository"])
     first, last = quote.lines
-    return quote.text in "\n".join(revision["files"][cited["path"]][first - 1 : last])
+    return quote.text in "\n".join(file[first - 1 : last])
 
 
 def spread(values: list[int]) -> dict[str, int]:
