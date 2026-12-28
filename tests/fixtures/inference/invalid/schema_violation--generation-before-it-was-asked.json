@@ -1,0 +1,58 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:gateway",
+      "role": "gateway"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "attempt_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "created"
+      ]
+    },
+    "digest": "sha256:14bd159e5173dd212ce29e704a13804da49f5a769a1ef835497e93614c1ded81",
+    "inputs": [],
+    "kind": "inference.attempt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:abc8aa1553e1ff4be0acbf2f8061b7040e67510c29630b542596b726371421a4",
+      "id": "inference:attempt:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54/1"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "budget": null,
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "deadline": "2030-01-01T00:02:00Z",
+    "decision": "sha256:c04f0e5e094b9dbc8773a93314e0ec0bd4c3860f46eb1bcf748a207352f14b88",
+    "evidence": null,
+    "generation": "done",
+    "lease": "lease:c0c1f18f89dd68be9dadc33ad0e96eec4118595cb053163eefc1379ad5f8aee8",
+    "number": 1,
+    "profile": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+    "provider_stopped": true,
+    "quarantined": null,
+    "reason": "created",
+    "receipt": null,
+    "request": "sha256:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 5000,
+      "cpu_seconds": 0,
+      "output_bytes": 4096,
+      "tokens": 1000
+    },
+    "route": "local",
+    "schema_version": "1.0.0",
+    "settled_by": null,
+    "state": "CREATED",
+    "usage": null
+  }
+}
