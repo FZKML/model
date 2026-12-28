@@ -146,7 +146,7 @@ class Failures(Offline):
         self.each("budget_exceeded", answer(), state="REFUSED", limits={"cost_microunits": 55})  # At most 56.
         self.each("budget_exceeded", answer(), state="REFUSED", limits={"tokens": 20})  # 5 + 16.
         self.each("reply_too_large", answer("x" * 200), limits={"output_bytes": 199})
-        self.world_for("vllm").renew()  # Going over the ceiling ended the lease.
+        self.shared["vllm"][0].renew()  # Going over the ceiling ended the lease.
         self.assertEqual(self.ask("vllm", answer(), limits={"cost_microunits": 56, "tokens": 21}).state, "COMPLETED")
 
     def test_the_network_does_something_else(self) -> None:
