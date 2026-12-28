@@ -145,21 +145,43 @@ class KilledAnywhere(Worker):
         for owner, name, moment in _points():
             with self.subTest((owner, name, moment)), tempfile.TemporaryDirectory() as directory:
                 paths = (f"{directory}/store", f"{directory}/ledger", directory)
-                child = os.fork()
-                if child == 0:
-                    try:
-                        self.die_at(WorkerWorld(*paths), owner, name, moment)
-                    finally:
-                        os._exit(1)
-                self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), 7)
+                self.killed(self.work, paths, owner, name, moment)
                 world = WorkerWorld(*paths)
                 try:
                     self.after(world)
                 finally:
                     world.close()
 
+    def test_recovery_that_is_killed_as_well(self) -> None:
+        """Three processes: one dies in the middle of a run, one while cleaning up, and the third must finish."""
+        steps = [("backend", "destroy"), ("workspaces", "remove"), ("runner", "_write"), ("runner", "_settle")]
+        starts = [("backend", "run", 0), ("runner", "_write", 0)]  # with a worker, and before any record
+        points = [(starts[0], (*step, after)) for step in steps for after in (0, 1)]
+        points += [(starts[1], ("runner", "_never_began", after)) for after in (0, 1)]
+        for first, second in points:
+            with self.subTest((first, second)), tempfile.TemporaryDirectory() as directory:
+                paths = (f"{directory}/store", f"{directory}/ledger", directory)
+                self.killed(self.work, paths, *first)
+                self.killed(lambda world: world.runner.recover(), paths, *second)
+                world = WorkerWorld(*paths)
+                try:
+                    self.after(world)
+                finally:
+                    world.close()
+
+    def killed(self, act: Callable[[WorkerWorld], object], paths: tuple[str, ...], *point: Any) -> None:
+        child = os.fork()
+        if child == 0:
+            try:
+                world = WorkerWorld(*paths)
+                self.arm(world, *point)
+                act(world)
+            finally:
+                os._exit(1)
+        self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), 7)
+
     @staticmethod
-    def die_at(world: WorkerWorld, owner: str, name: str, moment: int) -> None:
+    def arm(world: WorkerWorld, owner: str, name: str, moment: int) -> None:
         target: Any = {"runner": world.runner, "backend": world.backend, "workspaces": world.runner.workspaces}[owner]
         original, passed = getattr(target, name), []
 
@@ -175,6 +197,9 @@ class KilledAnywhere(Worker):
             return value
 
         setattr(target, name, wrapped)
+
+    @staticmethod
+    def work(world: WorkerWorld) -> None:
         lease = world.lease(write=True, operations=["run_worker"], worker_profile="testing")
         job = world.job()
         world.go(job, decision=world.decide(job, lease))
@@ -183,7 +208,6 @@ class KilledAnywhere(Worker):
         world.serial = 100
         lease = world.store.records.history("task.lease")[0]["envelope"]["subject"]["id"]
         world.end(lease)
-        started = bool(world.store.records.history("worker.run"))
         finished = bool(world.store.records.history("task.settlement"))
         # Until someone made sure that the worker is gone, nobody else may write.
         self.assertEqual(world.acquire("second", write=True).reason, "lease_granted" if finished else "writer_draining")
@@ -195,9 +219,8 @@ class KilledAnywhere(Worker):
         self.assertTrue(all(run["payload"]["teardown"] == "CLEAN" for run in latest.values()))
         self.assertEqual(world.runner._unfinished(), [])
         if not finished:
-            # Killed between the broker's decision and our first record: only time can free the paths.
-            reason = world.acquire("second", write=True).reason
-            self.assertEqual(reason, "lease_granted" if started else "writer_draining")
+            self.assertEqual(world.acquire("second", write=True).reason, "lease_granted")
+        self.assertEqual(world.broker.unfinished("run_worker"), [])
         self.assertEqual(world.go().state, "SUCCEEDED")
 
 
@@ -225,6 +248,22 @@ class Slot(Worker):
         with mock.patch.object(self.world.runner, "_open_runs", side_effect=[[], [{}]]):
             self.refused("slot_unclean", self.go, self.decision)
         self.assertEqual(self.backend.calls, [])
+        # The decision is spent, and nothing ran. That must not close any path for ever.
+        self.assertEqual(self.world.broker.unfinished("run_worker"), [])
+
+    def test_a_run_that_cannot_be_recorded(self) -> None:
+        """A full disk, for example. Without a record nothing may start, and nothing stays taken."""
+        append = self.world.store.records.append
+
+        def full(record: Any) -> Any:
+            if record["envelope"]["kind"] == "worker.run":
+                raise OSError
+            return append(record)
+
+        with mock.patch.object(self.world.store.records, "append", full), self.assertRaises(OSError):
+            self.go(self.decision)
+        self.assertEqual((self.backend.calls, self.world.broker.unfinished("run_worker")), ([], []))
+        self.assertEqual(self.world.go().state, "SUCCEEDED")
 
     def test_only_the_current_directory_recovers(self) -> None:
         old = self.world.runner

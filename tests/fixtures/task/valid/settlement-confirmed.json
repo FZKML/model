@@ -1,0 +1,53 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "interrupted"
+      ]
+    },
+    "digest": "sha256:76dad74a6f641b939b8f67b10198ff461013a15bbff926324a5a3f313ce4c1d1",
+    "inputs": [
+      {
+        "digest": "sha256:32b0f3ce94d06cd6e8b4efb43073c6b2810d31d2cf4ac9aae681193ad19c296e",
+        "id": "synthetic:task.order",
+        "revision": "1",
+        "role": "order"
+      }
+    ],
+    "kind": "task.settlement",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:648529c729ffc9d33119fa38136919e5523bab9192391b76970f5ed5fb354f6d",
+      "id": "task:settlement:44c1499c48f1b57e138e84af9681050b9f988950ec80a3cbef9175cf7b1cdb1e"
+    }
+  },
+  "payload": {
+    "decision": "sha256:44c1499c48f1b57e138e84af9681050b9f988950ec80a3cbef9175cf7b1cdb1e",
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "outcome": "interrupted",
+    "permission": "lease_ended",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "schema_version": "1.1.0",
+    "stated_by": "governance",
+    "used": null,
+    "within_ceiling": null
+  }
+}

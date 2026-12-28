@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/task/order-1.1.0.json",
+  "title": "Task order payload, version 1.1.0",
+  "description": "Ends a lease. The holder may release it. Governance may cancel it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "lease",
+    "action"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "action": {
+      "enum": [
+        "release",
+        "cancel",
+        "confirm_stopped"
+      ],
+      "description": "confirm_stopped is governance's word that nothing works under this ended lease any more. It frees the paths."
+    }
+  }
+}

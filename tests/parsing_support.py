@@ -22,14 +22,19 @@ JSON = b'{\n  "numbers": [1, 2.5],\n  "name": "synthetic"\n}\n'
 MEMBERS = {"docs/a.md": b"# A\n", "docs/b.txt": b"B\n", "data.json": b"{}\n", "raw": b"\x00\x01"}
 
 
-def zipped(members: dict[str, bytes] | None = None, change: Any = None) -> bytes:
+def zipped(members: dict[str, bytes] | None = None, change: Any = None, method: int = zipfile.ZIP_DEFLATED) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, content in (MEMBERS if members is None else members).items():
-            archive.writestr(zipfile.ZipInfo(name), content, zipfile.ZIP_DEFLATED)
+            archive.writestr(zipfile.ZipInfo(name), content, method)
         if change:
             change(archive)
     return buffer.getvalue()
+
+
+def stored(members: dict[str, bytes] | None = None, change: Any = None) -> bytes:
+    """A zip without compression, the only kind whose listing can be compared with the source."""
+    return zipped(members, change, zipfile.ZIP_STORED)
 
 
 def raw_zip(entries: list[dict[str, Any]]) -> bytes:
@@ -72,13 +77,14 @@ class ParsingWorld(WorkerWorld):
         self.documents = 0
 
     def request(self, source: Record, format: str = "text", parser: str | None = None,
-                version: str = "1.0.0", **limits: int) -> Record:
+                version: str | None = None, **limits: int) -> Record:
         artifact = source["payload"]["artifact"]
         name = parser or {"zip": "zip_listing", "tar": "tar_listing"}.get(format, format)
         return seal(
             kind="parser.request", subject_id="synthetic:parse", purpose="indexing",
             payload={
-                "schema_version": "1.0.0", "format": format, "parser": {"name": name, "version": version},
+                "schema_version": "1.0.0", "format": format, "parser": {
+                    "name": name, "version": version or ("2.0.0" if name.endswith("_listing") else "1.0.0")},
                 "source": {"identity": subject(source), **artifact}, "limits": {**CEILINGS, **limits},
             },
             actor={"id": HOLDER, "role": "capability_holder"}, policy_epoch=self.store.epoch, created_at=T0,
@@ -125,13 +131,14 @@ class ParsingWorld(WorkerWorld):
             wanted = asked["payload"]
             _, parse = PARSERS[wanted["parser"]["name"], wanted["parser"]["version"]]
             data = (workspace / "input" / "source").read_bytes()
+            archive = wanted["format"] in ("zip", "tar")
             parts = parse(data, wanted["limits"], Meter(wanted["limits"]["seconds"]))
             document = seal(
                 kind="parser.document", subject_id="synthetic:from:worker", purpose="indexing",
                 payload={
-                    "schema_version": "1.0.0", "source": wanted["source"], "format": wanted["format"],
+                    "schema_version": "1.1.0" if archive else "1.0.0", "source": wanted["source"], "format": wanted["format"],
                     "parser": {**wanted["parser"], "implementation": IMPLEMENTATION}, **parts,
-                    "hidden_characters": hidden_characters(data.decode()), "trusted": False,
+                    "hidden_characters": 0 if archive else hidden_characters(data.decode()), "trusted": False,
                 },
                 actor={"id": "worker:mock", "role": "parser"}, policy_epoch=0, created_at=T0,
             )

@@ -21,9 +21,18 @@ def build() -> dict[str, bytes]:
     )
     working = world.start(name)
     settled = world.broker.settle(working, outcome="completed", used=ceiling(tokens=0), now=T1)
+    order = world.speak("security", "task.order", {
+        "lease": name, "action": "confirm_stopped", "schema_version": "1.1.0"}, "security_owner")["record"]
+    world.start(name)
     ended = world.end(name)
+    world.end(name, action="confirm_stopped", schema_version="1.1.0")
+    confirmed = world.store.records.history("task.settlement")[-1]
     audit = world.broker.audit("synthetic:task:1", T1)
     world.close()
+
+    old = copy(settled)
+    old["payload"]["schema_version"] = "1.0.0"
+    del old["payload"]["stated_by"]
 
     def broken(record: object, **changes: object) -> bytes:
         changed = copy(record)
@@ -38,6 +47,12 @@ def build() -> dict[str, bytes]:
         "valid/lease-cancelled.json": encode(ended),
         "valid/proposal-per-run.json": encode(limited),
         "valid/settlement.json": encode(settled),
+        "valid/settlement-old-version.json": encode(reseal(old)),
+        "valid/settlement-confirmed.json": encode(confirmed),
+        "valid/order-confirm-stopped.json": encode(order),
+        "invalid/schema_violation--confirm-in-old-version.json": broken(order, schema_version="1.0.0"),
+        "invalid/unknown_field--stated-by-in-old-version.json": broken(settled, schema_version="1.0.0"),
+        "invalid/schema_violation--stopped-says-the-agent.json": broken(settled, stated_by="agent"),
         "valid/audit.json": encode(audit),
         "invalid/unknown_field--per-run-in-old-version.json": broken(limited, schema_version="1.0.0"),
         "invalid/schema_violation--no-memory-limit.json": broken(limited, per_run={"wall_seconds": 60}),
