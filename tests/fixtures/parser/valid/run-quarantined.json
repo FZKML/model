@@ -16,7 +16,7 @@
         "ambiguous_encoding"
       ]
     },
-    "digest": "sha256:b9e80e5007b56fe9908fa6b316643c14fea8414adc86c96f84fc0645fb492205",
+    "digest": "sha256:f5fc7dc25dfbcdd800c1537d85bdcf742d988b5c65c9a197135900931c58f10d",
     "inputs": [
       {
         "digest": "sha256:96dc465dd5f17321590af4d5ded2fc344346c9c515e3a530b7ba956863fa3def",
@@ -37,8 +37,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:18ea3111f58d48bda95b640d94bc28c246af8969fa80ac2248fddc0fbf9b335a",
-      "id": "parser:run:8c43f6a585f407ce1726b840697faa523507822ff25a27fd6e0b17f3889ba99c"
+      "digest": "sha256:cd6ed7b2bf2b874527d3b1a14ff6800530a42bb57f993d87ba89d2308aa755ad",
+      "id": "parser:run:95c1e4db993dc7e020dce6b043910d3780348fdd615291883cc0e85635f43b96"
     }
   },
   "payload": {
@@ -57,19 +57,20 @@
     },
     "output": null,
     "parser": {
-      "implementation": "sha256:7e269e2d403ab8b6eec811287e1e2022b581e68a05b0981c6f2ecf029ed0777c",
+      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
       "name": "text",
       "version": "1.0.0"
     },
     "reason": "ambiguous_encoding",
     "request": "sha256:96dc465dd5f17321590af4d5ded2fc344346c9c515e3a530b7ba956863fa3def",
     "rights": "sha256:6c89415ded4e501f77a250f004727ecde15330197100597376bbb652fdb5f9cf",
-    "schema_version": "1.0.0",
+    "schema_version": "1.2.0",
     "source": {
       "digest": "sha256:a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89",
       "identity": "source:acquired_artifact:5a5e81ee29e6527e093d8f4d3e5b7989fd2e1c071a38d97a64247639c88a8bf3",
       "size": 1
     },
-    "status": "QUARANTINED"
+    "status": "QUARANTINED",
+    "worker": null
   }
 }

@@ -5,6 +5,7 @@ With no arguments, every test class runs in its own process, several at a time.
 Arguments name modules, classes or tests to run in this process.
 """
 
+import ast
 import os
 import re
 import subprocess
@@ -12,6 +13,7 @@ import sys
 import unittest
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import offline
 
@@ -45,8 +47,32 @@ def _spawn(name: str) -> tuple[bool, int, int, str]:
     return done.returncode == 0 and ran > 0, ran, skipped, done.stdout + done.stderr
 
 
+def _hidden(folder: Path) -> list[str]:
+    """Classes and functions replaced by a later one of the same name. The loader never sees them."""
+    found = []
+    for path in sorted(folder.rglob("*.py")):
+        for scope in ast.walk(ast.parse(path.read_bytes())):
+            if not isinstance(scope, (ast.Module, ast.ClassDef)):
+                continue
+            seen: dict[str, int] = {}
+            for item in scope.body:
+                if not isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                # A property's setter and an overload repeat the name on purpose.
+                marks = {getattr(mark, "attr", getattr(mark, "id", "")) for mark in item.decorator_list}
+                if item.name in seen and not marks & {"setter", "deleter", "getter"}:
+                    where = path.relative_to(folder).as_posix()
+                    found.append(f"{where}:{item.lineno}: {item.name} hides the one in line {seen[item.name]}")
+                if "overload" not in marks:
+                    seen[item.name] = item.lineno
+    return found
+
+
 def _everywhere() -> bool:
     tests = str(offline.ROOT / "tests")
+    if hidden := _hidden(Path(tests)):
+        print("tests that never run:", *hidden, sep="\n")
+        return False
     # A module that fails to import shows up here as a class that then fails.
     found = unittest.TestLoader().discover(tests, top_level_dir=tests)
     names = sorted(set(_classes(found)))

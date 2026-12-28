@@ -1,0 +1,518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/layout-1.0.0.json",
+  "title": "Model memory layout payload, version 1.0.0",
+  "description": "What one exact build needs in one runtime. Every value names its basis. Unknown stays null and leaves the build unassessed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "build",
+    "runtime",
+    "precision",
+    "placement",
+    "context_tokens",
+    "weights_bytes",
+    "mapped_bytes",
+    "runtime_bytes",
+    "temporary_bytes",
+    "activation_bytes_per_token",
+    "cache"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "build": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runtime": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+          "description": "Digest of the runtime build."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "precision": {
+      "anyOf": [
+        {
+          "enum": [
+            "f32",
+            "f16",
+            "bf16",
+            "int8",
+            "int4",
+            "q8_0",
+            "q6_k",
+            "q5_k_m",
+            "q4_k_m",
+            "q4_0",
+            "awq_4bit",
+            "gptq_4bit",
+            "mlx_8bit",
+            "mlx_4bit"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "placement": {
+      "anyOf": [
+        {
+          "enum": [
+            "accelerator",
+            "ram"
+          ],
+          "description": "Where weights, cache and activations live."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "context_tokens": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824,
+          "description": "The longest context the model supports."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "weights_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "stated",
+            "estimated",
+            "missing"
+          ]
+        }
+      }
+    },
+    "mapped_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "stated",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "The same weights mapped into host memory as well. On a unified host these are the same pages and count once."
+    },
+    "runtime_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ram_bytes",
+        "accelerator_bytes"
+      ],
+      "properties": {
+        "ram_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        },
+        "accelerator_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        }
+      },
+      "description": "What the runtime holds without a model."
+    },
+    "temporary_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ram_bytes",
+        "accelerator_bytes"
+      ],
+      "properties": {
+        "ram_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        },
+        "accelerator_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        }
+      },
+      "description": "Extra buffers at the worst moment, such as loading."
+    },
+    "activation_bytes_per_token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "stated",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "Work memory for each token of one batch."
+    },
+    "cache": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "block_tokens",
+            "row_block",
+            "groups"
+          ],
+          "properties": {
+            "block_tokens": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1048576
+            },
+            "row_block": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "elements",
+                "bytes"
+              ],
+              "properties": {
+                "elements": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1048576
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16777216
+                }
+              },
+              "description": "How the cache stores numbers. 1 element in 2 bytes is 16-bit, 32 elements in 34 bytes is q8_0."
+            },
+            "groups": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": false,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "layers",
+                      "kv_heads",
+                      "head_dim",
+                      "window",
+                      "window_known"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "attention"
+                      },
+                      "layers": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "kv_heads": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "head_dim": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "window": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1073741824
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "window_known": {
+                        "type": "boolean",
+                        "description": "False if nobody knows whether old tokens are dropped."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "layers",
+                      "bytes_per_sequence"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "state"
+                      },
+                      "layers": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bytes_per_sequence": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "basis"
+                        ],
+                        "properties": {
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1125899906842624
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "basis": {
+                            "enum": [
+                              "measured",
+                              "stated",
+                              "estimated",
+                              "missing"
+                            ]
+                          }
+                        },
+                        "description": "Fixed state of one layer for one sequence."
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

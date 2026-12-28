@@ -112,4 +112,4 @@ class BrokerWorld(RightsWorld):
 
     def end(self, lease: str, who: str = "security", action: str = "cancel", now: str = T1, **more: Any) -> Record:
         role = "capability_holder" if who in AGENTS and who != "security" else "security_owner"
-        return self.broker.order(self.speak(who, "task.order", {"lease": lease, "action": action}, role, **more), now)
+        return self.broker.order(self.speak(who, "task.order", {"lease": lease, "action": action, **more}, role), now)

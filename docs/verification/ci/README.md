@@ -16,7 +16,7 @@ passed, 0 failed, 6 are not assessed.
 | c05 | Redaction before persistence | No write ever holds a marker, even one split between chunks. The rest is kept |
 | c06 | Transactional checkpoints and replay | The process is killed after every executed line, then run again |
 | c07 | Strict UTF-8 and closed schema | Bad bytes, unknown and repeated keys, trailing data |
-| c08 | Exact attribution | Each of repository, commit, workflow, run, attempt, job and artifact alone breaks the match |
+| c08 | Exact attribution | Each of repository, commit, workflow, run, attempt, job and artifact alone breaks the match. So does an artifact that is not there |
 | c09 | Telemetry failure isolation | The source job's exit code survives a reporter that breaks, times out or exits |
 | c10 | Stable unique assertion ids | Same id in any order and with a new message. Different assertions never collide |
 | c11 | Semantic fixture validation | Well-formed results that contradict the fixture or themselves are refused |
@@ -42,7 +42,7 @@ Set `sources` to the files that run during `collect`, so that c06 can place its 
 
 ## Can these tests fail?
 
-Yes. `doubles.py` holds one small reference that passes all 95 cases and 58 broken versions. Every case is
+Yes. `doubles.py` holds one small reference that passes all 96 cases and 59 broken versions. Every case is
 failed by at least one of them, and `tests/test_ci_controls.py` checks that. A broken version fails its
 own control and no other, except that c01 and c03 share the download.
 

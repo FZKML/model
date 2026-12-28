@@ -1,6 +1,7 @@
 """Evaluator custody: who sees what, and what ends a run (#37)."""
 
 import base64
+import codecs
 import json
 import re
 import sqlite3
@@ -113,6 +114,7 @@ class Separation(Case):
     def test_a_scorers_side_never_becomes_a_candidate_for_the_same_set(self) -> None:
         for name, role, controller in (("late_candidate", "candidate", "org-z"), ("other_scorer", "scorer", "org-r")):
             PEOPLE[name] = person(name.replace("_", "-"), role, controller)
+            self.addCleanup(PEOPLE.pop, name)
             self.world.authority.enroll(PEOPLE[name], name, name.encode().ljust(32, b"-"), LATER)
         self.world.started()
         self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="late_candidate", scorer="other_scorer")
@@ -120,9 +122,15 @@ class Separation(Case):
 
     def test_a_candidates_side_never_becomes_a_scorer_for_the_same_set(self) -> None:
         self.world.started()
-        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer")
+        # A runner from elsewhere, or the shared controller of runner and scorer would be the reason.
+        PEOPLE["far_runner"] = person("far-runner", "runner", "org-v")
+        self.addCleanup(PEOPLE.pop, "far_runner")
+        self.world.authority.enroll(PEOPLE["far_runner"], "far_runner", b"far-runner".ljust(32, b"-"), LATER)
+        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer", runner="far_runner")
+        self.world.open(run="synthetic:run:3", candidate="stranger", runner="far_runner")
 
     def test_whoever_delivers_does_not_know_the_answers(self) -> None:
+        self.world.register()
         for name, controller in (("author-runner", "org-x"), ("scorer-runner", "org-z")):
             PEOPLE[name] = person(name, "runner", controller)
             self.addCleanup(PEOPLE.pop, name)
@@ -320,6 +328,24 @@ class Contamination(Case):
             with self.subTest(text=text):
                 self.assertTrue(carries(f"prefix {text} suffix", secret))
 
+    def test_more_disguises(self) -> None:
+        secret = TASKS[0].canary
+        raw = secret.encode()
+        coded = [base64.b32encode(b"." * shift + raw + b"tail").decode() for shift in range(5)]
+        cyrillic = str.maketrans("aeocpxy", "\u0430\u0435\u043e\u0441\u0440\u0445\u0443")
+        for text in (*coded, coded[0].lower(), codecs.encode(secret, "rot13"), raw.hex(" "), raw.hex(":").upper(),
+                     "".join(f"\\x{byte:02x}" for byte in raw), ", ".join(f"0x{byte:02X}" for byte in raw),
+                     " ".join(str(byte) for byte in raw), str(list(raw)), secret.translate(cyrillic), secret.upper().replace("A", "\u0391"),
+                     "".join(letter + "\u0301" for letter in secret), secret.replace("a", "\u00e4"), secret.replace("1", "l").replace("0", "O")):
+            with self.subTest(text=text):
+                self.assertTrue(carries(f"prefix {text} suffix", secret))
+                self.assertFalse(carries(f"prefix {text[: len(text) // 2]} suffix", secret))
+                self.assertEqual(len(self.scan(text)), 1)
+
+    def test_a_short_secret_is_not_searched_for_in_the_new_disguises(self) -> None:
+        for text in ("cbg", "112 111 116", "70 6f 74", "p\u043et"):
+            self.assertFalse(carries(text, "pot"), text)
+
     def test_a_canary_broken_over_two_entries(self) -> None:
         secret = TASKS[0].canary
         self.assertEqual(len(self.custody.scan("log", [f"out: {secret[:9]}", f"{secret[9:]} done"], T0)), 1)
@@ -495,7 +521,7 @@ class Regression(Case):
         self.refused("not_comparable", self.check, True, True, True, before=self.exposed)
 
 
-class Separation(unittest.TestCase):
+class Reach(unittest.TestCase):
     def test_only_the_evaluator_side_can_reach_custody(self) -> None:
         """Nothing that runs for a candidate may import the store of answers."""
         root = Path(__file__).resolve().parents[1] / "src"

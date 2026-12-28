@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/adapter-1.0.0.json",
+  "title": "Specialization adapter payload, version 1.0.0",
+  "description": "What an adapter would have to declare. It is synthetic by definition here: no adapter was made, and a qualification cannot be recorded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "name",
+    "arm",
+    "seed",
+    "parent",
+    "study_sha256",
+    "items_sha256",
+    "base",
+    "tokenizer",
+    "runtime",
+    "adapter_base",
+    "adapter_tokenizer",
+    "training_code",
+    "target_modules",
+    "rank",
+    "hyperparameters",
+    "trained_on",
+    "format",
+    "files",
+    "used",
+    "frozen_baseline",
+    "qualification",
+    "build_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "arm": {
+      "enum": [
+        "lora",
+        "qlora"
+      ]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "parent": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      ]
+    },
+    "study_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "items_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "base": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tokenizer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "runtime": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "adapter_base": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "adapter_tokenizer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "training_code": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "target_modules": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hyperparameters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    "trained_on": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "content_sha256"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "content_sha256": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "format": {
+      "const": "safetensors"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "enum": [
+              "adapter_config.json",
+              "adapter_model.safetensors"
+            ]
+          },
+          "sha256": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "used": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_hours",
+        "memory_bytes",
+        "storage_bytes",
+        "cost_micros"
+      ],
+      "properties": {
+        "device_hours": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "memory_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "storage_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "frozen_baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "qualification": {
+      "type": "null"
+    },
+    "build_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}

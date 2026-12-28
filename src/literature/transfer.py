@@ -117,11 +117,14 @@ def decide(
         raise ContractError("catalogue_mismatch")
     found = compare(catalogue, link, read)
     version = catalogue.versions[found.link["version"]]
+    result = catalogue.result(version["id"], found.link["result"])
+    assert result is not None
+    kinds = {key: result[key] for key in ("nature", "field") if key in result}
     return seal(
         kind="literature.transfer",
         subject_id=f"literature:transfer:{sha256(link.encode())[7:39]}",
         payload={
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0" if kinds else "1.0.0",
             "link": link,
             "version": version["id"],
             "version_digest": sha256(canonical(version)),
@@ -132,6 +135,7 @@ def decide(
             "transferable": found.transferable,
             "replication": found.replication,
             "rights": "NOT_VERIFIED",
+            **kinds,
         },
         purpose="evidence",
         actor=actor,
@@ -159,6 +163,7 @@ def checklist(record: Record) -> str:
             for row in payload["rows"]
         ),
         "",
+        *([f"- The source gives: {payload['nature']}, {payload['field']}"] if "nature" in payload else []),
         f"- Transferable: {'yes, pending review' if payload['transferable'] else 'no'}",
         f"- Outcome: `{decision['outcome']}`",
         "- Reasons: " + ", ".join(f"`{reason}`" for reason in decision["reasons"]),

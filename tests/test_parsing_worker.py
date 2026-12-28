@@ -9,7 +9,7 @@ from unittest import mock
 import parsing.service
 from fzkml_common import canonical, load
 from parsing import CEILINGS, Placement
-from parsing_support import JSON, MARKDOWN, TEXT, ParsingWorld, zipped
+from parsing_support import JSON, MARKDOWN, TEXT, ParsingWorld, stored, tarred, zipped
 from support import ContractTest, digest, note, reseal
 from trust_support import T1
 
@@ -49,7 +49,9 @@ class ThroughWorker(ContractTest):
 
 class Accepted(ThroughWorker):
     def test_same_document_as_in_process(self) -> None:
-        for data, format in ((TEXT, "text"), (MARKDOWN, "markdown"), (JSON, "json")):
+        for data, format in (
+            (TEXT, "text"), (MARKDOWN, "markdown"), (JSON, "json"), (stored(), "zip"), (tarred(), "tar"),
+        ):
             with self.subTest(format):
                 world = self.world
                 source = world.document(data)
@@ -69,8 +71,7 @@ class Accepted(ThroughWorker):
 
     def test_no_parser_runs_in_the_calling_process(self) -> None:
         """Every parser is broken here, so only the worker's own output can have been used."""
-        for data, format in ((TEXT, "text"), (JSON, "json")):
-            place = {}
+        for data, format in ((TEXT, "text"), (JSON, "json"), (stored(), "zip"), (tarred(), "tar")):
             source = self.world.document(data)
             request = self.world.request(source, format)
             place = self.world.place(request)
@@ -183,11 +184,14 @@ class StillClosed(ThroughWorker):
         self.refused("isolation_required", self.parse, source=real)
         self.assertEqual(self.world.backend.calls, [])
 
-    def test_archives_need_a_parser_we_can_check(self) -> None:
+    def test_an_archive_that_cannot_be_checked(self) -> None:
+        """The worker may well be right about a compressed archive. Nobody outside could tell."""
         data = zipped()
-        self.refused("listing_not_verifiable", self.parse, data, "zip", place=lambda request, act: Placement(
-            self.world.runner, self.world.image(), note()))
-        self.assertEqual(self.world.backend.calls, [])
+        source = self.world.document(data)
+        run = self.parse(data, "zip", source=source).run["payload"]
+        self.assertEqual((run["status"], run["reason"], run["output"]), ("QUARANTINED", "listing_not_verifiable", None))
+        self.assertEqual(run["worker"]["state"], "SUCCEEDED")
+        self.refused("quarantined", self.parse, data, "zip", source=source, serial=1)
 
     def test_a_statement_that_is_no_image(self) -> None:
         self.refused("schema_violation", self.parse, place=lambda request, act: Placement(self.world.runner, {}, note()))

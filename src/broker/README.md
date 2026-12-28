@@ -51,11 +51,13 @@ keeps the two apart:
 | Silent for more than 120 s | The lease gives nothing from that moment, even without a `sweep`. If the executor wakes up, `alive` refuses it |
 | Lease ended, executor not settled | Its paths stay closed to other writers: `writer_draining`. The capability of the one who waits is not spent |
 | `settle` | Frees the paths. Accepted whatever happened to the lease, and safe to repeat with the same report |
-| Nobody ever settles | The paths are free when the lease would have expired, 30 minutes after the grant at the latest |
+| Nobody ever settles | The paths stay closed, also after the lease expired. Time does not show that an executor stopped |
+| Governance orders `confirm_stopped` | Settles every executor of a lease that already ended, as `interrupted` and stated by `governance`. Frees the paths |
 | Reported use above the ceiling | The lease ends with `ceiling_exceeded` |
 
 **To give a task to another agent:** cancel the lease, wait for the settlement, then grant a new lease. Never
-settle for an executor unless it is known to be stopped. `settle` records what the executor says, and whether
+settle for an executor, and never order `confirm_stopped`, unless it is known to be stopped. The broker believes both.
+`settle` records what the executor says, and whether
 its permission was still in force at that moment. A result that arrives after that is not in force.
 
 `Broker.audit(task, now)` writes one receipt for a task: every lease, how it ended, budget and use, decisions
@@ -85,6 +87,7 @@ A request that was refused before a lease existed is not in it, because its rece
 | `writer_conflict` | Another live writer overlaps |
 | `path_escape` | A path outside the lease, or one that is not in normal form |
 | `nonce_replayed`, `capability_replayed`, `proposal_replayed` | Something was used twice |
+| `lease_still_held` | `confirm_stopped` for a lease that is still in force. Cancel it first |
 | `writer_draining` | The last writer's lease ended, but its executor has not reported that it stopped |
 | `executor_stalled` | A tracked executor was silent for too long |
 | `already_settled` | An executor goes on, or reports something else, after its report |
@@ -99,7 +102,8 @@ A request that was refused before a lease existed is not in it, because its rece
 
 - The broker confines nothing. A worker (#21) must enforce what a lease says.
 - An executor that has already redeemed a decision keeps running until it next calls `require_live` or `alive`.
-  A lease that expires frees its paths even then, so an executor must also watch its own clock.
+  If it is not tracked, a lease that expires frees its paths even then, so it must also watch its own clock.
+- `confirm_stopped` is a person's word. Nothing here checks it.
 - Only tracked executors are noticed when they stop. The worker, patch and gateway modules have to opt in.
 - Actions are charged their full ceiling. There are no refunds. Reported use is not a measurement.
 - Duties are compared per task name. Whoever issues the capability must check that name.

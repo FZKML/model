@@ -75,6 +75,27 @@ with engine.using(decision, principal=…, operation="retrieval", identity=…, 
 `using` checks the requester's key again and evaluates everything again, so a cached decision never outlives a change. A withdrawal either
 lands first and stops the use, or waits until the body ends.
 
+To ask about many decisions at once, for example before ranking:
+
+```python
+codes = engine.refusals([(decision, identity), …], principal=…, operation="retrieval", now=…)
+```
+
+Each answer is `None`, or the code that `using` would raise. All are for one moment and under one lock. The limit is 512
+pairs and 512 sources in their decisions together, about a second. Writers wait that long, and a withdrawal gives up after
+ten. Beyond the limit nothing is answered (`batch_too_large`). The answers are
+old as soon as they arrive, so the action itself still needs `using`.
+
+## What is shared, and what is never kept
+
+- **No decision is reused.** Every call queries the ledger, the revocations and the policy epoch again.
+- **Within one lock**, a parent, a repository or a decision that several sources share is evaluated once. Nobody can
+  write in between.
+- **Between calls**, the engine remembers which exact bytes passed record verification: at most 4,096 records and 8 MB,
+  oldest use out first. A changed record has other bytes and is verified again.
+
+`tests/rights_reference.py` keeps the evaluation without any of this. `tests/rights_scenario.py` compares them.
+
 ## Limits
 
 - A use that has finished is not undone. Removing derived copies after a withdrawal is #18.

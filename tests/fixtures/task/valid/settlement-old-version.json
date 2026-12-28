@@ -1,0 +1,51 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:broker",
+      "role": "broker"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "completed"
+      ]
+    },
+    "digest": "sha256:df2a5c3e0dbd2f55b29b34ae90050413bc10727e1fbca84dbd6bec9fd2c030c4",
+    "inputs": [],
+    "kind": "task.settlement",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:abbe3d48f7c42345729784b5a193ec9de21132df285e1aaf849287ebdf1e5a37",
+      "id": "task:settlement:82505b9ec5b40e116145ac98c9375079cb3942f5240e4de60d22e15895c940ec"
+    }
+  },
+  "payload": {
+    "decision": "sha256:82505b9ec5b40e116145ac98c9375079cb3942f5240e4de60d22e15895c940ec",
+    "lease": "lease:06e6141a4a374cfcfcd0146bc63f3c10269a28dbdc31a55ae97c4727cc5e7129",
+    "outcome": "completed",
+    "permission": "in_force",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "schema_version": "1.0.0",
+    "used": {
+      "actions": 1,
+      "cost_microunits": 0,
+      "cpu_seconds": 0,
+      "output_bytes": 0,
+      "tokens": 0
+    },
+    "within_ceiling": true
+  }
+}

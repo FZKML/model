@@ -35,25 +35,32 @@ class AcceptsAnything:
 
 
 class Hub:
-    """Answers like GitHub about one run. ``last`` replaces fields of the newest attempt."""
+    """Answers like GitHub about one run. ``last`` replaces fields of the newest attempt.
+
+    ``stated`` is the repository that the answers name, if not the one that was asked.
+    """
 
     def __init__(
         self, name: str, run: int, commit: str, path: str, job: str, attempts: int = 1,
         artifact: str | None = None, pull: Mapping[str, str] | None = None, last: Mapping[str, Any] | None = None,
+        stated: str | None = None,
     ) -> None:
         base, runs = f"repos/{name}", f"repos/{name}/actions/runs/{run}"
+        about_repository = {"id": 1, "full_name": stated or name}
         self.answers: dict[str, Any] = {
-            base: {"id": 1, "full_name": name},
+            base: about_repository,
             f"{base}/contents/.github/workflows/{path}": {"sha": BLOB},
             f"{base}/contents/rust-toolchain.toml": {"content": b64encode(b'channel = "1.85.1"\n').decode()},
             f"{runs}/artifacts": self.page("artifacts", [] if artifact is None else [{
                 "id": 1, "name": "out", "digest": artifact, "size_in_bytes": 1, "expired": False, "expires_at": AFTER,
+                "workflow_run": {"id": run, "head_sha": commit},
             }]),
         }
         checks = []
         for number in range(1, attempts + 1):
             about = {
-                "id": run, "run_attempt": number, "workflow_id": 11, "path": f".github/workflows/{path}",
+                "id": run, "repository": about_repository, "run_attempt": number, "workflow_id": 11,
+                "path": f".github/workflows/{path}",
                 "event": "pull_request" if pull else "push", "status": "completed", "conclusion": "success",
                 "head_sha": commit, "head_commit": {"tree_id": TREE}, "run_started_at": START, "updated_at": END,
                 "actor": {"id": 5, "type": "User"}, "referenced_workflows": [],
@@ -64,8 +71,9 @@ class Hub:
                 about.update(last or {})
             self.answers[f"{runs}/attempts/{number}"] = about
             rows = {"id": number, "name": job, "status": "completed", "conclusion": "success", "head_sha": commit}
+            own = {"run_id": run, "run_attempt": about["run_attempt"], "labels": ["ubuntu-24.04"], "steps": []}
             self.answers[f"{runs}/attempts/{number}/jobs"] = self.page(
-                "jobs", [{**rows, "run_attempt": about["run_attempt"], "labels": ["ubuntu-24.04"], "steps": []}])
+                "jobs", [{**rows, **own}])
             checks.append({**rows, "app": {"id": 1}})
         self.answers[f"{base}/commits/{commit}/check-runs"] = self.page("check_runs", checks)
 
@@ -156,8 +164,8 @@ class Collector(Subject):
         hub = Hub(
             wanted, expected["run_id"], reported["commit"], reported["workflow"], reported["job"], expected["attempt"],
             reported["artifact"], last={"id": reported["run_id"], "run_attempt": reported["attempt"]},
+            stated=name,
         )
-        hub.answers[f"repos/{wanted}"]["full_name"] = name
         try:
             receipts = _collect(hub, wanted, expected["run_id"], reported["job"])
             _qualify(receipts[-1], wanted, expected["workflow"], expected["job"], expected["commit"],
