@@ -2,14 +2,17 @@
 
 from fractions import Fraction
 
-from planning_support import cell, plan
+from planning_support import BOUND, EARLY, PLANNED, cell, plan, records
+from routing_support import sealed
 from support import ContractTest
 
 from evaluation_planning import (
-    account, allocate, assess, capability_families, collapse, formal_proposal, interval, paired, paired_sample, sizes, stages, thresholds,
+    account, allocate, assess, bind, capability_families, collapse, formal_proposal, interval, paired, paired_sample, sizes, stages, thresholds,
 )
 from evaluation_planning.planner import FORMAL
-from scorecard import proposal, supports
+from fzkml_common import canonical, load, sha256
+from readiness import CRITERIA
+from scorecard import planning_protocol, proposal, supports
 
 
 def accepted():
@@ -280,3 +283,61 @@ class Pairs(ContractTest):
         self.assertGreaterEqual(at_most(20, 58, Fraction(3, 10)), Fraction(80, 100))
         self.refused("invalid_sample", paired_sample, 7000, 3000, candidates=0)
         self.refused("invalid_sample", paired, [("a", "correct")], [("a", "correct")], candidates=0)
+
+
+class Bindings(ContractTest):
+    def test_a_plan_names_every_record_it_was_made_for(self):
+        given = records()
+        trial = sealed(protocol=given["protocol"]["envelope"]["digest"])
+        found = bind(**given, trial=trial, created_at=BOUND)
+        payload = found["payload"]
+        self.assertEqual(
+            [payload[name] for name in ("assessment", "protocol", "task_set", "evaluator_run", "trial_plan")],
+            [record["envelope"]["digest"] for record in (given["assessment"], given["protocol"], given["commitment"], given["run"], trial)],
+        )
+        self.assertEqual(payload["requirements"], sha256(canonical(CRITERIA)))
+        self.assertEqual((payload["missing"], payload["grants"], found["envelope"]["decision"]["outcome"]), ([], "nothing", "NO_DECISION"))
+        self.assertEqual(load(canonical(found)), found)
+        # Digests only. The run is private to the evaluator.
+        self.assertNotIn(b"synthetic:runner", canonical(found))
+
+    def test_what_is_missing_or_not_accepted_is_named(self):
+        given = records()
+        found = bind(given["assessment"], given["protocol"], created_at=BOUND)
+        self.assertEqual(found["payload"]["missing"], ["evaluator_run", "task_set", "trial_plan"])
+        self.assertIsNone(found["payload"]["task_set"])
+        waiting = {rule["metric"] for rule in (*proposal()["thresholds"], *formal_proposal()["thresholds"])}
+        self.assertEqual(set(found["payload"]["thresholds_not_accepted"]), waiting)
+        self.assertLessEqual({"task_set_missing", "thresholds_not_accepted"}, set(found["envelope"]["decision"]["reasons"]))
+
+    def test_the_plan_and_the_protocol_agree_on_every_threshold(self):
+        agreed = planning_protocol()
+        lower = [{**rule, "supervised": rule["supervised"] - 1} if rule["metric"] == "routine_fix" else rule for rule in agreed["thresholds"]]
+        for changes in (
+            {"protocol": {**agreed, "thresholds": lower}}, {"protocol": {**agreed, "thresholds": agreed["thresholds"][1:]}},
+            {"protocol": {**agreed, "confidence_percent": 90}}, {"rules": accepted()},
+            {"protocol": {**agreed, "thresholds": [*agreed["thresholds"], proposal()["thresholds"][0]]}},
+        ):
+            given = records(**changes)
+            self.refused("protocol_mismatch", bind, given["assessment"], given["protocol"], created_at=BOUND)
+
+    def test_a_run_has_to_fit_and_to_come_later(self):
+        for code, changes in (
+            ("task_count_differs", {"tasks": 1}), ("commitment_mismatch", {"set_used": "sha256:" + "b" * 64}),
+            ("protocol_mismatch", {"protocol_used": "sha256:" + "b" * 64}), ("planned_after_the_run", {"started": PLANNED}),
+            ("planned_after_the_run", {"started": EARLY}),
+        ):
+            with self.subTest(changes):
+                self.refused(code, bind, **records(**changes), created_at=BOUND)
+        given = records()
+        self.refused("commitment_mismatch", bind, given["assessment"], given["protocol"], run=given["run"], created_at=BOUND)
+
+    def test_other_records_and_later_ones_are_refused(self):
+        given = records()
+        self.refused("unknown_kind", bind, given["protocol"], given["protocol"], created_at=BOUND)
+        self.refused("unknown_kind", bind, given["assessment"], given["protocol"], trial=given["run"], created_at=BOUND)
+        self.refused("protocol_mismatch", bind, given["assessment"], given["protocol"], trial=sealed(), created_at=BOUND)
+        self.refused("not_yet_valid", bind, **given, created_at=PLANNED)
+        broken = {**given["assessment"], "payload": {**given["assessment"]["payload"], "grants": "l1"}}
+        with self.assertRaises(ValueError):
+            bind(broken, given["protocol"], created_at=BOUND)

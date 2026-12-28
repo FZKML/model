@@ -1,9 +1,9 @@
 """Synthetic assessment of an invented evaluation plan (#172)."""
 
-from planning_support import cell, plan
+from planning_support import BOUND, cell, plan, records
 from support import ACTOR, NOW, copy, encode, reseal
 
-from evaluation_planning import assess
+from evaluation_planning import assess, bind
 from fzkml_common import seal
 
 
@@ -17,7 +17,12 @@ def build() -> dict[str, bytes]:
     ready["payload"]["levels"][0]["state"] = "can_be_shown"
     granted["payload"]["grants"] = "l1"
     answered["payload"]["rows"][0]["answer"] = "42"
+    bound = bind(**records(), created_at=BOUND)
+    named = copy(bound)
+    named["payload"]["evaluator"] = "synthetic:person"
     return {
+        "valid/binding.json": encode(bound),
+        "invalid/unknown_field--binding-that-names-the-evaluator.json": encode(reseal(named)),
         "valid/assessment.json": encode(record),
         "invalid/schema_violation--shown-with-proposed-thresholds.json": encode(reseal(ready)),
         "invalid/schema_violation--assessment-that-grants-a-level.json": encode(reseal(granted)),

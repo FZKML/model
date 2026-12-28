@@ -1,0 +1,81 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-04T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "plan_changed",
+        "protocol_changed",
+        "requirements_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "planning_only",
+        "thresholds_not_accepted",
+        "trial_plan_missing"
+      ]
+    },
+    "digest": "sha256:ba26d9e8d36b566d39fb45c1e16d7a9ea034cf438136056d0e1785532352a98f",
+    "inputs": [
+      {
+        "digest": "sha256:f42db83bc03da9dc02e636cf7914170437a1ecab0682a06d6730293dd9675650",
+        "id": "synthetic:plan",
+        "revision": "1",
+        "role": "assessment"
+      },
+      {
+        "digest": "sha256:1704d4f7ad83ad84cb819d230953c437b9cf87f98dabde8c5359435c64a4583c",
+        "id": "synthetic:run",
+        "revision": "1",
+        "role": "evaluator_run"
+      },
+      {
+        "digest": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
+        "id": "evaluation:protocol",
+        "revision": "1",
+        "role": "protocol"
+      },
+      {
+        "digest": "sha256:5b1cb6e508aee74244c450ca3ca4e38b14e7196271b1338b0a5715487c3723d4",
+        "id": "synthetic:set",
+        "revision": "1",
+        "role": "task_set"
+      }
+    ],
+    "kind": "evaluation_planning.binding",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:bc60836ba27ceca0099e9c7cfcb0e0970fb3192b81a78adbe3c9548081ae69ec",
+      "id": "synthetic:plan"
+    }
+  },
+  "payload": {
+    "assessment": "sha256:f42db83bc03da9dc02e636cf7914170437a1ecab0682a06d6730293dd9675650",
+    "evaluator_run": "sha256:1704d4f7ad83ad84cb819d230953c437b9cf87f98dabde8c5359435c64a4583c",
+    "grants": "nothing",
+    "missing": [
+      "trial_plan"
+    ],
+    "protocol": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
+    "requirements": "sha256:91a15735a80c1be5db93520936ff7cb7e5b52a9d06a20057196a1351b496d603",
+    "schema_version": "1.0.0",
+    "task_set": "sha256:5b1cb6e508aee74244c450ca3ca4e38b14e7196271b1338b0a5715487c3723d4",
+    "thresholds_not_accepted": [
+      "formal_assumptions",
+      "formal_checked_statement",
+      "formal_correspondence",
+      "formal_unsupported_claims",
+      "privacy_security",
+      "regression_detection",
+      "research_accuracy",
+      "rust_os_evidence"
+    ],
+    "trial_plan": null
+  }
+}

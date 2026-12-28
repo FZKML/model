@@ -117,6 +117,21 @@ A cell is `{product, metric, capability, source, families, tasks}`.
 - Core and OS are never added up. Practice tasks and exposed tasks are listed and never count.
 - A plan over budget is marked `within: false`. No target gets lower.
 
+## What a plan was made for
+
+`bind(assessment, protocol, commitment=…, run=…, trial=…)` seals which records a plan belongs to, **by digest only**: the scorecard
+protocol (#38), the readiness requirements (#43), the evaluator's task set and run (#37), and a routing or replay plan (#39, #146).
+
+| Refused | Code |
+|---|---|
+| The plan rests on other thresholds than the protocol, or calls a proposal decided. The run or the trial plan names another protocol | `protocol_mismatch` |
+| The task set has another number of tasks than the plan has fresh ones | `task_count_differs` |
+| The run used another task set | `commitment_mismatch` |
+| **The plan was made after the run began** | `planned_after_the_run` |
+
+What does not exist yet is listed under `missing`, and thresholds that nobody accepted are named. The evaluator makes the binding,
+because the run record is private. Readiness counts no record of this module as evidence.
+
 ## Limits
 
 - `provenance_completeness` is left out: the independent level wants 100 %, which no sample shows. #38 judges it.
