@@ -20,7 +20,7 @@
         "answered"
       ]
     },
-    "digest": "sha256:9e78891b4a2daa2cdad3e942a45b0c5ce3489a7636df9b15b1280fc9609de95b",
+    "digest": "sha256:e62ab8f7c97f585cb9b6848ac5882b17ca6cc25df3638d74cd0b44f49dd80d46",
     "inputs": [
       {
         "digest": "sha256:07f1e0a869c6d4baadb9e75a59737658770a13bd09e92c0741812ef256994394",
@@ -59,7 +59,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:887eb6cd4ce9a2398ee0ac26ec6f3e557cb934e21bf01c10d7bf2d18c094a0f4",
+      "digest": "sha256:1e46fff635be7323e11a0c3785430bcb3acb773ef8201c5bca5beded19bbb7f8",
       "id": "engineering:answer:61b3323c4db755453d79566f45397892"
     }
   },
@@ -79,11 +79,6 @@
         "subject": "numeric"
       },
       {
-        "code": "cross_repository_use_not_resolved",
-        "count": 1,
-        "subject": "example.invalid/synthetic/os:kernel"
-      },
-      {
         "code": "cross_repository_version_mismatch",
         "count": 1,
         "subject": "example.invalid/synthetic/os:kernel"
@@ -92,6 +87,11 @@
         "code": "no_test_found",
         "count": 1,
         "subject": "example.invalid/synthetic/core#item:calc::round::ties_even"
+      },
+      {
+        "code": "obligation_change_not_judged",
+        "count": 1,
+        "subject": "numeric:obligation/rounding-is-total"
       },
       {
         "code": "obligation_stale",
