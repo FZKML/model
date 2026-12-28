@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/pilot_rehearsal-1.0.0.json",
+  "title": "Pilot rehearsal payload, version 1.0.0",
+  "description": "What the runner did with recorded answers. No text, no speed and no quality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "preflight",
+    "permission",
+    "recorded",
+    "executed",
+    "measured",
+    "fallbacks",
+    "arms",
+    "failures"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "preflight": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "permission": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "recorded": {
+      "const": true
+    },
+    "executed": {
+      "const": false
+    },
+    "measured": {
+      "type": "null",
+      "description": "Nothing was measured."
+    },
+    "fallbacks": {
+      "const": 0
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "start",
+          "asked",
+          "answered",
+          "failed",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "coding",
+              "generalist"
+            ]
+          },
+          "start": {
+            "enum": [
+              "cold",
+              "warm"
+            ]
+          },
+          "asked": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1125899906842624
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1125899906842624
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1125899906842624
+          },
+          "input_tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1125899906842624
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1125899906842624
+          }
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2000,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "start",
+          "attempt",
+          "request",
+          "stage",
+          "code"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "coding",
+              "generalist"
+            ]
+          },
+          "start": {
+            "enum": [
+              "cold",
+              "warm"
+            ]
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "request": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "stage": {
+            "enum": [
+              "load",
+              "count",
+              "generate",
+              "reply"
+            ]
+          },
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:fd2daec296cf9c578e39b85c955c4e5bf52b4d553f5a79f45b7192c19a5c1c95",
+    "inputs": [],
+    "kind": "model.pilot_host",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9d4c3324034dc8528166cebee62897afbc6fe8a797d00bc51dde92a9bd8149a3",
+      "id": "synthetic:model.pilot_host"
+    }
+  },
+  "payload": {
+    "engines": [
+      {
+        "engine_lock": "sha256:f01742f5b88ded67cfc7c321c3407723cefc4eeb2fff2d2ce4affe5b3894ea2e",
+        "runtime": "sha256:ee7676eb6e1cb6c15a44bb963c71da7da3a1b77b8879ac4efb08f03b773403e3"
+      }
+    ],
+    "expires_at": "2030-02-01T00:00:00Z",
+    "host": "sha256:b47db17c2411611fadb37f7444c0b62f5b85c99a6ee68e20d7adf230f7823056",
+    "qualification": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "schema_version": "1.0.0"
+  }
+}

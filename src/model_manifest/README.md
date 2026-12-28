@@ -92,6 +92,11 @@ Call `check_header` on weight files once #10 has verified their bytes, since a h
 trusted if the whole file matched its digest. Then call `Verifier.manifest`, and `Verifier.qualified`
 each time a result is relied on.
 
+## Pilot
+
+`preflight` says what is missing or refused before a first local comparison, and `rehearse` walks through it with recorded
+answers. Neither can start a model: [pilot.md](pilot.md).
+
 ## Limits
 
 - Overlap means identical records. Paraphrases, translations and near-duplicates are not found.

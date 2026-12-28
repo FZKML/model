@@ -1,0 +1,168 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:pilot",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "rights_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "unknown"
+      ]
+    },
+    "digest": "sha256:d898c62d783926e9e7ce4d34ea7a084aa92c2e8c9bbb0168c069774f492d534b",
+    "inputs": [
+      {
+        "digest": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+        "id": "model:pilot:synthetic",
+        "revision": "1",
+        "role": "plan"
+      }
+    ],
+    "kind": "model.pilot_preflight",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:080e28667f6ae4cba79dbfaeb350a4141e20c8f5f57d9b25e9a377e46fbef080",
+      "id": "model:pilot:synthetic:preflight"
+    }
+  },
+  "payload": {
+    "authorizes_activation": false,
+    "checked_at": "2030-01-01T00:01:00Z",
+    "checks": [
+      {
+        "arm": null,
+        "check": "plan",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": null,
+        "check": "host",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": null,
+        "check": "sources",
+        "code": "rights_missing",
+        "state": "unknown"
+      },
+      {
+        "arm": null,
+        "check": "review",
+        "code": "review_missing",
+        "state": "unknown"
+      },
+      {
+        "arm": null,
+        "check": "permission",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "manifest",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "revision",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "tokenizer",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "quantization",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "engine",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "capacity",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "coding",
+        "check": "rights",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "manifest",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "revision",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "tokenizer",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "quantization",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "engine",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "capacity",
+        "code": "not_provided",
+        "state": "unknown"
+      },
+      {
+        "arm": "generalist",
+        "check": "rights",
+        "code": "not_provided",
+        "state": "unknown"
+      }
+    ],
+    "executed": false,
+    "limits": [
+      "model_quality_unknown",
+      "speed_and_memory_not_measured",
+      "training_data_may_be_unknown"
+    ],
+    "plan": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+    "schema_version": "1.0.0",
+    "status": "UNKNOWN"
+  }
+}

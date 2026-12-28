@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/pilot_host-1.0.0.json",
+  "title": "Pilot host approval payload, version 1.0.0",
+  "description": "The policy owner's statement that one host may be planned with, and which engines it holds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "host",
+    "qualification",
+    "engines",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "host": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "qualification": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Digest of the judged host measurements (#22). Null if there are none."
+    },
+    "engines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runtime",
+          "engine_lock"
+        ],
+        "properties": {
+          "runtime": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "engine_lock": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

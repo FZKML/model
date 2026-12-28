@@ -1,0 +1,168 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:pilot",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "rights_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "rehearsal_only"
+      ]
+    },
+    "digest": "sha256:5f4d30dfa76ce6fdf501f58139db25a6f711ab9535ecf4f586cdd80f35aefdc4",
+    "inputs": [
+      {
+        "digest": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+        "id": "model:pilot:synthetic",
+        "revision": "1",
+        "role": "plan"
+      }
+    ],
+    "kind": "model.pilot_preflight",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:36be67b3b6d71790e6339c72e97d12e4a388a41e92f7b76c5486203811e45fb5",
+      "id": "model:pilot:synthetic:preflight"
+    }
+  },
+  "payload": {
+    "authorizes_activation": false,
+    "checked_at": "2030-01-01T00:01:00Z",
+    "checks": [
+      {
+        "arm": null,
+        "check": "plan",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": null,
+        "check": "host",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": null,
+        "check": "sources",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": null,
+        "check": "review",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": null,
+        "check": "permission",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "manifest",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "revision",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "tokenizer",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "quantization",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "engine",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "capacity",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "coding",
+        "check": "rights",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "manifest",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "revision",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "tokenizer",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "quantization",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "engine",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "capacity",
+        "code": null,
+        "state": "settled"
+      },
+      {
+        "arm": "generalist",
+        "check": "rights",
+        "code": null,
+        "state": "settled"
+      }
+    ],
+    "executed": false,
+    "limits": [
+      "model_quality_unknown",
+      "speed_and_memory_not_measured",
+      "training_data_may_be_unknown"
+    ],
+    "plan": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+    "schema_version": "1.0.0",
+    "status": "REHEARSAL_ONLY"
+  }
+}

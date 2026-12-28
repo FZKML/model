@@ -1,0 +1,140 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:pilot",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded_answers"
+      ]
+    },
+    "digest": "sha256:036073e9e413396cd13ea6b95a9c32e5ffdabdd93afdd8730a7178f5b5cd87e2",
+    "inputs": [
+      {
+        "digest": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+        "id": "model:pilot:synthetic",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:5f4d30dfa76ce6fdf501f58139db25a6f711ab9535ecf4f586cdd80f35aefdc4",
+        "id": "model:pilot:synthetic:preflight",
+        "revision": "1",
+        "role": "preflight"
+      }
+    ],
+    "kind": "model.pilot_rehearsal",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2582caf070899d7d67c0926e597bda5e7217eaac09fdfbab8c06161eafcbccda",
+      "id": "model:pilot:synthetic:rehearsal"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "answered": 0,
+        "asked": 2,
+        "failed": 2,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "role": "coding",
+        "start": "cold"
+      },
+      {
+        "answered": 0,
+        "asked": 4,
+        "failed": 4,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "role": "coding",
+        "start": "warm"
+      },
+      {
+        "answered": 2,
+        "asked": 2,
+        "failed": 0,
+        "input_tokens": 20,
+        "output_tokens": 10,
+        "role": "generalist",
+        "start": "cold"
+      },
+      {
+        "answered": 4,
+        "asked": 4,
+        "failed": 0,
+        "input_tokens": 40,
+        "output_tokens": 20,
+        "role": "generalist",
+        "start": "warm"
+      }
+    ],
+    "executed": false,
+    "failures": [
+      {
+        "attempt": 1,
+        "code": "out_of_memory",
+        "request": "sha256:2f87de287aa7183fda61b51924f24d253f3415c355d85184419714ee086915df",
+        "role": "coding",
+        "stage": "load",
+        "start": "cold"
+      },
+      {
+        "attempt": 1,
+        "code": "out_of_memory",
+        "request": "sha256:b0f61aad5d15f1c3857696085141628ade1013dc784a80d27578c63a1e6c155f",
+        "role": "coding",
+        "stage": "load",
+        "start": "cold"
+      },
+      {
+        "attempt": 1,
+        "code": "out_of_memory",
+        "request": "sha256:2f87de287aa7183fda61b51924f24d253f3415c355d85184419714ee086915df",
+        "role": "coding",
+        "stage": "load",
+        "start": "warm"
+      },
+      {
+        "attempt": 1,
+        "code": "out_of_memory",
+        "request": "sha256:b0f61aad5d15f1c3857696085141628ade1013dc784a80d27578c63a1e6c155f",
+        "role": "coding",
+        "stage": "load",
+        "start": "warm"
+      },
+      {
+        "attempt": 2,
+        "code": "out_of_memory",
+        "request": "sha256:2f87de287aa7183fda61b51924f24d253f3415c355d85184419714ee086915df",
+        "role": "coding",
+        "stage": "load",
+        "start": "warm"
+      },
+      {
+        "attempt": 2,
+        "code": "out_of_memory",
+        "request": "sha256:b0f61aad5d15f1c3857696085141628ade1013dc784a80d27578c63a1e6c155f",
+        "role": "coding",
+        "stage": "load",
+        "start": "warm"
+      }
+    ],
+    "fallbacks": 1,
+    "measured": null,
+    "permission": "sha256:fd59828bc9144c820857f77de88dfc3ccd3fae73d9be9dc48771f9c59983a94c",
+    "plan": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+    "preflight": "sha256:5f4d30dfa76ce6fdf501f58139db25a6f711ab9535ecf4f586cdd80f35aefdc4",
+    "recorded": true,
+    "schema_version": "1.0.0"
+  }
+}

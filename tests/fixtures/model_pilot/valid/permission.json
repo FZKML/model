@@ -1,0 +1,39 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "governance:owner",
+      "role": "policy_owner"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:fd59828bc9144c820857f77de88dfc3ccd3fae73d9be9dc48771f9c59983a94c",
+    "inputs": [],
+    "kind": "model.pilot_permission",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:f30ec25af07e5c59f5d5211d4e65630c2f34796981bb0749b2279ecb78d18339",
+      "id": "synthetic:model.pilot_permission"
+    }
+  },
+  "payload": {
+    "expires_at": "2030-02-01T00:00:00Z",
+    "mode": "rehearsal",
+    "nonce": "00000000000000000000000000000000",
+    "plan": {
+      "digest": "sha256:66eb1d02f0e969bd398c76acfaa455821bb95c2a00cb9d6c08a498ae643c2ebc",
+      "id": "model:pilot:synthetic"
+    },
+    "schema_version": "1.0.0"
+  }
+}

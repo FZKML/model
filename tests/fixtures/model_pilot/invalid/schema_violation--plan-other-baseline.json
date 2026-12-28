@@ -1,0 +1,100 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:agent",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "rights_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "plan_only"
+      ]
+    },
+    "digest": "sha256:4b5faca41bf888112dea73cfe8be352dde2771e2f621ca70d2c338626b0409c9",
+    "inputs": [],
+    "kind": "model.pilot_plan",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2e36bf5c755ab79c777bbd013d27dde7f2cec6c5b2a8cf10c629c825ede2fd48",
+      "id": "model:pilot:synthetic"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "batch_tokens": 512,
+        "build": "sha256:4ac315b0da9d61e69994442e7f4e580e25cb760747957ad15be26869662c5b50",
+        "candidate": {
+          "digest": "sha256:1fedc3194e4874fd7c62a5dbb81cc28873d0f9e458ee27b8044e37a44d007911",
+          "id": "candidate:huggingface.co/synthetic/coder@c84a9e3ad144b43da73995a5a12704f707fb34e7"
+        },
+        "context_tokens": 2048,
+        "engine_lock": "sha256:f01742f5b88ded67cfc7c321c3407723cefc4eeb2fff2d2ce4affe5b3894ea2e",
+        "layout": "sha256:53ea42d7530334360df7a36f14ce368ed97a62e093f76264c626e0ad1c367714",
+        "manifest": {
+          "digest": "sha256:d7f89a493ba2dd37261361e46bcadaa1deca886c622b8b3cb3507b9f5f28da99",
+          "id": "synthetic:model:coder"
+        },
+        "precision": "int8",
+        "revision": "c84a9e3ad144b43da73995a5a12704f707fb34e7",
+        "role": "coding",
+        "runtime": "sha256:ee7676eb6e1cb6c15a44bb963c71da7da3a1b77b8879ac4efb08f03b773403e3",
+        "sequences": 2,
+        "template": "sha256:2a1944d57429255d9c0a428a031604c29205e4b282f7f543cd49d6a397096a30",
+        "tokenizer": "sha256:c38e863ca3172166f30aaa8d250be6ad64d099ee8a664849864fcc1bc027c023"
+      },
+      {
+        "batch_tokens": 512,
+        "build": "sha256:360f280395e34a5d96a914725e82f63b45439973bbbb7605dc6985d39a50de30",
+        "candidate": {
+          "digest": "sha256:35f9d10d4cbd0b8e2fbb29a5b4b2a5c173ed87184a290e4ee3df012c7eeb482a",
+          "id": "candidate:huggingface.co/synthetic/general@0feae16d55365acf07fe9f909834361ba6ee6068"
+        },
+        "context_tokens": 2048,
+        "engine_lock": "sha256:f01742f5b88ded67cfc7c321c3407723cefc4eeb2fff2d2ce4affe5b3894ea2e",
+        "layout": "sha256:3b32836c31f8ba9800ad3167187caa37dfa53d015220ef5238bfd015363d4fdf",
+        "manifest": {
+          "digest": "sha256:0b66c266c917be84bffbb1e340676fe87e37393f334f4a98b5b3997b59b6b155",
+          "id": "synthetic:model:general"
+        },
+        "precision": "f16",
+        "revision": "0feae16d55365acf07fe9f909834361ba6ee6068",
+        "role": "generalist",
+        "runtime": "sha256:ee7676eb6e1cb6c15a44bb963c71da7da3a1b77b8879ac4efb08f03b773403e3",
+        "sequences": 2,
+        "template": "sha256:2a1944d57429255d9c0a428a031604c29205e4b282f7f543cd49d6a397096a30",
+        "tokenizer": "sha256:d919ad5d840643565396ebb963d6c0f9931304bbca7b67ff0c18fa15bad61352"
+      }
+    ],
+    "baseline": "none",
+    "budget": {
+      "cost_microunits": 1000,
+      "max_output_tokens": 16,
+      "seconds_per_answer": 60
+    },
+    "expires_at": "2030-02-01T00:00:00Z",
+    "host": "sha256:b47db17c2411611fadb37f7444c0b62f5b85c99a6ee68e20d7adf230f7823056",
+    "principal": "worker:reader",
+    "prompts": 2,
+    "proposer": "worker:agent",
+    "schema_version": "1.0.0",
+    "sources": [
+      "source:acquired_artifact:60119d55d0a2975b255a12bfe5fe73441c6ff4bbae416935d7a068fecbcdfe66"
+    ],
+    "starts": {
+      "cold": 1,
+      "warm": 2
+    },
+    "workload": "sha256:5b95d11d314d0bc92dfefb79199b0d46b1bfdfad767aecfbacab9396dc1c58dc"
+  }
+}

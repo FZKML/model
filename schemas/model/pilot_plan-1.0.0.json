@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/pilot_plan-1.0.0.json",
+  "title": "Pilot plan payload, version 1.0.0",
+  "description": "Everything a first local comparison would use, by digest. A plan starts nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposer",
+    "principal",
+    "baseline",
+    "arms",
+    "host",
+    "workload",
+    "prompts",
+    "sources",
+    "budget",
+    "starts",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "proposer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal",
+      "description": "Who would use the files and the sources."
+    },
+    "baseline": {
+      "const": "retrieval_only",
+      "description": "The arm without a model. It answers the same prompts from search alone."
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "manifest",
+          "candidate",
+          "revision",
+          "build",
+          "tokenizer",
+          "template",
+          "runtime",
+          "engine_lock",
+          "precision",
+          "layout",
+          "context_tokens",
+          "sequences",
+          "batch_tokens"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "coding",
+              "generalist"
+            ]
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "candidate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "build": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "tokenizer": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "template": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "runtime": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "engine_lock": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+            "description": "Digest of the list of every dependency of the engine, each by exact digest."
+          },
+          "precision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "layout": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "context_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          },
+          "sequences": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "batch_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          }
+        }
+      }
+    },
+    "host": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "workload": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Digest of the requests without profile and nonce, so that every arm gets the same."
+    },
+    "prompts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_output_tokens",
+        "seconds_per_answer",
+        "cost_microunits"
+      ],
+      "properties": {
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "seconds_per_answer": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "cost_microunits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        }
+      },
+      "description": "The same for every arm."
+    },
+    "starts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cold",
+        "warm"
+      ],
+      "properties": {
+        "cold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "warm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
