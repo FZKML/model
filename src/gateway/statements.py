@@ -27,13 +27,15 @@ class Passage:
     source: str
     roles: tuple[str, ...]
     text: str = field(repr=False)
+    states: tuple[str, ...] = ()
+    """What the evidence says about this place, such as ``stale``. Part of the prompt and of what is shown."""
 
     def shown(self) -> str:
         """One line of ASCII JSON. The text cannot end its string, and hidden characters are escapes."""
         cited = self.citation
         return json.dumps({
             "passage": self.id, "repository": cited["repository"], "commit": cited["commit"], "path": cited["path"],
-            "lines": cited["span"], "symbol": cited["symbol"], "roles": self.roles, "text": self.text,
+            "lines": cited["span"], "symbol": cited["symbol"], "roles": self.roles, "states": self.states, "text": self.text,
         }, ensure_ascii=True)
 
 

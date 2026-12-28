@@ -204,6 +204,16 @@ class AnsweredTest(AnswerCase):
                 # Not even the evidence, because it would look like a finding.
                 self.abstained(reason, self.ask(*question, fallback="retrieval_only"))
 
+    def test_a_stale_rule_is_shown_as_one(self) -> None:
+        """A question about a change may be answered from it, but nobody may take it for a current one."""
+        answer = self.ask("changes", "half_even", "r2", "r1")
+        self.assertEqual(answer.mode, "answered")
+        stale = [quote.passage for item in answer.statements for quote in item.quotes if "stale" in quote.passage.states]
+        self.assertTrue(stale)
+        self.assertIn("[stale", "\n".join(lines(answer)))
+        prompt = [json.loads(item.text) for item in self.host.provider.calls[-1].messages if item.source]
+        self.assertIn("stale", [state for passage in prompt for state in passage["states"]])
+
     def test_whole_passages_or_none(self) -> None:
         everything = self.ask("affected", SUM)
         needed = everything.record["payload"]["tokens"]["prompt_limit"]

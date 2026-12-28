@@ -161,14 +161,19 @@ class Answerer:
         """Each cited place once, with its text read from the pinned blob and not from the answer."""
         places: dict[bytes, dict[str, Any]] = {}
         for item in payload["items"]:
-            place = places.setdefault(canonical(item["citation"]), {**item, "roles": []})
+            place = places.setdefault(canonical(item["citation"]), {**item, "roles": [], "states": []})
             if item["role"] not in place["roles"]:
                 place["roles"].append(item["role"])
+            if item["status"] and item["status"] not in place["states"]:
+                place["states"].append(item["status"])
         found: list[Passage] = []
         for item in places.values():
             text = self._text(item["citation"])
             if text.strip():
-                found.append(Passage(f"p{len(found) + 1}", item["citation"], item["source"], tuple(item["roles"]), text))
+                found.append(Passage(
+                    f"p{len(found) + 1}", item["citation"], item["source"], tuple(item["roles"]), text,
+                    tuple(item["states"]),
+                ))
         return tuple(found)
 
     def _text(self, cited: dict[str, Any]) -> str:

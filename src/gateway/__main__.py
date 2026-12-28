@@ -15,6 +15,7 @@ from fzkml_common import ContractError, loads
 
 from .answering import Answer
 from .desk import Desk
+from .statements import Passage
 
 SHOWN = (0, 1, 2, 3, 7, 8, 10, 13)
 
@@ -22,6 +23,10 @@ SHOWN = (0, 1, 2, 3, 7, 8, 10, 13)
 def _plain(text: str) -> str:
     """Repository text cannot move the cursor or hide itself in a terminal."""
     return text.encode("unicode_escape").decode("ascii")
+
+
+def _states(passage: Passage) -> str:
+    return f" [{', '.join(passage.states)}]" if passage.states else ""
 
 
 def lines(answer: Answer) -> list[str]:
@@ -32,7 +37,7 @@ def lines(answer: Answer) -> list[str]:
         for quote in statement.quotes:
             cited = quote.passage.citation
             at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{quote.lines[0]}-{quote.lines[1]}"
-            shown.append(f"    {_plain(at)}")
+            shown.append(f"    {_plain(at)}{_states(quote.passage)}")
             shown += [f"    | {_plain(line)}" for line in quote.text.split("\n")]
     if answer.statements:
         shown.append("Each quote stands at its place. Whether a statement follows from its quotes was not checked.")
@@ -42,7 +47,7 @@ def lines(answer: Answer) -> list[str]:
             cited = passage.citation
             first, last = cited["span"]
             at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{first}-{last}"
-            shown.append(f"- {_plain(at)}")
+            shown.append(f"- {_plain(at)}{_states(passage)}")
             shown += [f"    | {_plain(line)}" for line in passage.text.split("\n")]
     left = answer.record["payload"]["passages_left_out"]
     if left:

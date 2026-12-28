@@ -17,7 +17,7 @@
         "quotes_match"
       ]
     },
-    "digest": "sha256:6a5f917b814a7a2cecd3499cddaf5b7030ecad5ebe211b3d4de92e716dca36f2",
+    "digest": "sha256:5d1fdaf4f33fe6dd95607025f83c3c87861f019c66196cf408320766d4949f22",
     "inputs": [
       {
         "digest": "sha256:d172fdd38f498aa2fb3c6110fb9c1b84f40afb758000d2e489c4a2f132140cae",
@@ -32,7 +32,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:3905b4447ca6711fdc93cd920fce58652cfbfdbe45d7ff386cf807b97841e268",
+      "digest": "sha256:80732b631a0dabe01f7ea092f9ba0dda2fa22fb99cbfecef37a8aca364dce713",
       "id": "inference:answer:1"
     }
   },
@@ -65,7 +65,7 @@
     "passages_left_out": 0,
     "question": "sha256:45f9517ebf7a94f7152e53ca3316f4f31a04f40e48bc280c0bc3549ab80c219b",
     "reason": "quotes_match",
-    "receipt": "sha256:22aab12a28e974e28764810ce39fb9fc867322150996bfe05ab46acdc00adcec",
+    "receipt": "sha256:72075b38aa0639580463bc9595560eadab952d2fb88d681bed3b43c951665166",
     "response_digest": "sha256:1f180b9892ff75009eee9b959b11e14a6b063f3a85f46f12e30109d52884fab8",
     "schema_version": "1.0.0",
     "statements": [
@@ -88,10 +88,10 @@
     ],
     "tokens": {
       "output_limit": 600,
-      "prompt_limit": 100,
+      "prompt_limit": 102,
       "used": {
         "cost_microunits": 0,
-        "input_tokens": 100,
+        "input_tokens": 102,
         "output_tokens": 26
       }
     }

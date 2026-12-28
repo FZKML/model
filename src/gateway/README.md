@@ -118,7 +118,7 @@ and with which permissions, comes from the host in `Session`, and never from the
 
 1. `engineering_query` finds the evidence and checks its pinned revisions and live rights for a local model.
 2. Conflicting evidence ends it here, and so does stale evidence, unless the question is about a change.
-3. Each cited place becomes one passage. Its text is read from the pinned blob, and its digest is checked again.
+3. Each cited place becomes one passage, with its state, such as `stale`, for the model and the reader. Its text is read from the pinned blob, and its digest is checked again.
 4. Room for the answer is set aside. Then whole passages are added while they fit. A definition, claim, rule, or
    either side of a change that does not fit ends it. Anything else is left out, and the number is shown.
 5. The caller spends a `read_context` capability (`e04`) for exactly this evidence.
