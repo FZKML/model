@@ -140,6 +140,12 @@ scores them. Use it to test an adapter, the graders and the scoring before any r
   their task has.
 - A patch that satisfies the shown examples is accepted. It is a regression if hidden inputs or other files then
   give another result.
+- `scorecard.specialist_tasks` adds six kinds for the specialist work of #39: cryptographic assumptions, privacy
+  accounting, checker results, Rust borrow errors, evidence attribution and withholding unsupported claims. Each practises
+  one of the eight categories and counts there. Every rule stands in the prompt, and names are invented.
+- A reply that claims more than the evidence shows counts under `unsupported_claims`. One that claims too little is only wrong.
+- The Rust verdicts come from ten hand-written shapes. On 2026-12-27 rustc 1.97.0 gave the same first error and line for all
+  bodies of seeds 0 to 149. The tests do not run a compiler.
 - The tasks are small and regular. They do not show how hard a real task is, so do not set thresholds with them.
 
 ## Specialist practice cases
