@@ -36,6 +36,10 @@ class FactCache:
     def __init__(self):
         self._rows: dict[tuple[str, str], dict] = {}
         self.extracted: list[str] = []
+        self.linked = 0
+
+    def flush(self) -> None:
+        """All facts of one build have been read. `cache.PersistentCache` stores them now."""
 
     def get(self, source: Source, entry) -> dict:
         key = (entry.path, entry.oid)
@@ -133,7 +137,7 @@ def build(
     source: Source, chosen: dict | None = None, cache: FactCache | None = None, scope: str = "main"
 ) -> Index:
     """Index one commit. `scope` separates a pull request overlay from main."""
-    chosen, cache = chosen or selection(), cache or FactCache()
+    chosen, cache = chosen or selection(), FactCache() if cache is None else cache
     facts, skipped, coverage = {}, [], defaultdict(Counter)
     for entry in source.entries:
         if entry.kind != "blob":
@@ -144,6 +148,8 @@ def build(
         coverage[row["class"]]["skipped" if row["skipped"] else "indexed"] += 1
         if row["skipped"]:
             skipped.append({"path": entry.path, "oid": entry.oid, "reason": row["skipped"]})
+    cache.flush()
+    cache.linked += 1
     linked = Linker(source.repo_id, source.entries, facts, chosen).run()
     for symbol in linked.symbols.values():
         symbol["aliases"] = sorted(set(symbol["aliases"]))

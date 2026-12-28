@@ -40,6 +40,55 @@ step: `resolved`, `ambiguous` or `name-only`.
 
 Pull requests are indexed under their own scope (`pull/7`) and never replace `main`.
 
+## Keeping facts between runs
+
+Off unless you ask for it. Naming a file is what allows the storage:
+
+```bash
+python3 -m repo_index build … --cache facts.db --cache-access my-team
+python3 -m repo_index cache size facts.db
+python3 -m repo_index cache withdraw facts.db --repo example.invalid/a/b --blob OID   # or the whole repository
+python3 -m repo_index cache clear facts.db
+```
+
+From code, `PersistentCache(path, access=…, allowed=…)` replaces `FactCache`. `allowed` is asked for each
+file before it is read from the cache and again before it is written, so a caller can connect it to #9.
+
+- **What is stored:** facts per file, keyed by repository, access scope, path, blob, and a digest of the
+  extractor's own code and Python version. A changed extractor finds nothing old.
+- **Build selection is not in the key.** Facts do not depend on features or `cfg`. Those are applied when
+  the graph is linked, and it is linked again every time. So a feature switch extracts nothing.
+- **Damage:** each row has a digest over key and body. A wrong one is deleted and extracted again. If the
+  file itself is broken, the build goes on without it and says `unavailable`. `clear` then removes it.
+- **Interrupted writes:** rows are published in whole transactions. A killed process loses its last batch.
+- **Size:** 256 MB unless set otherwise. The rows used longest ago go first. The journal can briefly need
+  as much again.
+- **Withdrawal:** `withdraw` removes a blob or a repository for every access scope, overwrites the bytes in
+  the file, and bars them until `reinstate`. It raises if it could not. Copies, backups and what the disk
+  itself keeps are out of its reach.
+- **Not protected** against somebody who can write the file. The digests find damage, not forgery. The file
+  is created readable by its owner only.
+
+`python3 -m repo_index.cache_benchmark 1000 10000`, invented files, one process per row, one run on a
+shared 4-core machine. The index digest of every warm build equals that of the clean one:
+
+| Files | Build | Extracted | Facts, s | Relink, s | Peak memory, MB | Disk, MB |
+|---|---|---|---|---|---|---|
+| 1,000 | No cache | 1,002 | 0.25 | 0.18 | 55 |  |
+| 1,000 | Empty cache | 1,002 | 0.34 | 0.16 | 58 | 1.6 |
+| 1,000 | Nothing changed | 0 | 0.05 | 0.20 | 58 | 1.6 |
+| 1,000 | 1% of files changed | 10 | 0.06 | 0.17 | 59 | 1.6 |
+| 1,000 | A feature switched on | 0 | 0.06 | 0.19 | 58 | 1.6 |
+| 1,000 | Back to the first commit | 0 | 0.06 | 0.16 | 59 | 1.6 |
+| 10,000 | No cache | 10,002 | 2.45 | 3.02 | 317 |  |
+| 10,000 | Empty cache | 10,002 | 4.02 | 3.10 | 319 | 15.7 |
+| 10,000 | Nothing changed | 0 | 0.72 | 3.04 | 332 | 15.7 |
+| 10,000 | 1% of files changed | 100 | 1.03 | 2.88 | 332 | 15.9 |
+| 10,000 | A feature switched on | 0 | 0.78 | 3.32 | 332 | 15.9 |
+| 10,000 | Back to the first commit | 0 | 0.73 | 3.36 | 332 | 15.9 |
+
+The cache saves the parsing. Linking stays, and at 10,000 files it is most of a warm build.
+
 ## Limits
 
 - Lexical, not a compiler. Macros are not expanded, so items they generate are absent.
