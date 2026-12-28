@@ -3,7 +3,9 @@
 from eval_support import EvalWorld
 from fzkml_common import reference, seal
 from scorecard import planning_protocol, protocol, score
-from scorecard.specialist import abstaining_arm, compare, listing, reference_arm, stale_arm, suite
+from scorecard.specialist import (
+    ALL_SLICES, abstaining_arm, compare, credulous_arm, full_suite, listing, reference_arm, stale_arm, suite,
+)
 from support import copy, digest, encode, reseal
 from test_scorecard import item, perfect
 from trust_support import T0
@@ -47,6 +49,9 @@ def build() -> dict[str, bytes]:
     arms = {"baseline": reference_arm, "stale": stale_arm, "abstaining": abstaining_arm}
     cases = practice("scorecard.specialist_suite", listing(1))
     report = practice("scorecard.specialist_report", compare(suite(1), arms))
+    whole = {**arms, "credulous": credulous_arm}
+    wide = practice("scorecard.specialist_report", compare(full_suite(1, 6), whole, slices=ALL_SLICES))
+    named = practice("scorecard.specialist_suite", listing(1, 6, full=True))
     answered, promoted, told = copy(cases), copy(report), copy(report)
     answered["payload"]["cases"][0]["answer"] = "invented"
     promoted["payload"]["promotes"] = "l1"
@@ -54,6 +59,8 @@ def build() -> dict[str, bytes]:
     files = {
         "valid/specialist-suite.json": cases,
         "valid/specialist-report.json": report,
+        "valid/specialist-report-twelve-slices.json": wide,
+        "valid/specialist-suite-twelve-slices.json": named,
         "invalid/unknown_field--suite-with-an-answer.json": reseal(answered),
         "invalid/schema_violation--practice-report-that-promotes.json": reseal(promoted),
         "invalid/unknown_field--practice-report-with-a-reply.json": reseal(told),

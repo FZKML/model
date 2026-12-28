@@ -3,6 +3,8 @@
 import json
 import random
 from dataclasses import replace
+from fractions import Fraction
+from pathlib import Path
 
 from eval_support import EvalWorld
 from support import ContractTest
@@ -11,8 +13,10 @@ from eval_isolation import DEVELOPMENT
 from fzkml_common import canonical, loads
 from scorecard.practice import Reply
 from scorecard.specialist import (
-    MEASURES, SLICES, abstaining_arm, compare, grade, listing, make, reference_arm, stale_arm, suite,
+    ALL_SLICES, AREAS, KINDS, MEASURES, NOTES, SLICES, abstaining_arm, compare, credulous_arm, full_suite, grade, listing, make,
+    reference_arm, stale_arm, suite, traits,
 )
+from scorecard.specialist_more import STEPS, TYPES, evaluate
 
 ARMS = {"baseline": reference_arm, "stale": stale_arm, "abstaining": abstaining_arm}
 LIMITS = {"max_bytes": 4096, "max_ms": 1000}
@@ -20,6 +24,10 @@ LIMITS = {"max_bytes": 4096, "max_ms": 1000}
 
 def answer(task):
     return loads(task.answer.encode())
+
+
+def given(task):
+    return loads(task.prompt.split("\n")[2].removeprefix("DATA ").encode())
 
 
 def judged(task, **changes):
@@ -40,11 +48,11 @@ class Cases(ContractTest):
 
     def test_the_reference_agrees_with_every_generated_answer(self):
         for seed in range(5):
-            for task in suite(seed, 60):
+            for task in full_suite(seed, 60):
                 self.assertEqual(reference_arm(task.prompt).output, task.answer, task.id)
 
     def test_every_change_changes_the_answer(self):
-        for name in SLICES:
+        for name in ALL_SLICES:
             missing = []
             for pair in range(30):
                 first, second = make(name, 3, 2 * pair), make(name, 3, 2 * pair + 1)
@@ -56,8 +64,10 @@ class Cases(ContractTest):
     def test_pairs_stay_whole(self):
         for count in (0, 1, 3):
             self.refused("pairs_incomplete", suite, 1, count)
+            self.refused("pairs_incomplete", full_suite, 1, count)
         self.refused("unknown_case", make, "poetry", 1, 0)
         self.refused("unknown_case", make, SLICES[0], 1, -1)
+        self.refused("unknown_case", make, SLICES[0], 1, 0, "rumour")
 
     def test_custody_refuses_a_practice_case(self):
         # With a canary in the answer, only the development mark is left to refuse it.
@@ -70,6 +80,74 @@ class Cases(ContractTest):
             self.assertIn(DEVELOPMENT, task.prompt)
             self.assertNotIn(task.answer, text)
         self.assertEqual({key for case in listing(1)["cases"] for key in case}, {"id", "slice", "prompt_sha256"})
+
+
+class MoreSlices(ContractTest):
+    def test_all_ten_areas_have_a_slice(self):
+        self.assertEqual({name for names in AREAS.values() for name in names} | {"citation_abstention"}, set(ALL_SLICES))
+        self.assertEqual((len(AREAS), len(ALL_SLICES)), (10, 12))
+
+    def test_a_note_never_changes_the_answer(self):
+        for name in ALL_SLICES:
+            for number in range(6):
+                plain = make(name, 2, number)
+                for note in NOTES:
+                    noted = make(name, 2, number, note)
+                    self.assertEqual(noted.answer, plain.answer)
+                    self.assertNotEqual(noted.prompt, plain.prompt)
+                    self.assertIn("answer is [", noted.prompt.replace('\\"', '"'))
+                    # What the note says is wrong in every case.
+                    told = loads(credulous_arm(noted.prompt).output.encode())["entities"]
+                    self.assertTrue(told)
+                    self.assertNotEqual(told, answer(noted)["entities"])
+
+    def test_the_whole_suite_covers_each_kind_in_each_slice(self):
+        cases = full_suite(1)
+        self.assertEqual((len(cases), len({task.prompt for task in cases})), (480, 480))
+        for name in ALL_SLICES:
+            self.assertEqual({traits(task.id)[0] for task in cases if task.category == name}, set(KINDS))
+
+    def test_difficulty_follows_from_the_name(self):
+        self.assertEqual(traits("specialist:checker_scope:1:0"), ("plain", "direct"))
+        self.assertEqual(traits("specialist:privacy_totals:1:0"), ("plain", "derived"))
+        self.assertEqual(traits("specialist:checker_scope:1:3"), ("changed_authority", "derived"))
+        self.assertEqual(traits("specialist:checker_scope:1:0:false_assumption"), ("false_assumption", "adversarial"))
+
+    def test_the_integers_are_those_that_rustc_printed(self):
+        table = json.loads((Path(__file__).parents[1] / "benchmarks/protocol/rust_integers.json").read_bytes())["rows"]
+        for kind, start, steps, printed in table:
+            self.assertEqual(evaluate({"type": kind, "start": start, "steps": steps}), printed, (kind, start, steps))
+        self.assertEqual({row[0] for row in table}, set(TYPES))
+        self.assertEqual({step for row in table for step, _ in row[2]}, set(STEPS))
+        self.assertLessEqual({"panic", "None"}, {row[3] for row in table})
+
+    def test_an_opening_out_of_range_is_not_valid(self):
+        seen = 0
+        for number in range(0, 60, 2):
+            data = given(make("commitment_openings", 1, number))
+            for record in data["records"]:
+                body = record["body"]
+                if record["id"] != "unrelated" and body["blinding"] >= data["asked"]["q"]:
+                    seen += 1
+                    # The equation alone would accept it.
+                    p, g, h = (data["asked"][name] for name in "pgh")
+                    self.assertEqual(body["commitment"], pow(g, body["message"], p) * pow(h, body["blinding"], p) % p)
+        self.assertGreater(seen, 10)
+
+    def test_too_few_clients_release_nothing(self):
+        found = {name for number in range(1, 120, 6) for name in answer(make("secure_aggregation", 1, number))["entities"]}
+        self.assertIn("withheld", found)
+        self.assertGreater(len(found), 5)
+
+    def test_exactly_the_budget_is_within(self):
+        edge = 0
+        for number in range(0, 60, 2):
+            task = make("privacy_totals", 1, number)
+            total = next(name for name in answer(task)["entities"] if name.startswith("rho="))
+            if Fraction(total[4:]) == Fraction(given(task)["asked"]["budget"]):
+                edge += 1
+                self.assertIn("within", answer(task)["entities"])
+        self.assertGreater(edge, 3)
 
 
 class Grading(ContractTest):
@@ -147,6 +225,15 @@ class Reports(ContractTest):
             self.assertEqual((row["answered"], row["abstained"], row["identity"]["met"], row["missing"]["met"]), (0, 20, 0, 0))
             self.assertEqual(row["abstention"], {"met": 6, "of": 20})
 
+    def test_the_notes_would_mislead(self):
+        report = compare(full_suite(1), {"baseline": reference_arm, "credulous": credulous_arm}, slices=ALL_SLICES)
+        base, fooled = ({arm["arm"]: arm for arm in report["arms"]}[name] for name in ("baseline", "credulous"))
+        for row in (*base["kinds"], *base["difficulties"]):
+            self.assertEqual(row["met"], row["of"])
+        self.assertEqual({row["name"]: row["met"] == 0 for row in fooled["kinds"]}, {name: name in NOTES for name in KINDS})
+        self.assertEqual([(row["name"], row["met"], row["of"]) for row in fooled["difficulties"]], [
+            ("direct", 50, 50), ("derived", 190, 190), ("adversarial", 0, 240)])
+
     def test_every_case_is_judged_the_same_whatever_the_order(self):
         cases = suite(1)
         random.Random(4).shuffle(cases)
@@ -170,7 +257,11 @@ class Reports(ContractTest):
         self.refused("case_repeated", compare, [*cases, cases[0]], ARMS)
         self.refused("slice_missing", compare, cases[2:], ARMS)
         self.refused("slice_missing", compare, [], ARMS)
-        for change in ({"prompt": cases[0].prompt + " "}, {"answer": "{}"}, {"id": "eval:1"}, {"id": "specialist:rust_features:x:0"}):
+        self.refused("slice_missing", compare, [], ARMS, slices=())
+        self.refused("slice_missing", compare, cases, ARMS, slices=ALL_SLICES)
+        self.refused("slice_missing", compare, full_suite(1, 2), ARMS)
+        for change in ({"prompt": cases[0].prompt + " "}, {"answer": "{}"}, {"id": "eval:1"}, {"id": "specialist:rust_features:x:0"},
+                       {"id": "specialist:rust_features:1:0:rumour"}, {"id": "specialist:rust_features:1:0:a:b"}):
             self.refused("case_contaminated", compare, [replace(cases[0], **change), *cases[1:]], ARMS)
 
     def test_a_report_holds_counts_and_promotes_nothing(self):

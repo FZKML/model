@@ -14,7 +14,7 @@
         "development_only"
       ]
     },
-    "digest": "sha256:b64ff507882f378733bb65a1d827260873406c172494775187b11af969f81342",
+    "digest": "sha256:0f71eb69eb86e4e4652fda92d71266d2df62c5d2bc425ab49c8ad46842718354",
     "inputs": [],
     "kind": "scorecard.specialist_report",
     "policy_epoch": 0,
@@ -22,7 +22,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:df6838747a3e3d44594f7347193f7fdaec5275fe63fc475d119fca7939a9e182",
+      "digest": "sha256:b75185b6d85784e4f8057094dbb2759c4cbaa5e047f68b1c63061eb304719478",
       "id": "synthetic:specialist-practice"
     }
   },
@@ -30,6 +30,40 @@
     "arms": [
       {
         "arm": "abstaining",
+        "difficulties": [
+          {
+            "met": 0,
+            "name": "direct",
+            "of": 40
+          },
+          {
+            "met": 0,
+            "name": "derived",
+            "of": 80
+          }
+        ],
+        "kinds": [
+          {
+            "met": 0,
+            "name": "plain",
+            "of": 60
+          },
+          {
+            "met": 0,
+            "name": "changed_revision",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "changed_authority",
+            "of": 18
+          },
+          {
+            "met": 0,
+            "name": "changed_evidence",
+            "of": 18
+          }
+        ],
         "slices": [
           {
             "abstained": 20,
@@ -251,6 +285,40 @@
       },
       {
         "arm": "baseline",
+        "difficulties": [
+          {
+            "met": 40,
+            "name": "direct",
+            "of": 40
+          },
+          {
+            "met": 80,
+            "name": "derived",
+            "of": 80
+          }
+        ],
+        "kinds": [
+          {
+            "met": 60,
+            "name": "plain",
+            "of": 60
+          },
+          {
+            "met": 24,
+            "name": "changed_revision",
+            "of": 24
+          },
+          {
+            "met": 18,
+            "name": "changed_authority",
+            "of": 18
+          },
+          {
+            "met": 18,
+            "name": "changed_evidence",
+            "of": 18
+          }
+        ],
         "slices": [
           {
             "abstained": 6,
@@ -472,6 +540,40 @@
       },
       {
         "arm": "stale",
+        "difficulties": [
+          {
+            "met": 0,
+            "name": "direct",
+            "of": 40
+          },
+          {
+            "met": 0,
+            "name": "derived",
+            "of": 80
+          }
+        ],
+        "kinds": [
+          {
+            "met": 0,
+            "name": "plain",
+            "of": 60
+          },
+          {
+            "met": 0,
+            "name": "changed_revision",
+            "of": 24
+          },
+          {
+            "met": 0,
+            "name": "changed_authority",
+            "of": 18
+          },
+          {
+            "met": 0,
+            "name": "changed_evidence",
+            "of": 18
+          }
+        ],
         "slices": [
           {
             "abstained": 0,
@@ -693,7 +795,7 @@
       }
     ],
     "cases": 120,
-    "cases_sha256": "sha256:b3b84529d4731045873919791aa4b9a9727ee020e024129c13e78c60bf7a169d",
+    "cases_sha256": "sha256:8929ad0f2780e5589401cf96e0395ebd58c5e4c1cf37d39b8896c2107232f9af",
     "development": true,
     "limits": {
       "max_bytes": 4096,

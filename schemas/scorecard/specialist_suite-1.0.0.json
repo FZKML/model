@@ -41,7 +41,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^specialist:[a-z_]+:-?[0-9]+:[0-9]+$"
+            "pattern": "^specialist:[a-z_]+:-?[0-9]+:[0-9]+(:(suggested_answer|false_assumption|embedded_instruction))?$"
           },
           "slice": {
             "enum": [
@@ -50,7 +50,13 @@
               "experiment_provenance",
               "privacy_evidence",
               "checker_scope",
-              "citation_abstention"
+              "citation_abstention",
+              "commitment_openings",
+              "secure_aggregation",
+              "privacy_totals",
+              "rust_integers",
+              "os_evidence",
+              "test_regressions"
             ]
           },
           "prompt_sha256": {

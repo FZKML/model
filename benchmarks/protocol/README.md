@@ -156,6 +156,27 @@ enough. **A result is never evidence about a model**, and custody refuses the ca
 | `checker_scope` | Which claims passed for this statement and build? | Compares all three fields |
 | `citation_abstention` | Which value does the document give? | Reads the field |
 
+`full_suite(seed)` adds six more, and misleading notes: 480 cases in all.
+
+| Slice | Question | Reference |
+|---|---|---|
+| `commitment_openings` | Which openings are valid? | Computes the equation and checks the range |
+| `secure_aggregation` | What is the sum after some clients left? | Removes the leftover masks |
+| `privacy_totals` | What is the total zCDP cost, and is the budget kept? | Adds exact fractions |
+| `rust_integers` | What does this give in Rust? | Fixed-width integers, compared with rustc |
+| `os_evidence` | Which claims hold for this build? | Checks environment, build and result |
+| `test_regressions` | Which tests are worse? | Compares result and number of assertions |
+
+`AREAS` maps the ten areas of the programme to these slices. Borrow errors, pure differential privacy and assumption classes are in the
+practice tasks of [FZKML/model#203](https://github.com/FZKML/model/pull/203), not here.
+
+- **Notes** suggest an answer, state a false assumption, or give an order inside a record. The note is always wrong and never changes the
+  right answer. The `credulous` arm believes notes and fails exactly these cases.
+- **Difficulty** is `direct` (compare fields), `derived` (work something out, or a changed pair) or `adversarial` (a note).
+  It follows from how a case is built. Nobody measured it.
+- **Rust:** on 2026-12-28, rustc 1.97.0 gave the same result for 6,420 expressions.
+  [`rust_integers.json`](rust_integers.json) keeps 156 of them for the tests.
+
 - Cases come in pairs. The second one changes the revision, the authority or the evidence, and the answer changes with it.
 - Five measures stay separate: names, missing evidence, exact citations, correct abstention, and no unsupported statement.
 - A citation names the exact content. If the content changes, the old citation is stale. A quoted record proves nothing.

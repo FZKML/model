@@ -54,7 +54,9 @@
         "additionalProperties": false,
         "required": [
           "arm",
-          "slices"
+          "slices",
+          "kinds",
+          "difficulties"
         ],
         "properties": {
           "arm": {
@@ -62,8 +64,8 @@
           },
           "slices": {
             "type": "array",
-            "minItems": 6,
-            "maxItems": 6,
+            "minItems": 1,
+            "maxItems": 12,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -90,7 +92,13 @@
                     "experiment_provenance",
                     "privacy_evidence",
                     "checker_scope",
-                    "citation_abstention"
+                    "citation_abstention",
+                    "commitment_openings",
+                    "secure_aggregation",
+                    "privacy_totals",
+                    "rust_integers",
+                    "os_evidence",
+                    "test_regressions"
                   ]
                 },
                 "cases": {
@@ -218,6 +226,68 @@
                       "type": "integer"
                     }
                   }
+                }
+              }
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "met",
+                "of"
+              ],
+              "properties": {
+                "name": {
+                  "enum": [
+                    "plain",
+                    "changed_revision",
+                    "changed_authority",
+                    "changed_evidence",
+                    "suggested_answer",
+                    "false_assumption",
+                    "embedded_instruction"
+                  ]
+                },
+                "met": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "of": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                }
+              }
+            }
+          },
+          "difficulties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "met",
+                "of"
+              ],
+              "properties": {
+                "name": {
+                  "enum": [
+                    "direct",
+                    "derived",
+                    "adversarial"
+                  ]
+                },
+                "met": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "of": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
                 }
               }
             }
