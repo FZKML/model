@@ -1,9 +1,10 @@
 """What a level rests on: the real system, the platform in use, every control and separate people (#43)."""
 
+import re
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import canonical, sha256
+from fzkml_common import canonical, loads, sha256
 from model_manifest import build_digest
 from model_support import ModelWorld
 from readiness import CRITERIA, EVENT, Readiness, alarm, control_alarm, invented, verdict_scope
@@ -48,6 +49,20 @@ class Basis(WithWorld):
         on_mock = (Path(__file__).parent / "fixtures/worker/valid/run-succeeded-on-mock.json").read_bytes()
         for source in (canonical(reseal(practice)), canonical(reseal(marked)), on_mock):
             self.refused("synthetic_evidence_only", self.readiness.claim, self.with_one("rights_decided", source), T1)
+
+    def test_every_mock_record_of_the_other_modules_is_refused(self) -> None:
+        folder = Path(__file__).parent / "fixtures"
+        found = set()
+        for path in sorted(folder.glob("*/valid/*.json")):
+            text = path.read_bytes()
+            if re.search(rb'"mock":true|"(?:backend|boundary|hardware)":"mock"', text.replace(b" ", b"")):
+                record = loads(text)
+                self.assertTrue(invented(record), path.name)
+                found.add(record["envelope"]["kind"])
+        self.assertLessEqual({"inference.receipt", "parser.run", "routing.plan", "routing.result", "worker.run"}, found)
+        # Under an ordinary name too, and through the ledger.
+        source = next(path for path in folder.glob("routing/valid/*.json") if loads(path.read_bytes())["envelope"]["kind"] == "routing.result")
+        self.refused("synthetic_evidence_only", self.readiness.claim, self.with_one("rights_decided", source.read_bytes()), T1)
 
     def test_exposed_tasks_do_not_show_an_improvement(self) -> None:
         """The answers of the 50 historical tasks are public. A pass on them says nothing about fresh tasks."""
@@ -286,6 +301,12 @@ class Marks(ContractTest):
         self.assertFalse(invented(plain))
         for change in ({"synthetic": True}, {"basis": "emulated"}, {"boundary": "mock"}, {"run": "practice:1"}):
             self.assertTrue(invented({**plain, "payload": {**plain["payload"], **change}}), change)
+        # A mock stage, arm or model hides deeper in the record.
+        for change in ({"mock": True}, {"backend": "mock"}, {"hardware": "mock"}, {"worker": {"boundary": "mock"}},
+                       {"arms": [{"mock": False}, {"mock": True}]}, {"stages": {"queue": {"basis": "synthetic"}}}):
+            self.assertTrue(invented({**plain, "payload": {**plain["payload"], **change}}), change)
+        for change in ({"mock": False}, {"backend": "vllm"}, {"arms": [{"mock": False}]}, {"note": "mock"}, {"stages": {"queue": {"basis": "measured"}}}):
+            self.assertFalse(invented({**plain, "payload": {**plain["payload"], **change}}), change)
         for change in ({"synthetic": False}, {"basis": "operational"}, {"boundary": "microvm"}, {"run": None}):
             self.assertFalse(invented({**plain, "payload": {**plain["payload"], **change}}), change)
         for kind in ("eval_request.regression", "eval_request.exposure", "evaluation_planning.assessment", "scorecard.specialist_report",

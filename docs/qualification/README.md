@@ -60,7 +60,7 @@ level is reached. So each verdict must name a `readiness.observation` record amo
 
 | Refused with | When |
 |---|---|
-| `synthetic_evidence_only` | The basis is not `operational`, or **any** source says that it is invented: `synthetic: true`, a practice run, a mock worker, purpose `synthetic_test`, or an id starting with `synthetic:` or `practice:` |
+| `synthetic_evidence_only` | The basis is not `operational`, or **any** source says that it is invented: `synthetic: true`, a practice run, a mock worker, model, host or comparison arm at any depth, purpose `synthetic_test`, or an id starting with `synthetic:` or `practice:` |
 | `observation_missing`, `observation_ambiguous` | There is none, or more than one |
 | `observation_out_of_scope` | It is about another requirement, product, domain or commit |
 | `observation_incomplete` | A source cannot be read, or the scorecard or control matrix is not among the sources |

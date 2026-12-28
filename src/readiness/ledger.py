@@ -61,13 +61,23 @@ def _digest(record: Record) -> str:
     return str(record["envelope"]["digest"])
 
 
+def _marked(value: Any) -> bool:
+    """Whether any part of a record says that it was a mock or invented. One mock arm or stage is enough."""
+    if isinstance(value, Mapping):
+        return (
+            value.get("synthetic") is True or value.get("mock") is True or value.get("basis") in ("synthetic", "emulated")
+            or any(value.get(name) == "mock" for name in ("backend", "boundary", "hardware"))
+            or any(_marked(part) for part in value.values())
+        )
+    return isinstance(value, list) and any(_marked(part) for part in value)
+
+
 def invented(record: Record) -> bool:
     """Whether a record shows nothing about the real system: a fixture, a practice task, an exposed task or a mock."""
     envelope, payload = record["envelope"], record["payload"]
     names = (envelope["subject"]["id"], envelope["actor"]["id"], payload.get("run"))
     return (
-        envelope["kind"].startswith(_PRACTICE) or payload.get("synthetic") is True or payload.get("basis") in ("synthetic", "emulated")
-        or payload.get("boundary") == "mock" or envelope["purpose"] == "synthetic_test"
+        envelope["kind"].startswith(_PRACTICE) or envelope["purpose"] == "synthetic_test" or _marked(payload)
         or any(isinstance(name, str) and name.startswith(("synthetic:", "practice:")) for name in names)
     )
 
