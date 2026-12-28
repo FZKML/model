@@ -379,6 +379,13 @@ class Silent(Watched):
                 self.world.ticks.append(self.then)
             self.gone.wait(30)
 
+    def let_go(self) -> None:
+        """Ends the silence and waits for the thread, which still writes to the folder of the test."""
+        self.gone.set()
+        for _, thread in self.world.used._abandoned:
+            thread.join(30)
+            assert not thread.is_alive()
+
 
 class StoppedTest(RecoveryCase):
     def test_a_provider_without_progress_is_given_up_on(self) -> None:
@@ -409,9 +416,7 @@ class StoppedTest(RecoveryCase):
                         request, ASK, profile=world.asked, decision=decision, model=world.proof,
                     ).reason, "provider_busy")
                     self.assertEqual(world.recovery().recover(AFTER).waiting, (result.attempt["envelope"]["subject"]["id"],))
-                    provider.gone.set()
-                    for _, thread in world.used._abandoned:
-                        thread.join(5)
+                    provider.let_go()
                     world.used._free(AFTER)
                     self.assertFalse(world.broker.unsettled(decision["envelope"]["digest"]))
                     self.assertIsNone(self.settlement(decision)["used"])
@@ -423,7 +428,7 @@ class StoppedTest(RecoveryCase):
         request, decision = world.ready()
         provider = Silent(world, "complete")
         result = world.go(request, decision, provider=provider)
-        provider.gone.set()
+        provider.let_go()
         self.assertEqual(result.reason, "time_exceeded")
 
     def test_a_partial_answer_is_kept_away(self) -> None:
