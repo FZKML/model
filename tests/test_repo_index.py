@@ -650,6 +650,23 @@ class Lines(ContractTest):
         index = build(MemorySource(REPO, {".github/workflows/a.yml": flow}))
         self.assertEqual(index.symbols[f"{REPO}#job:.github/workflows/a.yml#one"]["span"], [3, 4])
 
+    def test_no_span_ends_after_the_last_line(self):
+        files = {
+            "a.json": '{\n  "k": 1\n}\n', "b.txt": "one\ntwo", "c.toml": "x = 1\n", "d.py": "x = 1\n",
+            "e.md": "# One\nbody\n", "src/lib.rs": "pub fn f() {}\n", "Cargo.toml": '[package]\nname = "z"\n',
+            "s.json": '{\n  "$schema": "x",\n  "$id": "a",\n  "$defs": {"d": {}}\n}\n',
+            ".github/workflows/a.yml": "jobs:\n  one:\n    steps: []\n",
+        }
+        index = build(MemorySource(REPO, files))
+        seen = set()
+        for key, symbol in index.symbols.items():
+            with self.subTest(key):
+                first, last = symbol["span"]
+                self.assertLessEqual((1, first), (first, last))
+                self.assertLessEqual(last, len(split_lines(files[symbol["path"]])))
+                seen.add(symbol["path"])
+        self.assertLessEqual({"a.json", "b.txt", "s.json", "d.py", "e.md", "src/lib.rs"}, seen)
+
     def test_lone_carriage_return_is_a_gap(self):
         index = build(MemorySource(REPO, {"a.py": "x = 1\ry = 2\n"}))
         self.assertIn("lone carriage return", index.document["skipped"][0]["reason"])

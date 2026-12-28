@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from fzkml_common import sha256
+from fzkml_common import ContractError, sha256
 from fzkml_common.schema import ROOT, schemas
 from intake import Acquisitions, Response
 from intake.lifecycle import _BACK, _NEXT, ENDED
@@ -42,8 +42,10 @@ class Intake(ContractTest):
 
     def restart(self) -> list[str]:
         """Drop all memory, reopen from disk and run recovery."""
+        serial = self.world.serial
         self.world.close()
         self.world = IntakeWorld(self.directory)
+        self.world.serial = max(serial, self.world.serial)  # Otherwise a new order repeats an old one.
         return self.world.intake.recover()
 
 
@@ -128,6 +130,28 @@ class Evidence(Intake):
         self.refused("review_mismatch", accept, self.id, world.finding(self.id, "publish"), T1)
         stale = world.finding(self.id, "source_review", resource={"id": self.id, "digest": digest("0")})
         self.refused("review_mismatch", accept, self.id, stale, T1)
+
+    def test_a_reviewer_once_run_by_the_requesters_controller(self) -> None:
+        world = self.world
+        world.advance(self.id, "verify")
+        world.step("index", self.id)
+        world.store.remember_controller("reviewer:one", "org-w")
+        self.refused("reviewer_not_independent", world.step, "publish", self.id)
+        # Every other review of a second acquisition as well.
+        self.id = world.intake.discover(world.plan(self.source, "second"), T0)
+        world.step("submit", self.id)
+        self.refused("reviewer_not_independent", world.step, "source", self.id)
+
+    def test_the_download_review_is_checked_the_same_way(self) -> None:
+        self.world.advance(self.id, "approve")
+        self.world.store.remember_controller("reviewer:one", "org-w")
+        transport = MockTransport()
+        self.refused("reviewer_not_independent", self.world.fetch, self.id, transport)
+        misshapen = copy(self.world.finding(self.id, "acquire"))
+        misshapen["record"]["envelope"]["actor"] = {"id": [1]}
+        for broken in ({}, misshapen):
+            self.refused("schema_violation", self.world.fetch, self.id, transport, review=broken)
+        self.assertEqual((transport.urls, self.state()), ([], "APPROVED"))
 
     def test_each_operation_needs_its_own_right(self) -> None:
         world = self.world
@@ -543,6 +567,48 @@ class Backwards(Intake):
         world.step("publish", self.id)
         self.refused("evidence_already_used", intake.order, rollback, T1)
         self.assertEqual(self.state(), "PUBLISHED")
+
+    def test_rehearse_rollback_from_every_state_with_a_restart(self) -> None:
+        """Forward to each state, back to the start one step at a time, and forward again."""
+        for last in STEPS[STEPS.index("fetch"):]:
+            with self.subTest(last):
+                self.setUp()
+                self.world.advance(self.id, last)
+                reached = self.state()
+                for _ in range(STEPS.index(last) - STEPS.index("approve")):
+                    self.world.intake.order(self.world.order(self.id, "rollback"), T1)
+                    self.assertEqual(self.restart(), [])
+                    self.assertEqual(len(self.files()), int(self.state() != "APPROVED"))
+                self.assertEqual(self.state(), "APPROVED")
+                for name in STEPS[STEPS.index("fetch"):STEPS.index(last) + 1]:
+                    self.world.step(name, self.id)
+                    self.assertEqual(self.restart(), [])
+                self.assertEqual((self.state(), len(self.files())), (reached, 1))
+
+    def test_rolling_one_back_leaves_the_others(self) -> None:
+        self.world.advance(self.id, "publish")
+        first = self.id
+        self.id = self.world.intake.discover(self.world.plan(self.source, "second"), T0)
+        self.world.advance(self.id, "publish")
+        self.world.intake.order(self.world.order(self.id, "revoke"), T1)
+        self.assertEqual((self.state(), self.files()), ("REVOKED", [first.split(":")[1]]))
+        with self.world.intake.opened(first, "retrieval", self.world.rights("retrieval")[0], T1) as content:
+            self.assertEqual(content, CONTENT)
+
+    def test_refusals_and_receipts_quote_nothing_from_the_transport(self) -> None:
+        canary = "zebrafinch-canary-7731"
+        self.world.advance(self.id, "approve")
+        for response in (
+            RuntimeError(canary), Response(200, [canary.encode()]), Response(302, location=f"https://{canary}.invalid/"),
+            Response(302, location=canary),
+        ):
+            with self.assertRaises(ContractError) as caught:
+                self.world.fetch(self.id, MockTransport(response))
+            error = caught.exception
+            self.assertNotIn(canary, f"{error!r} {error} {error.__dict__} {error.__cause__}")
+        for name in ("store.sqlite", "ledger.sqlite"):
+            self.assertNotIn(canary.encode(), (self.directory / name).read_bytes())
+        self.assertEqual(self.files(), [])
 
     def test_rollback_to_the_start_deletes_the_bytes(self) -> None:
         self.world.advance(self.id, "publish")

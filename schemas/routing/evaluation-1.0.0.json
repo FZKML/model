@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/routing/evaluation-1.0.0.json",
+  "title": "Specialist evaluation manifest payload, version 1.0.0",
+  "description": "Which arms to compare for each specialist, on which public practice tasks. A practice result qualifies nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "eligible_for_promotion",
+    "independent_acceptance",
+    "book",
+    "protocol",
+    "specialists"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "eligible_for_promotion": {
+      "const": false
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "book": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "specialists": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "arms",
+          "practice",
+          "protected",
+          "settled_by",
+          "person_decides",
+          "not_covered"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "rust_engineering",
+              "cryptographic_engineering",
+              "zero_knowledge_research",
+              "federated_learning_research",
+              "secure_aggregation",
+              "privacy_security_review",
+              "formal_methods",
+              "systems_engineering",
+              "documentation_retrieval",
+              "regression_diagnosis"
+            ]
+          },
+          "role": {
+            "enum": [
+              "generalist",
+              "coding",
+              "mathematical_reasoning",
+              "formal_proof",
+              "embedding",
+              "reranking",
+              "hosted_escalation"
+            ]
+          },
+          "arms": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "components"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "components": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "deterministic_tools",
+                      "retrieval",
+                      "foundation_model",
+                      "classifier"
+                    ]
+                  }
+                }
+              }
+            },
+            "description": "Each arm adds one component to the one before it. The first is the baseline."
+          },
+          "practice": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 14,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "category",
+                "tasks",
+                "root"
+              ],
+              "properties": {
+                "kind": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "category": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "tasks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "root": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                }
+              }
+            }
+          },
+          "protected": {
+            "const": "NOT_AVAILABLE",
+            "description": "No protected benchmark exists for this work."
+          },
+          "settled_by": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "person_decides": {
+            "type": "boolean"
+          },
+          "not_covered": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text"
+            }
+          }
+        }
+      }
+    }
+  }
+}

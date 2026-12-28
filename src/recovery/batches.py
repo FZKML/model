@@ -25,6 +25,7 @@ TRANSPORT = re.compile(
 
 ROW_DOMAIN = b"fzkml.recovery.row.v1\n"
 BATCH_DOMAIN = b"fzkml.recovery.batch.v1\n"
+BATCH_REASONS = ("source_withdrawn", "rights_withdrawn", "superseded", "wrong_source")
 
 
 def _plain(name: str) -> str:
@@ -108,23 +109,39 @@ class History:
         self.rows: dict[tuple[str, str, str], str] = {}
         self.batches: set[str] = set()
         self.conflicts: list[dict[str, str]] = []
+        self.sources: dict[str, dict[str, Any]] = {}  # batch: its packages, and why it was withdrawn if it was
+        self.support: dict[tuple[str, str, str], set[str]] = {}  # row: the batches with exactly this content
+        self.refused: dict[str, str] = {}  # withdrawn packages
 
-    def absorb(self, batch: Batch, claimed_aliases: dict[str, str] | None = None) -> dict[str, int]:
-        """Add a batch. `claimed_aliases` maps a key here to `namespace/key` elsewhere."""
+    def absorb(
+        self, batch: Batch, claimed_aliases: dict[str, str] | None = None, package: str | None = None
+    ) -> dict[str, int]:
+        """Add a batch. `claimed_aliases` maps a key here to `namespace/key` elsewhere.
+
+        `package` is the digest of the exact bytes the batch was read from. The same batch in another package that
+        still stands is a second source for it. Withdrawn sources are refused.
+        """
+        source = self.sources.get(batch.digest, {"packages": [], "withdrawn": None})
+        packages = sorted({*source["packages"], *([package] if package else [])})
+        if package in self.refused or not self._stands({**source, "packages": packages}):
+            raise ContractError("source_withdrawn")
         counts = {"new": 0, "duplicate": 0, "conflicting": 0}
         pending: dict[tuple[str, str, str], str] = {}
+        agreed: list[tuple[str, str, str]] = []
         for table, rows in sorted(batch.tables.items()):
             for row in rows:
                 at = (batch.namespace, table, row.key)
                 known = self.rows.get(at, pending.get(at))
                 if known is None:
                     pending[at] = row.digest
+                    agreed.append(at)
                     counts["new"] += 1
                 elif known == row.digest:
+                    agreed.append(at)
                     counts["duplicate"] += 1
                 else:
                     counts["conflicting"] += 1
-                    self._conflict("content_changed", at)
+                    self._conflict("content_changed", at, batch=batch.digest, digest=row.digest)
         for key, other in sorted((claimed_aliases or {}).items()):
             foreign, _, _ = other.partition("/")
             if foreign != batch.namespace:
@@ -132,18 +149,32 @@ class History:
                 self._conflict("cross_project_alias", (batch.namespace, "alias", key))
         self.rows.update(pending)
         self.batches.add(batch.digest)
+        for at in agreed:
+            self.support.setdefault(at, set()).add(batch.digest)
+        self.sources[batch.digest] = {**source, "packages": packages}
         return counts
+
+    def _stands(self, source: dict[str, Any]) -> bool:
+        """Not withdrawn itself, and not every package it came in is withdrawn."""
+        packages = source["packages"]
+        return source["withdrawn"] is None and (not packages or any(item not in self.refused for item in packages))
+
+    def live(self) -> set[str]:
+        """The batches that still stand."""
+        return {digest for digest, source in self.sources.items() if self._stands(source)}
 
     def save(self) -> dict[str, Any]:
         """The whole history as a ``recovery.history`` payload. Private: it holds row keys."""
         return {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "rows": [
-                {"namespace": at[0], "table": at[1], "key": at[2], "digest": digest}
+                {"namespace": at[0], "table": at[1], "key": at[2], "digest": digest, "batches": sorted(self.support.get(at, ()))}
                 for at, digest in sorted(self.rows.items())
             ],
             "batches": sorted(self.batches),
             "conflicts": sorted(self.conflicts, key=lambda row: sorted(row.items())),
+            "sources": [{"batch": digest, **source} for digest, source in sorted(self.sources.items())],
+            "refused": [{"package": digest, "reason": reason} for digest, reason in sorted(self.refused.items())],
         }
 
     @classmethod
@@ -158,11 +189,19 @@ class History:
             if at in history.rows:
                 raise ContractError("row_repeated")
             history.rows[at] = row["digest"]
+            if row.get("batches"):
+                history.support[at] = set(row["batches"])
         history.batches = set(payload["batches"])
         history.conflicts = [dict(row) for row in payload["conflicts"]]
+        for source in payload.get("sources", ()):
+            history.sources[source["batch"]] = {"packages": sorted(source["packages"]), "withdrawn": source["withdrawn"]}
+        history.refused = {row["package"]: row["reason"] for row in payload.get("refused", ())}
+        named = set().union(*history.support.values(), (row["batch"] for row in history.conflicts if "batch" in row))
+        if not named <= history.sources.keys() <= history.batches:
+            raise ContractError("unknown_source")  # a row rests on a batch that the record does not explain
         return history
 
-    def _conflict(self, code: str, at: tuple[str, str, str]) -> None:
-        row = {"code": code, "namespace": at[0], "table": at[1], "key": at[2]}
+    def _conflict(self, code: str, at: tuple[str, str, str], **rival: str) -> None:
+        row = {"code": code, "namespace": at[0], "table": at[1], "key": at[2], **rival}
         if row not in self.conflicts:
             self.conflicts.append(row)

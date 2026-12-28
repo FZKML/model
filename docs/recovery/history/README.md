@@ -52,7 +52,30 @@ package. That is missing evidence, not proof that no earlier research exists.
 - A wave is quoted from the original. If no original states it, it is `not_stated`.
 - No new wave or canonical identifier is assigned. The schema has no way to say so.
 
+## What each row rests on
+
+`History.absorb(batch, package=<digest of the exact bytes>)` keeps, for each row, every batch that says exactly the same.
+
+| Standing | Meaning |
+|---|---|
+| `supported` | At least one source that still stands agrees |
+| `contested` | The same, but another standing source says something else |
+| `unsupported` | Every source was withdrawn. The row stays, and must not be used |
+| `not_recorded` | From a history of version 1.0.0. Read the package again to fill it in |
+
+`withdraw(history, digest, reason)` takes back a batch or a whole package and names the rows that lose support.
+
+- The other value of a contested row never moves in by itself. A person decides.
+- A withdrawn batch is refused everywhere. A withdrawn package is refused too, also for new batches cut from it.
+- A batch that came in two packages still stands after one is withdrawn.
+- Nothing downstream is told. Whoever used the rows gets the list: the register (#4) and the evidence graph (#16).
+
+`source_report(history, expected, listed, seen)` counts what is missing. **A package that nobody looked at is
+`not_checked`, never present.** The record `recovery.sources` has no field for a name, key, digest or place.
+
 ## To finish this
+
+The order for all three modules, and what must be true before a first real import, is in [ingestion.md](ingestion.md).
 
 1. Give one session read access to the original package, or run the same steps where it is readable.
 2. Compute the archive checksum. Compare the listed files:
@@ -62,8 +85,8 @@ package. That is missing evidence, not proof that no earlier research exists.
    `compare_tables(original, staged, expected=9)`. Only `verified` counts.
 4. Match the four labels with `resolve_label`, using immutable revisions.
 5. List every submission with `reconcile_agents` and answer its questions by hand.
-6. Keep the progress as a private `recovery.history` record. After an interruption, `History.load` goes on from it,
+6. Absorb each batch with the digest of its package. Keep the progress as a private `recovery.history` record. After an interruption, `History.load` goes on from it,
    and absorbing the same package again adds nothing.
-7. Publish only a `recovery.reconciliation` record, and have someone other than its author accept it.
+7. Publish only a `recovery.reconciliation` and a `recovery.sources` record, and have someone other than its author accept it.
 
 The results of steps 2, 3 and 5 name files and rows. They are private.
