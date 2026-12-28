@@ -1,6 +1,7 @@
 """Replay fixtures from written replies. They describe no real model."""
 
 from capacity_support import cell, host, layout
+from scorecard import specialist
 from support import copy, encode, reseal
 from trial_replay import Load, Review, service
 from trial_support import Trials, mixed
@@ -16,6 +17,7 @@ def build() -> dict[str, bytes]:
     builds = {arm["id"]: arm["build"] for arm in plan["payload"]["arms"]}
     layouts = {"alpha": layout(build=builds["alpha"]), "beta": layout(build=builds["beta"], cache=None)}
     served = service(plan, done, layouts, host(accelerator_bytes=cell(8_000_000)), Load(2, 512, 4, 500), now=T1)
+    cases = trials.plan([specialist.make("rust_features", 1, 0), specialist.make("rust_features", 1, 1, "suggested_answer")])
     trials.close()
     unknown = next(item for item in done.attempts if item["payload"]["cost_micros"] is None)
 
@@ -31,8 +33,12 @@ def build() -> dict[str, bytes]:
     answered["payload"]["task"] = tasks[0].id
     blind = copy(plan)
     blind["payload"]["tasks"][0] = "synthetic:blind:1"
+    older = copy(cases)
+    older["payload"]["schema_version"] = "1.0.0"
     files = {
+        "invalid/schema_violation--specialist-case-in-an-older-plan.json": reseal(older),
         "valid/plan.json": plan,
+        "valid/plan-with-specialist-cases.json": cases,
         "valid/report.json": done.report,
         "valid/service.json": served,
         "valid/attempt-with-unknown-cost.json": unknown,

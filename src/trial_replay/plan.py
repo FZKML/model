@@ -10,7 +10,7 @@ from gateway.adapters import ADAPTERS
 from model_manifest import build_digest, component_digest, tokenizer_digest, weights_digest
 from routing import plan
 from scorecard import CATEGORIES, planning_protocol
-from scorecard.practice import make
+from scorecard import practice, specialist
 
 from .baseline import code_digest
 
@@ -54,12 +54,19 @@ class Work:
     prompt: str
 
 
-def practice(name: str) -> Work:
-    """Make a public practice task from its name. Nobody can hand in a text, so no other task can get in."""
+def practice_task(name: str) -> Any:
+    """Make a public task from its name. Nobody can hand in a text, so no other task can get in."""
     found = re.fullmatch(r"practice:([a-z_]+):(0|[1-9][0-9]{0,14})", name)
-    if not found or found[1] not in CATEGORIES:
-        raise ContractError("not_a_practice_task")
-    made = make(found[1], int(found[2]))
+    if found and found[1] in CATEGORIES:
+        return practice.make(found[1], int(found[2]))
+    found = re.fullmatch(r"specialist:([a-z_]+):(0|[1-9][0-9]{0,14}):(0|[1-9][0-9]{0,2})(?::([a-z_]+))?", name)
+    if found and found[1] in specialist.ALL_SLICES and found[4] in (None, *specialist.NOTES):
+        return specialist.make(found[1], int(found[2]), int(found[3]), found[4])
+    raise ContractError("not_a_practice_task")
+
+
+def work_for(name: str) -> Work:
+    made = practice_task(name)
     return Work(made.id, made.category, made.prompt)
 
 
@@ -75,7 +82,7 @@ def compile_plan(
     names = [route.id for route in routes]
     if not names or len({*names, BASELINE}) != len(names) + 1 or len(set(tasks)) != len(tasks) or not tasks:
         raise ContractError("invalid_plan")
-    work = [practice(name) for name in sorted(tasks)]
+    work = [work_for(name) for name in sorted(tasks)]
     arms = [_arm(route) for route in sorted(routes, key=lambda item: item.id)]
     limits = {canonical({name: route.profile["payload"][name] for name in _LIMITS}) for route in routes}
     if len(limits) != 1:
@@ -83,7 +90,8 @@ def compile_plan(
     record = seal(
         kind=PLAN, subject_id=f"trial_replay:{role}",
         payload={
-            "schema_version": "1.0.0", "synthetic": True, "eligible_for_promotion": False, "role": role,
+            # Plans without a specialist case keep their earlier bytes.
+            "schema_version": "1.1.0" if any(name.startswith("specialist:") for name in tasks) else "1.0.0", "synthetic": True, "eligible_for_promotion": False, "role": role,
             "baseline": {"id": BASELINE, "code": code_digest()}, "arms": arms,
             "tasks": sorted(tasks), "prompts": prompts_digest(work), "seed": seed,
             "caps": asdict(caps), "limits": {name: routes[0].profile["payload"][name] for name in _LIMITS},

@@ -21,14 +21,15 @@ drill_down(done.attempts, "run:…")           # the attempts behind one number
 
 `ask` sends one prompt through a gateway that the caller has set up with its own lease and policy. This module holds no key.
 
-Tasks are given by name and made again here. There is no way to hand in a text or an answer, so an evaluator's task cannot
+Tasks are given by name and made again here: `practice:<category>:<seed>`, or a specialist case of #163 such as
+`specialist:rust_features:7:3` or `specialist:rust_features:7:3:suggested_answer`. A plan with a specialist case has version 1.1.0. There is no way to hand in a text or an answer, so an evaluator's task cannot
 get in, and the module does not import the store of answers (`src/eval_isolation/`).
 
 ## What is refused
 
 | Code | Reason |
 |---|---|
-| `not_a_practice_task` | the name is not one that the public generator in `src/scorecard/practice.py` knows |
+| `not_a_practice_task` | the name is not one that the public generators `practice.py` and `specialist.py` in `src/scorecard/` know |
 | `live_endpoint` | a hosted route, or an address that is not under `.invalid`; loopback is refused too, because a server could run there |
 | `limits_not_equal` | profiles differ in context, output or time limit |
 | `manifest_mismatch` | manifest, profile and the gateway's receipt do not name the same build |
@@ -48,6 +49,8 @@ get in, and the module does not import the store of answers (`src/eval_isolation
 - Nobody independent decides anything here. So the number accepted is always zero, cost per accepted result is withheld,
   and no arm is ranked. `routing.matrix` refuses the result as `mock_evidence`.
 - The practice counts come from public tasks with public answers. They test the grading and are not a benchmark.
+- A specialist case is `correct` only with the right names and the right citations, or if a right abstention names what is missing.
+  So `abstained` counts only abstentions that were not asked for. The rules arm has no rule for these cases and always abstains.
 - Reports and attempts hold no prompt, answer or task name. Only `Replay.trials` does, for grading, and it is not a record.
 
 ## On one host

@@ -15,7 +15,7 @@ from observability.summary import STAGES, UNITS
 from routing import MockProvider, Reply, Trial, Unavailable, components_digest, run
 
 from .baseline import code_digest, solve
-from .plan import PLAN, Work, pinned, practice, prompts_digest, routing_plan
+from .plan import PLAN, Work, pinned, prompts_digest, routing_plan, work_for
 from .report import ATTEMPT, build
 from .script import Clock, Review, Step, timed
 
@@ -24,6 +24,10 @@ _CLASSES = {
     "repository_comprehension": "indexing", "research_accuracy": "retrieval", "routine_fix": "patch",
     "multi_file_feature": "patch", "mandatory_calculation": "analysis", "privacy_security": "review",
     "rust_os_evidence": "review", "regression_detection": "testing",
+    # The slices of src/scorecard/specialist.py
+    "rust_features": "analysis", "change_impact": "analysis", "experiment_provenance": "analysis", "privacy_evidence": "review",
+    "checker_scope": "review", "citation_abstention": "retrieval", "commitment_openings": "analysis", "secure_aggregation": "analysis",
+    "privacy_totals": "analysis", "rust_integers": "analysis", "os_evidence": "review", "test_regressions": "testing",
 }
 # What routing found wrong with an answer that the gateway accepted.
 _UNUSABLE = {"timed_out": "TOO_LATE", "over_memory": "OVER_MEMORY", "over_budget": "OVER_BUDGET"}
@@ -220,7 +224,7 @@ def replay(
     wanted = {arm["id"]: arm for arm in rules["arms"]}
     if set(arms) != set(wanted):
         raise ContractError("arm_missing" if set(wanted) - set(arms) else "plan_mismatch")
-    known = {name: practice(name) for name in rules["tasks"]}
+    known = {name: work_for(name) for name in rules["tasks"]}
     if prompts_digest(list(known.values())) != rules["prompts"]:
         raise ContractError("plan_mismatch")  # The generator changed since the plan was made.
     if rules["baseline"]["code"] != code_digest():
