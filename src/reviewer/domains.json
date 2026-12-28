@@ -87,6 +87,7 @@
       "src/spec_graph/": ["provenance"],
       "src/task_pipeline/": ["ci_security", "governance"],
       "src/traceability/": ["provenance"],
+      "src/trial_replay/": ["evaluation"],
       "src/trust_boundary/": ["governance"],
       "src/verifier/": ["governance"],
       "src/worker/": ["ci_security"],

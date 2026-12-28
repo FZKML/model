@@ -1,0 +1,50 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:trial-replay",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "plan_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:354aad8099771dd7d02af6b3367a071bda0e0932269fe59b0b0fe1c3728f8a0a",
+    "inputs": [],
+    "kind": "trial_replay.attempt",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:58121fed6dced7a32cd821c8721cf3ca5fc256f60da67771d83dd1aa2635e2a0",
+      "id": "trial_replay:run:e5492b045bd9d9f1a9c2369db771237b/1"
+    }
+  },
+  "payload": {
+    "accelerator_bytes": 700,
+    "arm": "alpha",
+    "attempt": 1,
+    "calls": 1,
+    "charged_micros": 4352,
+    "charged_ms": 10000,
+    "cost_micros": null,
+    "elapsed_ms": null,
+    "input_tokens": null,
+    "output_tokens": null,
+    "peak_bytes": 500,
+    "ran": true,
+    "reason": "provider_failed",
+    "receipt": "sha256:42c0d262215f2e0d73a54e935067dd496bfd95a26e516ee7dabea2856886918f",
+    "run": "run:e5492b045bd9d9f1a9c2369db771237b",
+    "schema_version": "1.0.0",
+    "state": "FAILED",
+    "synthetic": true,
+    "task": "practice:repository_comprehension:1000"
+  }
+}

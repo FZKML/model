@@ -1,0 +1,56 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:capacity",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:a10acf2748f4bfbba0812daa6666871f6352a624d05c2a8b49caf3a1b7ee8d15",
+    "inputs": [],
+    "kind": "metrics.host",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2ea8f50d9731c2b4838263ae73cf7257dbc29d20fcda8a1c48812982c0a02ded",
+      "id": "metrics:host:synthetic"
+    }
+  },
+  "payload": {
+    "accelerator_bytes": {
+      "basis": "missing",
+      "value": null
+    },
+    "expires_at": "2030-12-31T00:00:00Z",
+    "headroom_percent": 10,
+    "memory": "separate",
+    "ram_bytes": {
+      "basis": "estimated",
+      "value": 10000000
+    },
+    "reserved": {
+      "accelerator_bytes": {
+        "basis": "estimated",
+        "value": 100000
+      },
+      "ram_bytes": {
+        "basis": "estimated",
+        "value": 1000000
+      }
+    },
+    "schema_version": "1.0.0",
+    "synthetic": true
+  }
+}
