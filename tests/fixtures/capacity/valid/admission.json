@@ -1,0 +1,71 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:capacity",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "rules_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "simulated_times"
+      ]
+    },
+    "digest": "sha256:79953a264b7f7bfa0c9462af6c6eaa6604ae2b3e90edd940213d137296483ef5",
+    "inputs": [],
+    "kind": "metrics.admission",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:41cbb12f46e8aadb8676a121647f5bb556134856e009bd1721de7db15bb864db",
+      "id": "metrics:admission"
+    }
+  },
+  "payload": {
+    "arrived": 200,
+    "gave_up_after_ms": {
+      "count": 18,
+      "highest": 2320,
+      "median": 361,
+      "p95": 2320
+    },
+    "jobs": "sha256:83990c8e17a555f6824f922aa1e976eb3dc472bd870cca482bc46b7b8f359a4c",
+    "left_outstanding_bytes": 0,
+    "model_throughput": null,
+    "outcomes": {
+      "cancelled_running": 6,
+      "cancelled_waiting": 0,
+      "completed": 142,
+      "deadline_expired": 18,
+      "lease_expired": 13,
+      "queue_full": 0,
+      "too_large": 21
+    },
+    "peak": {
+      "outstanding_bytes": 2883584,
+      "running": 4,
+      "waiting": 7
+    },
+    "queue_delay_ms": {
+      "count": 161,
+      "highest": 2294,
+      "median": 206,
+      "p95": 1164
+    },
+    "released": 161,
+    "reserved": 161,
+    "rules": {
+      "limit_bytes": 3000000,
+      "most_running": 4,
+      "most_waiting": 8
+    },
+    "schema_version": "1.0.0",
+    "simulated": true,
+    "started": 161
+  }
+}

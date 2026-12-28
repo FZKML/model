@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/capacity-1.0.0.json",
+  "title": "Capacity report payload, version 1.0.0",
+  "description": "Which contexts and numbers of sequences fit by calculation. An estimate that authorizes nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "authorizes_run",
+    "host",
+    "planned_at",
+    "usable",
+    "builds"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "authorizes_run": {
+      "const": false
+    },
+    "host": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "planned_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "usable": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ram_bytes",
+            "accelerator_bytes"
+          ],
+          "properties": {
+            "ram_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "accelerator_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "builds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "layout",
+          "build",
+          "precision",
+          "status",
+          "unknown",
+          "assumed",
+          "combinations",
+          "most_sequences"
+        ],
+        "properties": {
+          "layout": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "build": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "f32",
+                  "f16",
+                  "bf16",
+                  "int8",
+                  "int4",
+                  "q8_0",
+                  "q6_k",
+                  "q5_k_m",
+                  "q4_k_m",
+                  "q4_0",
+                  "awq_4bit",
+                  "gptq_4bit",
+                  "mlx_8bit",
+                  "mlx_4bit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "ASSESSED",
+              "UNASSESSED"
+            ]
+          },
+          "unknown": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            }
+          },
+          "assumed": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "description": "Fields that were stated or estimated and not measured."
+          },
+          "combinations": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 2000,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "context_tokens",
+                "sequences",
+                "batch_tokens",
+                "ram_bytes",
+                "accelerator_bytes",
+                "feasible",
+                "limited_by",
+                "short_bytes",
+                "spare_bytes"
+              ],
+              "properties": {
+                "context_tokens": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1073741824
+                },
+                "sequences": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                "batch_tokens": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1073741824
+                },
+                "ram_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "accelerator_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "feasible": {
+                  "type": "boolean"
+                },
+                "limited_by": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "accelerator",
+                        "batch",
+                        "context",
+                        "ram",
+                        "unified"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "short_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "spare_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          },
+          "most_sequences": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "context_tokens",
+                "batch_tokens",
+                "sequences"
+              ],
+              "properties": {
+                "context_tokens": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1073741824
+                },
+                "batch_tokens": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1073741824
+                },
+                "sequences": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
