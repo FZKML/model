@@ -114,6 +114,7 @@ class Separation(Case):
     def test_a_scorers_side_never_becomes_a_candidate_for_the_same_set(self) -> None:
         for name, role, controller in (("late_candidate", "candidate", "org-z"), ("other_scorer", "scorer", "org-r")):
             PEOPLE[name] = person(name.replace("_", "-"), role, controller)
+            self.addCleanup(PEOPLE.pop, name)
             self.world.authority.enroll(PEOPLE[name], name, name.encode().ljust(32, b"-"), LATER)
         self.world.started()
         self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="late_candidate", scorer="other_scorer")
@@ -121,9 +122,15 @@ class Separation(Case):
 
     def test_a_candidates_side_never_becomes_a_scorer_for_the_same_set(self) -> None:
         self.world.started()
-        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer")
+        # A runner from elsewhere, or the shared controller of runner and scorer would be the reason.
+        PEOPLE["far_runner"] = person("far-runner", "runner", "org-v")
+        self.addCleanup(PEOPLE.pop, "far_runner")
+        self.world.authority.enroll(PEOPLE["far_runner"], "far_runner", b"far-runner".ljust(32, b"-"), LATER)
+        self.refused("same_author_scoring", self.world.open, run="synthetic:run:2", candidate="stranger", scorer="near_scorer", runner="far_runner")
+        self.world.open(run="synthetic:run:3", candidate="stranger", runner="far_runner")
 
     def test_whoever_delivers_does_not_know_the_answers(self) -> None:
+        self.world.register()
         for name, controller in (("author-runner", "org-x"), ("scorer-runner", "org-z")):
             PEOPLE[name] = person(name, "runner", controller)
             self.addCleanup(PEOPLE.pop, name)
@@ -514,7 +521,7 @@ class Regression(Case):
         self.refused("not_comparable", self.check, True, True, True, before=self.exposed)
 
 
-class Separation(unittest.TestCase):
+class Reach(unittest.TestCase):
     def test_only_the_evaluator_side_can_reach_custody(self) -> None:
         """Nothing that runs for a candidate may import the store of answers."""
         root = Path(__file__).resolve().parents[1] / "src"
