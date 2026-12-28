@@ -30,6 +30,8 @@ _BATCH = 256
 # What a row costs beyond its body: keys, digests, the indexes and page ends.
 _OVERHEAD = 500
 _EVERYTHING = "*"
+# On a damaged file SQLite can answer with a message that is not text. Python cannot decode it.
+STORAGE = (sqlite3.Error, UnicodeDecodeError)
 # The number is part of the names. A process with another layout finds no table, and works without.
 _TABLES = """
 CREATE TABLE IF NOT EXISTS facts_1 (
@@ -79,9 +81,41 @@ def _ours(path: Path) -> bool:
             head = file.read(72)
     except OSError:
         raise ContractError("cache_unreadable") from None
-    return not head or (
-        head.startswith(b"SQLite format 3\0") and head[68:72] == APPLICATION.to_bytes(4, "big")
-    )
+    if not head:
+        return True
+    if not head.startswith(b"SQLite format 3\0"):
+        return False
+    if head[68:72] == bytes(4) and head[18:20] == b"\1\1":
+        return _unclaimed(path)
+    return head[68:72] == APPLICATION.to_bytes(4, "big")
+
+
+def _unclaimed(path: Path) -> bool:
+    """Whether a database without a name holds nothing, or got our name in the meantime.
+
+    SQLite writes the first page before the name can follow. Another process may look in between,
+    or be killed there. SQLite is asked, because it waits for a writer and undoes half a write.
+    """
+    try:
+        db = sqlite3.connect(
+            f"{path.absolute().as_uri()}?mode=rw", uri=True, isolation_level=None, timeout=10)
+    except STORAGE:
+        return False
+    try:
+        db.execute("BEGIN")
+        return _claimable(db)
+    except STORAGE:
+        return False
+    finally:
+        db.close()
+
+
+def _claimable(db: sqlite3.Connection) -> bool:
+    """Ask inside a transaction, so that the answers belong together."""
+    [name] = db.execute("PRAGMA application_id").fetchone()
+    [version] = db.execute("PRAGMA user_version").fetchone()
+    [objects] = db.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()
+    return name == APPLICATION or not (name or version or objects)
 
 
 def clear(path: str | Path) -> None:
@@ -129,8 +163,11 @@ class PersistentCache(FactCache):
         try:
             self._db = sqlite3.connect(self.path, isolation_level=None, timeout=10)
             self._open(self._db)
-        except sqlite3.Error:
+        except STORAGE:
             self._give_up()
+        except ContractError:
+            self.close()
+            raise
 
     def _open(self, db: sqlite3.Connection) -> None:
         for pragma in ("auto_vacuum = FULL", "secure_delete = ON", "trusted_schema = OFF"):
@@ -138,6 +175,8 @@ class PersistentCache(FactCache):
         [size] = db.execute("PRAGMA page_size").fetchone()
         db.execute(f"PRAGMA max_page_count = {self.max_bytes // size}")
         db.execute("BEGIN IMMEDIATE")
+        if not _claimable(db):
+            raise ContractError("not_a_cache")  # Somebody else took the file after the first look.
         db.execute(f"PRAGMA application_id = {APPLICATION}")
         for statement in _TABLES.split(";"):
             db.execute(statement)
@@ -196,12 +235,13 @@ class PersistentCache(FactCache):
             if found is None:
                 return None
             body, digest = found
-            if digest == self._digest(key, body):
+            # Damage can also turn the bytes into text or a number.
+            if isinstance(body, bytes) and digest == self._digest(key, body):
                 self._used.add(key)
                 return bytes(body)
             self.stats.damaged += 1
             self._db.execute("DELETE FROM facts_1 WHERE key = ? AND digest = ?", (key, digest))
-        except sqlite3.Error:
+        except STORAGE:
             self._give_up()
         return None
 
@@ -219,7 +259,7 @@ class PersistentCache(FactCache):
             finally:
                 if self._db.in_transaction:
                     self._db.execute("ROLLBACK")
-        except sqlite3.Error as error:
+        except STORAGE as error:
             if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
                 self._give_up()
             self.stats.not_stored += len(pending)
@@ -265,7 +305,8 @@ class PersistentCache(FactCache):
         """Remove facts of these blobs, or of a whole repository, for every access scope.
 
         They are not stored again until ``reinstate``, also not by a process that was reading
-        meanwhile. Raises if the removal did not happen.
+        meanwhile. Raises if the removal did not happen. In a damaged file rows can be out of reach,
+        so the whole file is checked first. If that fails, ``clear`` removes everything.
         """
         names = [_EVERYTHING] if oids is None else sorted(set(oids))
         self._pending = {
@@ -273,6 +314,8 @@ class PersistentCache(FactCache):
             if row[0] != repository or (oids is not None and row[1].oid not in names)
         }
         with _change(self._db) as db:
+            if db.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",):
+                raise ContractError("storage_unavailable")
             db.executemany(
                 "INSERT OR IGNORE INTO withdrawn_1 VALUES (?, ?)", [(repository, n) for n in names])
             before = db.total_changes
@@ -312,7 +355,7 @@ class _change:
     def __enter__(self) -> sqlite3.Connection:
         try:
             self.db.execute("BEGIN IMMEDIATE")
-        except sqlite3.Error:
+        except STORAGE:
             raise ContractError("storage_unavailable") from None
         return self.db
 
@@ -320,10 +363,10 @@ class _change:
         try:
             if kind is None:
                 self.db.execute("COMMIT")
-        except sqlite3.Error:
+        except STORAGE:
             raise ContractError("storage_unavailable") from None
         finally:
             if self.db.in_transaction:
                 self.db.execute("ROLLBACK")
-        if kind is not None and issubclass(kind, sqlite3.Error):
+        if kind is not None and issubclass(kind, STORAGE):
             raise ContractError("storage_unavailable") from None

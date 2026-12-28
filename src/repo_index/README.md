@@ -46,6 +46,7 @@ file before it is read from the cache and again before it is written, so a calle
 - **Withdrawal:** `withdraw` removes a blob or a repository for every access scope, overwrites the bytes in
   the file, and bars them until `reinstate`. It raises if it could not. Copies, backups and what the disk
   itself keeps are out of its reach.
+  In a damaged file it raises instead, because rows can be out of reach there. Then use `clear`.
 - **Not protected** against somebody who can write the file. The digests find damage, not forgery. The file
   is created readable by its owner only.
 

@@ -9,7 +9,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from unittest.mock import patch
+from random import Random
+from unittest.mock import MagicMock, patch
 
 from support import ContractTest
 
@@ -295,6 +296,50 @@ class Damage(CacheTest):
                 clear(self.path)
                 self.assertEqual(self.build(many(100))["stored"], 102)
 
+    def test_damage_that_sqlite_reports_in_bytes_that_are_no_text(self):
+        self.build(many(20))
+        whole = self.path.read_bytes()
+        for seed in (19, 127, 232):  # Each made the message of an error undecodable.
+            with self.subTest(seed):
+                self.path.write_bytes(whole[:200] + Random(seed).randbytes(len(whole) - 200))
+                self.assertTrue(self.build(many(20))["unavailable"])
+        clear(self.path)
+        cache = self.cache()
+        cache._db.close()
+        broken = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "")
+        cache._db = MagicMock(in_transaction=False, **{"execute.side_effect": broken})
+        self.refused("storage_unavailable", cache.size)
+        cache._used.add("key")
+        cache.flush()
+        self.assertTrue(cache.counts()["unavailable"])
+
+    def test_a_body_that_is_no_longer_bytes(self):
+        self.build()
+        with sqlite3.connect(self.path) as db:
+            columns = "key TEXT PRIMARY KEY, repository, oid, body, digest, used"
+            db.executescript(f"ALTER TABLE facts_1 RENAME TO old; CREATE TABLE facts_1 ({columns});"
+                             "INSERT INTO facts_1 SELECT * FROM old; DROP TABLE old;"
+                             "UPDATE facts_1 SET body = CASE used % 2 WHEN 0 THEN 'text' ELSE 7 END;")
+        db.close()
+        self.assertEqual(self.build()["damaged"], 6)
+
+    def test_a_withdrawal_from_a_damaged_file_is_never_called_done(self):
+        """The index no longer knows a row, so a deletion that looks it up there misses it."""
+        self.build()
+        entry = MemorySource(CORE, FILES).entries[0]
+        with sqlite3.connect(self.path) as db:
+            db.execute("PRAGMA writable_schema = ON")
+            kept = db.execute("SELECT name, sql, rootpage FROM sqlite_schema WHERE name = 'facts_1_source'").fetchone()
+            db.execute("DELETE FROM sqlite_schema WHERE name = 'facts_1_source'")
+        db.close()
+        with sqlite3.connect(self.path) as db:  # Written while the index is out of sight.
+            db.execute("UPDATE facts_1 SET oid = 'moved' WHERE oid = ?", (entry.oid,))
+            db.execute("PRAGMA writable_schema = ON")
+            db.execute("INSERT INTO sqlite_schema VALUES ('index', ?, 'facts_1', ?, ?)", (kept[0], kept[2], kept[1]))
+        db.close()
+        self.refused("storage_unavailable", self.cache().withdraw, CORE, ["moved"])
+        clear(self.path)
+
     def test_other_layout_is_left_alone(self):
         self.build()
         self.change("DROP TABLE facts_1")
@@ -315,6 +360,62 @@ class Damage(CacheTest):
         link.symlink_to(self.path)
         self.refused("not_a_cache", PersistentCache, link, access="a", allowed=everyone)
         self.refused("cache_unreadable", PersistentCache, self.path.parent, access="a", allowed=everyone)
+
+    def begin(self):
+        """The first step of making a file: a database that holds nothing and names no program."""
+        db = sqlite3.connect(self.path, isolation_level=None)
+        self.addCleanup(db.close)
+        db.execute("PRAGMA auto_vacuum = FULL")
+        self.assertEqual(self.path.read_bytes()[68:72], bytes(4))
+        return db
+
+    def test_two_processes_that_make_the_file_together(self):
+        first = self.begin()
+        other = self.cache()
+        PersistentCache._open(self.cache(), first)
+        index = build(MemorySource(CORE, FILES), None, other)
+        other.flush()
+        self.assertFalse(other.counts()["unavailable"])
+        self.assertEqual(self.build()["extracted"], 0)
+        self.assertEqual(index.digest, build(MemorySource(CORE, FILES)).digest)
+
+    def test_a_file_left_unfinished(self):
+        def interrupted():
+            """Killed while the first page was written. SQLite still has to take it back."""
+            self.begin().close()
+            journal = bytes.fromhex("d9d505f920a163d7") + bytes(12) + (512).to_bytes(4, "big")
+            journal += (4096).to_bytes(4, "big")
+            self.path.with_name("facts.db-journal").write_bytes(journal.ljust(512, b"\0"))
+
+        for name, leave in (("begun", lambda: self.begin().close()), ("interrupted", interrupted)):
+            with self.subTest(name):
+                leave()
+                clear(self.path)
+                self.assertEqual(list(self.path.parent.iterdir()), [])
+                leave()
+                self.assertEqual(self.build()["stored"], 6)
+                self.assertEqual(self.build()["extracted"], 0)
+                with sqlite3.connect(self.path) as db:
+                    self.assertEqual(db.execute("PRAGMA auto_vacuum").fetchone(), (1,))
+                db.close()
+                clear(self.path)
+
+    def test_an_unnamed_database_that_says_anything_is_not_ours(self):
+        for statement in ("CREATE TABLE theirs (x)", "PRAGMA user_version = 3", "PRAGMA journal_mode = WAL"):
+            with self.subTest(statement):
+                self.begin().execute(statement)
+                before = self.path.read_bytes()
+                self.refused("not_a_cache", self.cache)
+                self.refused("not_a_cache", clear, self.path)
+                self.assertEqual(self.path.read_bytes(), before)
+                self.doCleanups()
+                self.setUp()
+
+    def test_a_file_that_is_taken_after_the_first_look(self):
+        self.begin().execute("CREATE TABLE theirs (x)")
+        with patch.object(module, "_ours", return_value=True):
+            self.refused("not_a_cache", self.cache)
+        self.assertEqual(self.path.read_bytes()[68:72], bytes(4))
 
     def test_settings(self):
         for options in ({"access": ""}, {"access": "x" * 201}, {"max_bytes": MIN_BYTES - 1}):
