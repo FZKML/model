@@ -6,8 +6,10 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, canonical, reference, seal, sha256, verify
 from routing import Trial
-from scorecard import percentile
-from scorecard.practice import Reply, grade, make
+from scorecard import percentile, practice, specialist
+
+from .baseline import ABSTAIN
+from .plan import practice_task
 
 ATTEMPT = "trial_replay.attempt"
 REPORT = "trial_replay.report"
@@ -66,13 +68,27 @@ def _root(attempts: Iterable[Record]) -> str:
     return sha256(canonical(sorted(item["envelope"]["digest"] for item in attempts)))
 
 
+def _result(task: Any, output: str | None) -> str:
+    reply = practice.Reply(output)
+    if not task.id.startswith("specialist:"):
+        return str(practice.grade(task, reply)["result"])
+    if output == canonical(ABSTAIN).decode():  # How the rules arm says it. A specialist prompt asks for another form.
+        return "abstained"
+    # The gateway and the plan have already limited size and time.
+    judged = specialist.grade(task, reply, max_bytes=1 << 20, max_ms=0)
+    if judged["state"] not in ("answered", "abstained"):
+        return "timed_out" if judged["state"] == "timed_out" else "invalid"
+    if False not in [judged[name] for name in specialist.MEASURES]:
+        return "correct"  # Also for an abstention that names what is missing.
+    return "abstained" if judged["state"] == "abstained" else "incorrect"
+
+
 def _practice(trials: Mapping[str, Trial]) -> dict[str, int]:
     """Whether the tooling can tell answers apart. These tasks and their answers are public, and made again here."""
     found: Counter[str] = Counter()
     for name, trial in trials.items():
         if trial.state in ("answered", "timed_out"):
-            _, category, seed = name.split(":")
-            found[grade(make(category, int(seed)), Reply(trial.output))["result"]] += 1
+            found[_result(practice_task(name), trial.output)] += 1
     return {**{result: found[result] for result in RESULTS}, "no_answer": len(trials) - sum(found.values())}
 
 

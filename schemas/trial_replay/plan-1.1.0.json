@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trial_replay/plan-1.1.0.json",
+  "title": "Trial replay plan payload, version 1.0.0",
+  "description": "Fixed before the first attempt. Written replies and public practice tasks only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "eligible_for_promotion",
+    "role",
+    "baseline",
+    "arms",
+    "tasks",
+    "prompts",
+    "seed",
+    "caps",
+    "limits",
+    "min_pairs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "eligible_for_promotion": {
+      "const": false,
+      "description": "A replay can never support a promotion."
+    },
+    "role": {
+      "enum": [
+        "generalist",
+        "coding",
+        "mathematical_reasoning",
+        "formal_proof",
+        "embedding",
+        "reranking",
+        "hosted_escalation"
+      ]
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "code"
+      ],
+      "properties": {
+        "id": {
+          "const": "rules"
+        },
+        "code": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+          "description": "Digest of the source file with the rules."
+        }
+      }
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "manifest",
+          "profile",
+          "build",
+          "backend",
+          "price",
+          "components"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            }
+          },
+          "build": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "backend": {
+            "enum": [
+              "llama_cpp",
+              "vllm"
+            ]
+          },
+          "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "input_microunits_per_kilotoken",
+              "output_microunits_per_kilotoken"
+            ],
+            "properties": {
+              "input_microunits_per_kilotoken": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "output_microunits_per_kilotoken": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              }
+            }
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "weights",
+              "tokenizer",
+              "template",
+              "engine",
+              "tools",
+              "quantization"
+            ],
+            "properties": {
+              "weights": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tokenizer": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "template": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "engine": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "tools": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "quantization": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(practice:[a-z_]{1,64}:(0|[1-9][0-9]{0,14})|specialist:[a-z_]{1,64}:(0|[1-9][0-9]{0,14}):(0|[1-9][0-9]{0,2})(:[a-z_]{1,32})?)$"
+      }
+    },
+    "prompts": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Digest over the digest of every prompt."
+    },
+    "seed": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "caps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "task_ms",
+        "peak_bytes",
+        "arm_cost_micros"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "task_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "peak_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1125899906842624
+        },
+        "arm_cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context_tokens",
+        "max_output_tokens",
+        "timeout_seconds"
+      ],
+      "properties": {
+        "context_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      }
+    },
+    "min_pairs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  }
+}
