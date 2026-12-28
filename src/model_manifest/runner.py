@@ -6,7 +6,7 @@ answers from memory. Turning the real one on is a separate change to the gateway
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, NoReturn, Protocol
+from typing import Any, NoReturn, Protocol, TypeVar
 
 from fzkml_common import ContractError, Record, reference, seal
 
@@ -14,6 +14,7 @@ from .pilot import Material, preflight, workload_digest
 from .verify import Verifier
 
 REHEARSAL = "model.pilot_rehearsal"
+_Said = TypeVar("_Said")
 STARTS = ("cold", "warm")
 _CODES = frozenset({
     "context_exceeded", "execution_disabled", "identity_changed", "identity_mismatch", "malformed_reply", "no_recording", "out_of_memory",
@@ -101,7 +102,7 @@ class RecordedRunner:
         return _said(self._find(role, request).answered)
 
 
-def _said[Said](value: Said | Exception) -> Said:
+def _said(value: _Said | Exception) -> _Said:
     if isinstance(value, Exception):
         raise value
     return value

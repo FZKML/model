@@ -163,16 +163,17 @@ class _Checks:
         if envelope["policy_epoch"] != self.authority.store.epoch:
             raise ContractError("stale_policy_epoch")
 
-    def owner(self, statement: Any, kind: str) -> tuple[Principal, Mapping[str, Any]]:
-        """A current statement by a policy owner, who has to sit in governance."""
-        principal = self.authority.verify(_given(statement), kind=kind, role="policy_owner", now=self.now)
+    def owner(self, principal: Principal, statement: Any) -> Mapping[str, Any]:
+        """What a policy owner said. The owner has to sit in governance, and the statement has to be current."""
         if principal.plane != "governance":
             raise ContractError("owner_outside_governance")
         self.epoch(statement["record"]["envelope"])
-        return principal, statement["record"]["payload"]
+        said: Mapping[str, Any] = statement["record"]["payload"]
+        return said
 
     def approval(self) -> Mapping[str, Any]:
-        said = self.owner(self.material.host_approval, HOST)[1]
+        given = _given(self.material.host_approval)
+        said = self.owner(self.authority.verify(given, kind=HOST, role="policy_owner", now=self.now), given)
         if said["host"] != self.plan["payload"]["host"]:
             raise ContractError("host_mismatch")
         if self.now >= said["expires_at"]:
@@ -207,7 +208,9 @@ class _Checks:
             pass
 
     def permission(self) -> Principal:
-        principal, said = self.owner(self.material.permission, PERMISSION)
+        given = _given(self.material.permission)
+        principal = self.authority.verify(given, kind=PERMISSION, role="policy_owner", now=self.now)
+        said = self.owner(principal, given)
         if said["plan"] != _resource(self.plan):
             raise ContractError("permission_mismatch")
         if self.now >= said["expires_at"]:
