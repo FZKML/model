@@ -1,0 +1,123 @@
+"""Ask an invented Core and OS a question, offline, with a mock model that only copies lines.
+
+    ask FILE        one question; statements with quotes, or the reason why there are none
+    demo            questions over two revisions of both, and what happens if something changes in between
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from engineering_query.demo import EVENTS, QUESTIONS, SUM, WORLD, request
+from fzkml_common import ContractError, loads
+
+from .answering import Answer
+from .desk import Desk
+from .statements import Passage
+
+SHOWN = (0, 1, 2, 3, 7, 8, 10, 13)
+
+
+def _plain(text: str) -> str:
+    """Repository text cannot move the cursor or hide itself in a terminal."""
+    return text.encode("unicode_escape").decode("ascii")
+
+
+def _states(passage: Passage) -> str:
+    return f" [{', '.join(passage.states)}]" if passage.states else ""
+
+
+def lines(answer: Answer) -> list[str]:
+    """What a reader sees. The mode comes first, so that found text is not taken for an answer."""
+    shown = [f"{answer.mode}: {answer.reason}"]
+    for statement in answer.statements:
+        shown.append(f"- {_plain(statement.text)}")
+        for quote in statement.quotes:
+            cited = quote.passage.citation
+            at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{quote.lines[0]}-{quote.lines[1]}"
+            shown.append(f"    {_plain(at)}{_states(quote.passage)}")
+            shown += [f"    | {_plain(line)}" for line in quote.text.split("\n")]
+    if answer.statements:
+        shown.append("Each quote stands at its place. Whether a statement follows from its quotes was not checked.")
+    if answer.passages:
+        shown.append("No model answered. These passages were found, and nobody has read them for you:")
+        for passage in answer.passages:
+            cited = passage.citation
+            first, last = cited["span"]
+            at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{first}-{last}"
+            shown.append(f"- {_plain(at)}{_states(passage)}")
+            shown += [f"    | {_plain(line)}" for line in passage.text.split("\n")]
+    if answer.do_not_assume:
+        shown.append(f"Not established: {', '.join(answer.do_not_assume)}")
+    left = answer.record["payload"]["passages_left_out"]
+    if left:
+        shown.append(f"{left} more passages did not fit, and are missing here.")
+    return shown
+
+
+def fresh() -> Desk:
+    data = loads(WORLD.read_bytes())
+    assert isinstance(data, dict)
+    return Desk(data)
+
+
+def comparable(answer: Answer) -> dict[str, Any]:
+    """The record without its times. Two runs of one question must agree on the rest."""
+    return {key: value for key, value in answer.record["payload"].items() if key != "milliseconds"}
+
+
+def demo() -> dict[str, Any]:
+    desk = fresh()
+    session = desk.session()
+    answers = []
+    for text, question, symbol, core, base in (QUESTIONS[number] for number in SHOWN):
+        asked = desk.question(request(desk, question, symbol, core, base))
+        answers.append({"question": text, "shown": lines(desk.answerer.answer(session, asked))})
+    between = []
+    for name, event in EVENTS:
+        desk = fresh()
+        session = desk.session()
+
+        def watch(stage: str, event: Any = event, desk: Desk = desk) -> None:
+            if stage == "render":  # The model has answered, and nothing has been shown.
+                event(desk)
+
+        desk.answerer.watch = watch
+        answer = desk.answerer.answer(session, desk.question(request(desk, "definition", SUM, "r2")))
+        between.append({"event": name, "shown": lines(answer)})
+    desk = fresh()
+    small = desk.question(request(desk, "affected", SUM, "r1"), max_output_tokens=5, fallback="retrieval_only")
+    return {
+        "answers": answers, "something_happens_before_it_is_shown": between,
+        "the_model_has_no_room_to_answer": lines(desk.answerer.answer(desk.session(), small)),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="gateway", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("ask").add_argument("question", type=Path)
+    commands.add_parser("demo")
+    options = parser.parse_args()
+    if options.command == "demo":
+        print(json.dumps(demo(), indent=2))
+        return 0
+    try:
+        question = loads(options.question.read_bytes())
+        desk = fresh()
+        answer = desk.answerer.answer(desk.session(), question)
+    except ContractError as error:
+        print(f"refused: {error.code}", file=sys.stderr)
+        return 2
+    except OSError:
+        print("refused: unreadable_file", file=sys.stderr)
+        return 2
+    print("\n".join(lines(answer)))
+    return 0 if answer.mode == "answered" else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

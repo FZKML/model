@@ -24,7 +24,7 @@ from gateway.attempts import ATTEMPT, NOTHING, OPEN
 from gateway.gateway import RECEIPT
 from gateway.mock import MockProvider
 from gateway.provider import Call, Reply
-from gateway_support import ANSWER, PUBLIC, GatewayWorld
+from gateway_support import ANSWER, PUBLIC, GatewayWorld, verify_model_once
 from observability import Budget, Metrics
 from support import digest, reseal
 from trust_support import T1
@@ -67,7 +67,7 @@ class RecoveryWorld(GatewayWorld):
         self.paths = directory / "store.db", directory / "ledger.db"
         self.log = directory / "provider.log"
         self.log.touch()
-        self.waits = 0.02, 0.1  # Shorter than the defaults, or the tests would take long.
+        self.waits: tuple[float, float] | None = None
         super().__init__(*map(str, self.paths))
         self.asked = self.profile()
         self.renew(200)
@@ -89,7 +89,8 @@ class RecoveryWorld(GatewayWorld):
 
     def go(self, request: Any, decision: Any, script: Any = (), provider: Any = None, **options: Any) -> Any:
         self.used = self.gateway(provider=provider or Watched(self, script), budget=self.budget, **options)
-        self.used.poll_seconds, self.used.grace_seconds = self.waits
+        if self.waits:
+            self.used.poll_seconds, self.used.grace_seconds = self.waits
         return self.used.infer(request, ASK, profile=self.asked, decision=decision, model=self.proof)
 
     def recovery(self) -> Recovery:
@@ -131,6 +132,11 @@ class RecoveryCase(unittest.TestCase):
 
 class KilledTest(RecoveryCase):
     """A process is really ended, before and after every commit and every call to the provider."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        verify_model_once(self.world)
+        self.world.verifier.qualified(*self.world.proof, T1)  # Here, so that no child has to repeat it.
 
     def cut(self, at: int, before: bool, request: Any, decision: Any) -> tuple[bool, list[str]]:
         """Run in a child that dies at event number ``at``. Returns whether it died, and each event that lasts."""
@@ -351,25 +357,33 @@ class LifecycleTest(RecoveryCase):
 class Silent(Watched):
     """Never calls ``step`` and does not end until it is let go."""
 
-    def __init__(self, world: RecoveryWorld, where: str) -> None:
+    WAITS = 0.02, 0.1  # Shorter than the defaults, or the tests would take long.
+
+    def __init__(self, world: RecoveryWorld, where: str, then: Callable[[], Any] | None = None) -> None:
+        """``then`` happens at the first check after the silence began."""
         super().__init__(world)
-        self.where = where
+        self.world, self.where, self.then = world, where, then
         self.gone = threading.Event()
 
     def count(self, call: Call, step: Callable[[], None] = lambda: None) -> int:
-        if self.where == "count":
-            self.gone.wait(30)
+        self._fall_silent("count")
         return super().count(call, step)
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:
-        if self.where == "complete":
-            self.gone.wait(30)
+        self._fall_silent("complete")
         return super().complete(call, step)
+
+    def _fall_silent(self, where: str) -> None:
+        if self.where == where:
+            if self.then:
+                self.world.ticks.append(self.then)
+            self.gone.wait(30)
 
 
 class StoppedTest(RecoveryCase):
     def test_a_provider_without_progress_is_given_up_on(self) -> None:
         world = self.world
+        world.waits = Silent.WAITS
         for where, state in (("count", "CANCELLED"), ("complete", "INDETERMINATE")):
             for reason, change in (
                 ("lease_ended", lambda: world.end(world.name)),
@@ -381,10 +395,8 @@ class StoppedTest(RecoveryCase):
                         continue  # Final for this model, so it comes last.
                     world.now = T1
                     world.renew()
-                    provider = Silent(world, where)
+                    provider = Silent(world, where, change)
                     request, decision = world.ready()
-                    steps = 2 if where == "count" else 5
-                    world.ticks = [T1] * steps + [change]
                     began = time.monotonic()
                     result = world.go(request, decision, provider=provider)
                     self.assertLess(time.monotonic() - began, 5)
@@ -407,7 +419,7 @@ class StoppedTest(RecoveryCase):
 
     def test_the_time_limit_holds_when_the_clock_stands_still(self) -> None:
         world = self.world
-        world.asked = world.profile(timeout_seconds=1)
+        world.asked, world.waits = world.profile(timeout_seconds=1), Silent.WAITS
         request, decision = world.ready()
         provider = Silent(world, "complete")
         result = world.go(request, decision, provider=provider)
@@ -539,6 +551,7 @@ class ReconcileTest(RecoveryCase):
 class AccountTest(RecoveryCase):
     def test_a_hundred_attempts_against_a_ledger_kept_by_hand(self) -> None:
         world = self.world
+        verify_model_once(world)
         expected: dict[str, tuple[str, int | None]] = {}
         for number in range(105):
             request, decision = world.ready()

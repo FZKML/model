@@ -159,7 +159,7 @@ class Gateway:
             agent = grant.lease["agent"]
             self._rights(wanted, allowed, rights or {}, agent, now)
             if export is not None:
-                self._cross(request, export, agent, now)
+                self._cross(request, "external_inference", export, agent, now)
             # Counting already shows the prompt to the provider, so every permission comes first.
             offered = [tool for tool in allowed["tools"] if tool["name"] in wanted["tools"]]
             call = Call(
@@ -403,13 +403,17 @@ class Gateway:
             ):
                 pass
 
-    def _cross(self, request: Record, export: Export, agent: str, now: str) -> None:
-        """Spend an independently reviewed permission to send exactly this request out."""
-        envelope = request["envelope"]
+    def admit_context(self, evidence: Record, crossing: Any, capability: Any, *, agent: str, now: str) -> None:
+        """Spend the permission to put exactly this evidence before the model of ``agent`` (``e04``)."""
+        self._cross(evidence, "read_context", Export(crossing, capability, None), agent, now)
+
+    def _cross(self, about: Record, action: str, export: Export, agent: str, now: str) -> None:
+        """Spend a permission for exactly this record. Sending one out also needs an independent review."""
+        envelope = about["envelope"]
         resource = {"id": envelope["subject"]["id"], "digest": envelope["digest"]}
         try:
             wanted = export.crossing["record"]["payload"]
-            exact = wanted["action"] == "external_inference" and wanted["resource"] == resource
+            exact = wanted["action"] == action and wanted["resource"] == resource
             holder = export.crossing["record"]["envelope"]["actor"]["id"]
         except (KeyError, TypeError):
             raise ContractError("schema_violation") from None

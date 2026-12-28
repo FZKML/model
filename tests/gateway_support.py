@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 from broker_support import AGENTS, BrokerWorld, ceiling
-from fzkml_common import Record, seal
+from fzkml_common import Record, canonical, seal, sha256
 from gateway import Export, Gateway, Identity, Message, Result, messages_digest
 from gateway.mock import MockProvider
 from model_manifest import build_digest
@@ -32,6 +32,22 @@ ASKER = "agent:asker"
 AGENTS["asker"] = Principal(
     ASKER, "execution", frozenset({"capability_holder", "specialist", "rights_requester"}), "org-w", LATER,
 )
+
+
+def verify_model_once(world: "GatewayWorld") -> None:
+    """For many calls to one unchanged model. The first check is the real one, and takes most of a call's time.
+
+    Only where neither the model nor its records change. ``test_gateway`` checks the model at every call.
+    """
+    real, seen = world.verifier.qualified, set()
+
+    def qualified(record: Any, attestation: Any, qualification: Any, now: str) -> None:
+        key = (sha256(canonical([record, attestation, qualification])), world.store.epoch, now)
+        if key not in seen:
+            real(record, attestation, qualification, now)
+            seen.add(key)
+
+    world.verifier.qualified = qualified  # type: ignore[method-assign]
 
 
 class GatewayWorld(ModelWorld, BrokerWorld):
@@ -109,7 +125,11 @@ class GatewayWorld(ModelWorld, BrokerWorld):
 
     def gateway(self, *script: Any, provider: Any = None, **options: Any) -> Gateway:
         self.provider = provider or MockProvider(self.identity, script)
-        return Gateway(self.broker, self.gate, self.verifier, self.provider, self.clock, **options)
+        found = Gateway(self.broker, self.gate, self.verifier, self.provider, self.clock, **options)
+        # A check between two steps would read the clock once more, and events here are queued by reading.
+        # On a slow machine that would move them to another stage.
+        found.poll_seconds, found.grace_seconds = 60, 10
+        return found
 
     def run(self, *script: Any, messages: tuple[Message, ...] = (Message("user", SECRET + " hello", PUBLIC),),
             profile: Any = None, provider: Any = None, offline: bool = True, limits: dict[str, int] | None = None,
