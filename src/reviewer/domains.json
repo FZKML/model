@@ -55,7 +55,7 @@
       "src/broker/": ["governance"],
       "src/ci_collector/": ["ci_security"],
       "src/claim_graph/": ["provenance"],
-      "src/domain_reasoning/": ["arithmetic", "cryptography", "kernel", "privacy", "rust_unsafe"],
+      "src/domain_reasoning/": ["arithmetic", "cryptography", "evaluation", "kernel", "privacy", "rust_unsafe"],
       "src/engineering_query/": ["governance", "rights"],
       "src/eval_isolation/": ["evaluation"],
       "src/evaluation_planning/": ["evaluation"],
