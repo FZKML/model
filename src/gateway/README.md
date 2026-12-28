@@ -110,6 +110,67 @@ with the governance store can call it. A signed statement for it needs a row in 
 most it can have cost, or never begun. `metrics_payload` turns an ended attempt into a report for #40, with
 `missing` for what is unknown.
 
+## From a question to an answer (#158)
+
+`Answerer.answer(session, question)` answers a pinned engineering question (#144), or says why it does not.
+[`question`](../../schemas/inference/question-1.0.0.json) holds the query, the token limits and a nonce. Who asks,
+and with which permissions, comes from the host in `Session`, and never from the question.
+
+1. `engineering_query` finds the evidence and checks its pinned revisions and live rights for a local model.
+2. Conflicting evidence ends it here, and so does stale evidence, unless the question is about a change.
+3. Each cited place becomes one passage. Its text is read from the pinned blob, and its digest is checked again.
+4. Room for the answer is set aside. Then whole passages are added while they fit. A definition, claim, rule, or
+   either side of a change that does not fit ends it. Anything else is left out, and the number is shown.
+5. The caller spends a `read_context` capability (`e04`) for exactly this evidence.
+6. The broker decides on exactly this request, and the gateway makes one attempt, as described above.
+7. The reply must be one JSON object of [closed form](../../schemas/inference/statements-1.0.0.json). Each quote must
+   stand in the passage it names, character by character. One bad quote drops the whole answer.
+8. The evidence is asked for again, with live rights, and those rights are held until the answer is made.
+
+```bash
+PYTHONPATH=src python3 -m gateway ask src/gateway/examples/question.json
+```
+
+```bash
+PYTHONPATH=src python3 -m gateway demo
+```
+
+Both use the invented Core and OS of `engineering_query` and a mock that copies lines from its prompt. `ask` exits
+with 0 for an answer, 3 without one, and 2 if the file cannot be read.
+
+| Mode | What is shown |
+|---|---|
+| `answered` | Statements, each with quotes, file and lines. The reason is `quotes_match` |
+| `retrieval_only` | What was found, marked as not answered by a model. Only if the question asked for this fallback |
+| `abstained` | Only the reason |
+
+| Reason | Cause |
+|---|---|
+| `evidence_conflicts` | Something speaks for it and something against it. No fallback either |
+| `evidence_stale` | A rule or its evidence is outdated or withdrawn. No fallback either |
+| `evidence_too_large` | The passage it is about does not fit |
+| `nothing_to_quote` | No cited place has text |
+| `stale_answer` | The evidence is not the same when asked for again: a right, revision or claim has changed |
+| `citation_mismatch` | A blob no longer has the lines that were cited |
+| `invalid_statements` | The reply is not the agreed object. It is not repaired |
+| `model_abstained` | The model said that the passages do not answer the question |
+| `unknown_passage`, `quote_mismatch`, `quote_too_short` | A quote cannot be found where it is said to stand |
+| `statement_beyond_quote` | A number, or a name written like code, that is not in the statement's own quotes |
+| `unexpected_tool` | A tool was proposed. None is offered here, and none is run |
+
+Any other reason comes unchanged from `engineering_query`, the trust gate, the broker or the gateway.
+
+**A quote that matches is not support.** It shows that the words stand there. Whether the statement follows from them
+is not judged, so every record says `support: not_checked`. "There is no limit of 64" passes with the quote `limit(64)`.
+
+[`inference.answer`](../../schemas/inference/answer-1.0.0.json) is kept for replay: digests of question, evidence,
+passages, statements and reply, the model's build, tokens and times. It has no text, repository or path. The same
+question on two equal hosts gives the same record, apart from `milliseconds`:
+
+```bash
+PYTHONPATH=src:tests python3 tests/answers_measure.py 100
+```
+
 ## Hosted route
 
 Off unless the gateway is built with `offline=False`. A hosted call also needs all of these:
@@ -162,6 +223,9 @@ with the checks above, a recorded comparison of counted and used tokens, and a c
 
 ## Limits
 
+- The evidence is found again before an answer is shown, so a question costs about twice the retrieval.
+- All evidence gets the class `internal`, whatever its audience, so a hosted route refuses it.
+- `desk.py` signs with keys derived from public names. It is an example of a host, and must never become one.
 - Digests of a short prompt or answer can be guessed. Treat receipts as sensitive as the prompt.
 - The gateway trusts the labels it gets. Whoever reads a source must label it correctly.
 - Python cannot end a thread. A provider that ignores the stop for 0.5 seconds is given up on, but keeps running
