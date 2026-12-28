@@ -6,6 +6,7 @@ well it searches says how good that list is and nothing about any real model.
 
 import hashlib
 from collections.abc import Sequence
+from itertools import pairwise
 from math import isqrt
 
 from fzkml_common import canonical, sha256
@@ -104,12 +105,12 @@ class OverlapReranker:
 
     def score(self, question: str, passages: Sequence[str]) -> Answer:
         asked = self._words(question)
-        pairs = set(zip(asked, asked[1:], strict=False))
+        pairs = set(pairwise(asked))
         rows = []
         for passage in passages:
             words = self._words(passage)
             shared = len(set(asked) & set(words))
-            rows.append(1000 * shared // max(1, len(set(asked))) + 200 * len(pairs & set(zip(words, words[1:], strict=False))))
+            rows.append(1000 * shared // max(1, len(set(asked))) + 200 * len(pairs & set(pairwise(words))))
         return Answer(self.model.digest, rows)
 
     @staticmethod

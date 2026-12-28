@@ -115,11 +115,11 @@ class SemanticService(Service):
             if held is not None and held.epoch != access.epoch:
                 self._vectors.pop(reader)  # It may hold what was withdrawn, and this question will not look.
             return found, enough
+        epoch = access.epoch
         reach = self._reach(reader[-1], frozenset(allowed), lapsed)
         try:
             near = self._near(access, query, reader, reach, permitted, now)
         except _Downgrade as error:
-            self._vectors.pop(reader)
             self._start("lexical")
             self._about["downgraded"].append(error.code)
             return found, enough
@@ -129,8 +129,6 @@ class SemanticService(Service):
             words, _ = by_words(self.settings.depth)
             how |= {key: way for key, _, way in words}
             rankings.append([key for key, _, _ in words])
-        elif not near:
-            enough = False
         order = reciprocal(rankings, self.settings.fusion)
         scores, ranked = dict(order), [key for key, _ in order]
         if not near and not enough:
@@ -145,6 +143,8 @@ class SemanticService(Service):
         kept = choose(
             ranked + new, chunks, limit=query.limit, tokens=self.settings.tokens, per_source=self.settings.per_source,
         )
+        if access.epoch != epoch:
+            raise Changed  # A vector or a text that took part may no longer be used that way.
         rows = [(key, scores.get(key, 0), how.get(key, "graph")) for key in kept]
         return rows, bool(rows) and self._names_found(query, kept)
 
@@ -156,6 +156,7 @@ class SemanticService(Service):
         model, chunks = self._models["embedding"], self.corpus.chunks
         usable = permitted("before_embedding", {chunks[key].identity for key in reach}, "embedding")
         wanted = {key for key in reach if key in chunks and chunks[key].identity in usable}
+        # Taken out first: if anything below fails, this reader's vectors are gone.
         held = self._vectors.pop(reader) or Partition()
         held.epoch = access.epoch
         for key in held.vectors.keys() - wanted:
@@ -176,7 +177,8 @@ class SemanticService(Service):
     def _embedded(self, texts: list[str]) -> list[Vector]:
         assert self.embedder is not None
         embed, model = self.embedder.embed, self._models["embedding"]
-        return _guarded("embedding", lambda: checked(model, embed(texts), len(texts)))
+        vectors: list[Vector] = _guarded("embedding", lambda: checked(model, embed(texts), len(texts)))
+        return vectors
 
     def _reranked(self, access: Access, query: Query, ranked: list[str], permitted: Permit, now: str) -> list[str]:
         """The first few in the reranker's order, or all as they were if it fails. It adds and removes nothing."""
@@ -239,7 +241,7 @@ class _Held:
                 raise Changed from None
             raise
 
-    def __exit__(self, *failure: Any) -> bool | None:
+    def __exit__(self, *failure: object) -> bool | None:
         return self._hold.__exit__(*failure)
 
 
@@ -261,5 +263,5 @@ def _guarded(role: str, call: Callable[[], Any]) -> Any:
         raise _Downgrade(f"{role}_{error.code}") from None
     except Unavailable:
         raise _Downgrade(f"{role}_unavailable") from None
-    except Exception:
+    except Exception:  # noqa: BLE001 - whatever it raises, search by words still works
         raise _Downgrade(f"{role}_failed") from None

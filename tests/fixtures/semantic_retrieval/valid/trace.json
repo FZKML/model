@@ -1,0 +1,69 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:retriever",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "retrieved"
+      ]
+    },
+    "digest": "sha256:d70ac345602cadf96e1e3b45625b0868cce5335d9795d8ecf29b2989f886cf3b",
+    "inputs": [
+      {
+        "digest": "sha256:137489154df85f78dbbfc7cb68bfcdf26d0ed7a0ab8f9b9fee06f3fee3b9fe7a",
+        "id": "context:pack:1",
+        "revision": "1",
+        "role": "pack"
+      }
+    ],
+    "kind": "context.trace",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:7aabb0d5f7f5526b3189ce49d976854a083371399957c59a3b0c8117b52bdfb0",
+      "id": "context:trace:1"
+    }
+  },
+  "payload": {
+    "passages": 2,
+    "principal": "worker:reader",
+    "question": "sha256:75255080d52daeb0dadd094ab24089cbf64a6d04a6c9a8f5c9b2488007e5eddd",
+    "schema_version": "1.1.0",
+    "steps": [
+      {
+        "boundary": "before_search",
+        "permitted": 6,
+        "sources": 7
+      },
+      {
+        "boundary": "before_embedding",
+        "permitted": 6,
+        "sources": 6
+      },
+      {
+        "boundary": "before_reranking",
+        "permitted": 1,
+        "sources": 1
+      },
+      {
+        "boundary": "after_ranking",
+        "permitted": 1,
+        "sources": 1
+      },
+      {
+        "boundary": "before_context",
+        "permitted": 1,
+        "sources": 1
+      }
+    ]
+  }
+}

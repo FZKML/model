@@ -46,7 +46,7 @@ class Item:
 class Desk:
     """The practice projects behind one service. ``benchmark.misquoted`` reads ``sources``."""
 
-    def __init__(self, files: dict[str, dict[str, str]], way: str, settings: Settings = Settings()) -> None:
+    def __init__(self, files: dict[str, dict[str, str]], way: str, settings: Settings | None = None) -> None:
         if way not in WAYS:
             raise ContractError("unknown_way")
         corpus, refs = Corpus(), RefTracker()
@@ -61,7 +61,7 @@ class Desk:
         self.corpus = corpus
         self.service = SemanticService(
             corpus, refs, ACTOR, embedder=WordEmbedder(), reranker=OverlapReranker() if way == "fused_reranked" else None,
-            settings=replace(settings, mode=way.split("_")[0]),
+            settings=replace(settings or Settings(), mode=way.split("_")[0]),
         )
         self.access: Access = Grants(allowed)
 

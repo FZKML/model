@@ -1,0 +1,173 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:retriever",
+      "role": "retriever"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "expired",
+        "grant_changed",
+        "index_changed",
+        "policy_epoch_advanced",
+        "reference_moved",
+        "source_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "retrieved"
+      ]
+    },
+    "digest": "sha256:d8ebb5d2ddaf1a0b5c45f1bd19698639697e74f7e807763f751c12c9e6e7bfd9",
+    "inputs": [],
+    "kind": "context.pack",
+    "policy_epoch": 0,
+    "purpose": "rag",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:8e4526c239129a32bddfe881d8a2e2fc54574635c4ce222d6cf353d52ae76d72",
+      "id": "context:pack:2"
+    }
+  },
+  "payload": {
+    "audience": "organization",
+    "declared_purpose": "internal_research",
+    "passages": [
+      {
+        "citation": {
+          "blob": "e8008e7172630888b690ab36911642252a3e78ce",
+          "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+          "path": "specs/seeds.md",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            3,
+            5
+          ],
+          "symbol": "example.invalid/synthetic/core#section:specs/seeds.md#Erasure",
+          "tree": "e415f99575448c6a6090824bd7b1e8fdfa9636e3"
+        },
+        "evidence_class": "specification",
+        "found_by": "lexical",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:7187704a7492dbead481839db4f26bcd40eed1367755ef275ac4abf5819967a3",
+        "text": "## Erasure\n\nSeeds are wiped when the round closes.",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "e8008e7172630888b690ab36911642252a3e78ce",
+          "commit": "bb035bc148e0578b0b447ca3aa6f429877130614",
+          "path": "docs/seeds.md",
+          "repository": "example.invalid/synthetic/os",
+          "span": [
+            3,
+            5
+          ],
+          "symbol": "example.invalid/synthetic/os#section:docs/seeds.md#Erasure",
+          "tree": "7aad578eb3610e36e23d4fcf1f60c52fb7f40040"
+        },
+        "evidence_class": "documentation",
+        "found_by": "lexical",
+        "limitations": [
+          "Prose. It may lag behind the code."
+        ],
+        "source": "source:git_blob:e703592f0ea108ffe3238119d3327887e36279ee68b075c259208f1de00ed10d",
+        "text": "## Erasure\n\nSeeds are wiped when the round closes.",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "e8008e7172630888b690ab36911642252a3e78ce",
+          "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+          "path": "specs/seeds.md",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            2
+          ],
+          "symbol": "example.invalid/synthetic/core#section:specs/seeds.md#Seeds",
+          "tree": "e415f99575448c6a6090824bd7b1e8fdfa9636e3"
+        },
+        "evidence_class": "specification",
+        "found_by": "lexical",
+        "limitations": [
+          "States what is intended, not that anything meets it."
+        ],
+        "source": "source:git_blob:7187704a7492dbead481839db4f26bcd40eed1367755ef275ac4abf5819967a3",
+        "text": "# Seeds\n",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "e8008e7172630888b690ab36911642252a3e78ce",
+          "commit": "bb035bc148e0578b0b447ca3aa6f429877130614",
+          "path": "docs/seeds.md",
+          "repository": "example.invalid/synthetic/os",
+          "span": [
+            1,
+            2
+          ],
+          "symbol": "example.invalid/synthetic/os#section:docs/seeds.md#Seeds",
+          "tree": "7aad578eb3610e36e23d4fcf1f60c52fb7f40040"
+        },
+        "evidence_class": "documentation",
+        "found_by": "lexical",
+        "limitations": [
+          "Prose. It may lag behind the code."
+        ],
+        "source": "source:git_blob:e703592f0ea108ffe3238119d3327887e36279ee68b075c259208f1de00ed10d",
+        "text": "# Seeds\n",
+        "treat_as": "data"
+      },
+      {
+        "citation": {
+          "blob": "63b5f220f848d3b5a4d9d461bf6c50418ea4b8e9",
+          "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+          "path": "docs/copy.md",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            3,
+            5
+          ],
+          "symbol": "example.invalid/synthetic/core#section:docs/copy.md#Again",
+          "tree": "e415f99575448c6a6090824bd7b1e8fdfa9636e3"
+        },
+        "evidence_class": "documentation",
+        "found_by": "lexical",
+        "limitations": [
+          "Prose. It may lag behind the code."
+        ],
+        "source": "source:git_blob:9630c35eab2e515fb3d38cfff10237726a5ee343e874497a8596a82096f359b6",
+        "text": "## Again\n\nSeeds are   wiped when the round closes.",
+        "treat_as": "data"
+      }
+    ],
+    "principal": "worker:reader",
+    "question": "sha256:e08b7a77b53eda4bbb6a038caa6fa7e1cee752ad4208f98eeabcdf38dcd910f7",
+    "revisions": [
+      {
+        "commit": "9421c693a9c30d43794f97ba625302f46503f151",
+        "repository": "example.invalid/synthetic/core",
+        "requested": "9421c693a9c30d43794f97ba625302f46503f151"
+      },
+      {
+        "commit": "bb035bc148e0578b0b447ca3aa6f429877130614",
+        "repository": "example.invalid/synthetic/os",
+        "requested": "bb035bc148e0578b0b447ca3aa6f429877130614"
+      }
+    ],
+    "schema_version": "1.1.0",
+    "search": {
+      "downgraded": [
+        "embedding_unavailable"
+      ],
+      "models": [],
+      "requested": "fused",
+      "used": "lexical"
+    }
+  }
+}

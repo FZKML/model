@@ -206,7 +206,7 @@ class Service:
         try:
             with access.hold(("retrieval", "rag"), identities, now):
                 if any(not chunks[key].standing(now, access.epoch) for key, _, _ in chosen):
-                    raise _Changed  # A claim's status ended while the question was being answered.
+                    raise Changed  # A claim's status ended while the question was being answered.
                 return self._pack(access, query, chosen, [allowed, usable], now, "retrieved")
         except ContractError as error:
             if error.code == "context_not_permitted":
