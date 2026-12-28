@@ -2,8 +2,9 @@
 
 import json
 import re
+import weakref
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,7 +13,11 @@ from repo_index import Index
 from repo_index.text import split_lines
 from source_identity import git_object_id
 
+from .bounded import Bounded
+
 MAX_LINES = 120
+WORD_BYTES = 64 << 20
+"""Room for word counts of single passages. They are only needed to build or change postings."""
 _LIMITS = {
     "implementation": "Shows what the code says, not that it runs or is correct.",
     "test": "Shows what is checked, not that it passed.",
@@ -53,7 +58,7 @@ _CODE = {
 }
 
 
-_STATUS = re.compile(r"[*_>#\s]*status\b[*_\s]*[:,][*_\s]*(\S.*)", re.I)
+_STATUS = re.compile(r"[*_>#\s]*status\b[*_\s]*[:,][*_\s]*(\S.*)", re.IGNORECASE)
 
 
 def own_status(lines: list[str]) -> str | None:
@@ -111,15 +116,23 @@ class Chunk:
 class Corpus:
     """Chunks of one or more indexed commits. One commit per repository."""
 
-    def __init__(self) -> None:
+    def __init__(self, word_bytes: int = WORD_BYTES) -> None:
         self.chunks: dict[str, Chunk] = {}
         self.links: dict[str, set[str]] = {}
         """Undirected neighbours from resolved index edges."""
         self.commits: dict[str, str] = {}
-        self.words: dict[str, Counter[str]] = {}
+        self.words: Bounded[str, Counter[str]] = Bounded(1 << 62, word_bytes)
         """Word counts by chunk, filled by the ranker and dropped with the chunk."""
         self.epoch = 0
-        """Bumped by every change, so a cache from before it is never read."""
+        """Bumped by every change."""
+        self.changes: Counter[str] = Counter()
+        """Additions and links by repository, so one leaves caches about others alone. Who must know of a
+        removal is told, see ``tell``."""
+        self.sources: dict[str, dict[str, set[str]]] = {}
+        """Chunks by repository and source identity. Rights are asked by identity."""
+        self.timed: set[str] = set()
+        """Chunks whose standing can end by itself."""
+        self._watchers: list[weakref.WeakMethod[Callable[[Collection[str]], None]]] = []
 
     def add(
         self,
@@ -216,17 +229,45 @@ class Corpus:
         if chunk.id in self.chunks:
             raise ContractError("duplicate_chunk")
         self.chunks[chunk.id] = chunk
-        self.epoch += 1
+        self.sources.setdefault(chunk.repository, {}).setdefault(chunk.identity, set()).add(chunk.id)
+        if chunk.expires_at is not None or chunk.policy_epoch is not None:
+            self.timed.add(chunk.id)
+        self._changed({chunk.repository})
 
     def link(self, left: str, right: str) -> None:
         self.links.setdefault(left, set()).add(right)
         self.links.setdefault(right, set()).add(left)
+        self._changed({self.chunks[key].repository for key in (left, right) if key in self.chunks})
+
+    def _changed(self, repositories: Iterable[str]) -> None:
+        self.epoch += 1
+        self.changes.update(repositories)
+
+    def tell(self, forget: Callable[[Collection[str]], None]) -> None:
+        """Call this bound method with the keys of chunks that are about to go."""
+        self._watchers.append(weakref.WeakMethod(forget))
+
+    def forget(self, repository: str) -> None:
+        """Drop everything of one repository, so that ``add`` can bring it in at another commit."""
+        self.drop([key for keys in self.sources.get(repository, {}).values() for key in keys])
+        self.commits.pop(repository, None)
 
     def drop(self, keys: Iterable[str]) -> None:
         """Remove chunks, for example ``repo_index.stale_keys(changes)`` after a refresh."""
-        for key in set(keys):
-            self.chunks.pop(key, None)
-            self.words.pop(key, None)
+        going = {key for key in keys if key in self.chunks}
+        self._watchers = [item for item in self._watchers if item() is not None]
+        for watcher in self._watchers:
+            forget = watcher()
+            if forget is not None:
+                forget(going)
+        for key in going:
+            chunk = self.chunks.pop(key)
+            self.words.pop(key)
+            self.timed.discard(key)
+            held = self.sources[chunk.repository]
+            held[chunk.identity].discard(key)
+            if not held[chunk.identity]:
+                del held[chunk.identity]
             for other in self.links.pop(key, set()):
                 self.links.get(other, set()).discard(key)
         self.epoch += 1
