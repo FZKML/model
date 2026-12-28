@@ -50,6 +50,52 @@ def _place(node: Node | None, key: str, change: str) -> dict[str, Any]:
     }
 
 
+def _obligations(old: Graph, new: Graph, kept: Graph) -> list[dict[str, Any]]:
+    """Obligations that were added, dropped or reworded, or that rest on or are met by something else.
+
+    A dropped dependency makes an obligation easier to meet without any rule changing, so it is
+    listed even though its new form looks complete.
+    """
+
+    def ends(graph: Graph, key: str, relation: str, near: str, far: str) -> set[str]:
+        return {
+            edge[far] for edge in graph.payload["edges"]
+            if edge["relation"] == relation and edge[near] == key
+        }
+
+    rows = []
+    known = {
+        key for graph in (old, new) for key, node in graph.nodes.items()
+        if node["value"]["type"] == "obligation"
+    }
+    for key in sorted(known):
+        before, after = old.nodes.get(key), new.nodes.get(key)
+        causes = set()
+        if before is None or after is None:
+            causes.add("obligation_added" if before is None else "obligation_removed")
+        else:
+            if before["value"] != after["value"]:
+                causes.add("obligation_reworded")
+            for relation, near, far, name in (
+                ("depends_on", "from", "to", "dependency"), ("discharges", "to", "from", "discharge"),
+            ):
+                was, now = (ends(graph, key, relation, near, far) for graph in (old, new))
+                causes |= {f"{name}_dropped"} if was - now else set()
+                causes |= {f"{name}_added"} if now - was else set()
+        if causes:
+            state = kept.obligation(key) if after else "gone"
+            if state not in ("gone", "stale"):
+                state = new.obligation(key)  # The kept mappings include what no longer meets it.
+            rows.append({
+                "id": key,
+                "causes": sorted(causes),
+                "before": before["value"]["statement"] if before else None,
+                "after": after["value"]["statement"] if after else None,
+                "state": state,
+            })
+    return rows
+
+
 def impact(old: Graph, new: Graph) -> dict[str, Any]:
     """Every rule touched between two commits, why, and what has to be read or run again.
 
@@ -115,6 +161,7 @@ def impact(old: Graph, new: Graph) -> dict[str, Any]:
         "to": new.payload["source"],
         "contracts": list(contracts.values()),
         "rules": rules,
+        "obligations": _obligations(old, new, kept),
         "limitations": [
             "Only facts that a rule in core.py reads are seen.",
             "Affected means that a mapping must be read again. No test was run.",

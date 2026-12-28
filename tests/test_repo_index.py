@@ -17,15 +17,19 @@ from repo_index import (
     ListingSource,
     MemorySource,
     RefTracker,
+    across,
     build,
     compare,
     dangling,
     drift,
     explain,
     history,
+    pins,
     refresh,
+    repository_of,
     selection,
     stale_keys,
+    upgrade,
 )
 from repo_index import python as python_items
 from repo_index import rust as rust_items
@@ -742,3 +746,129 @@ impl<T: Fn() -> u8> Holder<T> where T: for<'b> Tr<'b> { const fn m(&self) {} }
         ):
             self.assertIs(evaluate(text, on, {}), expected, text)
         self.assertIs(evaluate('target_os="none"', on, {"target_os": "none"}), True)
+
+
+class Across(ContractTest):
+    """An invented system that uses the invented core at one exact commit."""
+
+    USER = "example.invalid/synthetic/system"
+    CALC = "crates/calc/src/lib.rs"
+
+    def system(self, pin=None, code=None, line=None, **files):
+        pin = pin or f'rev = "{source().commit}"'
+        line = line or f'calc = {{ git = "https://{REPO}.git", {pin} }}'
+        code = code or (
+            "use calc::bump;\n"
+            "pub fn frames(x: i64) -> i64 { bump(x) }\n"
+            "pub fn twice(x: i64) -> i64 { frames(x) * 2 }\n"
+            "pub fn up() -> calc::round::Mode { calc::round::Mode { up: true } }\n"
+            "pub fn even(x: i64) -> i64 { calc::half_even(x) }\n"
+            "pub fn bare(x: i64) -> i64 { x }\n"
+        )
+        cargo = f'[package]\nname = "sys"\n[dependencies]\n{line}\n'
+        return build(MemorySource(self.USER, {"Cargo.toml": cargo, "src/lib.rs": code} | files))
+
+    def uses(self, found):
+        return {(u["source"].split("#item:")[1], u["target"].split("#item:")[1]) for u in found["uses"]}
+
+    def test_exact_pin(self):
+        found = across([build(source()), self.system()])
+        self.assertEqual(self.uses(found), {
+            ("sys::frames", "calc::bump"), ("sys::up", "calc::round::Mode"), ("sys::even", "calc::round::half_even")})
+        self.assertEqual({u["confidence"] for u in found["uses"]}, {"resolved"})
+        self.assertEqual(([p["state"] for p in found["pins"]], found["gaps"]), (["pinned_here"], []))
+        self.assertEqual(across([self.system(), build(source())]), found)
+
+    def test_same_name_in_both(self):
+        """A local item of the same name is not the other repository's."""
+        code = "pub fn bump(x: i64) -> i64 { x }\npub fn frames(x: i64) -> i64 { bump(x) }\n"
+        found = across([build(source()), self.system(code=code)])
+        self.assertEqual((found["uses"], found["gaps"]), ([], []))
+
+    def test_pin_states(self):
+        commit = source().commit
+        lock = '[[package]]\nname = "calc"\nversion = "0.1.0"\nsource = "git+https://%s.git?branch=main#%s"\n'
+        for state, pin, locked in (
+            ("pinned_elsewhere", 'rev = "' + "a" * 40 + '"', None),
+            ("not_pinned", 'branch = "main"', None),
+            ("not_pinned", f'rev = "{commit[:12]}"', None),
+            ("pinned_here", 'branch = "main"', commit),
+            ("pinned_elsewhere", 'branch = "main"', "b" * 40),
+            ("pins_disagree", f'rev = "{commit}"', "b" * 40),
+            ("not_pinned", 'branch = "main"', "main"),
+        ):
+            with self.subTest(pin=pin, locked=locked):
+                files = {"Cargo.lock": lock % (REPO, locked)} if locked else {}
+                index = self.system(pin, **files)
+                [row] = pins([build(source()), index])
+                self.assertEqual(row["state"], state)
+                found = across([build(source()), index])
+                self.assertEqual(bool(found["uses"]), state == "pinned_here")
+                if state != "pinned_here":
+                    self.assertEqual({gap["reason"] for gap in found["gaps"]}, {state})
+        # Another repository with the same package name settles nothing.
+        index = self.system('branch = "main"', **{"Cargo.lock": lock % ("example.invalid/other/core", commit)})
+        self.assertEqual(pins([build(source()), index])[0]["state"], "not_pinned")
+
+    def test_renamed_dependency_and_library(self):
+        line = f'maths = {{ package = "calc", git = "https://{REPO}", rev = "{source().commit}" }}'
+        found = across([build(source()), self.system(line=line, code="pub fn f() { maths::bump(1); calc::bump(1); }\n")])
+        self.assertEqual({u["name"] for u in found["uses"]}, {"maths::bump"})
+        line = f'bind = {{ git = "https://{REPO}", rev = "{source().commit}" }}'
+        found = across([build(source()), self.system(line=line, code="pub fn f() { _native::bump_py(1); }\n")])
+        self.assertEqual(self.uses(found), {("sys::f", "_native::bump_py")})
+
+    def test_what_cannot_be_seen_is_a_gap(self):
+        found = across([build(source()), self.system(code="pub fn f() { calc::made_by_a_macro(1); }\n")])
+        self.assertEqual([(g["name"], g["reason"]) for g in found["gaps"]], [("calc::made_by_a_macro", "not_found")])
+        self.assertEqual(found["uses"], [])
+
+    def test_member_leads_to_its_type(self):
+        found = across([build(source()), self.system(code="pub fn f() { calc::round::Mode::unlisted(); }\n")])
+        self.assertEqual(self.uses(found), {("sys::f", "calc::round::Mode")})
+        found = across([build(source()), self.system(code="pub fn f() { calc::round::unlisted(); }\n")])
+        self.assertEqual(found["uses"], [])
+
+    def test_features(self):
+        code = "pub fn f() { calc::quick(1); }\n"
+        [use] = across([build(source()), self.system(code=code)])["uses"]
+        self.assertEqual(use["active"], "inactive")
+        pin = f'rev = "{source().commit}", features = ["fast"]'
+        [use] = across([build(source()), self.system(pin, code)])["uses"]
+        self.assertEqual(use["active"], "unknown")
+        [use] = across([build(source(), selection({"calc": ["fast"]})), self.system(pin, code)])["uses"]
+        self.assertEqual(use["active"], "active")
+
+    def test_moving_the_pin(self):
+        old, system = build(source()), self.system()
+        name = f"{self.USER}#item:sys::"
+        text = FILES[self.CALC]
+
+        def moved(changed):
+            return upgrade(old, build(source({self.CALC: changed})), [system])
+
+        body = moved(text.replace("half_even(x) + 1", "half_even(x) + 2"))
+        self.assertEqual({u["source"]: u["changes"] for u in body["uses"]}, {name + "frames": ["changed"]})
+        self.assertEqual(body["dependents"], [name + "twice"])
+        gone = moved(text.replace("fn bump(x: i64)", "fn raise(x: i64)"))
+        self.assertEqual({u["source"]: u["changes"] for u in gone["uses"]},
+                         {name + "frames": ["deleted", "interface_changed"]})
+        same = moved(text + "\n// A note.\n")
+        self.assertEqual((same["uses"], same["dependents"], same["gaps"]), ([], [], []))
+        # A system pinned elsewhere is not judged, and that is said.
+        other = upgrade(build(source({self.CALC: text + "\n"})), old, [system])
+        self.assertEqual((other["uses"], {g["reason"] for g in other["gaps"]}), ([], {"pinned_elsewhere"}))
+
+    def test_refusals(self):
+        index = build(source())
+        self.refused("duplicate_repository", across, [index, index])
+        self.refused("repository_mismatch", upgrade, index, self.system(), [])
+        # An index read back from its document has digests of the names only.
+        self.refused("outward_names_missing", across, [index, type(index)(self.system().document)])
+
+    def test_addresses(self):
+        for url in (f"https://{REPO}", f"https://{REPO}.git/", f"https://user@{REPO}.git", f"ssh://git@{REPO}",
+                    f"git+https://{REPO}.git?rev=abc#{'a' * 40}", f"HTTPS://{REPO.upper()}"):
+            with self.subTest(url):
+                self.assertEqual(repository_of(url), REPO)
+        self.assertNotEqual(repository_of(f"https://{REPO}-fork"), REPO)

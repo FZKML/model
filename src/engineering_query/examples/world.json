@@ -1,0 +1,768 @@
+{
+ "schema_version": "1.0.0",
+ "now": "2030-01-01T00:01:00Z",
+ "session": {
+  "principal": "worker:reader",
+  "purpose": "engineering",
+  "audience": "organization"
+ },
+ "people": [
+  {
+   "id": "worker:reader",
+   "organization": "synthetic-one"
+  },
+  {
+   "id": "worker:agent",
+   "organization": "synthetic-one"
+  },
+  {
+   "id": "worker:other",
+   "organization": "synthetic-two"
+  }
+ ],
+ "repositories": [
+  {
+   "id": "example.invalid/synthetic/core",
+   "features": [],
+   "revisions": [
+    {
+     "name": "r1",
+     "files": [
+      {
+       "path": "Cargo.toml",
+       "lines": [
+        "[package]",
+        "name = \"calc\"",
+        "[features]",
+        "default = []",
+        "fast = []"
+       ]
+      },
+      {
+       "path": "src/lib.rs",
+       "lines": [
+        "//! Spec: specs/overflow.md",
+        "pub mod round;",
+        "",
+        "/// Adds two numbers and refuses overflow.",
+        "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {",
+        "    a.checked_add(b)",
+        "}",
+        "",
+        "pub fn total(values: &[u64]) -> Option<u64> {",
+        "    values.iter().try_fold(0, |a, b| checked_sum(a, *b))",
+        "}",
+        "",
+        "#[cfg(feature = \"fast\")]",
+        "pub fn quick_total(values: &[u64]) -> Option<u64> {",
+        "    total(values)",
+        "}"
+       ]
+      },
+      {
+       "path": "src/round.rs",
+       "lines": [
+        "pub const RANGE: (i64, i64) = (-8, 8);",
+        "",
+        "pub trait Rounds {",
+        "    fn apply(&self, n: i64) -> i64;",
+        "}",
+        "",
+        "pub struct Half;",
+        "",
+        "impl Rounds for Half {",
+        "    fn apply(&self, n: i64) -> i64 {",
+        "        half_even(n)",
+        "    }",
+        "}",
+        "",
+        "/// Mode: ties_to_even",
+        "pub fn half_even(n: i64) -> i64 {",
+        "    (n + ((n >> 1) & 1)) >> 1",
+        "}"
+       ]
+      },
+      {
+       "path": "src/unreleased.rs",
+       "lines": [
+        "pub fn zebrafinch_budget() -> Option<u64> {",
+        "    crate::checked_sum(40, 1)",
+        "}"
+       ]
+      },
+      {
+       "path": "tests/sum.rs",
+       "lines": [
+        "use calc::{checked_sum, total};",
+        "",
+        "#[test]",
+        "fn sum_refuses_overflow() {",
+        "    assert_eq!(checked_sum(u64::MAX, 1), None);",
+        "}",
+        "",
+        "#[test]",
+        "fn total_adds_all() {",
+        "    assert_eq!(total(&[1, 2]), Some(3));",
+        "}"
+       ]
+      },
+      {
+       "path": "tests/round.rs",
+       "lines": [
+        "use calc::round::half_even;",
+        "",
+        "#[test]",
+        "fn half_goes_to_even() {",
+        "    assert_eq!(half_even(3), 2);",
+        "}"
+       ]
+      },
+      {
+       "path": "specs/overflow.md",
+       "lines": [
+        "# Overflow",
+        "",
+        "An addition that overflows must be refused. `checked_sum` in `src/lib.rs` does this."
+       ]
+      },
+      {
+       "path": "specs/numeric.json",
+       "lines": [
+        "{",
+        "  \"version\": \"toy-1.0.0\",",
+        "  \"rounding\": \"ties to even\",",
+        "  \"range\": [-8, 8]",
+        "}"
+       ]
+      },
+      {
+       "path": "claims/claims.json",
+       "lines": [
+        "{",
+        "  \"claims\": [",
+        "    {\"id\": \"claim:sum-refuses-overflow\", \"statement\": \"checked_sum refuses overflow in the listed cases.\"},",
+        "    {\"id\": \"claim:half-even-is-exact\", \"statement\": \"half_even rounds every listed case to even.\"},",
+        "    {\"id\": \"claim:sum-hides-inputs\", \"statement\": \"checked_sum reveals nothing about its inputs.\"}",
+        "  ],",
+        "  \"sources\": [",
+        "    {\"id\": \"source:adder-note\", \"statement\": \"An invented note says that the sum hides its inputs.\"}",
+        "  ],",
+        "  \"runs\": [",
+        "    {\"id\": \"run:sum-cases\", \"outcome\": \"PASS\"},",
+        "    {\"id\": \"run:sum-cases-again\", \"outcome\": \"PASS\"},",
+        "    {\"id\": \"run:half-even-cases\", \"outcome\": \"PASS\"},",
+        "    {\"id\": \"run:half-even-other-cases\", \"outcome\": \"FAIL\"}",
+        "  ]",
+        "}"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "r2",
+     "files": [
+      {
+       "path": "src/lib.rs",
+       "lines": [
+        "//! Spec: specs/overflow.md",
+        "pub mod round;",
+        "",
+        "/// Adds two numbers and refuses overflow.",
+        "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {",
+        "    let (sum, carry) = a.overflowing_add(b);",
+        "    if carry { None } else { Some(sum) }",
+        "}",
+        "",
+        "pub fn total(values: &[u64]) -> Option<u64> {",
+        "    values.iter().try_fold(0, |a, b| checked_sum(a, *b))",
+        "}",
+        "",
+        "#[cfg(feature = \"fast\")]",
+        "pub fn quick_total(values: &[u64]) -> Option<u64> {",
+        "    total(values)",
+        "}"
+       ]
+      },
+      {
+       "path": "src/round.rs",
+       "lines": [
+        "pub const RANGE: (i64, i64) = (-8, 7);",
+        "",
+        "pub trait Rounds {",
+        "    fn apply(&self, n: i64) -> i64;",
+        "}",
+        "",
+        "pub struct Half;",
+        "",
+        "impl Rounds for Half {",
+        "    fn apply(&self, n: i64) -> i64 {",
+        "        ties_even(n)",
+        "    }",
+        "}",
+        "",
+        "/// Mode: ties_to_even",
+        "pub fn ties_even(n: i64) -> i64 {",
+        "    (n + ((n >> 1) & 1)) >> 1",
+        "}"
+       ]
+      },
+      {
+       "path": "tests/round.rs",
+       "lines": null
+      },
+      {
+       "path": "specs/numeric.json",
+       "lines": [
+        "{",
+        "  \"version\": \"toy-1.0.0\",",
+        "  \"rounding\": \"ties to even\",",
+        "  \"range\": [-8, 7]",
+        "}"
+       ]
+      }
+     ]
+    }
+   ],
+   "contracts": [
+    {
+     "id": "numeric",
+     "path": "specs/numeric.json",
+     "version": "\"version\": \"([^\"]+)\""
+    }
+   ],
+   "rules": [
+    {
+     "contract": "numeric",
+     "about": "rounding",
+     "name": "spec",
+     "path": "specs/numeric.json",
+     "pattern": "\"rounding\": \"ties to (\\w+)\"",
+     "value": {
+      "type": "rounding",
+      "map": [
+       {
+        "text": "even",
+        "value": "nearest_ties_even"
+       }
+      ]
+     },
+     "role": null,
+     "covers": []
+    },
+    {
+     "contract": "numeric",
+     "about": "range",
+     "name": "spec",
+     "path": "specs/numeric.json",
+     "pattern": "\"range\": \\[(-?\\d+), (-?\\d+)\\]",
+     "value": {
+      "type": "interval",
+      "unit": "one",
+      "stage": "input"
+     },
+     "role": null,
+     "covers": []
+    },
+    {
+     "contract": "numeric",
+     "about": "rounding",
+     "name": "host",
+     "path": "src/round.rs",
+     "pattern": "Mode: ties_to_(\\w+)\\npub fn \\w+[^{]*\\{[^}]*\\}",
+     "value": {
+      "type": "rounding",
+      "map": [
+       {
+        "text": "even",
+        "value": "nearest_ties_even"
+       }
+      ]
+     },
+     "role": "implementation",
+     "covers": []
+    },
+    {
+     "contract": "numeric",
+     "about": "range",
+     "name": "host",
+     "path": "src/round.rs",
+     "pattern": "RANGE: \\(i64, i64\\) = \\((-?\\d+), (-?\\d+)\\)",
+     "value": {
+      "type": "interval",
+      "unit": "one",
+      "stage": "input"
+     },
+     "role": "implementation",
+     "covers": []
+    },
+    {
+     "contract": "numeric",
+     "about": "half",
+     "name": "test",
+     "path": "tests/round.rs",
+     "pattern": "^fn half_goes_to_even.*?^\\}",
+     "value": {
+      "type": "check",
+      "coverage": "sampled"
+     },
+     "role": "test",
+     "covers": [
+      "rounding"
+     ]
+    }
+   ],
+   "obligations": [
+    {
+     "contract": "numeric",
+     "name": "rounding-is-total",
+     "statement": "Every input in range has one rounded result.",
+     "depends": [
+      "rounding",
+      "range"
+     ],
+     "discharged": [
+      {
+       "node": "numeric:test/half",
+       "method": "sampled_test"
+      }
+     ]
+    }
+   ],
+   "claims": {
+    "nodes": [
+     {
+      "id": "claim:sum-refuses-overflow",
+      "kind": "proposition",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "overflow_is_refused",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": null,
+      "outcome": null,
+      "limitations": [
+       "Two inputs only."
+      ]
+     },
+     {
+      "id": "claim:half-even-is-exact",
+      "kind": "proposition",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:rounder",
+       "revision": "v1",
+       "predicate": "half_is_even",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": null,
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "claim:sum-hides-inputs",
+      "kind": "proposition",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "inputs_are_hidden",
+       "property": "security",
+       "quantifier": "forall",
+       "parameters": [
+        {
+         "name": "x",
+         "values": null
+        }
+       ]
+      },
+      "method": null,
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "source:adder-note",
+      "kind": "research_source",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "inputs_are_hidden",
+       "property": "security",
+       "quantifier": "forall",
+       "parameters": [
+        {
+         "name": "x",
+         "values": null
+        }
+       ]
+      },
+      "method": "statement",
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "code:checked-sum",
+      "kind": "implementation",
+      "place": {
+       "path": "src/lib.rs",
+       "symbol": "checked_sum"
+      },
+      "author": "worker:agent",
+      "scope": null,
+      "method": null,
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "code:half-even",
+      "kind": "implementation",
+      "place": {
+       "path": "src/round.rs",
+       "symbol": "half_even"
+      },
+      "author": "worker:agent",
+      "scope": null,
+      "method": null,
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "spec:overflow",
+      "kind": "specification",
+      "place": {
+       "path": "specs/overflow.md",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "overflow_is_refused",
+       "property": "definition",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": "specification",
+      "outcome": null,
+      "limitations": []
+     },
+     {
+      "id": "run:sum-cases",
+      "kind": "observation",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "overflow_is_refused",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": "test",
+      "outcome": "PASS",
+      "limitations": []
+     },
+     {
+      "id": "run:sum-cases-again",
+      "kind": "reproduction",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:other",
+      "scope": {
+       "subject": "synthetic:adder",
+       "revision": "v1",
+       "predicate": "overflow_is_refused",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": "test",
+      "outcome": "PASS",
+      "limitations": []
+     },
+     {
+      "id": "run:half-even-cases",
+      "kind": "observation",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:agent",
+      "scope": {
+       "subject": "synthetic:rounder",
+       "revision": "v1",
+       "predicate": "half_is_even",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": "test",
+      "outcome": "PASS",
+      "limitations": []
+     },
+     {
+      "id": "run:half-even-other-cases",
+      "kind": "observation",
+      "place": {
+       "path": "claims/claims.json",
+       "symbol": null
+      },
+      "author": "worker:other",
+      "scope": {
+       "subject": "synthetic:rounder",
+       "revision": "v1",
+       "predicate": "half_is_even",
+       "property": "arithmetic",
+       "quantifier": "cases",
+       "parameters": [
+        {
+         "name": "x",
+         "values": [
+          1,
+          2
+         ]
+        }
+       ]
+      },
+      "method": "test",
+      "outcome": "FAIL",
+      "limitations": []
+     }
+    ],
+    "edges": [
+     {
+      "relation": "supports",
+      "from": "run:sum-cases",
+      "to": "claim:sum-refuses-overflow",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "reproduces",
+      "from": "run:sum-cases-again",
+      "to": "run:sum-cases",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "depends_on",
+      "from": "run:sum-cases",
+      "to": "code:checked-sum",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "depends_on",
+      "from": "code:checked-sum",
+      "to": "spec:overflow",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "supports",
+      "from": "run:half-even-cases",
+      "to": "claim:half-even-is-exact",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "supports",
+      "from": "run:half-even-other-cases",
+      "to": "claim:half-even-is-exact",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "depends_on",
+      "from": "run:half-even-cases",
+      "to": "code:half-even",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "supports",
+      "from": "source:adder-note",
+      "to": "claim:sum-hides-inputs",
+      "seen_at": "r1"
+     },
+     {
+      "relation": "depends_on",
+      "from": "claim:sum-hides-inputs",
+      "to": "code:checked-sum",
+      "seen_at": "r1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "example.invalid/synthetic/os",
+   "features": [],
+   "revisions": [
+    {
+     "name": "r1",
+     "files": [
+      {
+       "path": "Cargo.toml",
+       "lines": [
+        "[package]",
+        "name = \"kernel\"",
+        "[dependencies]",
+        "calc = { git = \"https://example.invalid/synthetic/core\", rev = \"bd6436cdf5f377ca4fdc8f4f6f1410936476dde9\" }"
+       ]
+      },
+      {
+       "path": "src/lib.rs",
+       "lines": [
+        "pub mod frames;",
+        "",
+        "/// The kernel's own copy. It saturates, unlike the one in Core.",
+        "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {",
+        "    Some(a.saturating_add(b))",
+        "}"
+       ]
+      },
+      {
+       "path": "src/frames.rs",
+       "lines": [
+        "use calc::total;",
+        "",
+        "pub fn frames_needed(sizes: &[u64]) -> Option<u64> {",
+        "    total(sizes)",
+        "}",
+        "",
+        "pub fn banner() -> &'static str {",
+        "    \"ready\"",
+        "}"
+       ]
+      },
+      {
+       "path": "docs/boot.md",
+       "lines": [
+        "# Boot",
+        "",
+        "`banner` is printed after the loader hands over."
+       ]
+      }
+     ]
+    }
+   ],
+   "contracts": [],
+   "rules": [],
+   "obligations": [],
+   "claims": {
+    "nodes": [],
+    "edges": []
+   }
+  }
+ ],
+ "grants": [
+  {
+   "repository": "example.invalid/synthetic/core",
+   "paths": [
+    "Cargo.toml",
+    "claims/claims.json",
+    "specs/numeric.json",
+    "specs/overflow.md",
+    "src/lib.rs",
+    "src/round.rs",
+    "tests/round.rs",
+    "tests/sum.rs"
+   ],
+   "operations": [
+    "rag",
+    "retrieval"
+   ],
+   "principals": [
+    "worker:reader"
+   ],
+   "purposes": [
+    "engineering"
+   ],
+   "effect": "permit"
+  },
+  {
+   "repository": "example.invalid/synthetic/os",
+   "paths": null,
+   "operations": [
+    "rag",
+    "retrieval"
+   ],
+   "principals": [
+    "worker:reader"
+   ],
+   "purposes": [
+    "engineering"
+   ],
+   "effect": "permit"
+  }
+ ]
+}

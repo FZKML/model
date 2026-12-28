@@ -1,5 +1,6 @@
 """Revision-bound static index of the FZKML product repositories (#13)."""
 
+from .across import across, pins, repository_of, upgrade
 from .drift import dangling, drift
 from .impact import explain, history
 from .index import (
@@ -26,6 +27,7 @@ __all__ = [
     "MemorySource",
     "RefTracker",
     "Refresh",
+    "across",
     "build",
     "compare",
     "dangling",
@@ -33,7 +35,10 @@ __all__ = [
     "drift",
     "explain",
     "history",
+    "pins",
     "refresh",
+    "repository_of",
     "selection",
     "stale_keys",
+    "upgrade",
 ]
