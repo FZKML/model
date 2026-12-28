@@ -1,0 +1,200 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:6badea3988f7c8937393f547e213a12d325f89fb1b5740d3f72dc66b8621cda3",
+    "inputs": [
+      {
+        "digest": "sha256:a913c5797e9a63d72b7e4e9734f14d482c586b17a35b2014184ca1c6c5d08610",
+        "id": "metadata:40833d4eeed720c7985cc86f9cd1e1b0",
+        "revision": "1",
+        "role": "metadata"
+      }
+    ],
+    "kind": "semantic_overlay.report",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:620723a34f8ea54d91f35065815a45d26526a5ce64480cf63a95e296b6e0ed5f",
+      "id": "overlay:6150aebee3defd47efd617df994aa691"
+    }
+  },
+  "payload": {
+    "build": {
+      "lockfile": {
+        "blob": "298a9e77abc046988a5a3c8f09f57bd98c72d572",
+        "path": "Cargo.lock"
+      },
+      "repository": {
+        "commit": "b5a120c0de8b86e88e70f0d976a52157da9f6802",
+        "id": "example.invalid/synthetic/core",
+        "tree": "9f37366b1898e7cae8f60ae70a699e2e226a7209"
+      },
+      "selection": {
+        "cfg": [
+          {
+            "flag": "test",
+            "value": true
+          }
+        ],
+        "features": [
+          {
+            "features": [
+              "fast"
+            ],
+            "package": "calc"
+          }
+        ]
+      },
+      "target": {
+        "standard_library": "core",
+        "triple": "x86_64-unknown-none"
+      },
+      "tests": true,
+      "toolchain": {
+        "commit": "abababababababababababababababababababab",
+        "release": "1.99.0-synthetic"
+      }
+    },
+    "counts": {
+      "activity_decided": 1,
+      "added": 12,
+      "confirmed": 12,
+      "generated": 6,
+      "joined": 19,
+      "refuted": 11
+    },
+    "foreign": [
+      {
+        "abi": "C",
+        "direction": "export",
+        "name": "enter_0",
+        "symbol": "example.invalid/synthetic/core#item:calc::m0::enter_0"
+      },
+      {
+        "abi": "C",
+        "direction": "import",
+        "name": "host_halt_0",
+        "symbol": "example.invalid/synthetic/core#item:calc::m0::host_halt_0"
+      }
+    ],
+    "gaps": [],
+    "generated": [
+      {
+        "by": "derive",
+        "generator": "Clone",
+        "symbol": "example.invalid/synthetic/core#generated:calc::m0::impl Clone for Line"
+      },
+      {
+        "by": "derive",
+        "generator": "Clone",
+        "symbol": "example.invalid/synthetic/core#generated:calc::m0::impl Clone for Ring"
+      },
+      {
+        "by": "derive",
+        "generator": "Clone",
+        "symbol": "example.invalid/synthetic/core#generated:calc::m0::impl Clone for Square"
+      },
+      {
+        "by": "macro",
+        "generator": "calc::m0::make",
+        "symbol": "example.invalid/synthetic/core#generated:calc::m0::seven"
+      },
+      {
+        "by": "macro",
+        "generator": "calc[test t0]::cases",
+        "symbol": "example.invalid/synthetic/core#generated:calc[test t0]::one"
+      },
+      {
+        "by": "macro",
+        "generator": "calc[test t0]::cases",
+        "symbol": "example.invalid/synthetic/core#generated:calc[test t0]::two"
+      }
+    ],
+    "joined_index": "sha256:6150aebee3defd47efd617df994aa691e4a8362945ea727348b6f53b90fcc684",
+    "limitations": [
+      "The metadata is synthetic. No compiler was run.",
+      "It holds for one build only. Other features, targets and toolchains can differ.",
+      "A build that succeeds is no proof, no test result and no review of unsafe code.",
+      "Metadata for a target does not show how that target behaves when it runs.",
+      "A generated symbol cites what caused it, not lines of its own."
+    ],
+    "packages": [
+      "calc"
+    ],
+    "refuted": [
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_any",
+        "target": "example.invalid/synthetic/core#item:calc::m0::Ring::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_list",
+        "target": "example.invalid/synthetic/core#item:calc::m0::<Line as Area>::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_list",
+        "target": "example.invalid/synthetic/core#item:calc::m0::<Square as Area>::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_list",
+        "target": "example.invalid/synthetic/core#item:calc::m0::Area::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_list",
+        "target": "example.invalid/synthetic/core#item:calc::m0::Ring::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_ring",
+        "target": "example.invalid/synthetic/core#item:calc::m0::<Line as Area>::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_ring",
+        "target": "example.invalid/synthetic/core#item:calc::m0::<Square as Area>::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_ring",
+        "target": "example.invalid/synthetic/core#item:calc::m0::Area::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_square",
+        "target": "example.invalid/synthetic/core#item:calc::m0::<Line as Area>::area"
+      },
+      {
+        "confidence": "name-only",
+        "source": "example.invalid/synthetic/core#item:calc::m0::of_square",
+        "target": "example.invalid/synthetic/core#item:calc::m0::Ring::area"
+      },
+      {
+        "confidence": "ambiguous",
+        "source": "example.invalid/synthetic/core#item:calc::m0::use_seven",
+        "target": "example.invalid/synthetic/core#item:calc::m0::mode~d178488f"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "static_index": "sha256:643d88378afda9331e69e41ef78c014497a730049dae34adb1c4255a3a071695"
+  }
+}

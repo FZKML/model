@@ -1,0 +1,859 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:synthetic-compiler",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:9de2a2f7207b897b29860a92a13b088a13cd2e47cd8e2b966462dd6cfd63a0b1",
+    "inputs": [],
+    "kind": "semantic_overlay.metadata",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:22cbb7e7e4ca6268363fe1386e98db35d98ab56b3f0586b089d30c7807c4293d",
+      "id": "metadata:40833d4eeed720c7985cc86f9cd1e1b0"
+    }
+  },
+  "payload": {
+    "build": {
+      "lockfile": {
+        "blob": "298a9e77abc046988a5a3c8f09f57bd98c72d572",
+        "path": "Cargo.lock"
+      },
+      "repository": {
+        "commit": "main",
+        "id": "example.invalid/synthetic/core",
+        "tree": "9f37366b1898e7cae8f60ae70a699e2e226a7209"
+      },
+      "selection": {
+        "cfg": [
+          {
+            "flag": "test",
+            "value": true
+          }
+        ],
+        "features": [
+          {
+            "features": [
+              "fast"
+            ],
+            "package": "calc"
+          }
+        ]
+      },
+      "target": {
+        "standard_library": "core",
+        "triple": "x86_64-unknown-none"
+      },
+      "tests": true,
+      "toolchain": {
+        "commit": "abababababababababababababababababababab",
+        "release": "1.99.0-synthetic"
+      }
+    },
+    "dependencies": [
+      {
+        "features": [],
+        "name": "quick",
+        "package": "calc",
+        "section": "dependencies",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "version": "1.2.0"
+      }
+    ],
+    "items": [
+      {
+        "digest": "sha256:bbfe3f75e07af0ca75f48c8ecaf124a34b3f5a0d6477100e9f965bd6344d8cf8",
+        "foreign": null,
+        "id": "calc:0",
+        "implements": null,
+        "kind": "trait",
+        "name": "calc::m0::Area",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              1,
+              3
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:f2d9a0731d67d17d26094b62a9084e3a4652eb825702ff4f1c53ca05ea0f0494",
+        "foreign": null,
+        "id": "calc:1",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::Area::area",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              2,
+              2
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:b47e3e8cf21d695ca90397d80ca3fe68eaf32b765ae2d9aa2f3cbcb2d15ecf01",
+        "foreign": null,
+        "id": "calc:2",
+        "implements": null,
+        "kind": "struct",
+        "name": "calc::m0::Square",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              4,
+              5
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:ec2af69d031353909e7a85b84b229f86ca7a6ec3321dbc09ee6d18d336e11441",
+        "foreign": null,
+        "id": "calc:3",
+        "implements": null,
+        "kind": "impl",
+        "name": "calc::m0::impl Clone for Square",
+        "origin": {
+          "by": "derive",
+          "generator": "Clone",
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              4,
+              5
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:dbee950f246e8efb201aeb02df95b10887f58a1bc12eff320f50ed94111b1a38",
+        "foreign": null,
+        "id": "calc:4",
+        "implements": "calc:1",
+        "kind": "fn",
+        "name": "calc::m0::<Square as Area>::area",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              7,
+              9
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:f103f2d86815a8dcb816d25cb24da0cea11f4c3d80ab754ffc9b2bc90a6d21a9",
+        "foreign": null,
+        "id": "calc:5",
+        "implements": null,
+        "kind": "struct",
+        "name": "calc::m0::Line",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              11,
+              12
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:1fbc1d93bcce2c2e827de9a0e1eb2e7b32b933530b340c08750e53ba103741ed",
+        "foreign": null,
+        "id": "calc:6",
+        "implements": null,
+        "kind": "impl",
+        "name": "calc::m0::impl Clone for Line",
+        "origin": {
+          "by": "derive",
+          "generator": "Clone",
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              11,
+              12
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:fa6f9df63713cba9c47572458da99ebc684ec28d072db1339951bfdec1d6b835",
+        "foreign": null,
+        "id": "calc:7",
+        "implements": "calc:1",
+        "kind": "fn",
+        "name": "calc::m0::<Line as Area>::area",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              14,
+              16
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:f3c6a1b6fc37b645cc6576cbbfebb66375329656223409ec27ef88dd561dfc2e",
+        "foreign": null,
+        "id": "calc:8",
+        "implements": null,
+        "kind": "struct",
+        "name": "calc::m0::Ring",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              18,
+              19
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:9773baa09ddf8a0c43577bbc0c1e7efd1664a1ebc9d119162dd3ed89c6459514",
+        "foreign": null,
+        "id": "calc:9",
+        "implements": null,
+        "kind": "impl",
+        "name": "calc::m0::impl Clone for Ring",
+        "origin": {
+          "by": "derive",
+          "generator": "Clone",
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              18,
+              19
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:2c6b24d196368631a9f562d4eb8e73214ed51cbedafae23a0de167113b174775",
+        "foreign": null,
+        "id": "calc:10",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::Ring::area",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              21,
+              23
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:c85f9073685c1c257fa9aec64425910789b30f65402e7057e163a9e47af2a2ee",
+        "foreign": null,
+        "id": "calc:11",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::of_square",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              25,
+              27
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:03774e9c1ac30632c6f0ec1fbf6a7b83790ad43833daca2bd35c2a889ce0c3aa",
+        "foreign": null,
+        "id": "calc:12",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::of_ring",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              28,
+              30
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:bb9fa8ab122a6e92e0c94f34b2cc02175ee080b09e224276f41c8d0e3118d793",
+        "foreign": null,
+        "id": "calc:13",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::of_any",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              31,
+              33
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:ea75c0632e1fcbf69bec1d863c99ee6b1f258cef0952519615b767745d385277",
+        "foreign": null,
+        "id": "calc:14",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::of_list",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              34,
+              36
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:2df88ca9bcc8f3f059fa4449f8188b5b8e2c9423eb2924165754728ef22f5913",
+        "foreign": null,
+        "id": "calc:15",
+        "implements": null,
+        "kind": "macro",
+        "name": "calc::m0::make",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              37,
+              41
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:18684840984c738429f25a15dc8a3588bf55f83859ee652cb521d0b5f1119b20",
+        "foreign": null,
+        "id": "calc:16",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::seven",
+        "origin": {
+          "by": "macro",
+          "generator": "calc::m0::make",
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              42,
+              42
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:0808b82da47275c0647000869f8da1e0d14832f020f9ec6ea84f3a787910be76",
+        "foreign": null,
+        "id": "calc:17",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::use_seven",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              43,
+              45
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:cc7b5904c9244dfa40972e05dd3ea4e63c72639f9a1397af1cf405bbe9c707af",
+        "foreign": null,
+        "id": "calc:18",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::mode",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              46,
+              47
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:fedd032244ef181b9d5b8ee053b9d30eb46d8cc8ebf25e5dcd01c1e9ce0773f5",
+        "foreign": null,
+        "id": "calc:19",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::halt",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              50,
+              51
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:029507badb6c1da6cdd6f932d44e5e5d721aafec46a95e13de8276ed64da5e58",
+        "foreign": {
+          "abi": "C",
+          "direction": "import",
+          "symbol": "host_halt_0"
+        },
+        "id": "calc:20",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::host_halt_0",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              53,
+              53
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": false,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:4210d30f74bb32fc2638dff51c988cf5a6e3f4f409c030fd73b3b6a6f85dee8a",
+        "foreign": {
+          "abi": "C",
+          "direction": "export",
+          "symbol": "enter_0"
+        },
+        "id": "calc:21",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc::m0::enter_0",
+        "origin": {
+          "place": {
+            "blob": "3c3b1e770f604235f560a320f549c58b7aac03ec",
+            "path": "src/m0.rs",
+            "span": [
+              55,
+              58
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": false
+      },
+      {
+        "digest": "sha256:e259d5295eb8768a300d8c53cb2e12438d0b78c3970dc0a309e577834706d31d",
+        "foreign": null,
+        "id": "calc:22",
+        "implements": null,
+        "kind": "macro",
+        "name": "calc[test t0]::cases",
+        "origin": {
+          "place": {
+            "blob": "f419628d7ada9054f773b88462dd06467a33724a",
+            "path": "tests/t0.rs",
+            "span": [
+              2,
+              6
+            ]
+          },
+          "type": "source"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "partial",
+        "test": true
+      },
+      {
+        "digest": "sha256:e71928767925161a0f22e447215133f305683710ec5200d14a1fae791575e979",
+        "foreign": null,
+        "id": "calc:23",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc[test t0]::one",
+        "origin": {
+          "by": "macro",
+          "generator": "calc[test t0]::cases",
+          "place": {
+            "blob": "f419628d7ada9054f773b88462dd06467a33724a",
+            "path": "tests/t0.rs",
+            "span": [
+              7,
+              7
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": true
+      },
+      {
+        "digest": "sha256:4ecb30d7ab5e7b817acbf91cf091e2afa91e6c8b8c872e40ef110e0dcfa4ed54",
+        "foreign": null,
+        "id": "calc:24",
+        "implements": null,
+        "kind": "fn",
+        "name": "calc[test t0]::two",
+        "origin": {
+          "by": "macro",
+          "generator": "calc[test t0]::cases",
+          "place": {
+            "blob": "f419628d7ada9054f773b88462dd06467a33724a",
+            "path": "tests/t0.rs",
+            "span": [
+              7,
+              7
+            ]
+          },
+          "type": "generated"
+        },
+        "package": "calc",
+        "public": true,
+        "references": "complete",
+        "test": true
+      }
+    ],
+    "origin": "synthetic",
+    "packages": [
+      {
+        "name": "calc",
+        "version": "0.1.0"
+      }
+    ],
+    "references": [
+      {
+        "external": "core::clone::Clone",
+        "name": "Clone",
+        "place": null,
+        "source": "calc:3",
+        "status": "resolved",
+        "targets": [],
+        "via": "path"
+      },
+      {
+        "external": "core::clone::Clone",
+        "name": "Clone",
+        "place": null,
+        "source": "calc:6",
+        "status": "resolved",
+        "targets": [],
+        "via": "path"
+      },
+      {
+        "external": "core::clone::Clone",
+        "name": "Clone",
+        "place": null,
+        "source": "calc:9",
+        "status": "resolved",
+        "targets": [],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "Square",
+        "place": null,
+        "source": "calc:11",
+        "status": "resolved",
+        "targets": [
+          "calc:2"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "area",
+        "place": null,
+        "source": "calc:11",
+        "status": "resolved",
+        "targets": [
+          "calc:4"
+        ],
+        "via": "trait_method"
+      },
+      {
+        "external": null,
+        "name": "Ring",
+        "place": null,
+        "source": "calc:12",
+        "status": "resolved",
+        "targets": [
+          "calc:8"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "area",
+        "place": null,
+        "source": "calc:12",
+        "status": "resolved",
+        "targets": [
+          "calc:10"
+        ],
+        "via": "method"
+      },
+      {
+        "external": null,
+        "name": "Area",
+        "place": null,
+        "source": "calc:13",
+        "status": "resolved",
+        "targets": [
+          "calc:0"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "area",
+        "place": null,
+        "source": "calc:13",
+        "status": "ambiguous",
+        "targets": [
+          "calc:4",
+          "calc:7"
+        ],
+        "via": "trait_method"
+      },
+      {
+        "external": "quick::List::area",
+        "name": "area",
+        "place": null,
+        "source": "calc:14",
+        "status": "resolved",
+        "targets": [],
+        "via": "method"
+      },
+      {
+        "external": null,
+        "name": "seven",
+        "place": null,
+        "source": "calc:17",
+        "status": "resolved",
+        "targets": [
+          "calc:16"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "mode",
+        "place": null,
+        "source": "calc:17",
+        "status": "resolved",
+        "targets": [
+          "calc:18"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "host_halt",
+        "place": null,
+        "source": "calc:21",
+        "status": "resolved",
+        "targets": [
+          "calc:20"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "use_seven",
+        "place": null,
+        "source": "calc:23",
+        "status": "resolved",
+        "targets": [
+          "calc:17"
+        ],
+        "via": "path"
+      },
+      {
+        "external": null,
+        "name": "use_seven",
+        "place": null,
+        "source": "calc:24",
+        "status": "resolved",
+        "targets": [
+          "calc:17"
+        ],
+        "via": "path"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "tools": [
+      {
+        "output": "sha256:05f7288c2147b339f7644315592de01b75b706e906ee91a3a9222396a777a75b",
+        "status": "complete",
+        "tool": "cargo_metadata"
+      },
+      {
+        "output": "sha256:85d2c8dfff678e687c77b646fcd0a083b0da0a17943ed2e2e9d3b30e512a06a5",
+        "status": "complete",
+        "tool": "rustc"
+      },
+      {
+        "output": "sha256:95a57ac2af75df36a395a4c55cfea6e59f9502a96031a60fcba225d565e06c56",
+        "status": "complete",
+        "tool": "rustdoc"
+      }
+    ]
+  }
+}
