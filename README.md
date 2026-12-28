@@ -27,6 +27,7 @@ python3 tools/check.py
 |---|---|
 | Record format, digests, versions, failure codes | [docs/contracts/envelope.md](docs/contracts/envelope.md) |
 | Synthetic fixtures | [docs/contracts/fixtures.md](docs/contracts/fixtures.md) |
+| Rehearsing merges before they happen | [docs/contracts/integration.md](docs/contracts/integration.md) |
 | Which issue owns which path | [docs/architecture/module-ownership.md](docs/architecture/module-ownership.md) |
 | Decisions and their reasons | [docs/adr/](docs/adr/) |
 | Evidence receipts | [docs/evidence/README.md](docs/evidence/README.md) |

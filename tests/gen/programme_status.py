@@ -1,5 +1,7 @@
 """Programme status fixtures (#147). The programme, its history and its pull requests are invented."""
 
+from typing import Any
+
 from fzkml_common import Record
 from programme_status import build as build_report
 from programme_support import Programme, plan
@@ -20,14 +22,37 @@ def _records() -> dict[str, Record]:
     return {"plan": written, "snapshot": snapshot, "report": build_report(snapshot, written)}
 
 
+def _first(record: Record, *added: str) -> Record:
+    """As version 1.0.0 had it, without what came later. Old files stay readable."""
+    old = copy(record)
+    old["payload"]["schema_version"] = "1.0.0"
+
+    def strip(value: Any) -> None:
+        if isinstance(value, dict):
+            for key in added:
+                value.pop(key, None)
+        for item in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+            strip(item)
+
+    strip(old["payload"])
+    return reseal(old)
+
+
 def build() -> dict[str, bytes]:
     records = _records()
+    classes = "implementation", "waits_for", "decisions", "real_evidence", "classes", "committed_at"
     titled, shipped, accepted = copy(records["snapshot"]), copy(records["snapshot"]), copy(records["report"])
     titled["payload"]["pulls"][0]["title"] = "Invented title"
     shipped["payload"]["pulls"][0]["state"] = "SHIPPED"
     accepted["payload"]["issues"][0]["acceptance"] = "ACCEPTED"
+    merged = copy(records["report"])
+    del merged["payload"]["classes"]["acceptance_evidence_missing"]
     files = {
         "valid/plan.json": records["plan"], "valid/snapshot.json": records["snapshot"], "valid/report.json": records["report"],
+        "valid/plan-first-version.json": _first(records["plan"], *classes),
+        "valid/snapshot-first-version.json": _first(records["snapshot"], "committed_at", "carried_by", "after_base"),
+        "valid/report-first-version.json": _first(records["report"], *classes),
+        "invalid/schema_violation--report-that-hides-missing-evidence.json": reseal(merged),
         "invalid/unknown_field--snapshot-with-a-title.json": reseal(titled),
         "invalid/schema_violation--snapshot-with-unknown-state.json": reseal(shipped),
         "invalid/schema_violation--report-that-accepts.json": reseal(accepted),

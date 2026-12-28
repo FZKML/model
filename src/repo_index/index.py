@@ -36,6 +36,10 @@ class FactCache:
     def __init__(self):
         self._rows: dict[tuple[str, str], dict] = {}
         self.extracted: list[str] = []
+        self.linked = 0
+
+    def flush(self) -> None:
+        """All facts of one build have been read. `cache.PersistentCache` stores them now."""
 
     def get(self, source: Source, entry) -> dict:
         key = (entry.path, entry.oid)
@@ -49,9 +53,19 @@ class FactCache:
         self._rows = {k: v for k, v in self._rows.items() if k in live}
 
 
+@dataclass(frozen=True)
+class Outward:
+    """What a repository takes from outside, in words. The document keeps only digests of it."""
+
+    names: dict[str, frozenset[str]] = field(default_factory=dict)  # symbol key -> full paths
+    crates: dict[tuple[str, str], list[dict]] = field(default_factory=dict)  # (package, alias)
+    libraries: dict[str, str] = field(default_factory=dict)  # package -> library name
+
+
 @dataclass
 class Index:
     document: dict
+    outward: Outward = field(default_factory=Outward, repr=False, compare=False)
     symbols: dict[str, dict] = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -133,7 +147,7 @@ def build(
     source: Source, chosen: dict | None = None, cache: FactCache | None = None, scope: str = "main"
 ) -> Index:
     """Index one commit. `scope` separates a pull request overlay from main."""
-    chosen, cache = chosen or selection(), cache or FactCache()
+    chosen, cache = chosen or selection(), FactCache() if cache is None else cache
     facts, skipped, coverage = {}, [], defaultdict(Counter)
     for entry in source.entries:
         if entry.kind != "blob":
@@ -144,6 +158,8 @@ def build(
         coverage[row["class"]]["skipped" if row["skipped"] else "indexed"] += 1
         if row["skipped"]:
             skipped.append({"path": entry.path, "oid": entry.oid, "reason": row["skipped"]})
+    cache.flush()
+    cache.linked += 1
     linked = Linker(source.repo_id, source.entries, facts, chosen).run()
     for symbol in linked.symbols.values():
         symbol["aliases"] = sorted(set(symbol["aliases"]))
@@ -172,7 +188,8 @@ def build(
                 "Method calls are matched by name only and marked name-only.",
                 "An edge shows a textual reference, not that the code runs or is correct.",
             ],
-        }
+        },
+        Outward(linked.names, linked.crates, linked.libraries),
     )
 
 

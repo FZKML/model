@@ -6,12 +6,13 @@ import unittest
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from ci_collector import Journal, PolicySnapshot, Response
 from fzkml_common import ContractError, Ledger, canonical
 from gen.ci_event import CI, COMMIT, CPU
 from gen.ci_receipt import AFTER, BEFORE, END, START, World, policy
-from support import ContractTest
+from support import ContractTest, digest
 from test_ci_receipt import Collected
 
 RUN = "repos/FZKML/fzkml/actions/runs/101"
@@ -113,6 +114,68 @@ class Reading(Collected):
             world.artifacts = [{**item, "workflow_run": {**item["workflow_run"], **change}}]
             self.assertEqual(self.problems(world), ("CONTRADICTORY", ["artifact_from_another_run"]))
 
+    def test_an_artifact_that_does_not_name_its_run(self) -> None:
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False, "expires_at": None, "digest": None}
+        for source in (None, {}, {"id": 101}, {"head_sha": COMMIT}, {"id": None, "head_sha": COMMIT}):
+            world = World(CPU)
+            world.artifacts = [{**item, "workflow_run": source}]
+            self.assertEqual(self.problems(world), ("INCOMPLETE", ["artifact_source_unknown"]))
+
+    def test_incomplete_artifact_metadata(self) -> None:
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False, "expires_at": None,
+                "digest": digest("a")}
+        for field in ("id", "name", "size_in_bytes", "expired", "expires_at"):
+            world = World(CPU)
+            world.artifacts = [{key: value for key, value in item.items() if key != field}]
+            self.refused("malformed_metadata", world.collect)
+        for change in ({"digest": "sha1:00"}, {"size_in_bytes": None}, {"size_in_bytes": -1}, {"name": None}):
+            world = World(CPU)
+            world.artifacts = [{**item, **change}]
+            self.refused("schema_violation", world.collect)
+        # GitHub may state no digest. The receipt says so, and nothing can then rely on that artifact.
+        for without in ({**item, "digest": None}, {key: value for key, value in item.items() if key != "digest"}):
+            world = World(CPU)
+            world.artifacts = [without]
+            self.assertIsNone(world.collect()[0]["payload"]["artifacts"][0]["digest"])
+            self.assertEqual(self.outcome(world, expected_artifacts={"synthetic": digest("a")}),
+                             ("NO_DECISION", {"artifact_digest_mismatch"}))
+
+    def test_a_check_of_another_commit(self) -> None:
+        world = World(CPU)
+        world.other_checks = [world.check(1, "governance", "success", head="c" * 40)]
+        self.assertEqual(self.problems(world), ("CONTRADICTORY", ["check_from_another_commit"]))
+
+    def test_a_job_of_another_run(self) -> None:
+        world = World(CPU)
+        world.attempts[0]["jobs"][0]["run_id"] = 102
+        self.assertEqual(self.problems(world), ("CONTRADICTORY", ["job_from_another_attempt"]))
+
+    def test_a_run_that_ends_before_it_starts(self) -> None:
+        world = World(CPU)
+        run = world.run
+        with mock.patch.object(world, "run", lambda number: {**run(number), "updated_at": BEFORE}):
+            self.assertIn("run_ends_before_start", self.problems(world)[1])
+
+    def test_a_total_that_is_missing_or_no_number(self) -> None:
+        for name in ("attempts/1/jobs", "check-runs", "artifacts"):
+            for total in (None, "5"):
+                world = Changing(CPU)
+                world.artifacts = [{"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False,
+                                    "expires_at": None}]
+                world.after = lambda path, count, answer, name=name, total=total: (
+                    edited(answer, total_count=total) if path.endswith(name) else answer)
+                self.refused("malformed_metadata", world.collect)
+
+    def test_a_page_served_twice(self) -> None:
+        world = Changing(CPU)
+        world.page_limit = 2
+        pages: dict[str, Response] = {}
+        world.after = lambda path, count, answer: (
+            pages.setdefault(path, answer) if path.endswith("/jobs") else answer)
+        state, problems = self.problems(world)
+        self.assertEqual(state, "CONTRADICTORY")
+        self.assertIn("duplicate_job", problems)
+
     def test_two_apps_that_disagree_about_one_required_name(self) -> None:
         for conclusion, expected in (("failure", "NO_DECISION"), ("cancelled", "NO_DECISION"), ("success", "PASS")):
             world = World(CPU)
@@ -121,6 +184,32 @@ class Reading(Collected):
             outcome, reasons = self.outcome(world, receipt)
             self.assertEqual(outcome, expected)
             self.assertEqual("required_check_contradictory" in reasons, expected != "PASS")
+
+
+class Identity(Collected):
+    """Every attempt is of the same run: one repository, workflow, event, commit and tree."""
+
+    CHANGES: tuple[dict[str, Any], ...] = (
+        {"id": 102}, {"repository": {"id": 2, "full_name": "FZKML/fzkml"}}, {"workflow_id": 12},
+        {"path": ".github/workflows/other.yml"}, {"event": "schedule"}, {"head_sha": "c" * 40},
+        {"head_commit": {"tree_id": "f" * 40}}, {"head_commit": None},
+    )
+
+    def test_an_attempt_of_something_else(self) -> None:
+        for number in (1, 2):
+            for change in self.CHANGES:
+                world = Changing(CPU)
+                world.attempt()
+                world.after = lambda path, count, answer, change=change, number=number: (
+                    edited(answer, **change) if path == f"{RUN}/attempts/{number}" else answer)
+                self.refused("wrong_run", world.collect)
+
+    def test_a_run_of_another_repository(self) -> None:
+        world = World(CPU)
+        run = world.run
+        for repository, code in (({"id": 2, "full_name": "FZKML/fzkml"}, "wrong_run"), (None, "malformed_metadata")):
+            with mock.patch.object(world, "run", lambda number, it=repository: {**run(number), "repository": it}):
+                self.refused(code, world.collect)
 
 
 class WorkflowVersion(Collected):
@@ -186,6 +275,33 @@ class History(Collected):
         self.refused("earlier_attempt_missing", journal.record, [second])
         self.assertEqual(journal.attempts(101), [])
         self.assertEqual(journal.record([first, second]), 2)
+
+    def test_the_same_receipts_again(self) -> None:
+        receipts, ledger = failed_then_green().collect(), Ledger()
+        journal = Journal(ledger)
+        self.assertEqual(journal.record([*receipts, *receipts]), 2)
+        self.assertEqual(journal.record(failed_then_green().collect()), 0)
+        self.assertEqual(len(journal.attempts(101)), 2)
+
+    def test_each_attempt_that_did_not_finish_well(self) -> None:
+        """The run's own conclusion, one job's, and both. None of them passes, and a later success keeps the trace."""
+        for conclusion in ("cancelled", "timed_out", "action_required", "stale", "neutral"):
+            for run, job in ((conclusion, "success"), ("success", conclusion), (conclusion, conclusion)):
+                world = World(CPU)
+                world.attempts.clear()
+                world.attempt(run, proof=job)
+                world.attempt()
+                first, second = world.collect()
+                self.assertEqual(self.outcome(world, first)[0], "NO_DECISION")
+                self.assertIn("newer_attempt_exists", self.outcome(world, first)[1])
+                outcome, reasons = self.outcome(world, second)
+                self.assertEqual((outcome, "earlier_attempt_failed" in reasons), ("PASS", run != "success"))
+
+    def test_a_conclusion_that_github_adds_later(self) -> None:
+        world = World(CPU)
+        world.attempts.clear()
+        world.attempt("success", proof="brand_new")
+        self.refused("schema_violation", world.collect)
 
     def test_the_past_cannot_be_retold(self) -> None:
         world, journal = failed_then_green(), Journal(Ledger())

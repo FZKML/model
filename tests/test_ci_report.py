@@ -98,7 +98,7 @@ class Recording(ContractTest):
                 person = {"login": "synthetic-person", "email": "synthetic@example.invalid", "name": "synthetic-person", "id": 5, "type": "User"}
                 return {**super().run(number), "actor": person, "triggering_actor": person, "display_title": "synthetic-person said",
                         "head_commit": {**super().run(number)["head_commit"], "author": person, "message": "synthetic-person"},
-                        "repository": {"owner": person}, "head_repository": {"owner": person}}
+                        "repository": {**super().run(number)["repository"], "owner": person}, "head_repository": {"owner": person}}
 
             def check(self, *arguments: Any, **options: Any) -> dict[str, Any]:
                 return {**super().check(*arguments, **options), "output": {"text": "synthetic-person"}}

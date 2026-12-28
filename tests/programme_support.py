@@ -16,14 +16,17 @@ NAME = "synthetic.invalid/programme"
 def entry(issue: int, **changes: Any) -> dict[str, Any]:
     return {
         "issue": issue, "original": True, "title": f"Invented issue {issue}", "exists": "Invented code", "blocker": None,
-        "next_action": "Review it", "owner_role": "independent_reviewer", "depends_on": [], **changes,
+        "next_action": "Review it", "owner_role": "independent_reviewer", "depends_on": [],
+        "implementation": "none", "waits_for": ["review"], "decisions": [], "real_evidence": None, **changes,
     }
 
 
-def plan(issues: Iterable[int] = (1, 2), replacements: Iterable[tuple[int, int]] = (), **changes: Any) -> Record:
+def plan(issues: Iterable[int] = (1, 2), replacements: Iterable[tuple[int, int]] = (), as_of: str = NOW,
+         decisions: Iterable[tuple[int, str]] = (), **changes: Any) -> Record:
     return seal_plan({
-        "schema_version": "1.0.0", "as_of": NOW, "issues": [entry(number, **changes) for number in issues],
+        "schema_version": "1.1.0", "as_of": as_of, "issues": [entry(number, **changes) for number in issues],
         "replacements": [{"pull": old, "by": new} for old, new in replacements],
+        "decisions": [{"decision": number, "title": f"Invented decision {number}", "state": state} for number, state in decisions],
     })
 
 
@@ -66,6 +69,12 @@ class History:
         head = self.head()
         self.git("checkout", "-q", "main")
         return head
+
+    def squash(self, name: str) -> str:
+        """GitHub's "squash and merge": one new commit on ``main`` with all changes of the branch."""
+        self.git("merge", "-q", "--squash", name)
+        self.git("commit", "-q", "-m", f"squash {name}")
+        return self.head()
 
     def merge(self, name: str, into: str = "main") -> str:
         self.git("checkout", "-q", into)

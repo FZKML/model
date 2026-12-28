@@ -5,17 +5,34 @@ python -m repo_index find    --repo … --git DIR --commit OID NAME [--dependent
 python -m repo_index impact  --repo … --git DIR --since OID --commit OID [NAME] [--json]
 python -m repo_index drift   --repo … --git DIR --commit OID [--since OID]
 python -m repo_index history --repo … --git DIR --commit OID NAME [--limit N]
+
+Each of them keeps extracted facts for the next run with: --cache FILE --cache-access NAME
+
+python -m repo_index cache size     FILE
+python -m repo_index cache clear    FILE
+python -m repo_index cache withdraw FILE --repo … [--blob OID …]
 """
 
 import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import canonical
+from fzkml_common import ContractError, canonical
 
-from . import FactCache, GitSource, build, dangling, dependents, drift, explain, history
+from . import (
+    FactCache,
+    GitSource,
+    build,
+    dangling,
+    dependents,
+    drift,
+    explain,
+    history,
+)
+from .cache import PersistentCache, clear
 
 
 def _short(key: str) -> str:
@@ -50,6 +67,21 @@ def _impact(report: dict[str, Any], name: str | None) -> None:
         print(f"note: {line}")
 
 
+def _cache(arguments: argparse.Namespace) -> None:
+    if arguments.action == "clear":
+        clear(arguments.file)
+        return
+    if not arguments.file.is_file():
+        raise ContractError("not_a_cache")
+    cache = PersistentCache(arguments.file, access="command-line", allowed=lambda repository, entry: False)
+    if arguments.action == "withdraw":
+        if not arguments.repo:
+            raise ContractError("repository_required")
+        print(json.dumps({"removed": cache.withdraw(arguments.repo, arguments.blob)}))
+    else:
+        print(json.dumps(cache.size()))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -59,6 +91,13 @@ def main() -> None:
         sub = commands.add_parser(name)
         for flag in ("--repo", "--git", "--commit"):
             sub.add_argument(flag, required=True)
+        sub.add_argument("--cache", type=Path, help="store extracted facts here. Naming it allows the storage")
+        sub.add_argument("--cache-access", default="private", help="who may use what is stored")
+    keeper = commands.add_parser("cache")
+    keeper.add_argument("action", choices=("size", "clear", "withdraw"))
+    keeper.add_argument("file", type=Path)
+    keeper.add_argument("--repo")
+    keeper.add_argument("--blob", action="append")
     commands.choices["build"].add_argument("--out", type=Path)
     commands.choices["find"].add_argument("name")
     commands.choices["find"].add_argument("--dependents", action="store_true")
@@ -69,7 +108,18 @@ def main() -> None:
     commands.choices["history"].add_argument("name")
     commands.choices["history"].add_argument("--limit", type=int, default=10)
     arguments = parser.parse_args()
-    cache = FactCache()
+    if arguments.command == "cache":
+        _cache(arguments)
+        return
+    if arguments.cache is None:
+        _run(arguments, FactCache())
+        return
+    cache = PersistentCache(arguments.cache, access=arguments.cache_access, allowed=lambda repository, entry: True)
+    _run(arguments, cache)
+    print(json.dumps({"cache": cache.counts()}), file=sys.stderr)
+
+
+def _run(arguments: argparse.Namespace, cache: FactCache) -> None:
 
     def at(commit: str) -> Any:
         return build(GitSource(arguments.repo, arguments.git, commit), cache=cache)

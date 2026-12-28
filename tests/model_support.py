@@ -37,8 +37,8 @@ def hashes(*records: str) -> bytes:
 
 
 class ModelWorld(RightsWorld):
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, store: str = ":memory:", ledger: str = ":memory:") -> None:
+        super().__init__(store, ledger)
         for name, controller in (("builder", "org-w"), ("impostor", "org-x")):
             principal = Principal(
                 BUILDER if name == "builder" else "builder:two", "execution",

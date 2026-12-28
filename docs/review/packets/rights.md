@@ -22,11 +22,13 @@ A review covers these commits only.
 - `DCO`
 - `LICENSE`
 - `schemas/rights/`
+- `src/engineering_query/`
 - `src/intake/`
 - `src/memory/`
 - `src/policy/`
 - `src/retrieval/`
 - `src/semantic_retrieval/`
+- `src/specialization_plan/`
 
 ## Expertise needed
 

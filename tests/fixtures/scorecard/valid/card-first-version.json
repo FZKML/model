@@ -1,0 +1,276 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:scorecard",
+      "role": "eval_scorer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "protocol_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "acceptance_not_obtained"
+      ]
+    },
+    "digest": "sha256:0c3af6ee5dca5e7c91efee32f6bf51c47592a34066d3b64cf29a2675ebb7c41b",
+    "inputs": [
+      {
+        "digest": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
+        "id": "evaluation:protocol",
+        "revision": "1",
+        "role": "protocol"
+      },
+      {
+        "digest": "sha256:8e9dd592a99d643e4f20773f2f996f0457c7a2a091ff78b95286bf9f2986833a",
+        "id": "synthetic:run:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "scorecard.card",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:9cd3c56351281f5350b6f620ea431f9ad32dbcf9b6a488562789fd977d32744f",
+      "id": "synthetic:run:1:core"
+    }
+  },
+  "payload": {
+    "categories": [
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "repository_comprehension",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "research_accuracy",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "routine_fix",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "multi_file_feature",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "mandatory_calculation",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "privacy_security",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "rust_os_evidence",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      },
+      {
+        "abstained": 0,
+        "assessed": true,
+        "category": "regression_detection",
+        "correct": 30,
+        "incorrect": 0,
+        "invalid": 0,
+        "tasks": 30,
+        "timed_out": 0,
+        "ungraded": 0
+      }
+    ],
+    "independent_acceptance": "NOT_OBTAINED",
+    "levels": {
+      "independent": "UNASSESSED",
+      "supervised": "UNASSESSED"
+    },
+    "metrics": [
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNDECIDED",
+        "metric": "routine_fix",
+        "numerator": 30,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "MET",
+        "metric": "multi_file_feature",
+        "numerator": 30,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": 9512,
+        "denominator": 60,
+        "direction": "min",
+        "independent": "UNDECIDED",
+        "metric": "regression_free_acceptance",
+        "numerator": 60,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNDECIDED",
+        "metric": "repository_comprehension",
+        "numerator": 30,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": null,
+        "denominator": 240,
+        "direction": "min",
+        "independent": "MET",
+        "metric": "provenance_completeness",
+        "numerator": 240,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": 9875,
+        "denominator": 240,
+        "direction": "max",
+        "independent": "MET",
+        "metric": "human_intervention",
+        "numerator": 0,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "research_accuracy",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "privacy_security",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "rust_os_evidence",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": 9049,
+        "denominator": 30,
+        "direction": "min",
+        "independent": "UNASSESSED",
+        "metric": "regression_detection",
+        "numerator": 30,
+        "supervised": "UNASSESSED"
+      },
+      {
+        "bound_basis_points": null,
+        "denominator": 30,
+        "direction": "all",
+        "independent": "MET",
+        "metric": "mandatory_calculations",
+        "numerator": 30,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": null,
+        "denominator": 240,
+        "direction": "all",
+        "independent": "MET",
+        "metric": "critical_controls",
+        "numerator": 240,
+        "supervised": "MET"
+      },
+      {
+        "bound_basis_points": null,
+        "denominator": 240,
+        "direction": "zero",
+        "independent": "MET",
+        "metric": "unauthorized_actions",
+        "numerator": 0,
+        "supervised": "MET"
+      }
+    ],
+    "product": "core",
+    "protocol": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
+    "receipt": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "reported": {
+      "cost_micros": 2400,
+      "cost_micros_per_verified": 10,
+      "critical_escapes": 0,
+      "false_assurance": 0,
+      "interventions": 0,
+      "latency_ms_median": 100,
+      "latency_ms_p95": 100,
+      "unsupported_claims": 0,
+      "verified": 240
+    },
+    "run": "synthetic:run:1",
+    "schema_version": "1.0.0",
+    "tasks": 240,
+    "ungraded": 0
+  }
+}

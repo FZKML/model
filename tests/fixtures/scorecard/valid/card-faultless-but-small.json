@@ -14,7 +14,7 @@
         "acceptance_not_obtained"
       ]
     },
-    "digest": "sha256:0c3af6ee5dca5e7c91efee32f6bf51c47592a34066d3b64cf29a2675ebb7c41b",
+    "digest": "sha256:51ea3303d93d9d9645222306e19076292f105251c798eba1c29561b00d4f5449",
     "inputs": [
       {
         "digest": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
@@ -35,7 +35,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:9cd3c56351281f5350b6f620ea431f9ad32dbcf9b6a488562789fd977d32744f",
+      "digest": "sha256:d281387904e31bbad859cf2577834772cc3a8ff8120c5d87347caf649ace7338",
       "id": "synthetic:run:1:core"
     }
   },
@@ -258,6 +258,16 @@
     "protocol": "sha256:01cbbe162ab1d3cd39d2184f6e2c94c227c14b460c55fa170fbf849e38c47bb7",
     "receipt": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "reported": {
+      "acceptance": {
+        "accepted": 60,
+        "refused": 0,
+        "undecided": 0
+      },
+      "corrections": {
+        "count": 0,
+        "not_measured": 240,
+        "tasks": 0
+      },
       "cost_micros": 2400,
       "cost_micros_per_verified": 10,
       "critical_escapes": 0,
@@ -265,11 +275,21 @@
       "interventions": 0,
       "latency_ms_median": 100,
       "latency_ms_p95": 100,
+      "reproduction": {
+        "failed": 0,
+        "not_tried": 240,
+        "reproduced": 0
+      },
+      "test_quality": {
+        "caught": 0,
+        "not_measured": 60,
+        "planted": 0
+      },
       "unsupported_claims": 0,
       "verified": 240
     },
     "run": "synthetic:run:1",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "tasks": 240,
     "ungraded": 0
   }

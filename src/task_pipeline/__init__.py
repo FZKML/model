@@ -1,5 +1,10 @@
-"""Rehearsal of one brokered task from request to cleanup, on a mock worker (#145)."""
+"""Rehearsal of brokered tasks from request to cleanup, on a mock worker (#145)."""
 
 from .pipeline import Pipeline, Result, Task
+from .proposing import Captured, Proposed, Proposing, Shown, Work
+from .suggesting import Carried, Suggesting, Suggestion
 
-__all__ = ["Pipeline", "Result", "Task"]
+__all__ = [
+    "Captured", "Carried", "Pipeline", "Proposed", "Proposing", "Result", "Shown", "Suggesting", "Suggestion", "Task",
+    "Work",
+]

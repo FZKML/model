@@ -31,6 +31,7 @@ A review covers these commits only.
 - `schemas/verdict/`
 - `specs/`
 - `src/broker/`
+- `src/engineering_query/`
 - `src/fzkml_common/`
 - `src/intake/`
 - `src/memory/`

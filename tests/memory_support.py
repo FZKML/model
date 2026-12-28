@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import claim_support as claims
+from reviewer_support import ReviewWorld
 from rights_support import RightsWorld
 from support import ACTOR, digest
 from trust_support import LATER, PRINCIPALS, T0, T1, T2
@@ -15,6 +16,7 @@ from trust_boundary import Principal
 
 BEFORE, AFTER = "a" * 40, "b" * 40
 AUTHOR, KEEPER, READER = "worker:author", "worker:keeper", "worker:reader"
+SECOND = "worker:second"
 LESSON = "Use the zebrafinch guard before adding: an unchecked sum wrapped to zero."
 CHANGE = Change("example.invalid/synthetic/core", BEFORE, AFTER, (("src/sum.rs", "c" * 40, "d" * 40),))
 HELD_OUT = {digest("9")}
@@ -39,6 +41,8 @@ PEOPLE = {
     "keeper": Principal(KEEPER, "retrieval", ROLES, "org-k", LATER),
     # Shares a controller with the reviewer called same_author.
     "author": Principal(AUTHOR, "execution", ROLES, "org-w", LATER),
+    # Shares a controller with the reviewer called reviewer, and with the one called colleague.
+    "second": Principal(SECOND, "execution", ROLES, "org-c", LATER),
 }
 
 
@@ -87,7 +91,7 @@ class Library(RightsWorld):
         source = self.source(name.encode(), name=name)
         self.grants = getattr(self, "grants", {})
         self.grants[name] = self.grant(source, name, **{
-            "operations": ["retrieval", "storage"], "principals": [AUTHOR, KEEPER, READER], **changes,
+            "operations": ["retrieval", "storage"], "principals": [AUTHOR, SECOND, KEEPER, READER], **changes,
         })
         return source
 
@@ -125,10 +129,10 @@ class Library(RightsWorld):
             Proposal(text, "arithmetic", tuple(sources), CHANGE), **{**options, **changes}
         )
 
-    def summarize(self, text: str, parents: tuple[str, ...], *sources: Record) -> Record:
+    def summarize(self, text: str, parents: tuple[str, ...], *sources: Record, who: str = "author") -> Record:
         return self.memory.propose(
-            Proposal(text, "arithmetic", (), None, parents), author=AUTHOR, now=T1,
-            decision=self.rights("storage", "author", *sources),
+            Proposal(text, "arithmetic", (), None, parents), author=PEOPLE[who].id, now=T1,
+            decision=self.rights("storage", who, *sources),
         )
 
     def admit(self, candidate: Record, *sources: Record, by: str = "reviewer", **changes: Any) -> Record:
@@ -136,7 +140,8 @@ class Library(RightsWorld):
             self.look()
         envelope = candidate["envelope"]
         resource = {"id": envelope["subject"]["id"], "digest": envelope["digest"]}
-        capability = self.capability(edge="e07", action=ADMIT, holder=KEEPER, resource=resource)
+        capability = self.capability(edge="e07", action=ADMIT, holder=KEEPER, resource=resource,
+                                     expires_at=changes.pop("until", T2))
         options = {
             "review": self.review(by=by, action=ADMIT, resource=resource),
             "capability": capability, "now": T1,
@@ -160,6 +165,29 @@ class Library(RightsWorld):
         statement = self.signed_by(by, "admission.withdrawal", role, {"target": target, "reason": "rights"},
                                    "synthetic:withdrawal")
         return self.memory.withdraw(statement, T1)
+
+
+class Registered(Library, ReviewWorld):
+    """The same library with the real reviewer register (#6) in place of the test double."""
+
+    def open(self, **changes: Any) -> Memory:
+        return super().open(**{"qualified_for": self.register.qualified_for, **changes})
+
+    def appointed(self, who: str, **changes: Any) -> None:
+        self.register.appoint(self.appointment(who, ("arithmetic",), **changes), T0)
+
+    def review(self, by: str = "reviewer", **changes: Any) -> Any:
+        if by in PRINCIPALS:
+            return super().review(by=by, **changes)
+        payload = {"action": changes["action"], "resource": changes["resource"], "expires_at": LATER}
+        return self.tell(by, "trust.review", "reviewer", "synthetic:trust.review", payload,
+                         outcome="PASS", purpose="governance")
+
+    def written_by(self, who: str, source: Record, text: str, by: str) -> str:
+        """A lesson by ``who``, reviewed by ``by``."""
+        candidate = self.propose(source, text=text, author=PEOPLE[who].id,
+                                 decision=self.rights("storage", who, source))
+        return key_of(self.admit(candidate, source, by=by))
 
 
 def key_of(record: Record) -> str:

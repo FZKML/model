@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trial_replay/report-1.0.0.json",
+  "title": "Trial replay report payload, version 1.0.0",
+  "description": "Totals of a replay with written replies. No number in it was measured, and none compares models.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "eligible_for_promotion",
+    "plan",
+    "routing_plan",
+    "planned_tasks",
+    "attempts",
+    "attempts_root",
+    "arms",
+    "pairs",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "eligible_for_promotion": {
+      "const": false,
+      "description": "A replay can never support a promotion."
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "routing_plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "planned_tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "attempts": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "attempts_root": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "Digest over the sorted digests of all attempt records."
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tasks",
+          "attempts",
+          "attempt_ms",
+          "task_ms",
+          "input_tokens",
+          "output_tokens",
+          "peak_bytes",
+          "accelerator_bytes",
+          "cost_micros",
+          "reviews",
+          "cost_status",
+          "summary",
+          "cost_per_accepted",
+          "practice"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "tasks": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answered",
+              "timed_out",
+              "over_memory",
+              "over_budget",
+              "unavailable",
+              "not_run"
+            ],
+            "properties": {
+              "answered": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "timed_out": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "over_memory": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "over_budget": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "unavailable": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "not_run": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "attempts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "total",
+              "calls",
+              "retries",
+              "states",
+              "reasons"
+            ],
+            "properties": {
+              "total": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "calls": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "retries": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "states": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "COMPLETED",
+                  "FAILED",
+                  "REFUSED",
+                  "CANCELLED",
+                  "TIMED_OUT",
+                  "TOO_LATE",
+                  "OVER_MEMORY",
+                  "OVER_BUDGET",
+                  "BUDGET_STOP"
+                ],
+                "properties": {
+                  "COMPLETED": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "FAILED": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "REFUSED": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "CANCELLED": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "TIMED_OUT": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "TOO_LATE": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "OVER_MEMORY": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "OVER_BUDGET": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "BUDGET_STOP": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  }
+                }
+              },
+              "reasons": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "count"
+                  ],
+                  "properties": {
+                    "code": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "attempt_ms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "median",
+              "p95",
+              "missing"
+            ],
+            "properties": {
+              "count": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "median": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "p95": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "task_ms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "median",
+              "p95",
+              "missing"
+            ],
+            "properties": {
+              "count": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "median": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "p95": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "input_tokens": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "known",
+              "missing"
+            ],
+            "properties": {
+              "known": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "output_tokens": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "known",
+              "missing"
+            ],
+            "properties": {
+              "known": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "peak_bytes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "highest_known",
+              "missing"
+            ],
+            "properties": {
+              "highest_known": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "accelerator_bytes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "highest_known",
+              "missing"
+            ],
+            "properties": {
+              "highest_known": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "cost_micros": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "known",
+              "missing",
+              "charged"
+            ],
+            "properties": {
+              "known": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "missing": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "charged": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            }
+          },
+          "reviews": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "unreviewed",
+              "seconds",
+              "cost_micros"
+            ],
+            "properties": {
+              "count": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "unreviewed": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "seconds": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "known",
+                  "missing"
+                ],
+                "properties": {
+                  "known": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "missing": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  }
+                }
+              },
+              "cost_micros": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "known",
+                  "missing"
+                ],
+                "properties": {
+                  "known": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "missing": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  }
+                }
+              }
+            }
+          },
+          "cost_status": {
+            "enum": [
+              "COST_INCOMPLETE",
+              "NO_ACCEPTED_RESULTS",
+              "EMPTY_COHORT"
+            ]
+          },
+          "summary": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "cost_per_accepted": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "withheld"
+            ],
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "withheld": {
+                "const": "no_independent_decision"
+              }
+            }
+          },
+          "practice": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "correct",
+              "incorrect",
+              "abstained",
+              "timed_out",
+              "invalid",
+              "no_answer"
+            ],
+            "properties": {
+              "correct": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "incorrect": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "abstained": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "timed_out": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "invalid": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              "no_answer": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              }
+            },
+            "description": "Results on public tasks. They test the tooling and say nothing about a model."
+          }
+        }
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidate",
+          "both",
+          "candidate_only",
+          "baseline_only",
+          "neither",
+          "finding",
+          "withheld"
+        ],
+        "properties": {
+          "candidate": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "both": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "candidate_only": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "baseline_only": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "neither": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "finding": {
+            "type": "null"
+          },
+          "withheld": {
+            "const": "written_replies"
+          }
+        }
+      }
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

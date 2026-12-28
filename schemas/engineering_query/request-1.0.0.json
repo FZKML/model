@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/engineering_query/request-1.0.0.json",
+  "title": "Engineering query request, version 1.0.0",
+  "description": "One question about symbols at exact commits. It carries no permission: rights come from the session that asks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "question",
+    "caller",
+    "purpose",
+    "audience",
+    "destination",
+    "repositories",
+    "symbol"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "question": {
+      "enum": [
+        "definition",
+        "specifications",
+        "dependencies",
+        "affected",
+        "evidence",
+        "changes",
+        "regression",
+        "gaps"
+      ]
+    },
+    "caller": {
+      "description": "Must be the authenticated principal of the session. Naming somebody grants nothing.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "purpose": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "audience": {
+      "enum": [
+        "named_principals",
+        "organization",
+        "public"
+      ]
+    },
+    "destination": {
+      "description": "Where the answer goes. Text for a local model needs its own right.",
+      "enum": [
+        "reader",
+        "local_model"
+      ]
+    },
+    "repositories": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "commit",
+          "base"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9.-]+/[a-z0-9_.-]+/[a-z0-9_.-]+$"
+          },
+          "commit": {
+            "description": "Full commit id. A branch or tag is refused.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "description": "An earlier full commit to compare with.",
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "symbol": {
+      "anyOf": [
+        {
+          "description": "Exact key, qualified name or last name. Null asks about the whole revision, where the question allows it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/programme_status/plan-1.1.0.json",
+  "title": "Programme plan payload, version 1.1.0",
+  "description": "What people wrote about each issue. Nothing here is evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "as_of",
+    "issues",
+    "replacements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "as_of": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issue",
+          "original",
+          "title",
+          "exists",
+          "blocker",
+          "next_action",
+          "owner_role",
+          "depends_on"
+        ],
+        "properties": {
+          "issue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "original": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[^|<>\\r\\n]{1,240}$"
+          },
+          "exists": {
+            "type": "string",
+            "pattern": "^[^|<>\\r\\n]{1,240}$"
+          },
+          "blocker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^|<>\\r\\n]{1,240}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_action": {
+            "type": "string",
+            "pattern": "^[^|<>\\r\\n]{1,240}$"
+          },
+          "owner_role": {
+            "enum": [
+              "owner",
+              "engineering",
+              "independent_reviewer",
+              "evaluator",
+              "product_team"
+            ]
+          },
+          "depends_on": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999
+            },
+            "uniqueItems": true
+          },
+          "implementation": {
+            "enum": [
+              "none",
+              "partial",
+              "prepared"
+            ],
+            "description": "prepared: engineering can add nothing more without something from outside. It does not mean finished."
+          },
+          "waits_for": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "enum": [
+                "access",
+                "decision",
+                "engineering",
+                "evaluation",
+                "hardware",
+                "product_change",
+                "review"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "decisions": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "uniqueItems": true,
+            "description": "Numbers in docs/programme/decisions.md."
+          },
+          "real_evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^|<>\\r\\n]{1,240}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What has to be observed in reality before the issue can be accepted. null: nothing beyond review."
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "replacements": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pull",
+          "by"
+        ],
+        "properties": {
+          "pull": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "by": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 99,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision",
+          "title",
+          "state"
+        ],
+        "properties": {
+          "decision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[^|<>\\r\\n]{1,240}$"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "decided"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true
+    }
+  }
+}

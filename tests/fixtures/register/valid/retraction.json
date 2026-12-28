@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "batch_changed",
+        "register_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:5390e542919b23f2a1c13c47582fcd2cd9281a029dc400476f57399895e6ccda",
+    "inputs": [],
+    "kind": "register.retraction",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:5954042a6986272f576594b445b1a39559de4c0d1094c180a4d22f35fd937358",
+      "id": "synthetic:register.retraction"
+    }
+  },
+  "payload": {
+    "blockers": [],
+    "register": {
+      "id": "synthetic:register",
+      "version": 5
+    },
+    "rows": [
+      {
+        "key": "table_1-0-0",
+        "outcome": "retract",
+        "previous": "sha256:149fe633a8fd159dbfb57df560eeea90de01c5341d92be65e704735da30a4af8",
+        "reason": "source_withdrawn",
+        "table": "table_1"
+      }
+    ],
+    "schema_version": "1.0.0",
+    "status": "ready"
+  }
+}

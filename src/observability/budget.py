@@ -16,22 +16,39 @@ class Budget:
         self.records = records
         self.name = name
         self.limit = limit
+        self._read = 0
+        self._latest: dict[str, int] = {}
 
     def charged(self) -> int:
         """Reserved and spent. An attempt whose cost is unknown keeps its whole ceiling."""
-        latest = {
-            item["envelope"]["subject"]["id"]: item["payload"]["charged"]
-            for item in self.records.history(RESERVATION) if item["payload"]["budget"] == self.name
-        }
+        return self._charged(lasting=not self.records.db.in_transaction)
+
+    def _charged(self, lasting: bool) -> int:
+        """Read only what was added since the last look, or every admission would read the whole history.
+
+        The ledger only appends, so an earlier record cannot have changed. Without ``lasting`` nothing is
+        remembered, because an enclosing transaction may still take its records back.
+        """
+        read, latest = self._read, dict(self._latest)
+        for number, body in self.records.db.execute(
+            "SELECT seq, body FROM records WHERE kind = ? AND seq > ? ORDER BY seq", (RESERVATION, read)
+        ).fetchall():
+            item = self.records.reader.load(body)
+            if item["payload"]["budget"] == self.name:
+                latest[item["envelope"]["subject"]["id"]] = item["payload"]["charged"]
+            read = number
+        if lasting:
+            self._read, self._latest = read, latest
         return sum(latest.values())
 
     def admit(self, run: str, attempt: int, ceiling: int, now: str) -> Record:
         """Hold the highest cost of one new attempt, or refuse it."""
         subject = self._subject(run, attempt)
+        lasting = not self.records.db.in_transaction
         with self.records.transaction():
             if self.records.head(RESERVATION, subject) is not None:
                 raise ContractError("already_reserved")
-            charged = self.charged()
+            charged = self._charged(lasting)
             if charged >= self.limit or charged + ceiling > self.limit:
                 raise ContractError("budget_overrun")
             return record(self.records, RESERVATION, subject, {

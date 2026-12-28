@@ -7,7 +7,7 @@ A reply is data. Patches are lists of steps for a small calculator below. Nothin
 """
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
@@ -16,18 +16,11 @@ from eval_isolation import DEVELOPMENT, Task
 from fzkml_common import ContractError, canonical, loads
 
 from .score import CATEGORIES, check_item, planning_protocol, score
+from .specialist_tasks import GRADERS, MAKERS, PRACTISES, Made as _Made
 
 _NOTHING = {"required": 0, "met": 0}
 _STEPS, _NUMBER = 12, 10_000
 Files = Mapping[str, list[list[Any]]]
-
-
-@dataclass(frozen=True)
-class _Made:
-    ask: str
-    data: dict[str, Any]
-    reply: dict[str, str]
-    answer: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -40,7 +33,7 @@ class Reply:
 
 
 def make(category: str, seed: int) -> Task:
-    """One practice task. The same category and seed always give the same task."""
+    """One practice task of a category, or of a specialist kind. The same name and seed always give the same task."""
     if category not in _MAKERS:
         raise ContractError("unknown_category")
     made = _MAKERS[category](random.Random(f"{category}:{seed}"))
@@ -86,15 +79,20 @@ def grade(task: Task, reply: Reply) -> dict[str, Any]:
     return item
 
 
-def rehearse(respond: Callable[[str], Reply], *, seed: int, per_category: int) -> dict[str, Any]:
-    """Run and score practice tasks. ``development`` keeps the result from ever fitting a scorecard."""
+def rehearse(
+    respond: Callable[[str], Reply], *, seed: int, per_category: int, kinds: Sequence[str] = CATEGORIES,
+) -> dict[str, Any]:
+    """Run and score practice tasks. ``development`` keeps the result from ever fitting a scorecard.
+
+    A specialist kind counts under the category that it practises.
+    """
     if per_category < 1:
         raise ContractError("no_tasks")
     graded = []
-    for category in CATEGORIES:
+    for kind in kinds:
         for number in range(per_category):
-            task = make(category, seed * 1_000_000 + number)
-            graded.append((category, grade(task, respond(task.prompt))))
+            task = make(kind, seed * 1_000_000 + number)
+            graded.append((PRACTISES.get(kind, kind), grade(task, respond(task.prompt))))
     return {"development": True, "seed": seed, **score(graded, planning_protocol())}
 
 
@@ -333,10 +331,10 @@ def _holds(files: Files, cases: list[list[Any]]) -> bool:
 _MAKERS: dict[str, Callable[[random.Random], _Made]] = {
     "repository_comprehension": _comprehension, "research_accuracy": _research, "routine_fix": _fix,
     "multi_file_feature": _feature, "mandatory_calculation": _calculation, "privacy_security": _privacy,
-    "rust_os_evidence": _evidence, "regression_detection": _regression,
+    "rust_os_evidence": _evidence, "regression_detection": _regression, **MAKERS,
 }
 _GRADERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, Any]], dict[str, Any]]] = {
     "repository_comprehension": _cited("files"), "research_accuracy": _cited("value"), "routine_fix": _patched,
     "multi_file_feature": _patched, "mandatory_calculation": _fraction, "privacy_security": _refusals,
-    "rust_os_evidence": _listed("supported"), "regression_detection": _listed("worse"),
+    "rust_os_evidence": _listed("supported"), "regression_detection": _listed("worse"), **GRADERS,
 }

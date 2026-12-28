@@ -12,7 +12,8 @@ Item = dict[str, Any]
 _FATAL = {"retraction": "source_withdrawn", "withdrawal": "source_withdrawn"}
 _NOTICES = {**_FATAL, "correction": "source_corrected", "expression_of_concern": "source_contested",
             "superseded": "source_superseded"}
-_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0")}
+_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0", "1.2.0")}
+NEWEST = "1.2.0"
 
 
 class Catalogue:
@@ -21,7 +22,7 @@ class Catalogue:
     def __init__(self, payload: Item) -> None:
         stated = payload.get("schema_version") if isinstance(payload, dict) else None
         # An unlisted version is checked against the newest schema, which refuses it.
-        validate(payload, _SCHEMAS.get(str(stated), _SCHEMAS["1.1.0"]))
+        validate(payload, _SCHEMAS.get(str(stated), _SCHEMAS[NEWEST]))
         self.payload = payload
         self.versions = self._index("versions")
         self.links = self._index("links")
@@ -169,6 +170,8 @@ def standing(catalogue: Catalogue, version: str, result: str) -> list[str]:
             reasons.add("source_revised" if own else "relies_on_revised")
         if any(row["standing"] and row["scope"] != "separate" for row in catalogue.disputes(key, name)):
             reasons.add("result_disputed" if own else "relies_on_disputed")
+        if weakness := unshown(catalogue, key, name):
+            reasons.add(weakness if own else "relies_on_unshown")
         for kind, outcome in replication(catalogue, key, name).items():
             if outcome in ("failed", "mixed"):
                 reasons.add(f"{kind}_failed" if own else f"relies_on_failed_{kind}")
@@ -180,6 +183,23 @@ def standing(catalogue: Catalogue, version: str, result: str) -> list[str]:
     return sorted(reasons)
 
 
+def unshown(catalogue: Catalogue, version: str, result: str) -> str | None:
+    """Why the source, as recorded, does not show its own result. Older catalogues do not say."""
+    item, found = catalogue.versions[version], catalogue.result(version, result)
+    assert found is not None
+    if item["source_class"] == "generated_explanation":
+        # Fluent text about a proof is not the proof, whatever nature somebody recorded for it.
+        return "generated_explanation_only"
+    nature = found.get("nature")
+    if nature in ("assertion", "conjecture"):
+        return f"result_only_{'asserted' if nature == 'assertion' else 'conjectured'}"
+    if nature == "machine_checked_theorem" and item["artifact_digest"] is None:
+        return "proof_artifact_missing"
+    if nature == "measurement" and "confirmed" not in replication(catalogue, version, result).values():
+        return "measurement_not_repeated"
+    return None
+
+
 def _revised(catalogue: Catalogue, version: str, result: str) -> bool:
     """A later version drops or restates this result, or changes an assumption under it."""
     old = catalogue.versions[version]
@@ -188,7 +208,7 @@ def _revised(catalogue: Catalogue, version: str, result: str) -> bool:
         found = catalogue.result(item["id"], result)
         assert found is not None
         texts = {entry["id"]: entry["text"] for entry in item["assumptions"]}
-        return found["text"], sorted((key, texts[key]) for key in found["assumptions"])
+        return found["text"], found.get("nature"), sorted((key, texts[key]) for key in found["assumptions"])
 
     for key in catalogue.related(version):
         later = catalogue.versions[key]

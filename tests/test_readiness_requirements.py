@@ -5,7 +5,7 @@ from unittest import mock
 
 from fzkml_common import canonical, sha256
 from readiness import CRITERIA, EVENT, alarm, regressions, verdict_scope
-from readiness_support import CARDED, COMMITS, DOMAIN, ReadinessWorld, card, climbed
+from readiness_support import CARDED, COMMITS, DOMAIN, PLATFORM, card, climbed
 from reviewer import DOMAINS, decision_subject
 from reviewer_support import EXPIRES, IDS
 from support import copy, digest, reseal
@@ -28,13 +28,13 @@ class Every(WithWorld):
     def test_there_are_22(self) -> None:
         self.assertEqual(len(EVERY), 22)
         self.assertEqual(self.world.states(), "QQQQQQ")
-        rows = self.readiness.requirements("core", DOMAIN, COMMITS, T1)
+        rows = self.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)
         self.assertEqual([(row["level"], row["requirement"]) for row in rows], [(level, item["id"]) for level, item in EVERY])
         self.assertEqual({row["state"] for row in rows}, {"satisfied"})
 
     def test_losing_any_one_ends_its_level_and_all_above(self) -> None:
         """Every requirement is lost in one of three ways, in turn, and nothing below it moves."""
-        held = {row["requirement"]: row["verdict"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1)}
+        held = {row["requirement"]: row["verdict"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)}
         ways = ("revoked", "not_passed", "evidence_withdrawn")
         for number, (level, item) in enumerate(EVERY):
             way = ways[number % 3]
@@ -54,7 +54,7 @@ class Every(WithWorld):
                 self.assertEqual(states[:level], "Q" * level)
                 self.assertEqual(states[level], left)
                 self.assertNotIn("Q", states[level:])
-                changed = {row["requirement"]: row["state"] for row in world.readiness.requirements("core", DOMAIN, COMMITS, T1)
+                changed = {row["requirement"]: row["state"] for row in world.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)
                            if row["state"] != "satisfied"}
                 # The verdict record itself still stands after a withdrawal. The event is what ends its use.
                 self.assertEqual(changed, {} if way == "evidence_withdrawn" else {item["id"]: way})
@@ -74,20 +74,20 @@ class Every(WithWorld):
 class Listing(WithWorld):
     def test_nothing_is_satisfied_today(self) -> None:
         for product in ("core", "os"):
-            self.assertEqual({row["state"] for row in self.readiness.requirements(product, DOMAIN, COMMITS, T1)}, {"no_verdict"})
+            self.assertEqual({row["state"] for row in self.readiness.requirements(product, DOMAIN, COMMITS, T1, PLATFORM)}, {"no_verdict"})
         self.refused("unknown_scope", self.readiness.requirements, "model", DOMAIN, COMMITS, T1)
 
     def test_states(self) -> None:
         self.world.verdicts(0)
         self.world.verdicts(1, until=T1)
-        found = {row["requirement"]: row for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1)}
+        found = {row["requirement"]: row for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)}
         self.assertEqual((found["rights_decided"]["state"], found["invalidation"]["state"], found["ci_controls"]["state"]),
                          ("satisfied", "verdict_expired", "no_verdict"))
         # A list of satisfied requirements qualifies nothing: nobody claimed or reviewed them.
         self.assertEqual(self.world.states(), "UUUUUU")
-        self.assertEqual({row["state"] for row in self.readiness.requirements("os", DOMAIN, COMMITS, T1)}, {"no_verdict"})
+        self.assertEqual({row["state"] for row in self.readiness.requirements("os", DOMAIN, COMMITS, T1, PLATFORM)}, {"no_verdict"})
         moved = {**COMMITS, "model": "9" * 40}
-        self.assertEqual({row["state"] for row in self.readiness.requirements("core", DOMAIN, moved, T1) if row["about"] == "model"}, {"no_verdict"})
+        self.assertEqual({row["state"] for row in self.readiness.requirements("core", DOMAIN, moved, T1, PLATFORM) if row["about"] == "model"}, {"no_verdict"})
 
 
 class Scorecards(WithWorld):
@@ -135,12 +135,11 @@ class Scorecards(WithWorld):
     def test_a_card_that_can_no_longer_be_read_or_was_changed(self) -> None:
         self.assertEqual(self.world.states(), "QQQUUU")
         kept = dict(self.world.files)
-        for digest_ in kept:
-            self.world.files[digest_] = canonical(card(levels={"independent": "UNDECIDED"}))
+        self.world.files[sha256(canonical(card()))] = canonical(card(levels={"independent": "UNDECIDED"}))
         self.assertEqual((self.world.states(), self.reasons(1)), ("QLLUUU", ["scorecard_missing"]))
-        self.world.files.clear()
+        del self.world.files[sha256(canonical(card()))]
         self.assertEqual(self.world.states(), "QLLUUU")
-        found = {row["requirement"]: row["state"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1)}
+        found = {row["requirement"]: row["state"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)}
         self.assertEqual({name for name, state in found.items() if state == "scorecard_missing"}, set(CARDED[:2]))
         self.world.files.update(kept)
         self.assertEqual(self.world.states(), "QQQUUU")
@@ -179,7 +178,7 @@ class Conflicts(WithWorld):
 
     def test_two_verdicts_on_one_requirement(self) -> None:
         item = next(item for _, item in EVERY if item["id"] == "ci_controls")
-        first = {row["requirement"]: row["verdict"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1)}["ci_controls"]
+        first = {row["requirement"]: row["verdict"] for row in self.readiness.requirements("core", DOMAIN, COMMITS, T1, PLATFORM)}["ci_controls"]
         self.world.verdict(*place(item), outcome="FAIL")
         self.assertEqual(self.world.states(), "QQLUUU")
         # The old PASS cannot be claimed again next to the newer FAIL.

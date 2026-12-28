@@ -17,7 +17,7 @@
         "repair_shown"
       ]
     },
-    "digest": "sha256:279a886dfdfa55f1ebbc5e601d489db495cae070e05f4c5a860d89d416fa9c15",
+    "digest": "sha256:7bd0e604e6faca5470015e1f1b940027cd463162105023e1688670951ebc5b8d",
     "inputs": [
       {
         "digest": "sha256:dc58624256a33b6078a76ea88efe521726a91662719d66358fcd300f41096b4c",
@@ -44,7 +44,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:b32e80f4a8e161a3f59344589ecb5e0eb481ecebdb745c35fa4ef7ae135f3625",
+      "digest": "sha256:d49f9357a656ec2da7c148a8ccd56f49636715f408fefe28f627c56b4977db8d",
       "id": "repair:f36d18b8ef16f796c1c34344fb427fb7fc07caa517ea166eb71355f962341ae6"
     }
   },
@@ -85,6 +85,7 @@
         "path": "src/sum.py"
       }
     ],
+    "kind": "repair",
     "lease": "lease:403c80fd4648cc57138e5a3f6ed4cd1bfe15a2289303e67f1e83e640f223849d",
     "limitations": [
       "Synthetic run on a mock worker"
@@ -110,7 +111,7 @@
         "value": "8eab9544e491177ac523efab3c89d981bb56c719"
       }
     ],
-    "schema_version": "1.1.0",
+    "schema_version": "1.2.0",
     "status": "PROPOSED",
     "task": "synthetic:task:1",
     "test_map": [

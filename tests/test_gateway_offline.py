@@ -11,7 +11,7 @@ from gateway import Message, ToolCall
 from gateway.adapters import ADAPTERS, HttpProvider, HttpRequest, HttpResponse
 from gateway.offline import OfflineProvider, ScriptedTransport
 from gateway.provider import Call
-from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld
+from gateway_support import ANSWER, FOUND, LOOKUP, PUBLIC, SECRET, GatewayWorld, verify_model_once
 from support import digest
 
 ADDRESS = "http://127.0.0.1:8080"
@@ -56,6 +56,7 @@ class Offline(unittest.TestCase):
     def world_for(self, backend: str) -> GatewayWorld:
         world = GatewayWorld()
         self.addCleanup(world.close)
+        verify_model_once(world)
         world.identity = replace(world.identity, backend=backend, destination=ADDRESS)
         return world
 
@@ -146,6 +147,7 @@ class Failures(Offline):
         self.each("budget_exceeded", answer(), state="REFUSED", limits={"cost_microunits": 55})  # At most 56.
         self.each("budget_exceeded", answer(), state="REFUSED", limits={"tokens": 20})  # 5 + 16.
         self.each("reply_too_large", answer("x" * 200), limits={"output_bytes": 199})
+        self.shared["vllm"][0].renew()  # Going over the ceiling ended the lease.
         self.assertEqual(self.ask("vllm", answer(), limits={"cost_microunits": 56, "tokens": 21}).state, "COMPLETED")
 
     def test_the_network_does_something_else(self) -> None:
@@ -185,7 +187,8 @@ class Failures(Offline):
                 world = self.world_for(backend)
 
                 def meanwhile(request: HttpRequest, world: GatewayWorld = world) -> HttpResponse:
-                    during(world)
+                    # The stores belong to the thread of the gateway, which reads the clock next.
+                    world.ticks.append(lambda: during(world))
                     return answer()
 
                 self.ends(reason, "CANCELLED", self.ask(backend, meanwhile, world=world))

@@ -1,0 +1,356 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:trial-replay",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "host_changed",
+        "layout_changed",
+        "plan_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "calculated_memory",
+        "simulated_queue",
+        "synthetic_replies"
+      ]
+    },
+    "digest": "sha256:c0985deaa184d0cedca7ba0779a9587a8812e1e45504aca5192c5e9e096bd1b0",
+    "inputs": [
+      {
+        "digest": "sha256:885eaf7d3f5b14cea6ed578dac51dceebd0230103f3962a157a40fa5768263f0",
+        "id": "metrics:host:synthetic",
+        "revision": "1",
+        "role": "host"
+      },
+      {
+        "digest": "sha256:a03f7b27e3b59939f397debbd5510db81dc86639df3331b5c67f50b8ff197e51",
+        "id": "metrics:layout:synthetic",
+        "revision": "1",
+        "role": "layout"
+      },
+      {
+        "digest": "sha256:f9ca8097c8798ac8cfbd9250d617c9cf54f611c26f3bb84df710bae9d996b31f",
+        "id": "metrics:layout:synthetic",
+        "revision": "1",
+        "role": "layout"
+      },
+      {
+        "digest": "sha256:b75e485846aea2afd94db783105230afd389423d9905ab238888fe5bc88367bb",
+        "id": "trial_replay:generalist",
+        "revision": "1",
+        "role": "report"
+      }
+    ],
+    "kind": "trial_replay.service",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:53bb6c700bdb6a06694aaaf96bc2c54a7512ceb2502adc98742e0f0c3265663e",
+      "id": "trial_replay:generalist"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "abstained": 2,
+        "capacity": {
+          "fits": null,
+          "layout": null,
+          "limited_by": null,
+          "most_sequences": null,
+          "short_bytes": null,
+          "status": "NOT_APPLICABLE",
+          "unknown": []
+        },
+        "cost_micros": {
+          "attempts": {
+            "known": 0,
+            "missing": 0
+          },
+          "charged": 0,
+          "review_share_basis_points": null,
+          "reviews": {
+            "known": 0,
+            "missing": 0
+          }
+        },
+        "cost_per_verified": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "failures": {
+          "failed_attempts": 0,
+          "retries": 0,
+          "tasks_without_answer": 0
+        },
+        "id": "rules",
+        "latency_ms": {
+          "cold": {
+            "count": 0,
+            "median": null,
+            "p95": null
+          },
+          "warm": {
+            "count": 0,
+            "median": null,
+            "p95": null
+          }
+        },
+        "load_ms": {
+          "count": 0,
+          "median": null,
+          "p95": null
+        },
+        "output_tokens_per_1000_seconds": null,
+        "peak": {
+          "calculated_bytes": null,
+          "missing": 2,
+          "reserved_bytes": null,
+          "stated_accelerator_bytes": null,
+          "stated_bytes": null
+        },
+        "queue": {
+          "delay_ms": null,
+          "not_started": null,
+          "record": null,
+          "started": null,
+          "status": "NOT_APPLICABLE"
+        },
+        "review": {
+          "count": 0,
+          "seconds": {
+            "known": 0,
+            "missing": 0
+          },
+          "seconds_per_answer": null,
+          "unreviewed": 2
+        },
+        "starts": {
+          "cold": 0,
+          "unknown": 0,
+          "warm": 0
+        },
+        "tokens": {
+          "input": {
+            "known": 0,
+            "missing": 0
+          },
+          "output": {
+            "known": 0,
+            "missing": 0
+          }
+        }
+      },
+      {
+        "abstained": 1,
+        "capacity": {
+          "fits": true,
+          "layout": "sha256:f9ca8097c8798ac8cfbd9250d617c9cf54f611c26f3bb84df710bae9d996b31f",
+          "limited_by": null,
+          "most_sequences": 5,
+          "short_bytes": 0,
+          "status": "ASSESSED",
+          "unknown": []
+        },
+        "cost_micros": {
+          "attempts": {
+            "known": 120,
+            "missing": 1
+          },
+          "charged": 4472,
+          "review_share_basis_points": null,
+          "reviews": {
+            "known": 0,
+            "missing": 1
+          }
+        },
+        "cost_per_verified": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "failures": {
+          "failed_attempts": 1,
+          "retries": 0,
+          "tasks_without_answer": 1
+        },
+        "id": "alpha",
+        "latency_ms": {
+          "cold": {
+            "count": 1,
+            "median": 1000,
+            "p95": 1000
+          },
+          "warm": {
+            "count": 0,
+            "median": null,
+            "p95": null
+          }
+        },
+        "load_ms": {
+          "count": 0,
+          "median": null,
+          "p95": null
+        },
+        "output_tokens_per_1000_seconds": null,
+        "peak": {
+          "calculated_bytes": 3248352,
+          "missing": 0,
+          "reserved_bytes": 1179648,
+          "stated_accelerator_bytes": 700,
+          "stated_bytes": 500
+        },
+        "queue": {
+          "delay_ms": {
+            "count": 2,
+            "highest": 0,
+            "median": 0,
+            "p95": 0
+          },
+          "not_started": 0,
+          "record": "sha256:b77d3784ed07b43e89213197ccf1baa179aa6094c4ebf47c534f83b7a3e14498",
+          "started": 2,
+          "status": "SIMULATED"
+        },
+        "review": {
+          "count": 1,
+          "seconds": {
+            "known": 60,
+            "missing": 0
+          },
+          "seconds_per_answer": 60,
+          "unreviewed": 0
+        },
+        "starts": {
+          "cold": 1,
+          "unknown": 0,
+          "warm": 1
+        },
+        "tokens": {
+          "input": {
+            "known": 100,
+            "missing": 1
+          },
+          "output": {
+            "known": 10,
+            "missing": 1
+          }
+        }
+      },
+      {
+        "abstained": 0,
+        "capacity": {
+          "fits": null,
+          "layout": "sha256:a03f7b27e3b59939f397debbd5510db81dc86639df3331b5c67f50b8ff197e51",
+          "limited_by": null,
+          "most_sequences": null,
+          "short_bytes": null,
+          "status": "UNASSESSED",
+          "unknown": [
+            "cache"
+          ]
+        },
+        "cost_micros": {
+          "attempts": {
+            "known": 0,
+            "missing": 0
+          },
+          "charged": 0,
+          "review_share_basis_points": null,
+          "reviews": {
+            "known": 0,
+            "missing": 0
+          }
+        },
+        "cost_per_verified": {
+          "value": null,
+          "withheld": "no_independent_decision"
+        },
+        "failures": {
+          "failed_attempts": 4,
+          "retries": 2,
+          "tasks_without_answer": 2
+        },
+        "id": "beta",
+        "latency_ms": {
+          "cold": {
+            "count": 0,
+            "median": null,
+            "p95": null
+          },
+          "warm": {
+            "count": 0,
+            "median": null,
+            "p95": null
+          }
+        },
+        "load_ms": {
+          "count": 0,
+          "median": null,
+          "p95": null
+        },
+        "output_tokens_per_1000_seconds": null,
+        "peak": {
+          "calculated_bytes": null,
+          "missing": 0,
+          "reserved_bytes": null,
+          "stated_accelerator_bytes": null,
+          "stated_bytes": null
+        },
+        "queue": {
+          "delay_ms": null,
+          "not_started": null,
+          "record": null,
+          "started": null,
+          "status": "UNASSESSED"
+        },
+        "review": {
+          "count": 0,
+          "seconds": {
+            "known": 0,
+            "missing": 0
+          },
+          "seconds_per_answer": null,
+          "unreviewed": 0
+        },
+        "starts": {
+          "cold": 0,
+          "unknown": 4,
+          "warm": 0
+        },
+        "tokens": {
+          "input": {
+            "known": 0,
+            "missing": 0
+          },
+          "output": {
+            "known": 0,
+            "missing": 0
+          }
+        }
+      }
+    ],
+    "eligible_for_promotion": false,
+    "host": "sha256:885eaf7d3f5b14cea6ed578dac51dceebd0230103f3962a157a40fa5768263f0",
+    "load": {
+      "arrivals": "sha256:e7d0b47e03dbc878b225be60eca1a0b745e153bcfc4c0800dd5c047b2264ebaf",
+      "batch_tokens": 512,
+      "gap_ms": 500,
+      "most_waiting": 4,
+      "sequences": 2
+    },
+    "measured": {
+      "tokens_per_second": 40
+    },
+    "ranking": null,
+    "report": "sha256:b75e485846aea2afd94db783105230afd389423d9905ab238888fe5bc88367bb",
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "workload": "sha256:b8309f01368ce6816b4d0828eccf6b2bc474aa6fd71841be2e6ae140dd08b191"
+  }
+}

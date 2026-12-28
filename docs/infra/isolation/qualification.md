@@ -14,6 +14,36 @@ host exists, and running stages 2 to 4 needs the owner's decision first: [owner 
 Send only the filled results file and the digest of the raw log. The log itself can hold serial numbers and
 stays with the owner.
 
+## Before you start
+
+1. The owner has chosen the machine, and named who measures and who judges. The judge must not be controlled by the
+   same person or organization as the one who measures, and none of these may apply to them: `built_backend`,
+   `built_worker`, `chose_host`, `measured`, `paid_by_supplier`, `supplies_host`, `supplies_vmm`. Both state their
+   interests as a list. An empty list says "none"; leaving it out decides nothing.
+2. Check out this repository at one commit and write the commit into the raw log.
+3. Create the results file with `qualify.py template` and keep it on another machine than the host.
+4. Generate the inputs of the five workloads with a fixed seed. Write the digest of each into `input_digest`.
+5. Keep one raw log for all stages, and add everything the commands print to it.
+
+**At the start of every stage** record the machine and its six components again, and write them into `stages`
+together with the time. The stages are `record`, `timing`, `leftovers` and `hostile`, in this order. If anything
+differs from the stage before, it is another host: begin again with stage 1.
+
+```bash
+date -u +%Y-%m-%dT%H:%M:%SZ
+sudo cat /sys/class/dmi/id/product_uuid | tr -d '\n' | sha256sum | cut -d' ' -f1
+```
+
+On a Mac the second line is:
+
+```bash
+ioreg -rd1 -c IOPlatformExpertDevice | awk -F'"' '/IOPlatformUUID/ {printf "%s", $4}' | shasum -a 256 | cut -d' ' -f1
+```
+
+Write only the digest, as `sha256:` and 64 characters, into `machine`. It shows that it was one machine without
+naming it. `host` takes the architecture (`x86_64` or `arm64`), the system (`linux` or `macos`) and what
+`systemd-detect-virt` printed, which must be `none`. On a Mac use `sysctl -n kern.hv_vmm_present`: `0` means `none`.
+
 ## Stage 1: record the host
 
 ### Linux, x86-64 or arm64
@@ -74,8 +104,8 @@ Write the digest of each into the results file. An update of any of them is a ne
 |---|---|
 | `firmware` | The vendor's image file for the installed version |
 | `kernel` | Host kernel image, for example `/boot/vmlinuz-$(uname -r)` |
-| `hypervisor` | KVM module, or the macOS build string |
-| `vmm` | The VMM binary and, for Firecracker, the jailer of the same version |
+| `hypervisor` | KVM module, or the macOS build string. A machine without guests: write `none` |
+| `vmm` | The VMM binary and, for Firecracker, the jailer of the same version. A machine without guests: write `none` |
 | `backend` | The code that starts and stops guests for the runner of #21 |
 | `guest_image` | The image manifest that the runner checks |
 
@@ -197,11 +227,28 @@ Fill it in, then someone who did not measure runs:
 python3 docs/infra/isolation/qualify.py results.json
 ```
 
+The judge reads the raw log first, writes its digest into `judged_log_digest` and the time into `judged_at`. The
+command prints the digest of the results file and the time of the judgement. A review has to name both.
+To repeat an earlier judgement, give its time as a second argument.
+
 | Result | Meaning |
 |---|---|
 | `DISQUALIFIED` | At least one check failed. One is enough, however good the rest is |
-| `NO_DECISION` | Nothing failed, but something is missing or nobody else judged it |
+| `NO_DECISION` | Nothing failed, but something is missing, contradictory or older than 90 days, or the judge is not independent |
 | `ELIGIBLE_FOR_REVIEW` | Complete and within every limit. An independent person may now decide |
+
+These are never accepted, however good the numbers are:
+
+| Problem | What to do |
+|---|---|
+| The machine or a component differs between two stages | Begin again on one machine that does not change |
+| The first stage began more than 90 days ago | Begin again. Repeating only the last stage is not enough |
+| Stages overlap, are out of order or end in the future | Correct the record from the raw log, or begin again |
+| The host is virtual, or not the kind that was named | Choose the right candidate. A virtual host is not one of them |
+| The judge has an interest, or did not read this raw log | Find another judge |
+
+The command checks what the file says. It cannot see that somebody wrote something false. That is why the judge
+needs the raw log, and why a second measurement by someone else is worth more than any check here.
 
 `ELIGIBLE_FOR_REVIEW` does not allow real work. That needs the containment decision of
 [specs/worker](../../../specs/worker/README.md#before-real-input-is-allowed).

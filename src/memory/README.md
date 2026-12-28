@@ -23,17 +23,48 @@ All at the same moment:
 3. Two receipts from clean trees: the same command failing before and passing after.
 4. A `storage` decision covering every source, for the author at proposal and for the keeper at
    admission.
-5. A review of this exact candidate by someone whose controller is not the author's, and who is
-   qualified for the domain and free of a recorded conflict with the author at that time. Pass the
-   reviewer register's (#6) `qualified_for`. **Without one nobody qualifies.**
+5. A review of this exact candidate by someone qualified for the domain, who shares no controller and has
+   no recorded conflict with the author, **nor with the author of any lesson above it**. Pass the reviewer
+   register's (#6) `qualified_for`. **Without one nobody qualifies.**
 6. The change is in place: an `observe` of the followed branch, under a day old, shows the repaired blobs.
 7. A single-use `admit_memory` capability through the gate (edge `e07`).
+
+For a summary, conditions 1 and 6 apply to every lesson above it, and the texts of those lessons must be there
+unchanged.
 
 Conditions 1 to 6 are checked before the capability is spent and again in the transaction that admits. A
 change in between costs the capability and admits nothing.
 
 Raw logs, credentials, held-out tasks and long texts are refused. The held-out list holds digests, so
 only exact copies of a text, paragraph or line are caught.
+
+## Who may review a summary (#143)
+
+`lineage.trace` visits everything above an item once, in the ledger, and collects every author.
+
+| Situation | Refused with |
+|---|---|
+| The reviewer shares a controller with any author, now or at any time | `reviewer_not_independent` |
+| A conflict with any author is recorded, or the appointment is missing, over, revoked or for another domain | `reviewer_not_qualified` |
+| An author is not enrolled | `unknown_principal` |
+| A lesson above it is unknown, was never admitted or is withdrawn | `unknown_item`, `parent_not_admitted`, `withdrawn` |
+| The claim of a lesson above it was replaced or has expired | `claim_superseded`, `claim_expired` |
+| The text of a lesson above it is missing or edited | `parent_missing`, `content_mismatch` |
+| An item is its own ancestor | `lineage_cycle` |
+| More than 32 levels, or 1024 different items | `lineage_too_deep`, `lineage_too_large` |
+| A key is not the digest of its candidate, or a decision differs from it | `lineage_mismatch` |
+
+Nothing is written in any of these cases, and the refusal names nobody.
+
+**Every read asks again** whether the review of each summary above the item stands. So a restored database, a
+replayed ledger, a cached copy and a worker all get the same answer: `reviewer_not_independent` if a shared
+controller or a conflict came to light, or the appointment was revoked. An appointment that simply ended does
+not matter, because the register is asked about the moment of admission. An appointment renewed with a later
+start has to be current instead, so keep the start when renewing.
+
+**Summaries from before this rule** were reviewed against their own author only. Those that fail it cannot be
+read. They are kept, not deleted. `unsupported(now)` lists them, and `admit` with a review by an outsider makes
+one readable again, as a second revision of its decision. Withdraw those nobody will review.
 
 ## Withdrawal
 
@@ -74,6 +105,26 @@ The item is kept, because the branch may return to that code. The comparison use
 commits, so a squash merge counts. It is coarse: any edit to the file blocks the lesson until it is
 proposed again. The caller vouches that the commit is the branch head.
 
+## Lessons that contradict or replace each other
+
+| Case | What to do | Effect |
+|---|---|---|
+| Two admitted lessons cannot both be right | `dispute(one, other, now)` | Both, and everything above them, are refused with `lesson_disputed`. Nothing is deleted |
+| One of them was wrong | Withdraw that one | The other is readable again |
+| The dispute was a mistake | Withdraw the digest of its record | Both are readable again |
+| A decision was replaced by a newer one | Admit the new lesson, withdraw the old one as `superseded` | The old one and its summaries are gone |
+
+A dispute only takes away, so it needs no signature, and only a policy owner can end it. It is kept with the
+withdrawals, so restoring an old product ledger does not end it. **Nothing finds contradictions by itself.**
+
+**Writing a summary again.** `survivors(key, now)` lists the original lessons of a fallen summary that can still
+be read. A summary from them is a new candidate with its own review.
+
+**The same words cannot come back without their origin.** A text is refused with `withdrawn` if an earlier item
+with exactly that text rested on a source, or on an item, that was withdrawn and is no longer named. Only
+an item retired because its claim was decided again may return, under the new claim. A reworded copy gets through,
+so the reviewer must look for one.
+
 ## What brings an item down for good
 
 | Event | Read | Purge |
@@ -103,15 +154,42 @@ current, and the governance store does not.
 | Ledger and content rolled back to before a claim was replaced, after a purge | Still denied, and deleted again |
 | Old database copied in by hand | Denied. The next purge removes the items |
 
+`test_memory_lifecycle` also ends a real process with `SIGKILL` at eight moments: while a candidate, its text, an
+admission or a copy is written, after the gate, after a tombstone, during a purge and during a restore.
+Each is afterwards either whole or absent, or completed by repeating the step. Power loss is not tested.
+
 **The author ran this drill. The independently witnessed drill that #18 asks for has not happened.**
+
+## Cost
+
+`PYTHONPATH=src:.:tests python3 tests/memory_measure.py 10 100 1000 10000`, seconds, one run on a shared 4-core
+container with Python 3.13. Half of the lessons lose their source. Compare the growth, not the numbers.
+
+| Lessons | 10 | 100 | 1 000 | 10 000 |
+|---|---|---|---|---|
+| Lessons in the wide summary | 6 | 51 | 255 | 255 |
+| Record the state of a repository (`observe`) | 0.038 | 0.24 | 2.28 | 22.80 |
+| Admit one lesson | 0.15 | 0.15 | 0.16 | 0.16 |
+| Read one lesson | 0.073 | 0.073 | 0.074 | 0.075 |
+| Admit a wide summary | 0.21 | 0.62 | 2.62 | 2.52 |
+| Read it | 0.11 | 0.31 | 1.39 | 1.26 |
+| Purge, nothing withdrawn | 0.13 | 0.56 | 4.91 | 48.53 |
+| Withdraw a source that half rest on | 0.006 | 0.006 | 0.007 | 0.007 |
+| Is the summary gone? | 0.034 | 0.24 | 1.19 | 1.18 |
+| Purge that half | 0.11 | 0.53 | 4.82 | 48.40 |
+
+**Withdrawing takes the same few milliseconds however many lessons there are**, and admitting or reading one lesson does not slow down either.
+A purge and `observe` look at every lesson, so they grow in proportion. Reading a summary checks every lesson above
+it, so a wide one is slow to read.
 
 ## Limits
 
 - A rollback of the ledger from before the purge that wrote the tombstone is not noticed. Purge soon
   after a claim is decided again.
-
-- For a summary, a conflict is looked for with its own author, not with the authors of the lessons it
-  summarises. Each of those had its own review.
+- Who wrote a lesson counts, not who made its evidence. The authors of runs and claims behind it were kept
+  apart from the claim's reviewers by the claim graph (#16).
+- The reviewer has to qualify for the domain of the summary. The domains of its lessons are not compared.
+- For a single lesson, a conflict recorded after admission changes nothing. Withdraw its review.
 - Old backups still contain the text until they are deleted. `restore` protects the live store only.
 - `secure_delete` overwrites database pages. It cannot reach file-system snapshots or worn flash blocks.
 - Copies nobody registered cannot be found. That includes anything a person or model already read.

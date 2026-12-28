@@ -1,0 +1,97 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:domain-reasoning",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "evidence_changed",
+        "recipe_changed",
+        "subject_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "claim_refuted",
+        "draft_withheld"
+      ]
+    },
+    "digest": "sha256:15b7d3673d9aea444e291519b260a1159b921eb2244fc559652a4dd0043efbd4",
+    "inputs": [
+      {
+        "digest": "sha256:af5924e7163202e38f02aa90eeb10a22ff09b044beecb51f9201f512f682fbc0",
+        "id": "synthetic:domain:differential_privacy-decimal-bound",
+        "revision": "1",
+        "role": "proposal"
+      }
+    ],
+    "kind": "domain_reasoning.finding",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e17184fc3d938dbd6404e66d74686f5703b4bb5558190b924fdc322cbce40d83",
+      "id": "finding:af5924e7163202e38f02aa90eeb10a22"
+    }
+  },
+  "payload": {
+    "assumptions": [],
+    "checkers": [
+      {
+        "code": "sha256:411d6b9ae288729e821406fcbaefa6d4879f641721767a86d9645c4c84c69cd8",
+        "name": "privacy",
+        "outcome": "NOT_APPLICABLE",
+        "reasons": [
+          "value_differs"
+        ],
+        "record": null
+      }
+    ],
+    "claim": {
+      "asked": "computed_value",
+      "draft": "withheld",
+      "standing": "refuted",
+      "strongest": null
+    },
+    "computation": {
+      "expected": [
+        "1335",
+        "10000"
+      ],
+      "given": [
+        "7",
+        "8"
+      ],
+      "operation": "log_ratio_upper",
+      "state": "value",
+      "value": [
+        "133531392625",
+        "1000000000000"
+      ]
+    },
+    "contradictions": [],
+    "evidence": [],
+    "explanation": {
+      "counts_as_evidence": false,
+      "digest": "sha256:18e517e194759d1fcbc6475f5e21cc047ea817d1d6864be5224df023ebdaf954",
+      "origin": "generated"
+    },
+    "family": "differential_privacy",
+    "independent_review": "NOT_OBTAINED",
+    "limitations": [
+      "Only discrete Laplace noise with basic composition is modelled."
+    ],
+    "missing": [],
+    "not_shown": [],
+    "proposal": "sha256:af5924e7163202e38f02aa90eeb10a22ff09b044beecb51f9201f512f682fbc0",
+    "recipe": "1.0.0",
+    "schema_version": "1.0.0",
+    "subject": {
+      "id": "synthetic:calculation",
+      "revision": "1"
+    }
+  }
+}

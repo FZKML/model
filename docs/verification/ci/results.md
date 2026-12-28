@@ -1,6 +1,6 @@
 # Results for the CI collector (#27)
 
-Both runs are about `src/ci_collector/` on `main` at commit `93f0d205`, 2026-12-27.
+Both runs are about `src/ci_collector/` on `main` at commit `812e0afd`, 2026-12-28.
 
 **The collector: 6 controls passed, 0 failed, 6 not assessed. Outcome `NO_DECISION`.** The six open ones have code
 that passes, but it is switched off and the collector does not use it. **They stay open.**
@@ -14,7 +14,7 @@ that passes, but it is switched off and the collector does not use it. **They st
 | c05 | Redaction before persistence | Not assessed | Passed, 5 cases |
 | c06 | Transactional checkpoints and replay | **Passed**, 3 cases | |
 | c07 | Strict UTF-8 and closed schema | **Passed**, 12 cases | |
-| c08 | Exact attribution | **Passed**, 10 cases | |
+| c08 | Exact attribution | **Passed**, 11 cases | |
 | c09 | Telemetry failure isolation | Not assessed | Passed, 6 cases |
 | c10 | Stable unique assertion ids | Not assessed | Passed, 8 cases |
 | c11 | Semantic fixture validation | Not assessed | Passed, 8 cases |
@@ -22,8 +22,8 @@ that passes, but it is switched off and the collector does not use it. **They st
 
 | Sealed matrix | Subject | Adapter |
 |---|---|---|
-| [`matrix-93f0d20.json`](matrix-93f0d20.json) | The collector | `tests/ci_controls/collector.py` |
-| [`evidence-93f0d20.json`](evidence-93f0d20.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
+| [`matrix-812e0af.json`](matrix-812e0af.json) | The collector | `tests/ci_controls/collector.py` |
+| [`evidence-812e0af.json`](evidence-812e0af.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
 
 **Why the six stay open.** The owner decided on 2026-12-25 that c02, c04, c05, c09, c10 and c11 stay open until a
 component downloads artifacts or logs, and that this component must pass them. No component does. Functions that pass
@@ -31,9 +31,19 @@ alone say nothing about whether a later caller uses them, or uses them correctly
 
 ## What changed since the last results
 
-At `4409df2`, 3 controls passed. c01, c03 and c12 are new, because the collector now has its own download client (#91) and
-binds a decision to the patch digest (#93). The earlier matrices and the adapter they used are in this folder at commit
-`93f0d205`.
+Since `39bb59d5` no control changed its status. The collector did change: it now also refuses metadata that mixes runs,
+commits or workflows (#26), and the shared ledger finds records through an index (#164). Therefore all cases ran again.
+
+Between `93f0d205` and `39bb59d5` the collector's code was the same, and the cases changed:
+
+- c08 has a new case: an expected artifact that is not there. The collector refused it at once.
+- The synthetic GitHub now states three things that the real one always does: the repository of a run, the run of a
+  job, and the run and commit of an artifact. Without them a collector that insists on them could not pass.
+
+Before that, at `4409df2`, 3 controls passed. c01, c03 and c12 are new, because the collector now has its own download client (#91) and
+binds a decision to the patch digest (#93). Those matrices and the adapter they used are in this folder at commit
+`93f0d205`, the first ones, and at `39bb59d5`. The results measured at
+`39bb59d5` are in this folder at `812e0afd`.
 
 One case is new, for c10: two assertions with the same name in different files. A fault put into the code on purpose had
 shown that no case covered it. The code passed it at once.
@@ -49,19 +59,19 @@ The first run, on commit `d47faa4c80c8a9b9c2423f0083cd56664dc06caa`, showed two 
 
 ## Replay
 
-The tested commit does not contain the new adapters, so replay on a commit that has this page and the same `src/`. The
+Replay on a commit that has this page and the same `src/`. The
 output must equal the sealed matrix byte for byte.
 
 ```bash
-git diff --exit-code 93f0d205 -- src
+git diff --exit-code 812e0afd -- src
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 93f0d205155abaf87dccea005625a4ddbafee6c6 2026-12-27T10:15:00Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 812e0afd8d3de0f627e87ebefabb8cdce230ed9c 2026-12-28T14:53:53Z
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model 93f0d205155abaf87dccea005625a4ddbafee6c6 2026-12-27T10:15:00Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model 812e0afd8d3de0f627e87ebefabb8cdce230ed9c 2026-12-28T14:53:53Z
 ```
 
 The first takes about a minute. `tests/test_ci_controls.py` runs all cases but c06 again at every check, and fails if the code no

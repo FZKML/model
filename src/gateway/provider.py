@@ -56,8 +56,8 @@ class Provider(Protocol):
 
     def describe(self) -> Identity: ...
 
-    def count(self, call: Call) -> int:
-        """Exact prompt tokens after the chat template, or raise. Never an estimate."""
+    def count(self, call: Call, step: Callable[[], None]) -> int:
+        """Exact prompt tokens after the chat template, or raise. Never an estimate. ``step`` as below."""
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:
         """Generate once. Call ``step`` often; if it raises, stop and let it pass."""

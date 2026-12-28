@@ -1,0 +1,559 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/semantic_overlay/metadata-1.0.0.json",
+  "title": "Sanitized compiler metadata, version 1.0.0",
+  "description": "What a compiler, rustdoc and Cargo say about some packages under one exact build. Names and places only, no source text, no messages. A finished build proves nothing about correctness or unsafe code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "origin",
+    "build",
+    "tools",
+    "packages",
+    "items",
+    "references",
+    "dependencies"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "origin": {
+      "description": "Real output needs a new version of this schema and an approved isolated worker.",
+      "const": "synthetic"
+    },
+    "build": {
+      "$ref": "#/$defs/build"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "status",
+          "output"
+        ],
+        "properties": {
+          "tool": {
+            "enum": [
+              "cargo_metadata",
+              "rustdoc",
+              "rustc"
+            ]
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "partial",
+              "failed"
+            ]
+          },
+          "output": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "maxItems": 3,
+      "minItems": 1
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          }
+        }
+      },
+      "maxItems": 256,
+      "minItems": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      },
+      "maxItems": 4096
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reference"
+      },
+      "maxItems": 8192
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "maxItems": 2048
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "place": {
+      "description": "Lines of a tracked file, pinned by its blob.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "blob",
+        "span"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "blob": {
+          "$ref": "../symbol/document-1.1.0.json#/$defs/oid"
+        },
+        "span": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "build": {
+      "description": "Everything that decides what the compiler sees. The overlay holds for exactly this.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "lockfile",
+        "toolchain",
+        "target",
+        "selection",
+        "tests"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "../symbol/document-1.1.0.json#/$defs/repository"
+        },
+        "lockfile": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "blob"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+                },
+                "blob": {
+                  "$ref": "../symbol/document-1.1.0.json#/$defs/oid"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolchain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "release",
+            "commit"
+          ],
+          "properties": {
+            "release": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+            },
+            "commit": {
+              "$ref": "../symbol/document-1.1.0.json#/$defs/oid"
+            }
+          }
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "triple",
+            "standard_library"
+          ],
+          "properties": {
+            "triple": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+            },
+            "standard_library": {
+              "enum": [
+                "std",
+                "alloc",
+                "core"
+              ]
+            }
+          }
+        },
+        "selection": {
+          "$ref": "../symbol/document-1.1.0.json#/$defs/selection"
+        },
+        "tests": {
+          "type": "boolean",
+          "description": "Whether test targets were compiled too."
+        }
+      }
+    },
+    "origin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "place"
+          ],
+          "properties": {
+            "type": {
+              "const": "source"
+            },
+            "place": {
+              "$ref": "#/$defs/place"
+            }
+          }
+        },
+        {
+          "description": "Made by a macro, a derive, a build script or the test harness. The place is what caused it, never the item itself.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "by",
+            "generator",
+            "place"
+          ],
+          "properties": {
+            "type": {
+              "const": "generated"
+            },
+            "by": {
+              "enum": [
+                "macro",
+                "derive",
+                "attribute",
+                "build_script",
+                "test_harness"
+              ]
+            },
+            "generator": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "place": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/place"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "package",
+        "name",
+        "kind",
+        "origin",
+        "digest",
+        "public",
+        "test",
+        "implements",
+        "foreign",
+        "references"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "kind": {
+          "enum": [
+            "fn",
+            "struct",
+            "enum",
+            "union",
+            "trait",
+            "impl",
+            "const",
+            "static",
+            "type",
+            "macro"
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+          "description": "Of the item after expansion."
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "test": {
+          "type": "boolean"
+        },
+        "implements": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier",
+              "description": "For a method in a trait impl: the trait's own method."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "foreign": {
+          "anyOf": [
+            {
+              "description": "Set for an item that crosses a language boundary.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "abi",
+                "symbol",
+                "direction"
+              ],
+              "properties": {
+                "abi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+                },
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+                },
+                "direction": {
+                  "enum": [
+                    "import",
+                    "export"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "description": "Whether every use inside the item is listed.",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "name",
+        "via",
+        "status",
+        "targets",
+        "external",
+        "place"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "via": {
+          "enum": [
+            "path",
+            "method",
+            "trait_method",
+            "macro"
+          ]
+        },
+        "status": {
+          "enum": [
+            "resolved",
+            "ambiguous",
+            "unavailable"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "external": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "description": "Path of a target in another crate. Its first part is the crate."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/place"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "name",
+        "version",
+        "source",
+        "features",
+        "section"
+      ],
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "maxItems": 256
+        },
+        "section": {
+          "enum": [
+            "dependencies",
+            "dev-dependencies",
+            "build-dependencies"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -46,6 +46,23 @@ changes nothing. An older catalogue is refused (`stale_catalogue`), and so is on
 
 A removed place keeps its row, with its last content and when it was last seen.
 
+## Is it still there?
+
+`holdings(inventory, digests, now)` answers for content that something else relies on, such as a recovered package:
+
+| State | Meaning |
+|---|---|
+| `present` | The last look found a readable place with these bytes |
+| `changed` | The bytes are there, but the provider declares other ones for that file |
+| `unreadable` | It is listed, but could not be opened |
+| `missing` | Nothing was out of sight, and it is not there |
+| `not_checked` | Something was out of sight, or the last look is more than seven days old |
+
+The states are those that the source report of #3 takes as `seen`.
+
+`duplicates(catalogue)` lists content stored more than once: in several files, or in a file and inside an archive. A
+shortcut is not a copy. It is private, and does not say which copy is the original.
+
 ## Interruption and completeness
 
 `Journal(provider, path, run)` wraps a provider and notes every page. After an interruption, walk again with the
@@ -62,7 +79,7 @@ as complete, and only if no folder was left out. It refuses the catalogue of ano
 - `archive.catalogue` is **private**. It holds provider object ids and member paths. Keep it out of
   Git; `/private/` is ignored.
 - `archive.inventory`, `archive.listing` and the journal file are **private** for the same reason. Only
-  `change_counts` may be published.
+  `change_counts` may be published. `holdings` and `duplicates` are private too.
 - `archive.summary` is public. It has counts and gap codes, and no field for anything else.
 - Items with evaluator-only names are listed as `restricted`. Their content is never requested.
 - A folder with such a name is not even listed. It appears as the gap `restricted_folder`, so the

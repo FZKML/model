@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "query": {
+    "schema_version": "1.0.0",
+    "question": "definition",
+    "caller": "worker:reader",
+    "purpose": "engineering",
+    "audience": "organization",
+    "destination": "local_model",
+    "repositories": [
+      {
+        "id": "example.invalid/synthetic/core",
+        "commit": "d51dbf5dc54ebe83408d8c8a527930ddbbc2d27f",
+        "base": null
+      },
+      {
+        "id": "example.invalid/synthetic/os",
+        "commit": "3fad9b72b2d5440c406a01902e9b3055fcd7c889",
+        "base": null
+      }
+    ],
+    "symbol": "example.invalid/synthetic/core#item:calc::checked_sum"
+  },
+  "max_input_tokens": 3000,
+  "max_output_tokens": 600,
+  "seed": 0,
+  "fallback": "retrieval_only",
+  "nonce": "00000000000000000000000000000001"
+}

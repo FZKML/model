@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/semantic_overlay/report-1.0.0.json",
+  "title": "Overlay report, version 1.0.0",
+  "description": "What joining compiler metadata to a static index changed. Not a judgement of the code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "build",
+    "static_index",
+    "joined_index",
+    "packages",
+    "counts",
+    "generated",
+    "refuted",
+    "foreign",
+    "gaps",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "build": {
+      "$ref": "metadata-1.0.0.json#/$defs/build"
+    },
+    "static_index": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "joined_index": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+      },
+      "maxItems": 256,
+      "minItems": 1
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "joined",
+        "generated",
+        "added",
+        "confirmed",
+        "refuted",
+        "activity_decided"
+      ],
+      "properties": {
+        "joined": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "generated": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "added": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "confirmed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "refuted": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "activity_decided": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "generated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symbol",
+          "by",
+          "generator"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "by": {
+            "enum": [
+              "macro",
+              "derive",
+              "attribute",
+              "build_script",
+              "test_harness"
+            ]
+          },
+          "generator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "refuted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "confidence"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "confidence": {
+            "enum": [
+              "ambiguous",
+              "name-only"
+            ]
+          }
+        }
+      }
+    },
+    "foreign": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symbol",
+          "abi",
+          "name",
+          "direction"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "abi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "direction": {
+            "enum": [
+              "import",
+              "export"
+            ]
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "subject"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1
+    }
+  }
+}

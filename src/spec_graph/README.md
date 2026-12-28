@@ -9,7 +9,9 @@ PYTHONPATH=src python3 -m spec_graph trace rounding --git ../fzkml \
 
 `report` lists every gap. `--since OID` keeps the mappings made at an older commit.
 `impact --since OID` lists each rule touched between two commits: the cause, the old and new value,
-the places to read again, its obligations, and whether the contract kept its version. With
+the places to read again, its obligations, and whether the contract kept its version. `obligations`
+lists every proof obligation that was added, removed or reworded, or that gained or lost a dependency or
+what met it, also when no rule changed. With
 `--symbols` it also names the code symbols around those places and what refers to them (#13).
 
 ## How a fact gets in

@@ -15,7 +15,7 @@
         "task_ended"
       ]
     },
-    "digest": "sha256:06aee8d1c8645282400f0156338f3721d910cd171b6c6202e5ce790eadd58d6f",
+    "digest": "sha256:e918cff806418c1727bfce0511957c34b963ce4b604761a4d88798d4c5abd466",
     "inputs": [],
     "kind": "task.audit",
     "policy_epoch": 0,
@@ -23,7 +23,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:0ee15100476dc42340e8f584a46dd7093d737a7201ea2ef86a745b2fc2e811ce",
+      "digest": "sha256:0b83dfc6154ac42117063157a8b88dbd29707a44ca3b14e59ec36e44671ab558",
       "id": "task:audit:67eab2b537def13290e17c76221352a7db252c0919e8fa5925a70dc1975949dd"
     }
   },
@@ -43,7 +43,7 @@
       },
       {
         "allowed": true,
-        "count": 2,
+        "count": 3,
         "operation": "propose_patch",
         "reason": "within_lease"
       }
@@ -52,7 +52,7 @@
       "cancelled": 0,
       "completed": 1,
       "failed": 0,
-      "interrupted": 0,
+      "interrupted": 1,
       "running": 0
     },
     "leases": [
@@ -75,7 +75,7 @@
         "role": "specialist",
         "state": "CANCELLED",
         "used": {
-          "actions": 2,
+          "actions": 3,
           "cost_microunits": 0,
           "cpu_seconds": 0,
           "output_bytes": 0,

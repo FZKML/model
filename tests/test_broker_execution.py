@@ -159,12 +159,12 @@ class Handover(Execution):
         self.settle(decision, "cancelled")
         self.assertTrue(self.broker.acquire(proposal, *crossing, T1).allowed)
 
-    def test_an_abandoned_lease_frees_its_paths_when_it_expires(self) -> None:
-        """Nobody ever reports back: the machine is gone."""
+    def test_an_abandoned_lease_keeps_its_paths_when_it_expires(self) -> None:
+        """Nobody ever reports back: the machine is gone, or only out of reach."""
         first = self.world.lease(write=True, expires_at="2030-01-01T00:04:00Z")
         decision = self.world.start(first)
         self.assertEqual(self.world.acquire("second", now=T3_1, write=True).reason, "writer_draining")
-        self.assertTrue(self.world.acquire("second", now="2030-01-01T00:04:00Z", write=True).allowed)
+        self.assertEqual(self.world.acquire("second", now="2030-01-01T00:04:00Z", write=True).reason, "writer_draining")
         # If it comes back after all, it may not go on.
         self.refused("lease_expired", self.broker.alive, decision, "2030-01-01T00:04:00Z")
 
