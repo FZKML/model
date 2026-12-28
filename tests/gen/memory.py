@@ -17,6 +17,8 @@ def build() -> dict[str, bytes]:
         copied = lib.memory.derive("embedding", [key_of(admitted)], b"synthetic vector", T1)
         derived = lib.ledger.head("admission.derivation", copied)
         body = {"target": subject(source), "reason": "rights"}
+        other = key_of(lib.admit(lib.propose(source, text="The opposite."), source))
+        dispute = lib.memory.dispute(key_of(admitted), other, T1)
         withdrawal = lib.signed_by("owner", "admission.withdrawal", "policy_owner", body, "synthetic:withdrawal")
         state = lib.look(T1)
         lib.memory.withdraw(withdrawal, T1)
@@ -28,11 +30,15 @@ def build() -> dict[str, bytes]:
     alone["payload"]["reviewer"] = None
     vague = copy(withdrawal["record"])
     vague["payload"]["target"] = "everything"
+    alone_ = copy(dispute)
+    alone_["payload"]["second"] = None
     branch = copy(state)
     branch["payload"]["commit"] = "main"
     return {
         "valid/repository-state.json": encode(state),
         "invalid/schema_violation--state-of-a-branch-name.json": encode(reseal(branch)),
+        "valid/dispute.json": encode(dispute),
+        "invalid/schema_violation--dispute-with-nobody.json": encode(reseal(alone_)),
         "valid/candidate.json": encode(candidate),
         "valid/admission.json": encode(admitted),
         "valid/derivation.json": encode(derived),

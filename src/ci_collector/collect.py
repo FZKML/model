@@ -9,7 +9,7 @@ from fzkml_common import ContractError, Record, parse_time, payload_digest, refe
 
 from .transport import API_VERSION, Transport, require_metadata
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PAGE = 100
 MAX_PAGES = 100
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
@@ -180,6 +180,10 @@ def _disagreements(
 ) -> set[str]:
     """Statements in the metadata that cannot all be true."""
     found = set()
+    if parse_time(run["updated_at"]) < parse_time(run["run_started_at"]):
+        found.add("run_ends_before_start")
+    if any(item["head_sha"] != run["head_sha"] for item in checks):
+        found.add("check_from_another_commit")
     if any(item["status"] != "completed" and item["conclusion"] is not None for item in (run, *jobs, *checks)):
         found.add("conclusion_before_end")
     # A GitHub Actions job and its check run share an id.
@@ -188,7 +192,7 @@ def _disagreements(
         found.add("job_and_check_differ")
     for item in artifacts:
         source = item.get("workflow_run") or {}
-        if (source.get("id", run["id"]), source.get("head_sha", run["head_sha"])) != (run["id"], run["head_sha"]):
+        if any(source.get(key) not in (None, run[key]) for key in ("id", "head_sha")):
             found.add("artifact_from_another_run")
     return found
 
@@ -237,7 +241,7 @@ def _attempt(
     jobs = pages.every("job", f"{base}/actions/runs/{run['id']}/attempts/{number}/jobs", "jobs")
     if len({job["name"] for job in jobs}) != len(jobs):
         pages.contradictory.add("duplicate_job")
-    if any(job["head_sha"] != commit or job["run_attempt"] != number for job in jobs):
+    if any((job["run_id"], job["head_sha"], job["run_attempt"]) != (run["id"], commit, number) for job in jobs):
         pages.contradictory.add("job_from_another_attempt")
     checks = pages.every("check", f"{base}/commits/{commit}/check-runs", "check_runs", filter="all")
     artifacts = pages.every("artifact", f"{base}/actions/runs/{run['id']}/artifacts", "artifacts")
@@ -246,6 +250,8 @@ def _attempt(
         for item in artifacts
     ):
         pages.incomplete.add("artifact_expired")
+    if any(None in ((item.get("workflow_run") or {}).get(key) for key in ("id", "head_sha")) for item in artifacts):
+        pages.incomplete.add("artifact_source_unknown")
     pages.contradictory |= _disagreements(run, jobs, checks, artifacts)
     aside = _Pages(pages.transport)  # A repository without this file is not an incomplete collection.
     toolchain = _file(aside, f"{base}/contents/rust-toolchain.toml", run, "missing", "differs")
@@ -331,6 +337,12 @@ def _attempt(
     )
 
 
+def _identity(run: Mapping[str, Any]) -> tuple[Any, ...]:
+    """What a retry never changes."""
+    return (run["id"], run["repository"]["id"], run["workflow_id"], run["path"], run["event"], run["head_sha"],
+            (run.get("head_commit") or {}).get("tree_id"))
+
+
 def collect(
     transport: Transport, repository: str, run_id: int, *, observed_at: str,
     snapshots: Iterable[PolicySnapshot] = (), refuse: Callable[[Any], None],
@@ -353,7 +365,8 @@ def collect(
             run = pages.one(f"{base}/actions/runs/{run_id}/attempts/{number}")
             if run is None:
                 raise ContractError("attempt_unavailable")
-            if (run["id"], run["run_attempt"], run["head_sha"]) != (run_id, number, latest["head_sha"]):
+            if (run["id"], run["repository"]["id"], run["run_attempt"]) != (run_id, about["id"], number) \
+                    or _identity(run) != _identity(latest):
                 raise ContractError("wrong_run")
             receipts.append(_attempt(
                 pages, base, about, run, latest["run_attempt"], snapshots, list(receipts),

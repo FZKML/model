@@ -42,7 +42,7 @@ real execution, because the broker confines nothing (#21, #22).
 | 7 | Revoking anything a lease rests on ends it at once | `_basis_revoked` | `test_revoking_anything_a_lease_rests_on_ends_it` |
 | 8 | Author and reviewer of a task are never on one side | `_admissible` | `test_duties_are_separate`, `test_an_agent_with_a_new_role_cannot_review_its_own_task` |
 | 9 | A silent executor loses its permission and cannot resume | `alive`, `_ended` | `test_a_silent_executor_loses_its_permission` |
-| 10 | Nobody writes to a path until the last tracked executor stopped or its lease ran out | `_admissible`, `settle` | `test_the_next_writer_waits_until_the_old_executor_stopped`, `test_an_abandoned_lease_frees_its_paths_when_it_expires` |
+| 10 | Nobody writes to a path until the last tracked executor stopped, or governance said so | `_admissible`, `settle` | `test_the_next_writer_waits_until_the_old_executor_stopped`, `test_expiry_does_not_free_the_paths`, `test_one_writer_at_any_time` |
 | 11 | A crash loses permission, never gains it | `acquire`, `_record` | `test_a_crash_before_the_receipt_leaves_no_permission`, `test_reassignment_after_a_crash` |
 | 12 | Text in a document cannot authorize anything | `authorize` | `test_instructions_in_retrieved_text` |
 | 13 | The audit shows every amount taken without a receipt, and no path | `audit` | `test_a_missing_receipt_shows`, `test_a_whole_task` |
@@ -95,7 +95,7 @@ If any of these cannot be shown, the decision is `FAIL` or `NO_DECISION`.
 - It confines nothing. An executor that ignores its ceiling is noticed only if it says so.
 - Time and current commit come from the caller. A wrong clock extends or shortens every lease.
 - Executors that do not use `tracked=True` are not noticed when they crash.
-- Paths of a lease that expired are free even if its executor still runs.
+- `confirm_stopped` lets governance free the paths of an executor that nobody saw stop. Nothing checks that word.
 - HMAC keys stand in for signatures, and one process holds them all.
 - Duties are compared per task name. Splitting one job over two names defeats this.
 - One SQLite pair on one host.

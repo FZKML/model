@@ -62,7 +62,8 @@ def _inflate(raw: bytes, item: zipfile.ZipInfo, meter: Meter) -> bytes:
     return content
 
 
-def _member(path: str, content: bytes) -> dict[str, Any]:
+def describe(path: str, content: bytes, offset: int) -> dict[str, Any]:
+    """One line of a listing. ``offset`` is where the member's bytes begin in the archive, packed or not."""
     lower = path.lower()
     if lower.endswith(_ARCHIVE_NAME) or content.startswith(_ARCHIVE_START) or (
         # A zip is found from its end, so anything may stand before it.
@@ -71,7 +72,7 @@ def _member(path: str, content: bytes) -> dict[str, Any]:
         raise ContractError("nested_archive")
     suffix = lower[lower.rfind("."):] if "." in lower.rsplit("/", 1)[-1] else ""
     return {
-        "path": path, "digest": sha256(content), "size": len(content),
+        "path": path, "digest": sha256(content), "size": len(content), "offset": offset,
         "format": _FORMATS.get(suffix, "other"),
     }
 
@@ -84,8 +85,8 @@ def _check_names(files: list[str], directories: list[str]) -> None:
     check_members([*files, *(f"{name}/-directory-marker-" for name in directories)])
 
 
-def _parts(contents: Iterator[tuple[str, bytes]]) -> Parts:
-    found = [_member(path, content) for path, content in contents]
+def _parts(contents: Iterator[tuple[str, bytes, int]]) -> Parts:
+    found = [describe(*item) for item in contents]
     return {"segments": [], "members": sorted(found, key=lambda item: item["path"])}
 
 
@@ -104,8 +105,8 @@ def _extra_fields(extra: bytes) -> set[int]:
 
 def _check_layout(
     data: bytes, items: list[zipfile.ZipInfo], start_of_directory: int
-) -> list[tuple[zipfile.ZipInfo, bytes]]:
-    """Return the packed bytes of each member. Every byte belongs to one member or to the directory."""
+) -> list[tuple[zipfile.ZipInfo, bytes, int]]:
+    """Return the packed bytes of each member and where they begin. Every byte belongs to one member or to the directory."""
     end = len(data) - _END.size
     if _END.unpack_from(data, end) != (
         b"PK\x05\x06", 0, 0, len(items), len(items), end - start_of_directory, start_of_directory, 0
@@ -132,7 +133,7 @@ def _check_layout(
         if _UNICODE_PATH in _extra_fields(item.extra) | _extra_fields(data[name_end:end_of_extra]):
             raise ContractError("ambiguous_path", "second name")
         position = end_of_extra + item.compress_size
-        packed.append((item, data[end_of_extra:position]))
+        packed.append((item, data[end_of_extra:position], end_of_extra))
         numbers = (header[6], header[7], header[8])
         if item.flag_bits & _DESCRIPTOR:
             position += 4 if data[position : position + 4] == b"PK\x07\x08" else 0
@@ -181,11 +182,11 @@ def list_zip(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
             _check_names(files, directories)
             packed = _check_layout(data, items, archive.start_dir)
 
-            def contents() -> Iterator[tuple[str, bytes]]:
-                for item, raw in packed:
+            def contents() -> Iterator[tuple[str, bytes, int]]:
+                for item, raw, offset in packed:
                     content = _inflate(raw, item, meter)
                     if not item.orig_filename.endswith("/"):
-                        yield item.orig_filename, content
+                        yield item.orig_filename, content, offset
 
             return _parts(contents())
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError,
@@ -232,14 +233,14 @@ def list_tar(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
                 [item.name for item in items if item.isreg()], [item.name for item in items if item.isdir()]
             )
 
-            def contents() -> Iterator[tuple[str, bytes]]:
+            def contents() -> Iterator[tuple[str, bytes, int]]:
                 for item in items:
                     meter.tick()
                     content = data[item.offset_data : item.offset_data + item.size]
                     if len(content) != item.size:
                         raise ContractError("malformed_document", "size")
                     if item.isreg():
-                        yield item.name, content
+                        yield item.name, content, item.offset_data
 
             return _parts(contents())
     except UnicodeDecodeError:

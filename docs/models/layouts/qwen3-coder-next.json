@@ -1,0 +1,97 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:capacity",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "build_changed",
+    "host_changed",
+    "runtime_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "recorded"
+   ]
+  },
+  "digest": "sha256:a0950725078d74b6fbb0a30dc5904ab8a446778096b2d0421f904e84a01e63fc",
+  "inputs": [],
+  "kind": "metrics.layout",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:e9c6ea0217b1ba82dec7bba1dfc18c73654f945f40b4f46d86e0647058e8105b",
+   "id": "metrics:layout:qwen3-coder-next"
+  }
+ },
+ "payload": {
+  "activation_bytes_per_token": {
+   "basis": "missing",
+   "value": null
+  },
+  "build": null,
+  "cache": {
+   "block_tokens": 1,
+   "groups": [
+    {
+     "head_dim": 256,
+     "kind": "attention",
+     "kv_heads": 2,
+     "layers": 12,
+     "window": null,
+     "window_known": true
+    },
+    {
+     "bytes_per_sequence": {
+      "basis": "missing",
+      "value": null
+     },
+     "kind": "state",
+     "layers": 36
+    }
+   ],
+   "row_block": {
+    "bytes": 2,
+    "elements": 1
+   }
+  },
+  "context_tokens": 262144,
+  "mapped_bytes": {
+   "basis": "missing",
+   "value": null
+  },
+  "placement": null,
+  "precision": "bf16",
+  "runtime": null,
+  "runtime_bytes": {
+   "accelerator_bytes": {
+    "basis": "missing",
+    "value": null
+   },
+   "ram_bytes": {
+    "basis": "missing",
+    "value": null
+   }
+  },
+  "schema_version": "1.0.0",
+  "synthetic": false,
+  "temporary_bytes": {
+   "accelerator_bytes": {
+    "basis": "missing",
+    "value": null
+   },
+   "ram_bytes": {
+    "basis": "missing",
+    "value": null
+   }
+  },
+  "weights_bytes": {
+   "basis": "stated",
+   "value": 159358031480
+  }
+ }
+}

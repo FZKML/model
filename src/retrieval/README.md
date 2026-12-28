@@ -65,6 +65,27 @@ passage that defines it. Resolved index edges add neighbours of the best three. 
 dropped. It abstains when the best passage holds under 40% of the question's term weight, or when a code
 name in the question appears in no result.
 
+### Words that mean the same (off by default)
+
+`Service(..., alike=alike.load())` uses a word list that a person wrote (`alike-1.0.0.json`). It applies only
+to a word of the question that is **in no passage this reader may search**. The others in its groups then
+count as that word, in the score and in the 40% rule, but only in a passage that also holds one of the
+question's own words. A stand-in supports a match and never makes one. A code name still has to be found as
+written.
+
+| | Without | With |
+|---|---|---|
+| Invented repositories: a rule asked for in other words | 0 of 8 | 8 of 8 |
+| Invented repositories: every other kind of question | All right | All right |
+| Pinned Core and OS: expected passage in the top five | 24 of 32 | 24 of 32 |
+| Pinned Core and OS: abstained when there was no answer | 10 of 12 | 10 of 12 |
+
+**It has not shown a gain on real text.** The first row uses one fixed wording, which the list happens to
+cover. The practice questions of #167 that were reworded freely did not improve either. The list never
+applies to a word that occurs somewhere, and in a large repository most words do. That also keeps it safe.
+
+The pack does not say that a passage was found through the list.
+
 ## What is kept between questions (#159)
 
 Each reader (principal, purpose, audience and projects) has an inverted index of its own: for every word,
@@ -141,7 +162,7 @@ Every size, and four seeds at 1,000 functions, gave the same result for each kin
 | **A rule asked for in words that it does not use** | **None.** It abstains |
 
 The last row is a real gap. Unknown words weigh the most, so two of them outweigh the one that matches,
-and the best passage stays under the 40% limit. Closing it needs a vocabulary or a local semantic ranker.
+and the best passage stays under the 40% limit. With the word list below "Ranking" all of them are found.
 
 The wording is regular, so the first rows only show that nothing breaks as the corpus grows. They are not
 a score for real questions; the section above is closer to that. Lexical search alone gave the same rows.

@@ -4,7 +4,7 @@ import heapq
 import re
 import sys
 from collections import Counter
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from typing import Protocol
 
 from .corpus import Chunk, Corpus
@@ -15,6 +15,7 @@ _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:(?:::|\.)[A-Za-z_][A-Za-z0-9_]*)*"
 _STOP = frozenset(
     ["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "how", "if", "in", "into", "is", "it", "its", "of", "on", "or", "that", "the", "their", "there", "this", "to", "was", "what", "when", "where", "which", "who", "why", "will", "with"]
 )
+NONE: Mapping[str, Collection[str]] = {}
 ONE = 1 << 16
 """Fixed-point unit. Floating logarithms differ between platforms in the last bit."""
 
@@ -96,15 +97,32 @@ class Statistics:
     It reads every passage for every question. ``postings`` gives the same numbers faster.
     """
 
-    def __init__(self, corpus: Corpus, keys: Iterable[str], terms: Collection[str]) -> None:
+    def __init__(
+        self, corpus: Corpus, keys: Iterable[str], terms: Collection[str], alike: Mapping[str, Collection[str]] = NONE,
+    ) -> None:
+        wanted = set(terms)
+        others = {word for term in wanted for word in alike.get(term, ())}
         self.counts: dict[str, Counter[str]] = {}
         self.lengths: dict[str, int] = {}
         for key in keys:
             words = counted(corpus, key)
             self.lengths[key] = words.total()
-            counts = Counter({term: words[term] for term in set(terms) if term in words})
+            counts = Counter({term: words[term] for term in wanted | others if term in words})
             if counts:
                 self.counts[key] = counts
+        if others:
+            # Only for words that no passage holds. The rest keep their own counts.
+            seen = {term for counts in self.counts.values() for term in counts}
+            for key, counts in list(self.counts.items()):
+                own = any(counts[term] for term in wanted)  # A stand-in supports a match and never makes one.
+                stand = {
+                    term: sum(counts[word] for word in alike.get(term, ())) for term in wanted - seen if own
+                }
+                self.counts[key] = Counter(
+                    {term: count for term in wanted if (count := counts[term] or stand.get(term, 0))}
+                )
+                if not self.counts[key]:
+                    del self.counts[key]
         self.total = len(self.lengths)
         self.average = max(1, sum(self.lengths.values()) // max(1, self.total))
         self.frequency = Counter(term for counts in self.counts.values() for term in counts)

@@ -1,0 +1,35 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "worker:keeper",
+      "role": "memory_keeper"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "dispute_withdrawn",
+        "item_withdrawn"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:37e7df165d2c4ed70e2a182564f4d284418eef8bdf98ebba9cad7e0ad715d130",
+    "inputs": [],
+    "kind": "admission.dispute",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0cc1e3c8ff8d9ca17d1086c436e4148509fc5ab65be566cd5487bd26ae7253eb",
+      "id": "admission:dispute:05ba8d4d7c64472adb80323a42c6ac4cd44dc974d460d7a13cc4e20f9a476517"
+    }
+  },
+  "payload": {
+    "first": "memory:item:01f230c41404cb391cf02339542af5aa5397ec3382938286b065c0537aba94fc",
+    "schema_version": "1.0.0",
+    "second": null
+  }
+}

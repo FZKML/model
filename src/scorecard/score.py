@@ -1,6 +1,6 @@
 """Turn graded items into aggregates. Every task counts, and nothing is averaged across gates."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +74,13 @@ def _unmet(item: Item | None, field: str) -> bool:
 
 def check_item(item: Item) -> None:
     """Refuse a result that contradicts itself: it could be counted both ways."""
-    validate(item, "scorecard/item-1.0.0.json")
+    newer = item.get("schema_version") == "1.1.0"
+    validate(item, f"scorecard/item-{'1.1.0' if newer else '1.0.0'}.json")
+    if newer:
+        faults = item["test_faults"]
+        # A correction is one kind of intervention, and a fault that nobody planted cannot be caught.
+        if item["corrections"] > item["interventions"] or (faults is not None and faults["caught"] > faults["planted"]):
+            raise ContractError("inconsistent_item")
     if any(item[field]["met"] > item[field]["required"] for field in ("provenance", "calculations", "critical_controls")):
         raise ContractError("inconsistent_item")
     if item["regression"] is not None and item["accepted"] is not True:
@@ -203,7 +209,7 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
     latency = [item["latency_ms"] for item in items]
     wrong = [item for item in items if item["claimed_success"] and item["result"] != "correct"]
     return {
-        "tasks": len(graded), "ungraded": len(graded) - len(items), "categories": categories, "metrics": metrics,
+        "schema_version": "1.1.0", "tasks": len(graded), "ungraded": len(graded) - len(items), "categories": categories, "metrics": metrics,
         "reported": {
             "false_assurance": len(wrong),
             "unsupported_claims": sum(item["unsupported_claims"] for item in items),
@@ -216,10 +222,40 @@ def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
             "cost_micros": cost, "verified": verified,
             # Rounded up. Failed attempts are part of the price of a verified result.
             "cost_micros_per_verified": -(-cost // verified) if verified else None,
+            **_work(graded),
         },
         "levels": {
             level: _worst([whole, alone if level == "independent" else "MET", *(item[level] for item in metrics)])
             for level in LEVELS
+        },
+    }
+
+
+def _work(graded: Sequence[Graded]) -> dict[str, dict[str, int]]:
+    """How the work held up. **No level uses these**: nobody has agreed on a threshold.
+
+    What nobody measured is counted apart, for ungraded tasks and results of the older format too.
+    """
+    items = [item for _, item in graded]
+    patches = [item for category, item in graded if category in _PATCHES]
+
+    def known(rows: Iterable[Item | None], field: str) -> list[Any]:
+        return [item[field] for item in rows if item is not None and item.get(field) is not None]
+
+    corrected, repeated, faults = known(items, "corrections"), known(items, "reproduced"), known(patches, "test_faults")
+    decided = known(patches, "accepted")
+    return {
+        "corrections": {
+            "count": sum(corrected), "tasks": sum(count > 0 for count in corrected), "not_measured": len(items) - len(corrected),
+        },
+        "acceptance": {"accepted": sum(decided), "refused": len(decided) - sum(decided), "undecided": len(patches) - len(decided)},
+        "reproduction": {
+            "reproduced": sum(repeated), "failed": len(repeated) - sum(repeated), "not_tried": len(items) - len(repeated),
+        },
+        "test_quality": {
+            "planted": sum(one["planted"] for one in faults), "caught": sum(one["caught"] for one in faults),
+            # Tests that were tried on no fault at all show nothing either.
+            "not_measured": len(patches) - sum(one["planted"] > 0 for one in faults),
         },
     }
 
@@ -262,7 +298,7 @@ def card(
     return seal(
         kind=CARD, subject_id=f"{run}:{product}",
         payload={
-            "schema_version": "1.0.0", "run": run, "product": product, "protocol": digest,
+            "run": run, "product": product, "protocol": digest,
             "receipt": receipt["envelope"]["digest"], **found, "independent_acceptance": "NOT_OBTAINED",
         },
         purpose="evaluation", actor={"id": "evaluator:scorecard", "role": "eval_scorer"},

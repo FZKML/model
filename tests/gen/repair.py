@@ -22,6 +22,16 @@ def build() -> dict[str, bytes]:
     release = world.speak("writer", "task.order", {"lease": worktree.lease_id, "action": "release"})
     cleaned = world.repairs.abandon(worktree, release, T1)
     withdrawn = world.store.records.history("repair.proposal")[-1]
+    abandoned = world.worktree("docs")
+    (abandoned.files / "docs/note.md").write_bytes(b"# Synthetic\n")
+    steps = [{"path": "docs/note.md", "change": "added", "why": "Synthetic reason"}]
+    reader = world.lease("second", paths=["docs"], base_sha=world.base)
+    documentation, _ = world.submit(
+        abandoned, before=None, after=None, targets=[], test_map={"docs/note.md": []},
+        plan=make_plan(world.broker, reader, kind="documentation", goal="Synthetic goal", now=T1, steps=steps))
+    older = copy(proposal)
+    older["payload"]["schema_version"] = "1.1.0"
+    del older["payload"]["kind"]
     world.close()
 
     def broken(record: object = proposal, **changes: object) -> bytes:
@@ -35,6 +45,10 @@ def build() -> dict[str, bytes]:
         "valid/packet-1-evidence-before.json": encode(load(evidence["before"][0])),
         "valid/packet-2-evidence-after.json": encode(load(evidence["after"][0])),
         "valid/packet-3-proposal.json": encode(proposal),
+        "valid/proposal-documentation.json": encode(documentation),
+        "valid/proposal-old-version.json": encode(reseal(older)),
+        "invalid/unknown_field--kind-in-old-version.json": broken(schema_version="1.1.0"),
+        "invalid/schema_violation--unknown-kind.json": broken(kind="release"),
         "valid/worktree-open.json": encode(opened),
         "valid/worktree-removed.json": encode(cleaned),
         "valid/proposal-withdrawn.json": encode(withdrawn),

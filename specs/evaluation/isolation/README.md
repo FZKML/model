@@ -86,8 +86,9 @@ Each action and refusal is a link in a hash chain. The head is in every receipt,
 
 ## Limits
 
-- Canaries are found respaced, recased, reversed, in full-width letters, hex or base64, with web, JSON or percent
-  escapes, and split over neighbouring entries. Other encodings and look-alike letters from other alphabets are not.
+- Canaries are found respaced, recased, reversed, in full-width letters, with accents, or with look-alike letters from
+  Cyrillic, Greek and digits. Also in hex, base32, base64, ROT13 or decimal character codes, with web, JSON or percent
+  escapes, and split over neighbouring entries. Anything compressed, encrypted or encoded twice is not found.
 - Reworded copies below the threshold, translations and paraphrased answers are not found. Neither are
   leaks in channels nobody scans.
 - A short answer without its canary is too common to search for.

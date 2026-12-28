@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/parser/document-1.1.0.json",
+  "title": "Archive listing payload, version 1.1.0",
+  "description": "What is in one archive, with the place of every member, so that it can be compared with the source.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "format",
+    "parser",
+    "segments",
+    "members",
+    "hidden_characters",
+    "trusted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "digest",
+        "size"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "format": {
+      "enum": [
+        "zip",
+        "tar"
+      ]
+    },
+    "parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "implementation"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/semver"
+        },
+        "implementation": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 0
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "digest",
+          "size",
+          "format",
+          "offset"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "format": {
+            "description": "Guessed from the name. A member is parsed only under its own identity and request.",
+            "enum": [
+              "text",
+              "markdown",
+              "json",
+              "other"
+            ]
+          },
+          "offset": {
+            "description": "Where the bytes of the member begin in the source.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          }
+        }
+      }
+    },
+    "hidden_characters": {
+      "const": 0
+    },
+    "trusted": {
+      "const": false
+    }
+  }
+}

@@ -24,6 +24,7 @@ from repo_index import MemorySource, RefTracker
 from repo_index import build as build_index
 
 from . import Access, Corpus, Query, Service
+from .alike import load
 
 CORE, OS = "example.invalid/synthetic/core", "example.invalid/synthetic/os"
 NOW, ACTOR = "2030-01-01T00:00:00Z", {"id": "worker:retriever", "role": "retriever"}
@@ -161,7 +162,7 @@ def _word(draw: random.Random) -> str:
 class Desk:
     """One corpus and service per revision of Core, as ``Corpus`` holds one commit per repository."""
 
-    def __init__(self, world: World, revision: str) -> None:
+    def __init__(self, world: World, revision: str, alike: bool = False) -> None:
         self.corpus, refs = Corpus(), RefTracker()
         self.identity: dict[tuple[str, str], str] = {}
         self.sources: dict[str, MemorySource] = {}
@@ -177,7 +178,7 @@ class Desk:
             self.corpus.add(build_index(source), source.blob, known.get)
             self.index_seconds += time.perf_counter() - start
             refs.observe(name, "main", source.commit, set())
-        self.service = Service(self.corpus, refs, ACTOR)
+        self.service = Service(self.corpus, refs, ACTOR, alike=load() if alike else {})
         self.access = Grants(key for (_, path), key in self.identity.items() if path != "src/secret.rs")
 
     def ask(self, text: str, lexical_only: bool = False) -> Record:
@@ -208,10 +209,10 @@ def _holds(pack: Record, place: tuple[str, str, str]) -> bool:
     )
 
 
-def measure(size: int, seed: int = 7, lexical_only: bool = False) -> dict[str, Any]:
+def measure(size: int, seed: int = 7, lexical_only: bool = False, alike: bool = False) -> dict[str, Any]:
     """Answers found, false answers, wrong citations, leaks and times for one corpus size."""
     world = World(size, seed)
-    desk, later = Desk(world, "r1"), Desk(world, "r2")
+    desk, later = Desk(world, "r1", alike), Desk(world, "r2", alike)
     rows = {kind: {"asked": 0, "right": 0} for kind in KINDS}
     citations = wrong = leaks = 0
     cold, warm = [], []
@@ -273,9 +274,10 @@ def main() -> None:
     parser.add_argument("sizes", nargs="*", type=int, default=[200, 1000, 4000])
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--lexical-only", action="store_true")
+    parser.add_argument("--alike", action="store_true", help="with the word list of alike.py")
     options = parser.parse_args()
     for size in options.sizes:
-        print(json.dumps(measure(size, options.seed, options.lexical_only)))
+        print(json.dumps(measure(size, options.seed, options.lexical_only, options.alike)))
 
 
 if __name__ == "__main__":

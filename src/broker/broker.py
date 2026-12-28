@@ -184,8 +184,8 @@ class Broker:
                 scope["repository"],
             ):
                 live = self._ended(row, now) in (None, "lease_pending")
-                # The permission is gone, but nobody has said that the executor stopped.
-                draining = now < row["expires_at"] and bool(self._running(row["lease"]))
+                # The permission is gone, but nobody has said that the executor stopped. Time does not say it either.
+                draining = bool(self._running(row["lease"]))
                 if (live or draining) and any(
                     overlap(mine, theirs)
                     for mine in scope["paths"] for theirs in self._scope(row["lease"])["paths"]
@@ -386,6 +386,13 @@ class Broker:
                 "SELECT settled FROM task_running WHERE decision = ?", decision
             ))
 
+    def unfinished(self, operation: str) -> list[str]:
+        """Decisions for this operation whose tracked executor has not reported that it stopped."""
+        with self.store.transaction():
+            rows = self._rows("SELECT decision FROM task_running WHERE settled = 0 ORDER BY decision")
+            receipts = [(row["decision"], self.ledger.get(row["decision"])) for row in rows]
+            return [name for name, receipt in receipts if receipt and receipt["payload"]["operation"] == operation]
+
     def settle(self, decision: str, *, outcome: str, used: dict[str, int] | None, now: str) -> Record:
         """For tracked executors: nothing of this action runs any more, and this is what it used.
 
@@ -394,6 +401,12 @@ class Broker:
         """
         self._refuse_nested()
         parse_time(now)
+        return self._settle(decision, outcome, used, now)
+
+    def _settle(
+        self, decision: str, outcome: str, used: dict[str, int] | None, now: str, order: Record | None = None
+    ) -> Record:
+        """``order`` is governance's word that the executor stopped, if the executor did not say so itself."""
         with self.store.transaction():
             row = self._run(decision)
             subject = "task:settlement:" + decision.removeprefix("sha256:")
@@ -405,19 +418,25 @@ class Broker:
             if now < row["seen_at"]:
                 raise ContractError("clock_moved_back")
             reserved = self._reserved(decision)
-            over = used is not None and any(used.get(unit, 0) > reserved[unit] for unit in UNITS)
+            # Without the receipt nobody can say what was allowed. Governance can still free the paths.
+            if reserved is None and order is None:
+                raise ContractError("unknown_decision")
+            over = used is not None and reserved is not None and any(
+                used.get(unit, 0) > reserved[unit] for unit in UNITS
+            )
             permission = "revoked" if self.store.is_revoked(decision) else (
                 self._ended(self._row(row["lease"]), now) or "in_force"
             )
             record = seal(
                 kind=SETTLEMENT, subject_id=subject,
                 payload={
-                    "schema_version": "1.0.0", "decision": decision, "lease": row["lease"],
-                    "outcome": outcome, "permission": permission, "reserved": reserved, "used": used,
+                    "schema_version": "1.1.0", "decision": decision, "lease": row["lease"],
+                    "outcome": outcome, "stated_by": "governance" if order else "executor", "permission": permission, "reserved": reserved, "used": used,
                     "within_ceiling": None if used is None else not over,
                 },
                 purpose="governance", actor={"id": "governance:broker", "role": "broker"},
                 policy_epoch=self.store.epoch, created_at=now, reasons=[outcome],
+                inputs=[reference("order", order)] if order else [],
             )
             self.store.records.append(record)
             self.store.db.execute("UPDATE task_running SET settled = 1 WHERE decision = ?", (decision,))
@@ -442,7 +461,10 @@ class Broker:
     # Ending
 
     def order(self, statement: Any, now: str) -> Record:
-        """End a lease and everything under it. An old policy epoch does not matter here."""
+        """End a lease and everything under it. An old policy epoch does not matter here.
+
+        ``confirm_stopped`` settles the executors of a lease that already ended, on governance's word alone.
+        """
         self._refuse_nested()
         try:
             role = str(statement["record"]["envelope"]["actor"]["role"])
@@ -459,8 +481,20 @@ class Broker:
             else:
                 if role not in _CANCELLERS or principal.plane != "governance":
                     raise ContractError("role_not_held")
-                self._end(row["lease"], "CANCELLED", "cancelled_by_governance", now)
+                if wanted["action"] == "confirm_stopped":
+                    self._confirm(row, statement["record"], now)
+                else:
+                    self._end(row["lease"], "CANCELLED", "cancelled_by_governance", now)
             return self._latest(row["lease"])
+
+    def _confirm(self, row: sqlite3.Row, order: Record, now: str) -> None:
+        reason = self._ended(row, now)
+        if reason in (None, "lease_pending"):
+            raise ContractError("lease_still_held")
+        # A stalled lease would otherwise come back to life once its silent executor is settled.
+        self._end(row["lease"], "EXPIRED" if reason == "lease_expired" else "REVOKED", str(reason), now)
+        for run in self._running(row["lease"]):
+            self._settle(run["decision"], "interrupted", None, now, order)
 
     def sweep(self, now: str) -> list[str]:
         """Write down leases that already ended by themselves. Nothing depends on this running."""
@@ -635,11 +669,9 @@ class Broker:
             raise ContractError("unknown_record")
         return record
 
-    def _reserved(self, decision: str) -> dict[str, int]:
+    def _reserved(self, decision: str) -> dict[str, int] | None:
         receipt = self.ledger.get(decision)
-        if receipt is None:
-            raise ContractError("unknown_decision")
-        reserved: dict[str, int] = receipt["payload"]["reserved"]
+        reserved: dict[str, int] | None = receipt["payload"]["reserved"] if receipt else None
         return reserved
 
     def _basis_revoked(self, lease: str) -> bool:

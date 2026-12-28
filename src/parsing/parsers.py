@@ -127,8 +127,8 @@ PARSERS: dict[tuple[str, str], tuple[tuple[str, ...], Parse]] = {
     ("text", "1.0.0"): (("text",), parse_text),
     ("markdown", "1.0.0"): (("markdown",), parse_markdown),
     ("json", "1.0.0"): (("json",), parse_json),
-    ("zip_listing", "1.0.0"): (("zip",), list_zip),
-    ("tar_listing", "1.0.0"): (("tar",), list_tar),
+    ("zip_listing", "2.0.0"): (("zip",), list_zip),
+    ("tar_listing", "2.0.0"): (("tar",), list_tar),
 }
 """Exact name and version, and the formats each may read. A behaviour change needs a new version."""
 

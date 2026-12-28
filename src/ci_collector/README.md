@@ -58,6 +58,11 @@ A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
 | A job and its check run have another name or conclusion | `CONTRADICTORY`, `job_and_check_differ` |
 | A conclusion for something that has not ended | `CONTRADICTORY`, `conclusion_before_end` |
 | An artifact names another run or commit | `CONTRADICTORY`, `artifact_from_another_run` |
+| An artifact does not name its run and commit | `INCOMPLETE`, `artifact_source_unknown` |
+| A job names another run, attempt or commit | `CONTRADICTORY`, `job_from_another_attempt` |
+| A check run is for another commit | `CONTRADICTORY`, `check_from_another_commit` |
+| A run ends before it starts | `CONTRADICTORY`, `run_ends_before_start` |
+| An attempt differs from the run in repository, workflow id or path, event, commit or tree | Refused: `wrong_run` |
 | A receipt reaches the journal before its earlier attempts | Refused: `earlier_attempt_missing` |
 | A receipt says an earlier attempt ended differently from the stored one | Refused: `immutable_attempt` |
 
@@ -162,7 +167,7 @@ judge the same bytes. Without `acceptance`, nothing is accepted.
 **Nothing can pass today.** No reviewer is appointed (#6), and `src/reviewer/domains.json` maps only the paths
 of FZKML/model, so the register refuses a review of a Core or OS commit with `unmapped_repository`.
 
-[REPORT.md](REPORT.md) makes one report over many runs. [CONTROLS.md](CONTROLS.md) says which code belongs to each of
+[REVIEW.md](REVIEW.md) lists the claims for an independent reviewer. [REPORT.md](REPORT.md) makes one report over many runs. [CONTROLS.md](CONTROLS.md) says which code belongs to each of
 the twelve controls of #27, and what each still needs.
 
 ## Replay

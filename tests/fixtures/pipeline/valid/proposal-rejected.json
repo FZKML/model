@@ -1,0 +1,59 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:pipeline",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "decision_revoked",
+        "plan_changed"
+      ],
+      "outcome": "FAIL",
+      "reasons": [
+        "failure_remains"
+      ]
+    },
+    "digest": "sha256:af1734cc0dc5c3b57f6ebb8441bb3a0f4cd2156898d2c03f77d5ade6202e53c9",
+    "inputs": [
+      {
+        "digest": "sha256:b7f689d6c7cb42f6256ae2faa6fe33bcf82eee28ddf52cee1f123e6c50e983ad",
+        "id": "pipeline:proposal:14b0af4e183d0c9e8b89719aed1ae14d33ee68d63d8d38ca927e45688ae11a8b",
+        "revision": "3",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "pipeline.proposal",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 4,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:04b33ef7f311e360453e37850ec1b5e9d979de6b627c684a621fa573ae20d0cb",
+      "id": "pipeline:proposal:14b0af4e183d0c9e8b89719aed1ae14d33ee68d63d8d38ca927e45688ae11a8b"
+    }
+  },
+  "payload": {
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "change": {
+      "base_tree": "8eab9544e491177ac523efab3c89d981bb56c719",
+      "digest": "sha256:f1122e37aec126fcac7d90436af142f3ce084c477d0ade29273a0d853bc8f188",
+      "files": 1,
+      "new_tree": "82bb6d048c52fe825327e67aa018995ac58ca003"
+    },
+    "edit": "sha256:dffe572c638e866a886b950737727a4543f511a12d0e55307f40b720c0b9c6ba",
+    "expires_at": "2030-01-01T00:20:00Z",
+    "kind": "repair",
+    "lease": "lease:50fe65dd0359a2f4bbc9ea5222217aa2b7defda99f86723cdd9e30ca237ec7d7",
+    "outcome": "failed",
+    "plan": "sha256:8be68f02ede119d7e34ff8d8a399bf2eaebbd83e488548bfb5244366333d965c",
+    "proposal": "sha256:09c6cbf93055c5c30313adc69a7a8e935205fdc0e33e623fc7ddd868d803a65b",
+    "reason": "failure_remains",
+    "repository": "git.invalid/alpha/core",
+    "schema_version": "1.0.0",
+    "state": "DESTROYED",
+    "text": null
+  }
+}
