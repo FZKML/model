@@ -87,6 +87,15 @@ class Manifests(ContractTest):
         stranger = [*items, item("stranger")]
         self.assertEqual(adapter_problems(adapter("a", stranger, parts, whole, ["item:stranger"]), whole, parts, items), [
             "trained_on_unknown_item"])
+        # The right name with another content is another item.
+        name = self.split["train"][0]
+        changed = [item(name.removeprefix("item:"), "another text"), *(row for row in self.items if row["id"] != name)]
+        self.assertEqual(self.problems(adapter("a", changed, self.split, self.study, [name])), ["trained_on_unknown_item"])
+
+    def test_the_way_back_has_to_be_the_planned_one(self):
+        for changes in ({"frozen_baseline": digest("other")}, {"frozen_baseline": None}):
+            made = adapter("a", self.items, self.split, {**self.study, **changes})
+            self.assertEqual(self.problems(made), ["plan_mismatch", "rollback_missing"])
 
     def test_another_plan_or_pin_does_not_fit(self):
         arms = [arm(name) for name in ("baseline", "retrieval", "tools", "qlora")] + [arm("lora", rank=8)]
@@ -171,9 +180,9 @@ class Withdrawals(ContractTest):
         self.assertEqual(found.standing()["studies"][heir["study_sha256"]], "planned")
 
     def test_a_child_item_falls_with_its_parent(self):
-        items = [*many(), item("child", derived_from=["item:early-0"])]
+        items = [*many(), item("young", derived_from=["item:early-0"])]
         found = Lifecycle.replay([event("items", items), event("withdraw", {"sources": ["source:early-0"]})])
-        self.refused("content_withdrawn", found.apply, event("items", [item("again", text("child"))]))
+        self.refused("content_withdrawn", found.apply, event("items", [item("again", text("young"))]))
 
     def test_withdrawn_content_cannot_come_back(self):
         found = Lifecycle.replay([*history(), event("withdraw", {"sources": ["source:early-0"]})])
@@ -224,7 +233,7 @@ class Order(ContractTest):
     def test_a_later_change_to_an_input_changes_nothing(self):
         events = history()
         found = Lifecycle.replay(events)
-        events[0]["body"].clear()
+        events[2]["body"]["split"] = digest("another split")
         found.apply(event("withdraw", {"sources": ["source:early-0"]}))
         self.assertEqual(set(found.standing()["adapters"].values()), {"invalidated"})
 
