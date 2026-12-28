@@ -22,7 +22,8 @@ from task_pipeline.suggesting import SUGGESTION, TOOL, task_of
 
 from test_patch_lifecycle import BAD, FILES, GOOD
 from test_task_pipeline import Tasks
-from test_task_proposals import Interrupted, snapshot
+import test_task_proposals  # Its classes stay there, so that their tests run once.
+from test_task_proposals import snapshot
 
 
 def call(path: str, content: str, number: int = 1, name: str = "propose_change") -> ToolCall:
@@ -252,7 +253,7 @@ class WhatTheModelSays(Suggestions):
         self.assertEqual((failing.record["payload"]["outcome"], failing.proposed.diff), ("failed", None))
 
 
-class SuggestionInterrupted(Interrupted):
+class SuggestionInterrupted(test_task_proposals.Interrupted):
     """The process ends at every write between taking up a suggestion and the end of its work."""
 
     test_killed_at_every_step = None  # type: ignore[assignment]
