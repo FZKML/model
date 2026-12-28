@@ -358,7 +358,9 @@ class Submitting(Patches):
             (files / "src/Cargo.toml").write_text("[package]\n")
 
         _, record, _ = self.world.repaired(edit, test_map={"src/sum.py": ["test_add"], "src/Cargo.toml": []})
-        self.assertEqual(record["payload"]["residual_risks"], ["No test covers src/Cargo.toml", "Dependency files changed"])
+        self.assertEqual((record["payload"]["status"], record["payload"]["reason"]), ("REJECTED", "dependency_not_reviewed"))
+        self.assertEqual(record["payload"]["residual_risks"], [
+            "No test covers src/Cargo.toml", "Dependency files changed. Their source and licence rest on the review"])
 
 
 class Approving(Patches):

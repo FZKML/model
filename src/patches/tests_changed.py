@@ -104,16 +104,24 @@ def weakened(workspace: Path, change: Change) -> list[dict[str, object]]:
 
 def with_old_tests(workspace: Path, change: Change) -> str:
     """The tree with the proposed code and the tests as they were. Running it shows what the change to the tests hid."""
+    return _mixed(workspace, change, code=change.new_tree, tests=change.base_tree)
+
+
+def with_new_tests(workspace: Path, change: Change) -> str:
+    """The tree with the old code and the proposed tests. They must fail on it, or they show nothing new."""
+    return _mixed(workspace, change, code=change.base_tree, tests=change.new_tree)
+
+
+def _mixed(workspace: Path, change: Change, *, code: str, tests: str) -> str:
     store, files = workspace / "git", workspace / "files"
-    tests = [item for item in change.files if is_test(item.path)]
     gone, back = [], []
-    for item in tests:
+    for item in filter(lambda item: is_test(item.path), change.files):
         gone.append(b"0 " + b"0" * len(change.base_tree) + b"\t" + item.path.encode() + b"\0")
-        if item.old_blob is not None:
-            entry = git(store, "ls-tree", "-z", "--full-tree", change.base_tree, "--", f":(literal){item.path}")
+        if (item.old_blob if tests == change.base_tree else item.new_blob) is not None:
+            entry = git(store, "ls-tree", "-z", "--full-tree", tests, "--", f":(literal){item.path}")
             if entry.count(b"\0") != 1:
                 raise ContractError("git_failed", "ls-tree")
             back.append(entry)
-    git(store, "read-tree", change.new_tree, work_tree=files)
+    git(store, "read-tree", code, work_tree=files)
     git(store, "update-index", "-z", "--index-info", work_tree=files, data=b"".join(gone + back))
     return git(store, "write-tree", work_tree=files).decode("ascii").strip()

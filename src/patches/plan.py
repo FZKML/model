@@ -23,7 +23,9 @@ VALIDATION = {
 
 
 def is_documentation(path: str) -> bool:
-    return path.lower().endswith((".md", ".rst", ".txt")) and not is_dependency(path) and not is_test(path)
+    # The text files of CMake are programs.
+    text = path.lower().endswith((".md", ".rst", ".txt")) and not path.lower().endswith("cmakelists.txt")
+    return text and not is_dependency(path) and not is_test(path)
 
 
 def _check_kind(kind: str, steps: Sequence[dict[str, Any]]) -> None:

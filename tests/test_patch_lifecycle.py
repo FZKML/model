@@ -305,7 +305,7 @@ class Ending(Lifecycle):
         worktree, record = self.proposed()
         old = copy(record)
         old["payload"]["schema_version"] = "1.0.0"
-        del old["payload"]["tests"], old["payload"]["plan"]
+        del old["payload"]["tests"], old["payload"]["plan"], old["payload"]["kind"]
         old = reseal(old)
         with mock.patch.object(world.store.records, "require_current"):
             self.repairs.approved(old, world.approve("accept_patch", self.repairs.resource(old)), T1)
@@ -466,7 +466,7 @@ class Metadata(Lifecycle):
         # A proposal from before test changes were recorded.
         older = copy(record)
         older["payload"]["schema_version"] = "1.0.0"
-        for name in ("plan", "tests"):
+        for name in ("kind", "plan", "tests"):
             del older["payload"][name]
         self.assertIn("not recorded", pull_request(reseal(older), 23)["body"])
 
