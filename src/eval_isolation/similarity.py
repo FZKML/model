@@ -1,6 +1,7 @@
 """Find reworded or leaked text. Deterministic, and deliberately quick to suspect."""
 
 import base64
+import codecs
 import html
 import re
 import unicodedata
@@ -47,15 +48,47 @@ def _unescaped(text: str) -> str:
     return html.unescape(unquote(text, errors="replace"))
 
 
+# Cyrillic, Greek and phonetic letters, and digits, that look like a Latin letter. Both sides are folded, so i, l and 1 become one.
+_ALIKE = str.maketrans({sign: latin for latin, signs in {
+    "a": "\u0430\u03b1\u0251", "b": "\u0432\u03b2", "c": "\u0441\u03f2", "d": "\u0501", "e": "\u0435\u03b5", "g": "\u0261",
+    "h": "\u043d\u04bb", "j": "\u0458", "k": "\u043a\u03ba", "l": "i1\u0456\u03b9\u0131", "m": "\u043c", "n": "\u03b7",
+    "o": "0\u043e\u03bf", "p": "\u0440\u03c1", "q": "\u051b", "s": "\u0455", "t": "\u0442\u03c4", "u": "\u03c5",
+    "v": "\u03bd", "w": "\u051d", "x": "\u0445\u03c7", "y": "\u0443",
+}.items() for sign in signs})
+
+
+def _folded(text: str) -> str:
+    """Without accents, and with look-alike letters as one."""
+    bare = "".join(sign for sign in unicodedata.normalize("NFKD", text) if not unicodedata.combining(sign))
+    return _squeezed(bare).translate(_ALIKE)
+
+
+def _numbered(text: str) -> str:
+    """The text that a list of decimal character codes spells."""
+    return "".join(chr(int(code)) for code in re.findall(r"\d+", text) if len(code) < 4 and 32 <= int(code) < 127)
+
+
 def carries(text: str, secret: str) -> bool:
-    """Whether ``text`` holds ``secret`` as written, respaced, recased, reversed, escaped, or in hex or base64."""
+    """Whether ``text`` holds ``secret`` as written, or in one of the disguises that the README lists."""
     wanted = _squeezed(secret)
     if not wanted:
         return False
-    for form in {_squeezed(text), _squeezed(_unescaped(text))}:
+    plain = _squeezed(text)
+    for form in {plain, _squeezed(_unescaped(text))}:
         if wanted in form or (telling(secret) and wanted[::-1] in form):
             return True
     raw = secret.encode()
+    if telling(secret):
+        # Short secrets would turn up by chance in these.
+        if raw.hex() in _squeezed(re.sub(r"\\x|0x", " ", text)) or _folded(secret) in _folded(text) or codecs.encode(wanted, "rot13") in plain:
+            return True
+        if wanted in _squeezed(_numbered(text)):
+            return True
+        for shift in range(5):
+            # Base32 depends on the position modulo five.
+            coded = base64.b32encode(b"\0" * shift + raw).decode().rstrip("=")
+            if coded[-(-shift * 8 // 5) : len(coded) - 1].casefold() in plain:
+                return True
     if raw.hex() in text.casefold():
         return True
     joined = re.sub(r"\s", "", text)

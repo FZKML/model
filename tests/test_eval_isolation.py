@@ -1,6 +1,7 @@
 """Evaluator custody: who sees what, and what ends a run (#37)."""
 
 import base64
+import codecs
 import json
 import re
 import sqlite3
@@ -319,6 +320,24 @@ class Contamination(Case):
                      "".join(f"&#{ord(letter)};" for letter in secret)):
             with self.subTest(text=text):
                 self.assertTrue(carries(f"prefix {text} suffix", secret))
+
+    def test_more_disguises(self) -> None:
+        secret = TASKS[0].canary
+        raw = secret.encode()
+        coded = [base64.b32encode(b"." * shift + raw + b"tail").decode() for shift in range(5)]
+        cyrillic = str.maketrans("aeocpxy", "\u0430\u0435\u043e\u0441\u0440\u0445\u0443")
+        for text in (*coded, coded[0].lower(), codecs.encode(secret, "rot13"), raw.hex(" "), raw.hex(":").upper(),
+                     "".join(f"\\x{byte:02x}" for byte in raw), ", ".join(f"0x{byte:02X}" for byte in raw),
+                     " ".join(str(byte) for byte in raw), str(list(raw)), secret.translate(cyrillic), secret.upper().replace("A", "\u0391"),
+                     "".join(letter + "\u0301" for letter in secret), secret.replace("a", "\u00e4"), secret.replace("1", "l").replace("0", "O")):
+            with self.subTest(text=text):
+                self.assertTrue(carries(f"prefix {text} suffix", secret))
+                self.assertFalse(carries(f"prefix {text[: len(text) // 2]} suffix", secret))
+                self.assertEqual(len(self.scan(text)), 1)
+
+    def test_a_short_secret_is_not_searched_for_in_the_new_disguises(self) -> None:
+        for text in ("cbg", "112 111 116", "70 6f 74", "p\u043et"):
+            self.assertFalse(carries(text, "pot"), text)
 
     def test_a_canary_broken_over_two_entries(self) -> None:
         secret = TASKS[0].canary
