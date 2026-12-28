@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/inference/question-1.0.0.json",
+  "title": "Question to the answering pipeline, version 1.0.0",
+  "description": "A pinned engineering query and its limits. It holds no permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "query",
+    "max_input_tokens",
+    "max_output_tokens",
+    "seed",
+    "fallback",
+    "nonce"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "query": {
+      "$ref": "../engineering_query/request-1.0.0.json"
+    },
+    "max_input_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576,
+      "description": "For instructions, question and passages together."
+    },
+    "max_output_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536,
+      "description": "Set aside before any passage is chosen."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "fallback": {
+      "enum": [
+        "none",
+        "retrieval_only"
+      ],
+      "description": "What to show if there is no checked statement."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Makes this question one of its own. The same one is answered once."
+    }
+  }
+}

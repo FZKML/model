@@ -20,8 +20,9 @@ class MockProvider:
     def describe(self) -> Identity:
         return self.identity
 
-    def count(self, call: Call) -> int:
+    def count(self, call: Call, step: Callable[[], None] = lambda: None) -> int:
         self.seen.append(call)
+        step()
         return sum(len(item.text.split()) for item in call.messages)
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:

@@ -1,0 +1,66 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:gateway",
+      "role": "gateway"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "attempt_advanced"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "provider_failed"
+      ]
+    },
+    "digest": "sha256:089b25882118762c630d7810ec49284b9e1a2813a0282ba01d633c6fea007f59",
+    "inputs": [
+      {
+        "digest": "sha256:8401cd3841fc0f0d85398e5cfa375f826a935d73344bba88ffaeb55cab01c0ba",
+        "id": "inference:attempt:70bb8f4ed45c679bfb5bedafd3af4539a246207dfa9939f5c9acace9328be0b5/1",
+        "revision": "5",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "inference.attempt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 6,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:e79c03e0c8fee20decc6389e2a42999ebf6b1bf4fcfa23579d9aa51511c8ebb9",
+      "id": "inference:attempt:70bb8f4ed45c679bfb5bedafd3af4539a246207dfa9939f5c9acace9328be0b5/1"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "budget": null,
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "deadline": "2030-01-01T00:02:00Z",
+    "decision": "sha256:78d889eb89257ad6eb4dd33aa14eb77a5591e186f9680cc721573cd97920914b",
+    "evidence": null,
+    "generation": "unknown",
+    "lease": "lease:c0c1f18f89dd68be9dadc33ad0e96eec4118595cb053163eefc1379ad5f8aee8",
+    "number": 1,
+    "partial": "synthetic",
+    "profile": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+    "provider_stopped": true,
+    "quarantined": null,
+    "reason": "provider_failed",
+    "receipt": "sha256:47c96f63e4de0d99aed5ed8776ae2a59207fa77ab45d76575f221c5d1f116848",
+    "request": "sha256:70bb8f4ed45c679bfb5bedafd3af4539a246207dfa9939f5c9acace9328be0b5",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 5000,
+      "cpu_seconds": 0,
+      "output_bytes": 4096,
+      "tokens": 1000
+    },
+    "route": "local",
+    "schema_version": "1.0.0",
+    "settled_by": null,
+    "state": "INDETERMINATE",
+    "usage": null
+  }
+}
