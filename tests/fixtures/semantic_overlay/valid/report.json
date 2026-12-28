@@ -15,7 +15,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:6badea3988f7c8937393f547e213a12d325f89fb1b5740d3f72dc66b8621cda3",
+    "digest": "sha256:8e7e7880aeb757490efb9ed949c0e20380d251c39bafd0c4b1d9ec9941f0f20b",
     "inputs": [
       {
         "digest": "sha256:a913c5797e9a63d72b7e4e9734f14d482c586b17a35b2014184ca1c6c5d08610",
@@ -30,8 +30,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:620723a34f8ea54d91f35065815a45d26526a5ce64480cf63a95e296b6e0ed5f",
-      "id": "overlay:6150aebee3defd47efd617df994aa691"
+      "digest": "sha256:329db2b5ea733426a0b46e2349204420695d29ba12d2f02e60d1164576f0bd6e",
+      "id": "overlay:60bd4fa70047f61e312ceadf4fbb47a3"
     }
   },
   "payload": {
@@ -126,7 +126,7 @@
         "symbol": "example.invalid/synthetic/core#generated:calc[test t0]::two"
       }
     ],
-    "joined_index": "sha256:6150aebee3defd47efd617df994aa691e4a8362945ea727348b6f53b90fcc684",
+    "joined_index": "sha256:60bd4fa70047f61e312ceadf4fbb47a3f5bb6c0348860790d000097d4bbb8a81",
     "limitations": [
       "The metadata is synthetic. No compiler was run.",
       "It holds for one build only. Other features, targets and toolchains can differ.",
@@ -195,6 +195,6 @@
       }
     ],
     "schema_version": "1.0.0",
-    "static_index": "sha256:643d88378afda9331e69e41ef78c014497a730049dae34adb1c4255a3a071695"
+    "static_index": "sha256:8e394879e649f0063cbe5c491cd33efc45f983bdfadf425763994c39f00c4278"
   }
 }
