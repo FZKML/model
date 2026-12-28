@@ -1,0 +1,70 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:gateway",
+      "role": "gateway"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "attempt_advanced"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "reply_accepted"
+      ]
+    },
+    "digest": "sha256:42b15b83a1172fb4213eeb12c585da296d785d1cdcaf528a864572f207eb6d2c",
+    "inputs": [
+      {
+        "digest": "sha256:f5bc2b2a8f04d0f1daaa48bc78c03e1e454319168d69c79397cf896b9ed6df4d",
+        "id": "inference:attempt:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54/1",
+        "revision": "5",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "inference.attempt",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 6,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:da56915467e8b8152c52e8f47c178e1616f2800f311206bcebbd9902b571ceaf",
+      "id": "inference:attempt:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54/1"
+    }
+  },
+  "payload": {
+    "backend": "mock",
+    "budget": null,
+    "build_digest": "sha256:06bdad1fd6adbd2fbbec8d71411b86a40c6706feac09386ddc968d37f562e0a1",
+    "deadline": "2030-01-01T00:02:00Z",
+    "decision": "sha256:c04f0e5e094b9dbc8773a93314e0ec0bd4c3860f46eb1bcf748a207352f14b88",
+    "evidence": null,
+    "generation": "done",
+    "lease": "lease:c0c1f18f89dd68be9dadc33ad0e96eec4118595cb053163eefc1379ad5f8aee8",
+    "number": 1,
+    "profile": "sha256:8702e5da7cbb8241b84aa5c48c6472e96c9f759da604a5acbe373c4e0c0be34d",
+    "provider_stopped": true,
+    "quarantined": null,
+    "reason": "reply_accepted",
+    "receipt": "sha256:9aca913d3529d18204b1fa5d392a5a9947ae5979f91b8867e8a57f99b6cc4f71",
+    "request": "sha256:fd3efff18543b1ebd25b51bbaea965ded406f57fc1837c67ba379f39042f4d54",
+    "reserved": {
+      "actions": 1,
+      "cost_microunits": 5000,
+      "cpu_seconds": 0,
+      "output_bytes": 4096,
+      "tokens": 1000
+    },
+    "route": "local",
+    "schema_version": "1.0.0",
+    "settled_by": "gateway",
+    "state": "SETTLED",
+    "usage": {
+      "cost_microunits": 9,
+      "input_tokens": 2,
+      "output_bytes": 27,
+      "output_tokens": 2
+    }
+  }
+}

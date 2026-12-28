@@ -150,9 +150,9 @@ class HttpProvider:
     def describe(self) -> Identity:
         return self.identity
 
-    def count(self, call: Call) -> int:
+    def count(self, call: Call, step: Callable[[], None] = lambda: None) -> int:
         if self.adapter.count_path is not None or self.counter is None:
-            return self.adapter.counted(self._send(self.adapter.counting(call), lambda: None))
+            return self.adapter.counted(self._send(self.adapter.counting(call), step))
         # Another tokenizer or template gives another number, and the prompt could be cut unnoticed.
         pinned = (self.identity.tokenizer_digest, self.identity.template_digest)
         if None in pinned or (self.counter.tokenizer_digest, self.counter.template_digest) != pinned:

@@ -1,10 +1,11 @@
 # Rehearsal of brokered tasks (#145)
 
 Answers: **do the broker, the worker, the parser and the patch checks work together, and is nothing left over
-when one of them fails?** It has two parts, and neither runs anything real or changes a repository:
+when one of them fails?** It has three parts, and none runs anything real or changes a repository:
 
 - `Pipeline` parses one synthetic source in a mock worker and tries one edit in a disposable copy.
 - `Proposing` takes planned work through a disposable copy and its tests to a proposal and pull request text.
+- `Suggesting` takes a model's tool call to such work, but only after somebody else has authorized it.
 
 [Acceptance criteria and evidence](acceptance.md) for #12, #20, #21, #22, #23 and #145.
 
@@ -43,6 +44,36 @@ failure all three are missing, and a proposal that was already written is withdr
 
 A path outside the lease ends the task before anything is written there. A link in the repository becomes a plain
 file in the copy, so it leads nowhere. If a tool adds or changes files while the tests run, the proposal is refused.
+
+## From a model's tool call
+
+A tool call is text that a model wrote. `Suggesting` lets it become work in these steps, each by someone else:
+
+| Step | Who | What it needs |
+|---|---|---|
+| Ask | An agent with a **read-only** lease | A gateway reply (#19) with only `propose_change` calls: one path and its whole new content each |
+| `take` | This rehearsal | The gateway's own stored receipt, whose digest covers the tool calls. The record says `nothing_authorized` |
+| Plan | An agent with a read-only lease | Exactly the suggested paths. Nothing is deleted |
+| Authorize | Governance | A `run_task` capability for a write lease on the task `suggestion:<digest>`, so for this one record |
+| `carry_out` | This rehearsal, through `Proposing` | That lease, the same base commit and unchanged content |
+| Decide on the diff | The broker, with test evidence | The finished change by its digest, as for any other work |
+| Accept | An independent reviewer | Not part of this. The end is always `NO_DECISION` |
+
+The model chooses paths and content, and nothing else: no task, lease, kind of work, test or approval. A path outside
+the lease fails in the copy. A suggestion is taken up once, also if that failed or the process ended. After
+an interruption, run `recover` of the other two parts first, then the one of `Suggesting`.
+
+[`pipeline.suggestion`](../../schemas/pipeline/suggestion-1.0.0.json) keeps digests, no path and no content, so
+the content is lost with the process.
+
+| Refusal | Cause |
+|---|---|
+| `unknown_receipt`, `no_usable_reply`, `reply_mismatch` | The reply is not what the gateway recorded, or it failed |
+| `nothing_suggested`, `unknown_tool`, `path_escape`, `malformed_content` | The tool calls do not name files and their content |
+| `duties_not_separate` | The lease used for asking may also write |
+| `not_authorized` | The lease was granted for another task |
+| `suggestion_mismatch`, `plan_mismatch`, `stale_base` | Content, plan or base commit is not the one that was suggested |
+| `already_suggested`, `suggestion_used` | It was taken up before, or the record is not the stored one |
 
 ## When something goes wrong
 

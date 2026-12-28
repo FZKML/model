@@ -25,6 +25,15 @@ file exist.
 Kinds of work, each from its plan to its text: `test_bug_fix`, `test_test_driven_feature`,
 `test_a_repair_that_extends_a_test`, `test_refactoring`, `test_documentation`, `test_dependency_change`.
 
+From a model's tool call to supervised work (#19, #20, #21, #145):
+
+| Criterion | Evidence |
+|---|---|
+| A tool call starts nothing by itself | `test_a_repair`, `test_the_lease_alone_is_not_enough` |
+| Only a lease granted for this one suggestion | `test_a_lease_for_something_else`, `test_whoever_may_write_may_not_ask` |
+| Content, plan, base or receipt swapped | `test_the_plan_or_the_content_was_swapped`, `test_a_base_that_has_moved`, `test_a_reply_that_the_gateway_did_not_record` |
+| Never twice, also after a kill at every write | `test_only_once`, `test_killed_at_every_step_of_the_work` |
+
 ## Failures and interruptions
 
 | Case | Evidence |
