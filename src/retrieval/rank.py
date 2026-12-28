@@ -1,8 +1,11 @@
 """Deterministic ranking in whole numbers. The same input gives the same order everywhere."""
 
+import heapq
 import re
+import sys
 from collections import Counter
 from collections.abc import Collection, Iterable
+from typing import Protocol
 
 from .corpus import Chunk, Corpus
 
@@ -10,8 +13,7 @@ _WORD = re.compile(r"[A-Za-z0-9_]+")
 _PART = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:(?:::|\.)[A-Za-z_][A-Za-z0-9_]*)*")
 _STOP = frozenset(
-    "a an and are as at be by can do does for from how if in into is it its of on or that the"
-    " their there this to was what when where which who why will with".split()
+    ["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "how", "if", "in", "into", "is", "it", "its", "of", "on", "or", "that", "the", "their", "there", "this", "to", "was", "what", "when", "where", "which", "who", "why", "will", "with"]
 )
 ONE = 1 << 16
 """Fixed-point unit. Floating logarithms differ between platforms in the last bit."""
@@ -65,17 +67,40 @@ def log2(numerator: int, denominator: int) -> int:
     return result
 
 
+def weigh(total: int, seen: int) -> int:
+    """BM25 inverse document frequency. A term seen nowhere weighs the most."""
+    return log2(2 * (total + 1), 2 * seen + 1)
+
+
+def counted(corpus: Corpus, key: str) -> Counter[str]:
+    """Word counts of one passage. They depend on nothing else, so they can be kept while there is room."""
+    words = corpus.words.get(key)
+    if words is None:
+        words = Counter(map(sys.intern, _words(corpus.chunks[key])))
+        corpus.words.put(key, words, 240 + 48 * len(words))
+    return words
+
+
+class View(Protocol):
+    """What the ranking asks about the passages in reach. Two ways to answer, same answers."""
+
+    def weight(self, term: str) -> int: ...
+    def scores(self) -> dict[str, int]: ...
+    def present(self, key: str) -> Iterable[str]: ...
+    def candidates(self, name: str) -> Iterable[str]: ...
+
+
 class Statistics:
-    """Term counts over exactly the chunks given, so nothing outside them shows through."""
+    """Term counts over exactly the chunks given, so nothing outside them shows through.
+
+    It reads every passage for every question. ``postings`` gives the same numbers faster.
+    """
 
     def __init__(self, corpus: Corpus, keys: Iterable[str], terms: Collection[str]) -> None:
         self.counts: dict[str, Counter[str]] = {}
         self.lengths: dict[str, int] = {}
         for key in keys:
-            # Word counts of one passage depend on nothing else, so they can be kept.
-            if key not in corpus.words:
-                corpus.words[key] = Counter(_words(corpus.chunks[key]))
-            words = corpus.words[key]
+            words = counted(corpus, key)
             self.lengths[key] = words.total()
             counts = Counter({term: words[term] for term in set(terms) if term in words})
             if counts:
@@ -85,9 +110,16 @@ class Statistics:
         self.frequency = Counter(term for counts in self.counts.values() for term in counts)
 
     def weight(self, term: str) -> int:
-        """BM25 inverse document frequency. A term seen nowhere weighs the most."""
-        seen = self.frequency[term]
-        return log2(2 * (self.total + 1), 2 * seen + 1)
+        return weigh(self.total, self.frequency[term])
+
+    def scores(self) -> dict[str, int]:
+        return {key: self.score(key) for key in self.counts}
+
+    def present(self, key: str) -> Iterable[str]:
+        return self.counts.get(key, {})
+
+    def candidates(self, name: str) -> Iterable[str]:
+        return self.lengths
 
     def score(self, key: str) -> int:
         """BM25 with k1 = 1.2 and b = 0.75, scaled to whole numbers."""
@@ -105,10 +137,10 @@ def _words(chunk: Chunk) -> tuple[str, ...]:
     return (*tokens(chunk.text), *tokens(name) * 2, *tokens(chunk.path.rsplit("/", 1)[-1]))
 
 
-def coverage(stats: Statistics, key: str, terms: Collection[str]) -> int:
+def coverage(stats: View, key: str, terms: Collection[str]) -> int:
     """Share of the question's weight found in one chunk, in percent."""
     weights = {term: stats.weight(term) for term in set(terms)}
-    seen = sum(weights[term] for term in stats.counts.get(key, {}))
+    seen = sum(weights[term] for term in stats.present(key))
     return 100 * seen // max(1, sum(weights.values()))
 
 
@@ -127,33 +159,42 @@ def rank(
     lexical_only: bool = False,
 ) -> tuple[list[tuple[str, int, str]], Statistics, list[str]]:
     """Best first: (chunk, score, how it was found). Only ``allowed`` chunks are ever read."""
-    terms = tokens(question)
-    chunks = [corpus.chunks[key] for key in sorted(allowed)]
-    stats = Statistics(corpus, sorted(allowed), terms)
-    scores = {key: (stats.score(key), "lexical") for key in stats.counts}
+    terms, reach = tokens(question), set(allowed)
+    stats = Statistics(corpus, reach, terms)
+    return select(corpus, stats, reach, question, limit=limit, lexical_only=lexical_only), stats, terms
+
+
+def select(
+    corpus: Corpus, stats: View, reach: Collection[str], question: str, *, limit: int, lexical_only: bool = False,
+) -> list[tuple[str, int, str]]:
+    """The ranking itself. ``reach`` holds the same chunks as ``stats`` and must be quick to ask."""
+    scores = {key: (score, "lexical") for key, score in stats.scores().items()}
     wanted = [] if lexical_only else names(question)
     if wanted:
         top = max((score for score, _ in scores.values()), default=0)
-        for chunk in chunks:
-            hits = sum(matches(chunk, name) for name in wanted)
-            if hits:
-                base = scores.get(chunk.id, (0, ""))[0]
-                scores[chunk.id] = (base + hits * (top + ONE), "symbol")
-    order = sorted(scores, key=lambda key: (-scores[key][0], key))
+        hits = Counter(
+            key for name in wanted for key in stats.candidates(name) if matches(corpus.chunks[key], name)
+        )
+        for key, count in hits.items():
+            base = scores.get(key, (0, ""))[0]
+            scores[key] = (base + count * (top + ONE), "symbol")
     if not lexical_only:
         # Neighbours of the best few, through chunks the caller may read only.
-        for key in order[:3]:
-            for other in sorted(corpus.links.get(key, set()) & set(allowed)):
+        best = [key for _, key in heapq.nsmallest(3, ((-score, key) for key, (score, _) in scores.items()))]
+        for key in best:
+            for other in sorted(item for item in corpus.links.get(key, ()) if item in reach):
                 share = scores[key][0] // 4 + (scores[other][0] if other in scores else 0)
-                if other not in order[:3] and share > scores.get(other, (0, ""))[0]:
+                if other not in best and share > scores.get(other, (0, ""))[0]:
                     scores[other] = (share, scores[other][1] if other in scores else "graph")
-        order = sorted(scores, key=lambda key: (-scores[key][0], key))
+    # Only the best few leave the heap, so the rest is never put in order.
+    heap = [(-score, key) for key, (score, _) in scores.items()]
+    heapq.heapify(heap)
     kept: list[Chunk] = []
-    for key in order:
-        chunk = corpus.chunks[key]
-        if len(kept) < limit and not any(_overlap(chunk, other) for other in kept):
+    while heap and len(kept) < limit:
+        chunk = corpus.chunks[heapq.heappop(heap)[1]]
+        if not any(_overlap(chunk, other) for other in kept):
             kept.append(chunk)
-    return [(chunk.id, *scores[chunk.id]) for chunk in kept], stats, terms
+    return [(chunk.id, *scores[chunk.id]) for chunk in kept]
 
 
 def _overlap(one: Chunk, two: Chunk) -> bool:

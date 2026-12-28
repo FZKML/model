@@ -2,14 +2,13 @@
 
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from fzkml_common import (
     ContractError,
     Record,
-    canonical,
     parse_time,
     reference,
     seal,
@@ -19,8 +18,20 @@ from fzkml_common import (
 from repo_index import RefTracker
 
 from .access import Access
+from .bounded import Bounded
 from .corpus import Chunk, Corpus
-from .rank import coverage, matches, names, rank
+from .postings import Indexed, Postings
+from .rank import (
+    Statistics,
+    View,
+    counted,
+    coverage,
+    matches,
+    names,
+    select,
+    tokens,
+    weigh,
+)
 
 ENOUGH = 40
 """Least share of the question's weight that the best passage must contain, in percent."""
@@ -52,6 +63,34 @@ class Query:
     lexical_only: bool = False
 
 
+@dataclass(frozen=True)
+class Limits:
+    """How much a service may keep between questions. Reaching a limit costs time and changes no answer."""
+
+    rankings: int = 1024
+    indexes: int = 8
+    """One for each combination of principal, purpose, audience and projects."""
+    index_bytes: int = 256 << 20
+    """Estimated. An index that is larger is not kept, and its passages are read for each question."""
+    ranking_bytes: int = 8 << 20
+    packs: int = 4096
+    """Packs that can still be exported. Older ones are refused with ``unknown_pack``."""
+
+
+@dataclass
+class _Partition:
+    """What one kind of reader may search, and the state of the world in which that was found out."""
+
+    state: tuple[Any, ...] | None
+    postings: Postings | None
+    """None: too large to keep."""
+
+
+_Reader = tuple[str, str, str, tuple[str, ...]]
+"""Principal, purpose, audience and projects."""
+_Ranked = tuple[list[tuple[str, int, str]], bool]
+
+
 @dataclass
 class Service:
     corpus: Corpus
@@ -61,8 +100,19 @@ class Service:
     """Called at every boundary before its check. Tests use it to change rights mid-query."""
     traces: list[Record] = field(default_factory=list)
     """For governance only. They count what was refused, so callers must not see them."""
-    _cache: dict[str, tuple[int, list[tuple[str, int, str]], bool]] = field(default_factory=dict)
-    _issued: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    limits: Limits = Limits()
+    indexed: bool = True
+    """False reads every permitted passage for each question. Same answers, for comparison."""
+    _cache: Bounded[tuple[Any, ...], _Ranked] = field(init=False, repr=False)
+    _partitions: Bounded[_Reader, _Partition] = field(init=False, repr=False)
+    _issued: Bounded[str, tuple[str, ...]] = field(init=False, repr=False)
+    _epoch: int | None = field(init=False, default=None)
+
+    def __post_init__(self) -> None:
+        self._cache = Bounded(self.limits.rankings, self.limits.ranking_bytes)
+        self._partitions = Bounded(self.limits.indexes, self.limits.index_bytes)
+        self._issued = Bounded(self.limits.packs, self.limits.packs)
+        self.corpus.tell(self._forget)
 
     # Search
 
@@ -90,11 +140,12 @@ class Service:
     def _attempt(
         self, access: Access, query: Query, now: str, steps: list[dict[str, Any]]
     ) -> Record:
+        chunks = self.corpus.chunks
+
         def permitted(
-            boundary: str, keys: list[str], operation: str = "retrieval"
+            boundary: str, identities: set[str], operation: str = "retrieval"
         ) -> dict[str, str]:
             self.watch(boundary)
-            identities = {self.corpus.chunks[key].identity for key in keys}
             allowed = access.permitted(operation, identities, now)
             steps.append(
                 {
@@ -106,42 +157,61 @@ class Service:
             return allowed
 
         # 1. Before searching: unreadable chunks never reach the ranker or its statistics.
-        scoped = [
-            key
-            for key, chunk in self.corpus.chunks.items()
-            if chunk.repository in query.revisions and chunk.standing(now, access.epoch)
-        ]
+        lapsed = frozenset(
+            key for key in self.corpus.timed
+            if chunks[key].repository in query.revisions and not chunks[key].standing(now, access.epoch)
+        )
+        places = [held for name in sorted(query.revisions) if (held := self.corpus.sources.get(name))]
+        scoped = {identity for held in places for identity in held}
+        for identity in {chunks[key].identity for key in lapsed}:
+            if all(held.get(identity, set()) <= lapsed for held in places):
+                scoped.discard(identity)
         allowed = permitted("before_search", scoped)
-        keys = [key for key in scoped if self.corpus.chunks[key].identity in allowed]
-        seen = {self.corpus.chunks[key].repository for key in keys}
+        # Looked up after the check, because the corpus may have changed under it.
+        seen = {
+            name for name in query.revisions
+            if any(
+                identity in allowed and not keys <= lapsed
+                for identity, keys in self.corpus.sources.get(name, {}).items()
+            )
+        }
+        reader = access.principal, access.purpose, access.audience, tuple(sorted(query.revisions))
+        self._turn(access.epoch, reader)
         if any(not self._current(name, query.revisions[name]) for name in sorted(seen)):
+            self._partitions.pop(reader)
             raise _Abstain("revision_not_current")
-        if not keys:
+        if not seen:
+            self._partitions.pop(reader)
             raise _Abstain("no_permitted_answer")
-        ranked, enough = self._search(access, query, keys, allowed, now)
+        ranked, enough = self._search(access, query, reader, allowed, lapsed)
         if not enough:
             raise _Abstain("no_permitted_answer")
 
         # 2. After ranking: a withdrawal since then also taints the scores, so search again.
         found = [key for key, _, _ in ranked]
-        if len(permitted("after_ranking", found)) != len(self._identities(found)):
+        identities = self._identities(found)
+        if len(permitted("after_ranking", identities)) != len(identities):
             raise _Changed
 
         # 3. Before the context exists: putting text in front of a model is its own operation.
-        usable = permitted("before_context", found, "rag")
+        usable = permitted("before_context", identities, "rag")
+        if not all(key in chunks for key in found):
+            raise _Changed
         chosen = [row for row in ranked if self.corpus.chunks[row[0]].identity in usable]
         if not chosen:
             raise _Abstain("no_permitted_answer")
         identities = self._identities([key for key, _, _ in chosen])
         try:
             with access.hold(("retrieval", "rag"), identities, now):
+                if any(not chunks[key].standing(now, access.epoch) for key, _, _ in chosen):
+                    raise _Changed  # A claim's status ended while the question was being answered.
                 return self._pack(access, query, chosen, [allowed, usable], now, "retrieved")
         except ContractError as error:
             if error.code == "context_not_permitted":
                 raise _Changed from None
             raise
 
-    def _identities(self, keys: list[str]) -> set[str]:
+    def _identities(self, keys: Iterable[str]) -> set[str]:
         return {self.corpus.chunks[key].identity for key in keys}
 
     def _current(self, repository: str, wanted: str) -> bool:
@@ -150,54 +220,116 @@ class Service:
             return wanted == commit
         return self.refs.is_current(repository, wanted, commit)
 
+    def _turn(self, epoch: int, reader: _Reader) -> None:
+        """After a change of rights, forget all that others left. ``reader`` is brought up to date next."""
+        if self._epoch != epoch:
+            # Nobody here knows whose rights changed. Others start again when they next ask.
+            self._cache.discard(lambda key: True)
+            self._partitions.discard(lambda key: key != reader)
+            self._epoch = epoch
+
     def _search(
-        self, access: Access, query: Query, keys: list[str], allowed: dict[str, str], now: str
-    ) -> tuple[list[tuple[str, int, str]], bool]:
-        epoch = access.epoch
-        self._cache = {key: row for key, row in self._cache.items() if row[0] == epoch}
-        grants = {
+        self, access: Access, query: Query, reader: _Reader, allowed: dict[str, str], lapsed: frozenset[str]
+    ) -> _Ranked:
+        """The ranking for this question, from the cache if nothing it depends on has changed."""
+        projects, sources = reader[-1], frozenset(allowed)
+        used = set(allowed.values())
+        grants = frozenset(
             grant
             for record in access.decisions
-            if record["envelope"]["digest"] in allowed.values()
+            if record["envelope"]["digest"] in used
             for grant in record["payload"]["grants"]
-        }
-        partition = sha256(
-            canonical(
-                {
-                    "principal": access.principal,
-                    "purpose": access.purpose,
-                    "audience": access.audience,
-                    "grants": sorted(grants),
-                    "epoch": epoch,
-                    "corpus": self.corpus.epoch,
-                    "expired": sorted(
-                        key
-                        for key, chunk in self.corpus.chunks.items()
-                        if not chunk.standing(now, epoch)
-                    ),
-                    "projects": sorted(query.revisions),
-                    "text": query.text,
-                    "limit": query.limit,
-                    "lexical_only": query.lexical_only,
-                }
-            )
         )
-        if partition not in self._cache:
-            ranked, stats, terms = rank(
-                self.corpus, keys, query.text, limit=query.limit, lexical_only=query.lexical_only
+        revisions = tuple((self.corpus.commits.get(name), self.corpus.changes[name]) for name in projects)
+        state = access.epoch, revisions, sources, lapsed, grants
+        partition = self._partitions.get(reader)
+        if partition is None or partition.state != state:
+            self._cache.discard(lambda key: key[0] == reader)
+            partition = self._sync(reader, state, partition, self._reach(projects, sources, lapsed))
+        text = sha256(query.text.encode())  # The question itself is never kept.
+        key = reader, text, query.limit, query.lexical_only
+        found = self._cache.get(key)
+        if found is None:
+            reach = self._reach(projects, sources, lapsed) if partition.postings is None else None
+            found = self._rank(query, partition.postings, reach)
+            size = 600 + 2 * sum(map(len, projects)) + sum(120 + len(row[0]) for row in found[0])
+            self._cache.put(key, found, size)
+        return found
+
+    def _reach(self, projects: Iterable[str], sources: frozenset[str], lapsed: frozenset[str]) -> set[str]:
+        """Every passage of these projects from these sources, except claims whose status has ended."""
+        return {
+            key
+            for name in projects
+            for identity, keys in self.corpus.sources.get(name, {}).items()
+            if identity in sources
+            for key in keys
+        } - lapsed
+
+    def _sync(
+        self, reader: _Reader, state: tuple[Any, ...], old: _Partition | None, reach: set[str]
+    ) -> _Partition:
+        """Bring one reader's index to exactly ``reach``, by the difference if that is smaller."""
+        # Taken out first: if anything below fails, no half-changed index stays behind.
+        self._partitions.pop(reader)
+        if not self.indexed:
+            postings = None
+        else:
+            postings = old.postings if old else None
+            gone = postings.slots.keys() - reach if postings else set()
+            if postings is None or 2 * len(gone) > len(postings) or postings.worn:
+                postings, gone = Postings(), set()
+            for key in sorted(gone):
+                postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
+            for key in sorted(reach - postings.slots.keys()):
+                postings.add(self.corpus.chunks[key], counted(self.corpus, key))
+        partition = _Partition(state, postings)
+        if not self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0)):
+            # Not worth building again for every question.
+            self._partitions.put(reader, _Partition(state, None), 1000)
+        return partition
+
+    def _forget(self, keys: Collection[str]) -> None:
+        """These passages are about to leave the corpus, so their words leave the indexes now."""
+        for reader in self._partitions:
+            partition = self._partitions.pop(reader)
+            assert partition is not None
+            postings = partition.postings
+            if postings is not None:
+                for key in sorted(postings.slots.keys() & set(keys)):
+                    postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
+            partition.state = None
+            self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0))
+        self._cache.discard(lambda key: True)
+
+    def _rank(self, query: Query, postings: Postings | None, reach: set[str] | None) -> _Ranked:
+        terms = tokens(query.text)
+        stats: View
+        within: Collection[str]
+        if postings is None:
+            assert reach is not None
+            stats, within = Statistics(self.corpus, reach, terms), reach
+        else:
+            stats, within = Indexed(postings, terms, weigh), postings.slots
+        ranked = select(self.corpus, stats, within, query.text, limit=query.limit, lexical_only=query.lexical_only)
+        enough = bool(ranked) and max(coverage(stats, row[0], terms) for row in ranked) >= ENOUGH
+        if enough and not query.lexical_only:
+            # A name that nothing readable defines or mentions means the source is missing.
+            chunks = [self.corpus.chunks[key] for key, _, _ in ranked]
+            enough = all(
+                any(matches(chunk, name) or name in chunk.text for chunk in chunks)
+                for name in names(query.text)
             )
-            enough = (
-                bool(ranked) and max(coverage(stats, row[0], terms) for row in ranked) >= ENOUGH
-            )
-            if enough and not query.lexical_only:
-                # A name that nothing readable defines or mentions means the source is missing.
-                chunks = [self.corpus.chunks[key] for key, _, _ in ranked]
-                enough = all(
-                    any(matches(chunk, name) or name in chunk.text for chunk in chunks)
-                    for name in names(query.text)
-                )
-            self._cache[partition] = epoch, ranked, enough
-        return self._cache[partition][1:]
+        return ranked, enough
+
+    def kept(self) -> dict[str, int]:
+        """How full the caches are. For governance: an index size hints at how much a reader may see."""
+        return {
+            "rankings": len(self._cache), "ranking_bytes": self._cache.used, "rankings_evicted": self._cache.evicted,
+            "indexes": len(self._partitions), "index_bytes": self._partitions.used,
+            "indexes_evicted": self._partitions.evicted, "packs": len(self._issued),
+            "word_bytes": self.corpus.words.used,
+        }
 
     # Context
 
@@ -254,7 +386,7 @@ class Service:
             reasons=[reason],
             invalidated_by=INVALIDATED_BY,
         )
-        self._issued[record["envelope"]["digest"]] = tuple(keys)
+        self._issued.put(record["envelope"]["digest"], tuple(keys), 1)
         return record
 
     # Export

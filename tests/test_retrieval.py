@@ -233,7 +233,7 @@ class PermissionTest(DeskTest):
         pack = self.desk.ask(everything, question)
         self.assertTrue(paths(pack))
         self.assertNoSecret(pack)
-        self.assertEqual(len(self.desk.service._cache), 2)
+        self.assertEqual(len(self.desk.service._cache), 1)  # The old ranking is gone, not only unread.
         self.desk.world.store.advance_epoch(self.desk.world.ledger, "drill")
         self.desk.ask(self.desk.access(), question)
         self.assertEqual(len(self.desk.service._cache), 1)
