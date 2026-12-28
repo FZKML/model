@@ -19,7 +19,9 @@ A review covers these commits only.
 
 - `benchmarks/`
 - `specs/evaluation/`
+- `src/domain_reasoning/`
 - `src/eval_isolation/`
+- `src/evaluation_planning/`
 - `src/experiments/`
 - `src/reproduction/`
 - `src/routing/`
