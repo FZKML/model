@@ -7,6 +7,7 @@ disagree, or a commit is missing, the snapshot keeps that instead of choosing.
 import re
 import subprocess
 from collections.abc import Collection, Iterable, Mapping
+from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ ACTOR = {"id": "tool:programme_status", "role": "producer"}
 PAGE = 100
 COLLECTOR = "src/ci_collector"
 
+_DIFF = ("diff", "--no-ext-diff", "--no-textconv")
 _SHA = re.compile(r"[0-9a-f]{40}\Z")
 _PAGE = re.compile(r"(issues|pulls)-([1-9][0-9]{0,3})\.json\Z")
 _ISSUE = {"number", "state", "is_pull"}
@@ -64,11 +66,23 @@ class Repository:
         wanted = self._patches(old)
         return bool(wanted) and wanted <= self._patches(new) or self._whole(old) in self._patches(new) | {self._whole(new)}
 
+    def committed_at(self, commit: str) -> str:
+        seconds = int(self._git("show", "-s", "--format=%ct", commit))
+        return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def squashed(self, head: str, commit: str) -> bool:
+        """Whether ``commit`` has exactly the changes of the branch that ended at ``head``."""
+        try:
+            start = self._git("merge-base", head, f"{commit}^").decode().strip()
+            return self._ids(self._git(*_DIFF, start, head)) == {self._whole(commit)}
+        except ContractError:
+            return False  # Unrelated histories, or nothing changed.
+
     def _patches(self, merge: str) -> set[str]:
         return self._ids(self._git("log", "-p", "--no-merges", "--no-ext-diff", "--no-textconv", f"{merge}^1..{merge}"))
 
     def _whole(self, merge: str) -> str:
-        found = self._ids(self._git("diff", "--no-ext-diff", "--no-textconv", f"{merge}^1", merge))
+        found = self._ids(self._git(*_DIFF, f"{merge}^1", merge))
         if len(found) != 1:
             raise ContractError("empty_change")
         return found.pop()
@@ -136,13 +150,15 @@ def seal_plan(payload: Any) -> Record:
     """The plan is prose by people, so it is the one place where private text could enter."""
     try:
         issues, pairs, as_of = payload["issues"], payload["replacements"], payload["as_of"]
+        decisions = payload.get("decisions", [])
         texts = [item[key] or "" for item in issues for key in ("title", "exists", "blocker", "next_action")]
+        texts += [item.get("real_evidence") or "" for item in issues] + [item["title"] for item in decisions]
         numbers, replaced = [item["issue"] for item in issues], [item["pull"] for item in pairs]
         if any(_PRIVATE.search(text) or _LINK.search(text) for text in texts):
             raise ContractError("private_text")
-    except (KeyError, TypeError):
+    except (AttributeError, KeyError, TypeError):
         raise ContractError("schema_violation") from None
-    if len(set(numbers)) != len(numbers) or len(set(replaced)) != len(replaced):
+    if len({item["decision"] for item in decisions}) != len(decisions) or len(set(numbers)) != len(numbers) or len(set(replaced)) != len(replaced):
         raise ContractError("duplicate_entry")
     return seal(
         kind=PLAN, subject_id="programme:plan", payload=payload, purpose="governance", actor=ACTOR, policy_epoch=0,
@@ -159,6 +175,9 @@ def capture(
         raise ContractError("moving_reference")
     if base not in repository.known([base]):
         raise ContractError("unknown_commit")
+    committed_at = repository.committed_at(base)
+    if parse_time(captured_at) < parse_time(committed_at):
+        raise ContractError("captured_before_base")  # One of the two is not what it says.
     reachable = repository.ancestors(base)
     numbers = {item["number"] for item in exports["issues"]}
     known = repository.known(
@@ -185,6 +204,22 @@ def capture(
             ready and later["merge_commit"] in reachable and repository.replayed(item["merge_commit"], later["merge_commit"])
         )}
 
+    # A squash leaves one new commit, so what was merged into that branch before is on the base without its commits.
+    squashes = [
+        item for item in exports["pulls"]
+        if item["merged"] and item["merge_commit"] in reachable and item["head"] in known and item["head"] not in reachable
+        and repository.squashed(item["head"], item["merge_commit"])
+    ]
+
+    def carried_by(item: Mapping[str, Any]) -> int | None:
+        if not item["merged"] or on_base(item) is not False:
+            return None
+        return next((later["number"] for later in squashes if item["merge_commit"] in repository.ancestors(later["head"])), None)
+
+    def after_base(item: Mapping[str, Any]) -> bool:
+        merge = item["merge_commit"]
+        return bool(item["merged"] and merge in known and merge != base and base in repository.ancestors(merge))
+
     pulls = [{
         "number": item["number"],
         "state": "MERGED" if item["merged"] else item["state"].upper(),
@@ -197,16 +232,22 @@ def capture(
         "issues": sorted({link for link in item["links"] if link in numbers}),
         "on_base": on_base(item),
         "replacement": replacement(item),
+        "carried_by": carried_by(item),
+        "after_base": after_base(item),
     } for item in exports["pulls"]]
 
     def covers(claim: Mapping[str, Any]) -> bool:
         if claim["commit"] not in reachable:
             return False
         seen = repository.ancestors(claim["commit"])
-        return all(
-            (item["merge_commit"] or item["head_commit"]) in seen or item["head_commit"] in seen
-            for item in pulls if claim["issue"] in item["issues"] and item["on_base"]
-        )
+
+        def included(item: Mapping[str, Any]) -> bool:
+            by = item["replacement"]["by"] if item["replacement"] and item["replacement"]["proven"] else item["carried_by"]
+            if by is not None:  # What replaced it may be linked to another issue.
+                return by_number[by]["merge_commit"] in seen
+            return not item["on_base"] or (item["merge_commit"] or item["head_commit"]) in seen or item["head_commit"] in seen
+
+        return all(included(item) for item in pulls if claim["issue"] in item["issues"])
 
     everything = numbers | by_number.keys()
     missing = sorted(set(range(1, max(everything, default=0) + 1)) - everything)
@@ -217,10 +258,10 @@ def capture(
         created_at=captured_at, inputs=[reference("plan", plan), *sources, *(source for _, source in standing)],
         outcome="NO_DECISION", reasons=["recorded_state_only"], invalidated_by=["base_moved", "input_changed"],
         payload={
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "repository": name,
             "captured_at": captured_at,
-            "base": {"branch": branch, "commit": base, "checks": exports["checks"].get(base, "UNKNOWN")},
+            "base": {"branch": branch, "commit": base, "checks": exports["checks"].get(base, "UNKNOWN"), "committed_at": committed_at},
             "coverage": {
                 "complete": not missing,
                 "missing_numbers": missing,

@@ -1,0 +1,168 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:programme_status",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "base_moved",
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded_state_only"
+      ]
+    },
+    "digest": "sha256:7ffe48d8414c91e5ec0d73fd5c08c460af665990208a015f9680b8d3e31c6ae7",
+    "inputs": [
+      {
+        "digest": "sha256:b436d5fa7ecd2deec0d523944a5e9ea46158c6baf5cca2ab761b40910bcbb595",
+        "id": "programme:plan",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:aab54c9c086f342f645110b416c7a4a35d097e5c4c0a8fd178dd3fc6ceb6b794",
+        "id": "programme:snapshot:f193f41e1c43291e1c673b99a974a2d189764314",
+        "revision": "1",
+        "role": "snapshot"
+      }
+    ],
+    "kind": "programme_status.report",
+    "policy_epoch": 0,
+    "purpose": "governance",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:0d133fae7ae54e289116acb0c6cd125f27877da295d5d571f510a846344a8ff9",
+      "id": "programme:status:f193f41e1c43291e1c673b99a974a2d189764314"
+    }
+  },
+  "payload": {
+    "base": {
+      "branch": "main",
+      "checks": "PASSED",
+      "commit": "f193f41e1c43291e1c673b99a974a2d189764314",
+      "committed_at": "2030-01-01T00:00:00Z"
+    },
+    "captured_at": "2030-01-02T03:04:05Z",
+    "classes": {
+      "acceptance_claimed": [],
+      "merged": [
+        1,
+        2
+      ],
+      "open_work": [],
+      "owner_decision": [],
+      "partial": [],
+      "qualified": [],
+      "superseded": [
+        4
+      ],
+      "synthetic_tests_passed": [
+        1,
+        2
+      ]
+    },
+    "controls": null,
+    "coverage": {
+      "complete": true,
+      "missing_numbers": [],
+      "unresolved_links": []
+    },
+    "decisions": [],
+    "issues": [
+      {
+        "acceptance": "NONE",
+        "blocker": null,
+        "checks": "PASSED",
+        "decisions": [],
+        "delivery": "ON_BASE",
+        "depends_on": [],
+        "implementation": "none",
+        "issue": 1,
+        "next_action": "Review it",
+        "original": true,
+        "owner_role": "independent_reviewer",
+        "pulls": {
+          "closed": [],
+          "not_on_base": [],
+          "on_base": [
+            3
+          ],
+          "open": [],
+          "superseded": [],
+          "unknown": []
+        },
+        "real_evidence": null,
+        "state": "OPEN",
+        "waits_for": [
+          "review"
+        ]
+      },
+      {
+        "acceptance": "NONE",
+        "blocker": null,
+        "checks": "PASSED",
+        "decisions": [],
+        "delivery": "ON_BASE",
+        "depends_on": [],
+        "implementation": "none",
+        "issue": 2,
+        "next_action": "Review it",
+        "original": true,
+        "owner_role": "independent_reviewer",
+        "pulls": {
+          "closed": [],
+          "not_on_base": [],
+          "on_base": [
+            5
+          ],
+          "open": [],
+          "superseded": [
+            4
+          ],
+          "unknown": []
+        },
+        "real_evidence": null,
+        "state": "OPEN",
+        "waits_for": [
+          "review"
+        ]
+      }
+    ],
+    "levels": [],
+    "problems": [],
+    "pulls": [
+      {
+        "by": null,
+        "delivery": "ON_BASE",
+        "head_checks": "PASSED",
+        "merge_checks": "UNKNOWN",
+        "number": 3,
+        "reasons": []
+      },
+      {
+        "by": 5,
+        "delivery": "SUPERSEDED",
+        "head_checks": "PASSED",
+        "merge_checks": "UNKNOWN",
+        "number": 4,
+        "reasons": [
+          "same_changes_on_base"
+        ]
+      },
+      {
+        "by": null,
+        "delivery": "ON_BASE",
+        "head_checks": "PASSED",
+        "merge_checks": "PASSED",
+        "number": 5,
+        "reasons": []
+      }
+    ],
+    "schema_version": "1.1.0"
+  }
+}
