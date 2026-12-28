@@ -12,6 +12,7 @@ import claim_graph
 import spec_graph
 from claim_graph.assess import assess
 from fzkml_common import ContractError
+from repo_index import repository_of
 from repo_index.impact import chains
 
 from .citations import cite, cite_symbol, resolve
@@ -197,6 +198,7 @@ def dependencies(case: Case) -> Found:
     for target, rows in edges.items():
         status = min((row["confidence"] for row in rows), key=("resolved", "ambiguous").index)
         found.symbol_item(view, "dependency", target, status, key, {row["kind"] for row in rows})
+    _uses(case, view, key, found)
     _packages(case, view, view.index.symbols[key]["path"], found)
     return found
 
@@ -204,10 +206,10 @@ def dependencies(case: Case) -> Found:
 def affected(case: Case) -> Found:
     name, key = case.locate()
     view, found = _head(case, name, key), Found(key)
-    _dependents(view, None, {key}, found)
+    reached = _dependents(view, None, {key}, found)
     if not any(item["role"] == "test" for item, _ in found.items):
         found.note("no_test_found", key)
-    _other_repositories(case, name, found)
+    _other_repositories(case, name, reached, found)
     return found
 
 
@@ -248,7 +250,8 @@ def regression(case: Case) -> Found:
         for name in _comparable(case):
             old, new = case.pair(name)
             rows = case.workspace.changes(old, new)
-            _dependents(new, old, {key for kind in _CHANGED for key in rows[kind]}, found)
+            moved = {key for kind in _CHANGED for key in rows[kind]}
+            _other_repositories(case, name, _dependents(new, old, moved, found), found)
             for key in rows["deleted"]:
                 symbol = old.index.symbols[key]
                 if symbol["test"] and symbol["kind"] in _TESTS:
@@ -266,7 +269,7 @@ def regression(case: Case) -> Found:
     if state in ("unchanged", "relocated") and not found.findings and not ruled:
         found.note("no_change_found", key)
         return found
-    _dependents(new, old, {k for k in (before, after) if k}, found)
+    reached = _dependents(new, old, {k for k in (before, after) if k}, found)
     if after and not any(
         item["role"] == "test" and item["status"] != "deleted" for item, _ in found.items
     ):
@@ -276,7 +279,7 @@ def regression(case: Case) -> Found:
     now_readable = _readable(new)
     for item in sorted(resting & set(now_readable[0].nodes) if now_readable else ()):
         _claim(case, new, item, found, brief=True)
-    _other_repositories(case, name, found)
+    _other_repositories(case, name, reached, found)
     return found
 
 
@@ -351,13 +354,21 @@ def _documents(view: View, key: str, found: Found) -> None:
         found.symbol_item(view, "specification", item, confidence, key, [note], quote=True)
 
 
-def _dependents(view: View, old: View | None, seeds: set[str], found: Found) -> None:
-    first = old or view
+def _dependents(
+    view: View, old: View | None, seeds: set[str], found: Found,
+    linked: dict[str, dict[str, Any]] | None = None,
+) -> set[str]:
+    """Everything that rests on the seeds. Returns the seeds and what rests on them for certain
+    enough to follow into another repository. ``linked`` says how seeds there were reached."""
+    sure, first = set(seeds), old or view
     reached = chains(first.index, seeds, view.index if old else None)
     for key, (confidence, steps) in reached.items():
         if confidence == "name-only":
             found.note("matched_by_name_only")
             continue
+        sure.add(key)
+        if linked and linked[steps[-1]["target"]]["confidence"] != "resolved":
+            confidence = "ambiguous"  # A chain is no surer than its first step.
         kept = key in view.index.symbols
         where = view if kept else first
         symbol = where.index.symbols[key]
@@ -367,27 +378,57 @@ def _dependents(view: View, old: View | None, seeds: set[str], found: Found) -> 
             if not kept:
                 found.note("test_removed", key)
         status = confidence if kept else "deleted"
-        found.symbol_item(where, role, key, status, steps[0]["target"], [steps[0]["kind"]])
+        notes = {steps[0]["kind"]} | ({"other_repository"} if linked else set())
+        found.symbol_item(where, role, key, status, steps[0]["target"], notes)
+    return sure
 
 
 # Packages and other repositories
 
 
-def _repository(url: str) -> str:
-    return re.sub(r"^[a-z+]+://(?:[^/@]*@)?", "", url.lower()).rstrip("/").removesuffix(".git")
-
-
-def _pin(case: Case, row: dict[str, Any]) -> tuple[str, str] | None:
+def _pin(case: Case, view: View, row: dict[str, Any]) -> tuple[str, str] | None:
     """The other repository of this request that a dependency points to, and how it is pinned."""
     if row["system"] != "cargo" or not row["source"]:
         return None
-    name = _repository(row["source"])
-    view = case.heads.get(name)
-    if view is None:
+    name = repository_of(row["source"])
+    other = case.heads.get(name)
+    if other is None or other is view:
         return None
-    if not re.fullmatch(r"[0-9a-f]{40}", row["rev"] or ""):
-        return name, "not_pinned"
-    return name, "pinned_here" if row["rev"] == view.source.commit else "pinned_elsewhere"
+    states = {
+        pin["state"] for pin in case.workspace.links([view, other])["pins"]
+        if (pin["path"], pin["section"], pin["package"], pin["repository"])
+        == (row["path"], row["section"], row["name"], view.source.repo_id)
+    }
+    return name, states.pop() if len(states) == 1 else "pins_disagree"
+
+
+def _uses(case: Case, view: View, key: str, found: Found) -> None:
+    """What this symbol uses in the other repositories of the request."""
+    others = {name: other for name, other in case.heads.items() if other is not view}
+    if not others:
+        return
+    linked = case.workspace.links([view, *others.values()])
+    for use in linked["uses"]:
+        if use["source"] == key:
+            _linked_item(others[use["target"].split("#", 1)[0]], "dependency", use["target"], use, key, found)
+    for gap in linked["gaps"]:
+        if gap["source"] == key:
+            _gap(gap, gap["name"], found)
+
+
+def _gap(gap: dict[str, Any], subject: str, found: Found) -> None:
+    found.note("cross_repository_use_not_resolved", subject)
+    if gap["reason"] != "not_found":
+        found.note("cross_repository_version_mismatch", subject)
+
+
+def _linked_item(
+    view: View, role: str, item: str, use: dict[str, Any], about: str, found: Found
+) -> None:
+    notes = {"other_repository", "references"}
+    if use["active"] != "active":
+        notes.add("target_not_known_active")
+    found.symbol_item(view, role, item, use["confidence"], about, notes)
 
 
 def _packages(case: Case, view: View, path: str, found: Found) -> None:
@@ -410,26 +451,56 @@ def _packages(case: Case, view: View, path: str, found: Found) -> None:
         if at is None:
             found.note("declaration_not_located", row["name"])
             continue
-        pin = _pin(case, row)
+        pin = _pin(case, view, row)
         status = pin[1] if pin else "declared"
-        if pin:
+        if status in ("not_pinned", "pinned_elsewhere", "pins_disagree"):
             found.note("cross_repository_use_not_resolved", row["name"])
-        if status in ("not_pinned", "pinned_elsewhere"):
             code = {"pinned_elsewhere": "cross_repository_version_mismatch"}.get(status, status)
             found.note(code, row["name"])
         found.add(view, "dependency", status, "package", row["name"],
                   cite(view, row["path"], (at, at), row["name"]), pin and pin[0], [row["section"]])
 
 
-def _other_repositories(case: Case, name: str, found: Found) -> None:
-    """Uses across repositories are not resolved. Say so where a dependency makes them possible."""
-    for other, view in sorted(case.heads.items()):
-        for row in view.index.document["dependencies"]:
-            pin = _pin(case, row)
-            if other != name and pin and pin[0] == name:
-                found.note("cross_repository_use_not_resolved", f"{other}:{row['owner']}")
-                if pin[1] != "pinned_here":
-                    found.note("cross_repository_version_mismatch", f"{other}:{row['owner']}")
+def _other_repositories(case: Case, name: str, seeds: set[str], found: Found) -> None:
+    """Who in the other repositories uses one of these symbols, at the commit that they pin.
+
+    With a base, a repository that still pins the base is judged against the base: its users are
+    the ones that an upgrade would touch. Where a use cannot be linked, a finding says so.
+    """
+    others = {other: view for other, view in sorted(case.heads.items()) if other != name}
+    sides = [views[name] for views in (case.heads, case.bases) if name in views]
+    for other, view in others.items():
+        linked = [case.workspace.links([side, view]) for side in sides]
+        held = [
+            [pin for pin in rows["pins"] if (pin["repository"], pin["target"]) == (other, name)]
+            for rows in linked
+        ]
+        if not held[0]:
+            continue
+        here = [any(pin["state"] == "pinned_here" for pin in pins) for pins in held]
+        for pin in held[0]:
+            if pin["state"] != "pinned_here":
+                found.note("cross_repository_version_mismatch", f"{other}:{pin['owner']}")
+                if not any(here):
+                    found.note("cross_repository_use_not_resolved", f"{other}:{pin['owner']}")
+        for side, rows, pinned in zip(sides, linked, here, strict=True):
+            if not pinned:
+                continue
+            if any(gap["repository"] == name and gap["source"].startswith(f"{other}#")
+                   and gap["reason"] == "not_found" for gap in rows["gaps"]):
+                found.note("cross_repository_use_not_resolved", other)
+            _linked_users(view, [use for use in rows["uses"] if use["target"] in seeds], found)
+
+
+def _linked_users(view: View, uses: list[dict[str, Any]], found: Found) -> None:
+    direct: dict[str, dict[str, Any]] = {}
+    for use in sorted(uses, key=lambda row: (row["confidence"] != "resolved", row["target"])):
+        direct.setdefault(use["source"], use)
+    for item, use in direct.items():
+        symbol = view.index.symbols[item]
+        role = "test" if symbol["test"] and symbol["kind"] in _TESTS else "caller"
+        _linked_item(view, role, item, use, use["target"], found)
+    _dependents(view, None, set(direct), found, direct)
 
 
 # Changes
@@ -523,17 +594,24 @@ def _cite_node(view: View, node: dict[str, Any]) -> dict[str, Any]:
     return cite(view, place["path"], (place["start"], place["end"]), node["id"])
 
 
+def _touching(view: View, graph: spec_graph.Graph, key: str) -> list[tuple[Any, set[str]]]:
+    """Traces of the rules that the symbol states, implements or tests, with their places."""
+    rows = []
+    for trace in graph.traces():
+        places = {place for _, _, nodes in trace.slots for place in nodes} | set(trace.conflicts)
+        places &= graph.nodes.keys()
+        if any(_inside(view, graph.nodes[item], key) for item in (trace.node, *places)):
+            rows.append((trace, places))
+    return rows
+
+
 def _rules(case: Case, name: str, key: str, found: Found, only_broken: bool = False) -> int:
     """Rules that this symbol states, or that a place inside it implements or tests."""
     view, graph, count = case.heads[name], case.spec(name, found), 0
     if graph is None:
         return 0
-    for trace in graph.traces():
+    for trace, places in _touching(view, graph, key):
         rule = graph.nodes[trace.node]
-        places = {place for _, _, nodes in trace.slots for place in nodes} | set(trace.conflicts)
-        places &= graph.nodes.keys()
-        if not any(_inside(view, graph.nodes[item], key) for item in (trace.node, *places)):
-            continue
         count += 1
         status, reasons = trace.status, list(trace.reasons)
         if status == "linked" and (rule["contract"], rule["about"]) in view.hidden_subjects:
@@ -593,6 +671,27 @@ def _changed_rules(
         for item in row["obligations"]:
             if item["state"] in ("open", "stale", "gone"):
                 found.note(f"obligation_{item['state']}", item["id"])
+    _changed_obligations(old, new, report["obligations"], keys, found)
+
+
+def _changed_obligations(
+    old: View, new: View, rows: list[dict[str, Any]],
+    keys: tuple[str | None, str | None] | None, found: Found,
+) -> None:
+    """A dropped dependency makes a duty easier to meet although no rule changed."""
+    if keys is not None:
+        about = {
+            duty for key, view in zip(keys, (old, new), strict=True) if key and view.spec
+            for trace, _ in _touching(view, view.spec, key) for duty, _ in trace.obligations
+        }
+        rows = [row for row in rows if row["id"] in about]
+    for row in rows:
+        if row["id"] in old.unsure | new.unsure:
+            # The difference may only be that this caller reads less on one side.
+            found.note("obligation_change_not_judged", row["id"])
+            continue
+        for cause in row["causes"]:
+            found.note(cause if cause.startswith("obligation_") else f"obligation_{cause}", row["id"])
 
 
 # Claims

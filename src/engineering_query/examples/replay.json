@@ -41,7 +41,9 @@
       ],
       "must_not_assume": [
         "cross_repository_use_not_resolved: calc",
-        "cross_repository_version_mismatch: calc"
+        "cross_repository_use_not_resolved: calc::total",
+        "cross_repository_version_mismatch: calc",
+        "cross_repository_version_mismatch: calc::total"
       ]
     },
     {
@@ -54,11 +56,10 @@
         "caller [resolved] item:calc::total at core@bd6436cdf5:src/lib.rs:9-11",
         "caller [resolved] module:calc[test sum] at core@bd6436cdf5:tests/sum.rs:1-1",
         "caller [resolved] item:calc::quick_total at core@bd6436cdf5:src/lib.rs:13-16",
+        "caller [resolved] item:kernel::frames::frames_needed at os@3fad9b72b2:src/frames.rs:3-5",
         "document [resolved] section:specs/overflow.md#Overflow at core@bd6436cdf5:specs/overflow.md:1-3"
       ],
-      "must_not_assume": [
-        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel"
-      ]
+      "must_not_assume": []
     },
     {
       "question": "What supports the overflow claim?",
@@ -114,6 +115,7 @@
       ],
       "must_not_assume": [
         "contract_edited_in_place: numeric",
+        "obligation_change_not_judged: numeric:obligation/rounding-is-total",
         "obligation_stale: numeric:obligation/rounding-is-total"
       ]
     },
@@ -131,12 +133,12 @@
         "caller [resolved] item:calc::total at core@d51dbf5dc5:src/lib.rs:10-12",
         "caller [resolved] module:calc[test sum] at core@d51dbf5dc5:tests/sum.rs:1-1",
         "caller [resolved] item:calc::quick_total at core@d51dbf5dc5:src/lib.rs:14-17",
+        "caller [resolved] item:kernel::frames::frames_needed at os@3fad9b72b2:src/frames.rs:3-5",
         "document [resolved] section:specs/overflow.md#Overflow at core@d51dbf5dc5:specs/overflow.md:1-3"
       ],
       "must_not_assume": [
         "claim_insufficient: claim:sum-hides-inputs",
         "claim_insufficient: claim:sum-refuses-overflow",
-        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel",
         "cross_repository_version_mismatch: example.invalid/synthetic/os:kernel"
       ]
     },
@@ -156,9 +158,9 @@
       "must_not_assume": [
         "claim_contradicted: claim:half-even-is-exact",
         "contract_edited_in_place: numeric",
-        "cross_repository_use_not_resolved: example.invalid/synthetic/os:kernel",
         "cross_repository_version_mismatch: example.invalid/synthetic/os:kernel",
         "no_test_found: item:calc::round::ties_even",
+        "obligation_change_not_judged: numeric:obligation/rounding-is-total",
         "obligation_stale: numeric:obligation/rounding-is-total",
         "test_removed: item:calc[test round]::half_goes_to_even"
       ]
