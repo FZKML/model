@@ -66,6 +66,31 @@ because their licences differ.
 
 Held tasks are not compared here: engineering must not see them, not even as sketches. `custody_check` stays `NOT_OBTAINED`.
 
+## Records
+
+| Record | Says | Never holds |
+|---|---|---|
+| `specialization.lineage` | Source, revision, rights, reviewer and ancestors of each item | A text or a sketch |
+| `specialization.split` | Which item trains, validates or tests, and why others are left out | The same |
+| `specialization.study` | Arms, pins, hyperparameters, seeds, margins, gates, budget and baseline | A permission |
+| `specialization.adapter` | Study, seed, items, files, resources used, parent adapter and baseline | A qualification |
+
+`adapter_problems` compares an adapter with its plan: every pin, the seed, the items, the files and the budget. **`synthetic` is always true today**,
+because no adapter exists. A real one needs a new version of the schema, and permission first.
+
+## A rehearsal of the lifecycle
+
+`Lifecycle` plays a list of invented events: `items`, `split`, `study`, `adapter`, `withdraw`. The same list always gives the same state and the same
+`head`.
+
+- **A withdrawal fells everything that rests on the source:** items, split, study, adapters, and adapters built on those.
+- **A new name does not help.** The same content, or most of the same words, falls in every manifest and cannot come back.
+- **An adapter falls with its study**, even if it never saw the item. Its plan is no longer true.
+- **A new study without the source is possible.** It starts from the beginning.
+- **The route is always the frozen baseline.** An adapter that stands is still not qualified.
+
+It keeps nothing after the process ends. Before a real study, the events belong in the shared ledger.
+
 ## Afterwards
 
 - **Withdrawal:** `invalidated` names each item, each adapter that saw one, and each adapter built on those. A trained adapter cannot forget, so the

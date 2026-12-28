@@ -1,11 +1,11 @@
 """Synthetic split and study plan (#171)."""
 
-from specialization_support import CUTOFF, LATE, NOW, UNTIL, item, study
+from specialization_support import CUTOFF, LATE, NOW, UNTIL, digest, item, study
 from support import ACTOR, copy, encode, reseal
 from support import NOW as SEALED
 
 from fzkml_common import reference, seal
-from specialization_plan import compile_split, gaps
+from specialization_plan import adapter_manifest, compile_split, gaps, lineage
 
 
 def build() -> dict[str, bytes]:
@@ -22,6 +22,16 @@ def build() -> dict[str, bytes]:
     split = record("specialization.split", plan)
     draft = study(plan)
     whole = record("specialization.study", {**draft, "gaps": gaps(draft, plan)}, reference("split", split))
+    listed = record("specialization.lineage", lineage(items), reference("split", split))
+    made = record("specialization.adapter", adapter_manifest(
+        "adapter:invented", study=draft, split=plan, arm="lora", seed=1, items=[row for row in items if row["id"] in plan["train"][:3]],
+        files={name: digest(name) for name in ("adapter_config.json", "adapter_model.safetensors")},
+        used={"device_hours": 0, "memory_bytes": 0, "storage_bytes": 0, "cost_micros": 0},
+    ), reference("study", whole))
+    real, passed, marked = copy(made), copy(made), copy(listed)
+    real["payload"]["synthetic"] = False
+    passed["payload"]["qualification"] = digest("qualified")
+    marked["payload"]["items"][0]["sketch"] = ["0" * 16]
     allowed, told, pickled, ready = copy(whole), copy(split), copy(whole), copy(whole)
     allowed["payload"]["authorization"] = "OBTAINED"
     told["payload"]["text"] = "invented"
@@ -30,6 +40,11 @@ def build() -> dict[str, bytes]:
     return {
         "valid/split.json": encode(split),
         "valid/study.json": encode(whole),
+        "valid/lineage.json": encode(listed),
+        "valid/adapter.json": encode(made),
+        "invalid/schema_violation--adapter-that-is-not-synthetic.json": encode(reseal(real)),
+        "invalid/schema_violation--adapter-that-is-qualified.json": encode(reseal(passed)),
+        "invalid/unknown_field--lineage-with-a-sketch.json": encode(reseal(marked)),
         "invalid/schema_violation--study-that-authorizes-itself.json": encode(reseal(allowed)),
         "invalid/schema_violation--study-without-a-gap.json": encode(reseal(ready)),
         "invalid/schema_violation--adapter-as-a-pickle.json": encode(reseal(pickled)),

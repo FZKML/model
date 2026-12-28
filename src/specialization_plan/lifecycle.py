@@ -1,0 +1,134 @@
+"""Follow items, splits, studies and adapters through a withdrawal, on invented records (#171).
+
+The state is only what the list of events says, so anyone can play it again. Nothing leaves the list: a withdrawal
+cannot be undone here, and a withdrawn content cannot come back under another name.
+"""
+
+import copy
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from fzkml_common import ContractError, canonical, sha256
+
+from .manifests import adapter_problems, items_digest, study_digest
+from .split import Item, alike, invalidated
+from .study import gaps
+
+BASELINE = "frozen_baseline"
+
+
+class Lifecycle:
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+        self.head = sha256(b"")
+        self._items: dict[str, dict[str, Item]] = {}  # Manifest digest to its items.
+        self._splits: dict[str, Mapping[str, Any]] = {}
+        self._studies: dict[str, Mapping[str, Any]] = {}
+        self._adapters: dict[str, Mapping[str, Any]] = {}
+        self._withdrawn: dict[str, list[str]] = {}  # Content digest to its sketch.
+        self._sources: set[str] = set()
+        self._fallen: set[str] = set()
+
+    @classmethod
+    def replay(cls, events: Iterable[Mapping[str, Any]]) -> "Lifecycle":
+        found = cls()
+        for event in events:
+            found.apply(event)
+        return found
+
+    def apply(self, event: Mapping[str, Any]) -> None:
+        """Take one event in full or not at all."""
+        kind, body = event["event"], event["body"]
+        steps = {"items": self._add_items, "split": self._add_split, "study": self._add_study, "adapter": self._add_adapter,
+                 "withdraw": self._withdraw}
+        if set(event) != {"event", "body"} or kind not in steps:
+            raise ContractError("unknown_event")
+        steps[kind](copy.deepcopy(body))
+        self.events.append(copy.deepcopy(dict(event)))
+        self.head = sha256(canonical([self.head, self.events[-1]]))
+
+    def _add_items(self, items: list[Item]) -> None:
+        if any(self._taken_back(item, self._sources, self._withdrawn) for item in items):
+            raise ContractError("content_withdrawn")
+        if len({item["id"] for item in items}) != len(items):
+            raise ContractError("item_repeated")
+        self._items[items_digest(items)] = {item["id"]: item for item in items}
+
+    def _add_split(self, split: Mapping[str, Any]) -> None:
+        self._standing(split["items_sha256"], self._items)
+        self._splits[split["items_sha256"]] = split
+
+    def _add_study(self, study: Mapping[str, Any]) -> None:
+        split = self._standing(study["split"], self._splits)
+        # Permissions stay open in every plan. Anything else has to be settled before an adapter can refer to it.
+        if any(not gap.endswith("_not_obtained") for gap in gaps(study, split)):
+            raise ContractError("study_incomplete")
+        self._studies[study_digest(study)] = study
+
+    def _add_adapter(self, adapter: Mapping[str, Any]) -> None:
+        if adapter["name"] in self._adapters:
+            raise ContractError("adapter_repeated")
+        study = self._standing(adapter["study_sha256"], self._studies)
+        if adapter["parent"] is not None:
+            self._standing(adapter["parent"], self._adapters)
+        items = self._items[study["split"]]
+        if adapter_problems(adapter, study, self._splits[study["split"]], items.values()):
+            raise ContractError("adapter_not_as_planned")
+        self._adapters[adapter["name"]] = adapter
+
+    def _standing(self, key: Any, where: Mapping[str, Any]) -> Any:
+        if key not in where:
+            raise ContractError("unknown_manifest")
+        if key in self._fallen:
+            raise ContractError("manifest_invalidated")
+        return where[key]
+
+    def _withdraw(self, body: Mapping[str, Any]) -> None:
+        """Take back sources. Everything that holds or saw one of their items falls, in every manifest."""
+        sources = set(body["sources"])
+        known = {item["source"] for items in self._items.values() for item in items.values()}
+        if not sources or not sources <= known:
+            raise ContractError("unknown_source")
+        contents: dict[str, list[str]] = {}
+        fallen: set[str] = set()
+        while True:
+            # A child of a copy can itself have copies elsewhere, so go on until nothing more falls.
+            found: dict[str, list[str]] = {}
+            for digest, items in self._items.items():
+                gone = [name for name, item in items.items() if self._taken_back(item, sources, contents)]
+                if gone:
+                    fallen.add(digest)
+                    hit = invalidated(gone, items.values(), {})["items"]
+                    found |= {items[name]["content_sha256"]: list(items[name]["sketch"]) for name in hit}
+            if found.keys() <= contents.keys():
+                break
+            contents |= found
+        fallen |= {digest for digest, study in self._studies.items() if study["split"] in fallen}
+        # An adapter of the same study that did not see the content falls too: its manifest rests on a split that fell.
+        lost = {name for name, adapter in self._adapters.items() if adapter["study_sha256"] in fallen}
+        while more := {name for name, adapter in self._adapters.items() if adapter["parent"] in lost} - lost:
+            lost |= more
+        self._withdrawn |= contents
+        self._sources |= sources
+        self._fallen |= fallen | lost
+
+    @staticmethod
+    def _taken_back(item: Item, sources: set[str], contents: Mapping[str, list[str]]) -> bool:
+        """Its source, its content or most of its words were withdrawn, whatever the item is called."""
+        return item["source"] in sources or item["content_sha256"] in contents or any(
+            alike(item["sketch"], marks) for marks in contents.values()
+        )
+
+    def standing(self) -> dict[str, dict[str, str]]:
+        """Each manifest with its state."""
+        groups = {"items": self._items, "splits": self._splits, "studies": self._studies, "adapters": self._adapters}
+        return {
+            group: {name: "invalidated" if name in self._fallen else "planned" for name in sorted(found)} for group, found in groups.items()
+        }
+
+    def route(self, name: str) -> dict[str, Any]:
+        """Which model would answer. **Always the frozen baseline**: only the ledger of #43 can let an adapter in."""
+        if name not in self._adapters:
+            raise ContractError("unknown_manifest")
+        reasons = ["not_qualified", "synthetic"]
+        return {"use": BASELINE, "reasons": ["data_withdrawn", *reasons] if name in self._fallen else reasons}
