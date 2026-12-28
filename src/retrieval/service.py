@@ -101,6 +101,9 @@ class Service:
     traces: list[Record] = field(default_factory=list)
     """For governance only. They count what was refused, so callers must not see them."""
     limits: Limits = Limits()
+    alike: Mapping[str, Collection[str]] = field(default_factory=dict)
+    """Words that may stand in for a question's word that no readable passage holds, see ``alike.load``.
+    Empty: only the question's own words count."""
     indexed: bool = True
     """False reads every permitted passage for each question. Same answers, for comparison."""
     _cache: Bounded[tuple[Any, ...], _Ranked] = field(init=False, repr=False)
@@ -308,9 +311,9 @@ class Service:
         within: Collection[str]
         if postings is None:
             assert reach is not None
-            stats, within = Statistics(self.corpus, reach, terms), reach
+            stats, within = Statistics(self.corpus, reach, terms, self.alike), reach
         else:
-            stats, within = Indexed(postings, terms, weigh), postings.slots
+            stats, within = Indexed(postings, terms, weigh, self.alike), postings.slots
         ranked = select(self.corpus, stats, within, query.text, limit=query.limit, lexical_only=query.lexical_only)
         enough = bool(ranked) and max(coverage(stats, row[0], terms) for row in ranked) >= ENOUGH
         if enough and not query.lexical_only:
