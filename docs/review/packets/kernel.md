@@ -20,6 +20,7 @@ A review covers these commits only.
 
 - `schemas/isolation/`
 - `schemas/native/`
+- `src/domain_reasoning/`
 - `src/os_assurance/`
 - `src/os_assurance/conformance/`
 - `src/os_assurance/isolation/`
