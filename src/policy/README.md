@@ -81,8 +81,9 @@ To ask about many decisions at once, for example before ranking:
 codes = engine.refusals([(decision, identity), …], principal=…, operation="retrieval", now=…)
 ```
 
-Each answer is `None`, or the code that `using` would raise. All are for one moment and under one lock. The limit is 2,048
-pairs and 2,048 sources in their decisions together; beyond that nothing is answered (`batch_too_large`). The answers are
+Each answer is `None`, or the code that `using` would raise. All are for one moment and under one lock. The limit is 512
+pairs and 512 sources in their decisions together, about a second. Writers wait that long, and a withdrawal gives up after
+ten. Beyond the limit nothing is answered (`batch_too_large`). The answers are
 old as soon as they arrive, so the action itself still needs `using`.
 
 ## What is shared, and what is never kept

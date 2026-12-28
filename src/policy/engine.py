@@ -17,7 +17,7 @@ GRANT = "rights.grant"
 REQUEST = "rights.request"
 DECISION = "rights.decision"
 MAX_TTL_SECONDS = 900
-MAX_BATCH = 2048
+MAX_BATCH = 512  # About a second under the lock. Another writer gives up after ten.
 
 # Strongest first. When several apply, the first is reported.
 REASONS = (
