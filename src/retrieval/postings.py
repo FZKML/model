@@ -7,9 +7,11 @@ passages one at a time gives the same index as building it again.
 import re
 from array import array
 from bisect import bisect_left
+from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping
 
 from .corpus import Chunk
+from .rank import NONE
 
 Weigh = Callable[[int, int], int]
 """Weight of a term from the number of passages and how many contain it."""
@@ -76,8 +78,8 @@ class Postings:
         if not self.named[name]:
             del self.named[name]
 
-    def count(self, term: str, key: str) -> int:
-        found, slot = self.terms.get(term), self.slots.get(key)
+    def count(self, term: str, key: str, others: Mapping[str, "array[int]"]) -> int:
+        found, slot = others.get(term) or self.terms.get(term), self.slots.get(key)
         if found is None or slot is None:
             return 0
         at = bisect_left(found, slot << 32)
@@ -86,14 +88,26 @@ class Postings:
     def seen(self, term: str) -> int:
         return len(self.terms.get(term, ()))
 
-    def scores(self, weights: Mapping[str, int]) -> dict[str, int]:
-        """The sum that ``Statistics.score`` gives, for every passage that has one of the terms."""
+    def joined(self, terms: Iterable[str], slots: Collection[int]) -> "array[int]":
+        """Postings, in these slots, of one word that stands for all of these. Counts of one passage are added."""
+        counts = Counter[int]()
+        for term in terms:
+            for entry in self.terms.get(term, ()):
+                if entry >> 32 in slots:
+                    counts[entry >> 32] += entry & _COUNT
+        return array("Q", [slot << 32 | count for slot, count in sorted(counts.items())])
+
+    def scores(self, weights: Mapping[str, int], others: Mapping[str, "array[int]"]) -> dict[str, int]:
+        """The sum that ``Statistics.score`` gives, for every passage that has one of the terms.
+
+        ``others`` holds postings of terms that are in no passage themselves.
+        """
         average = max(1, self.words // max(1, len(self.slots)))
         lengths, totals = self.lengths, dict[int, int]()
         for term, weight in weights.items():
             # Many passages share count and length, and then the value is the same.
             known: dict[tuple[int, int], int] = {}
-            for entry in self.terms.get(term, ()):
+            for entry in others[term] if term in others else self.terms.get(term, ()):
                 slot, count = entry >> 32, entry & _COUNT
                 pair = count, lengths[slot]
                 value = known.get(pair)
@@ -113,19 +127,26 @@ def last_part(name: str) -> str:
 class Indexed:
     """What the ranking needs to know, read from postings. Same answers as ``rank.Statistics``."""
 
-    def __init__(self, postings: Postings, terms: Collection[str], weigh: Weigh) -> None:
+    def __init__(
+        self, postings: Postings, terms: Collection[str], weigh: Weigh, alike: Mapping[str, Collection[str]] = NONE,
+    ) -> None:
         self.postings = postings
         self.total = len(postings)
-        self.weights = {term: weigh(self.total, postings.seen(term)) for term in sorted(set(terms))}
+        missing = {term for term in set(terms) & alike.keys() if not postings.seen(term)}
+        own = {entry >> 32 for term in set(terms) for entry in postings.terms.get(term, ())} if missing else set()
+        self.others = {term: found for term in missing if (found := postings.joined(alike[term], own))}
+        self.weights = {
+            term: weigh(self.total, len(self.others.get(term, ())) or postings.seen(term)) for term in sorted(set(terms))
+        }
 
     def weight(self, term: str) -> int:
         return self.weights[term]
 
     def scores(self) -> dict[str, int]:
-        return self.postings.scores(self.weights)
+        return self.postings.scores(self.weights, self.others)
 
     def present(self, key: str) -> list[str]:
-        return [term for term in self.weights if self.postings.count(term, key)]
+        return [term for term in self.weights if self.postings.count(term, key, self.others)]
 
     def candidates(self, name: str) -> Iterable[str]:
         return self.postings.named.get(last_part(name), ())
