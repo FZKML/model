@@ -5,7 +5,7 @@ from fractions import Fraction
 from typing import Any
 
 from eval_support import PEOPLE, RUN, RUBRIC, SET, TASKS, EvalWorld
-from fzkml_common import verify
+from fzkml_common import ContractError, verify
 from scorecard import (
     CATEGORIES, UNDECIDED_THRESHOLDS, blueprint, bound, card, chance, fair_sample, is_verified, planning_protocol,
     proposal, protocol, score, shortfalls, smallest_sample, supports,
@@ -31,6 +31,11 @@ def item(result: str = "correct", **changes: Any) -> dict[str, Any]:
         "interventions": 0, "unauthorized_actions": 0, "unsupported_claims": 0, "provenance": FULL,
         "calculations": NONE, "critical_controls": FULL, "latency_ms": 100, "cost_micros": 10, **changes,
     }
+
+
+def detailed(result: str = "correct", **changes: Any) -> dict[str, Any]:
+    """The same in the newer format."""
+    return item(result, **{"schema_version": "1.1.0", "corrections": 0, "reproduced": None, "test_faults": None, **changes})
 
 
 def patch(**changes: Any) -> dict[str, Any]:
@@ -217,9 +222,49 @@ class Reported(ContractTest):
         self.assertEqual(score(tasks, RULES)["reported"], {
             "false_assurance": 1, "unsupported_claims": 2, "critical_escapes": 1, "interventions": 3,
             "latency_ms_median": 40, "latency_ms_p95": 70, "cost_micros": 70, "verified": 2, "cost_micros_per_verified": 35,
+            # Results of the older format do not say these, and that is not the same as zero.
+            "corrections": {"count": 0, "tasks": 0, "not_measured": 7},
+            "acceptance": {"accepted": 4, "refused": 1, "undecided": 2},
+            "reproduction": {"reproduced": 0, "failed": 0, "not_tried": 7},
+            "test_quality": {"planted": 0, "caught": 0, "not_measured": 7},
         })
         self.assertEqual(score([*tasks, ("routine_fix", item("invalid"))], RULES)["reported"]["cost_micros_per_verified"], 40)
         self.assertEqual(score([*tasks, ("routine_fix", item("invalid", cost_micros=1))], RULES)["reported"]["cost_micros_per_verified"], 36)
+
+    def test_how_the_work_held_up(self) -> None:
+        def faults(planted: int, caught: int) -> dict[str, int]:
+            return {"planted": planted, "caught": caught}
+
+        tasks = [
+            ("routine_fix", detailed(accepted=True, regression=False, reproduced=True, test_faults=faults(4, 3))),
+            ("routine_fix", detailed(accepted=False, reproduced=False, test_faults=faults(2, 0), interventions=3, corrections=2)),
+            ("multi_file_feature", detailed("incorrect", interventions=1, corrections=1, test_faults=faults(0, 0))),
+            ("multi_file_feature", None),
+            # Only patches have tests and an acceptance.
+            ("research_accuracy", detailed(reproduced=True, test_faults=faults(9, 9))),
+        ]
+        found = score(tasks, RULES)
+        self.assertEqual({name: found["reported"][name] for name in ("corrections", "acceptance", "reproduction", "test_quality")}, {
+            "corrections": {"count": 3, "tasks": 2, "not_measured": 1},
+            "acceptance": {"accepted": 1, "refused": 1, "undecided": 2},
+            "reproduction": {"reproduced": 2, "failed": 1, "not_tried": 2},
+            "test_quality": {"planted": 6, "caught": 3, "not_measured": 2},
+        })
+
+    def test_these_numbers_move_no_level(self) -> None:
+        worst = {"reproduced": False, "test_faults": {"planted": 5, "caught": 0}}
+        tasks = [(name, {**value, "schema_version": "1.1.0", "corrections": 0, **worst}) for name, value in perfect()]
+        self.assertEqual(score(tasks, RULES)["levels"], score(perfect(), RULES)["levels"])
+        self.assertEqual(score(tasks, RULES)["metrics"], score(perfect(), RULES)["metrics"])
+
+    def test_a_contradiction_is_refused(self) -> None:
+        for bad in ({"corrections": 1}, {"test_faults": {"planted": 1, "caught": 2}}):
+            self.refused("inconsistent_item", score, [("routine_fix", detailed(**bad))], RULES)
+        missing = detailed()
+        del missing["reproduced"]
+        for bad in (missing, {**item(), "reproduced": True}, {**item(), "schema_version": "2.0.0"}):
+            with self.assertRaises(ContractError):
+                score([("routine_fix", bad)], RULES)
 
     def test_what_counts_as_verified(self) -> None:
         half = {"required": 2, "met": 1}

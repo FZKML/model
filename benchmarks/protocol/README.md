@@ -37,6 +37,19 @@ The card gives the reason, such as `privacy_security_threshold_missing`.
   two levels need separate runs, on separate tasks.
 - Cost per verified result includes the cost of the failures.
 
+## How the work held up
+
+The card reports these too. **No level uses them**, because nobody has agreed on a threshold.
+
+| Number | Counts |
+|---|---|
+| `corrections` | Corrections by a person, and the tasks that needed one. They are part of the interventions |
+| `acceptance` | Patches accepted, refused and undecided |
+| `reproduction` | Results that someone could repeat, could not, and never tried |
+| `test_quality` | Faults planted to try the tests of a patch, and how many of them the tests caught |
+
+What was not measured is counted apart and never as zero. Results of format 1.0.0 do not have these numbers, except acceptance.
+
 ## What each status means
 
 | Status | Meaning |
