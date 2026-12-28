@@ -83,6 +83,7 @@
       "src/reviewer/": ["governance"],
       "src/routing/": ["evaluation"],
       "src/scorecard/": ["evaluation"],
+      "src/semantic_retrieval/": ["governance", "machine_learning", "rights"],
       "src/source_identity/": ["provenance"],
       "src/spec_graph/": ["provenance"],
       "src/task_pipeline/": ["ci_security", "governance"],
