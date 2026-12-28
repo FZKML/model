@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/lineage-1.0.0.json",
+  "title": "Specialization lineage payload, version 1.0.0",
+  "description": "Source, rights, reviewer and ancestors of each item. No text and no sketch has a field here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "items_sha256",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "items_sha256": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "domain",
+          "kind",
+          "source",
+          "revision",
+          "content_sha256",
+          "sketch_sha256",
+          "observed_at",
+          "derived_from",
+          "disclosure",
+          "rights",
+          "reviewer",
+          "exposed",
+          "withdrawn"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "domain": {
+            "enum": [
+              "federated_learning",
+              "zk_arithmetic",
+              "privacy_accounting",
+              "rust_no_std",
+              "ci_evidence",
+              "os_assurance",
+              "cited_engineering"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "code",
+              "data"
+            ]
+          },
+          "source": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "content_sha256": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "sketch_sha256": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "observed_at": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "derived_from": {
+            "type": "array",
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+            },
+            "uniqueItems": true
+          },
+          "disclosure": {
+            "enum": [
+              "complete",
+              "partial",
+              "unknown"
+            ]
+          },
+          "rights": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "operation",
+                  "artifact_digest",
+                  "expires_at"
+                ],
+                "properties": {
+                  "operation": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/operation"
+                  },
+                  "artifact_digest": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  "expires_at": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+                  }
+                }
+              }
+            ]
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              }
+            ]
+          },
+          "exposed": {
+            "type": "boolean"
+          },
+          "withdrawn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

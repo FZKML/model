@@ -1,5 +1,7 @@
 """Specification graph: links, contradictions, staleness and explicit unknowns (#14)."""
 
+from dataclasses import replace
+
 from support import ACTOR, NOW, ContractTest, copy
 from toy_spec import CONTRACT, FILES, OBLIGATIONS, REPO, rules, source
 
@@ -7,7 +9,7 @@ from fzkml_common import seal
 from repo_index import MemorySource
 from repo_index import build as build_index
 from spec_graph import Graph, build, carry, changes, impact, seal_trace, symbols_at
-from spec_graph import Contract, Rule, core
+from spec_graph import Contract, Obligation, Rule, core
 
 ROUNDING, RANGE = "toy:spec/rounding", "toy:spec/range"
 
@@ -285,6 +287,38 @@ class Impact(ContractTest):
         report = impact(two(FILES["spec.json"]), two(FILES["spec.json"].replace("toy-1.0.0", "toy-2.0.0")))
         row = next(row for row in report["contracts"] if row["contract"] == "toy")
         self.assertEqual((row["state"], row["named_by"]), ("new_version", ["next:spec/base"]))
+
+    def test_obligations_change_without_any_rule(self) -> None:
+        """Weakening what has to be proved is a change, even when every text and rule is the same."""
+        first = OBLIGATIONS[0]
+        self.assertGreater(len(first.depends), 1)
+        self.assertTrue(first.discharged)
+
+        def report(*after: Obligation) -> dict[str, dict]:
+            old = build(source(), [CONTRACT], rules(), OBLIGATIONS)
+            found = impact(old, build(source(), [CONTRACT], rules(), after))
+            self.assertEqual(found["rules"], [])
+            return {row["id"]: row for row in found["obligations"]}
+
+        rest, met = OBLIGATIONS[1:], graph().obligation(first.id)
+        self.assertEqual(report(*OBLIGATIONS), {})
+        gone = report(*rest)[first.id]
+        self.assertEqual((gone["causes"], gone["state"], gone["after"]), (["obligation_removed"], "gone", None))
+        weak = report(replace(first, statement="Some inputs work."), *rest)[first.id]
+        self.assertEqual((weak["causes"], weak["state"]), (["obligation_reworded"], "stale"))
+        self.assertEqual((weak["before"], weak["after"]), (first.statement, "Some inputs work."))
+        less = report(replace(first, depends=first.depends[:1]), *rest)[first.id]
+        self.assertEqual((less["causes"], less["state"]), (["dependency_dropped"], met))
+        unmet = report(replace(first, discharged=()), *rest)[first.id]
+        self.assertEqual((unmet["causes"], unmet["state"]), (["discharge_dropped"], "open"))
+        extra = Obligation("toy", "extra", "Another one.", first.depends[:1])
+        new = report(*OBLIGATIONS, extra)
+        self.assertEqual({key: (row["causes"], row["state"]) for key, row in new.items()},
+                         {extra.id: (["obligation_added"], "open")})
+
+    def test_obligation_that_lost_its_test(self) -> None:
+        rows = {row["id"]: row["causes"] for row in self.report(test_rs="")["obligations"]}
+        self.assertEqual(rows, {OBLIGATIONS[0].id: ["discharge_dropped"]})
 
     def test_joined_to_the_code_index(self) -> None:
         view, index = graph(), build_index(source())

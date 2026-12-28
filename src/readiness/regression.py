@@ -6,7 +6,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, verify
 from scorecard import bound
 
-from .ledger import CRITICAL
+from .ledger import CRITICAL, MATRIX, passed
 
 _RANK = {"NOT_MET": 0, "UNASSESSED": 1, "UNDECIDED": 2, "MET": 3}
 _CONFIDENCE = 95
@@ -76,4 +76,21 @@ def alarm(baseline: Record, current: Record, arms: Sequence[str] = ()) -> dict[s
     return {
         "event": "critical_regression", "product": current["payload"]["product"], "domain": None, "level": min(found.values()),
         "withdrawn": None, "arms": sorted(set(arms)), "evidence": current["envelope"]["digest"],
+    }
+
+
+def control_alarm(matrix: Record, arms: Sequence[str] = ()) -> dict[str, Any] | None:
+    """The event to report if any CI control did not pass, or None if all twelve did.
+
+    A control nobody assessed counts like a failed one. The controls guard this repository, which both products
+    use, so the event covers both, from the first level that needs the controls. Like ``alarm``, it reports nothing.
+    """
+    verify(matrix)
+    if matrix["envelope"]["kind"] != MATRIX:
+        raise ContractError("unknown_kind")
+    if passed(matrix["payload"]):
+        return None
+    return {
+        "event": "critical_regression", "product": None, "domain": None, "level": 2, "withdrawn": None,
+        "arms": sorted(set(arms)), "evidence": matrix["envelope"]["digest"],
     }

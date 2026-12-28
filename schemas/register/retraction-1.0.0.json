@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/retraction-1.0.0.json",
+  "title": "Retraction plan payload, version 1.0.0",
+  "description": "PRIVATE: holds row keys and digests. What withdrawn sources would take out of the register. Ready is not a permission to write.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "register",
+    "status",
+    "blockers",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "register": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "blocked"
+      ]
+    },
+    "blockers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "table",
+          "key",
+          "previous",
+          "outcome",
+          "reason"
+        ],
+        "properties": {
+          "table": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "key": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/text"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "retract",
+              "gone",
+              "conflicting",
+              "pending",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  }
+}

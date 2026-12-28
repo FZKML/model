@@ -16,10 +16,10 @@
         "parsed"
       ]
     },
-    "digest": "sha256:db4d2236b0df12e15ee74b4522cd992b17ab88e58a1f7f6b369f9529f4099e9e",
+    "digest": "sha256:da70905d29735e9d6dc2f93fdbebc4d9f978c15e1f78199898babe9e41647c4a",
     "inputs": [
       {
-        "digest": "sha256:5ed7c56dd1bc655e9109267618800101a3bef0bd97467f9956fa4c0222b82453",
+        "digest": "sha256:8c6abdd7347805cf0b5b04478348fb5524d6d1d1604e8c7d50fbfbae169764d0",
         "id": "synthetic:parse",
         "revision": "1",
         "role": "request"
@@ -31,8 +31,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:01909b06cdecbae1cda2d7af3a8294f4d6a71a8f29d1921a86a543545ec6d46c",
-      "id": "parser:document:58b84c63152ba6dfad8e809c8c920799bd7d0fe9f80e26e8c491be57f25d71b6"
+      "digest": "sha256:4d43268323cb92286e72824c023ee8cfa37274819a12fe8999865e9a91b3f551",
+      "id": "parser:document:214ce8ebccb663ed78616ccb6028b6a924baf7497b05324457c5ed2b6a492026"
     }
   },
   "payload": {
@@ -42,39 +42,43 @@
       {
         "digest": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
         "format": "json",
+        "offset": 124,
         "path": "data.json",
         "size": 3
       },
       {
         "digest": "sha256:aa1237b773c38dbddef583c4868aaea7a44c5237ea7923aecca5513764b42d80",
         "format": "markdown",
+        "offset": 39,
         "path": "docs/a.md",
         "size": 4
       },
       {
         "digest": "sha256:c0cde77fa8fef97d476c10aad3d2d54fcc2f336140d073651c2dcccf1e379fd6",
         "format": "text",
+        "offset": 83,
         "path": "docs/b.txt",
         "size": 2
       },
       {
         "digest": "sha256:b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
         "format": "other",
+        "offset": 160,
         "path": "raw",
         "size": 2
       }
     ],
     "parser": {
-      "implementation": "sha256:7e269e2d403ab8b6eec811287e1e2022b581e68a05b0981c6f2ecf029ed0777c",
+      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
       "name": "zip_listing",
-      "version": "1.0.0"
+      "version": "2.0.0"
     },
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "segments": [],
     "source": {
-      "digest": "sha256:f6358d02422f0acebea33e6033e6f9a745c3fb329e53b97fccd93be0a7934ecf",
-      "identity": "source:acquired_artifact:e9cb79e82e5d1e6300e4147d28eb646d1f7281090b2c7d19370cb4153445aac1",
-      "size": 407
+      "digest": "sha256:648e52308e6eaae76172cfae9b485fc26d0a725bdaffd6b288182ccc89ac19fc",
+      "identity": "source:acquired_artifact:06688a0b450ae4b871c162ff02aa2c4fcf5abd07666d81c47e6501bf5e1a5204",
+      "size": 399
     },
     "trusted": false
   }

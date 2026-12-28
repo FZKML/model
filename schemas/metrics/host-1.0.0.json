@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/host-1.0.0.json",
+  "title": "Host memory payload, version 1.0.0",
+  "description": "How much memory one host has and what must stay free. A missing value is null, never zero.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "memory",
+    "ram_bytes",
+    "accelerator_bytes",
+    "reserved",
+    "headroom_percent",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "memory": {
+      "enum": [
+        "separate",
+        "unified"
+      ],
+      "description": "Unified means that processor and accelerator share the same memory, so it counts once."
+    },
+    "ram_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "stated",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "All of the host's memory. The shared memory on a unified host."
+    },
+    "accelerator_bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1125899906842624
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "measured",
+            "stated",
+            "estimated",
+            "missing"
+          ]
+        }
+      },
+      "description": "Memory of the accelerator, zero without one. On a unified host, the most that the accelerator may use of the shared memory."
+    },
+    "reserved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ram_bytes",
+        "accelerator_bytes"
+      ],
+      "properties": {
+        "ram_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        },
+        "accelerator_bytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1125899906842624
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis": {
+              "enum": [
+                "measured",
+                "stated",
+                "estimated",
+                "missing"
+              ]
+            }
+          }
+        }
+      },
+      "description": "Kept for the operating system and everything else."
+    },
+    "headroom_percent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99,
+      "description": "Share of each memory that is never planned."
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

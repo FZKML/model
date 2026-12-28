@@ -178,8 +178,8 @@ class PracticeTest(ContractTest):
 
     def test_a_rehearsal_cannot_be_a_scorecard(self) -> None:
         found = rehearse(answering(), seed=1, per_category=1)
-        names = {"schema_version": "1.0.0", "run": "synthetic:run", "product": "core", "protocol": digest("1"), "receipt": digest("2"),
+        names = {"run": "synthetic:run", "product": "core", "protocol": digest("1"), "receipt": digest("2"),
                  "independent_acceptance": "NOT_OBTAINED"}
-        self.refused("unknown_field", validate, {**names, **found}, "scorecard/card-1.0.0.json")
+        self.refused("unknown_field", validate, {**names, **found}, "scorecard/card-1.1.0.json")
         del found["development"], found["seed"]
-        validate({**names, **found}, "scorecard/card-1.0.0.json")
+        validate({**names, **found}, "scorecard/card-1.1.0.json")

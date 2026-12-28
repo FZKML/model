@@ -1,0 +1,277 @@
+{
+  "status": "PROPOSAL",
+  "selected": null,
+  "always": [
+    "wins_matched_trial",
+    "fits_measured_host"
+  ],
+  "conditions": {
+    "small_misses_threshold": "The small model was measured on a protected benchmark (#38) and misses the threshold agreed before the run.",
+    "wins_matched_trial": "The larger model beats the small one on the same tasks in the paired test of `routing.compare`.",
+    "fits_measured_host": "`plan_capacity` says it fits, for a measured host and a complete layout (#161).",
+    "cheaper_per_verified": "One verified result costs less, with failures and reviews counted (#146).",
+    "context_too_short": "Real tasks need more context than the small model was published for, even after search.",
+    "checker_accepts_more": "The proof checker (#30) accepts more proofs for the same number of attempts."
+  },
+  "areas": [
+    {
+      "id": "general_reasoning",
+      "role": "generalist",
+      "capabilities": [
+        "engineering_reasoning",
+        "federated_learning_research",
+        "evidence_review"
+      ],
+      "without_model": "Rules, recomputation and lexical search (#17)",
+      "small": "qwen3-4b",
+      "larger": [
+        "deepseek-r1-distill-qwen-32b",
+        "qwen3-coder-next"
+      ],
+      "larger_when": [
+        "small_misses_threshold",
+        "cheaper_per_verified"
+      ],
+      "settled_by": "Cited passages, tests or a person",
+      "why": "Start with the cheapest model that can be measured on any host. A long answer is not a better one."
+    },
+    {
+      "id": "rust_systems_engineering",
+      "role": "coding",
+      "capabilities": [
+        "rust_systems",
+        "repository_comprehension"
+      ],
+      "without_model": "Compiler, lints and the repository index (#13)",
+      "small": "qwen2.5-coder-7b-instruct",
+      "larger": [
+        "qwen3-coder-30b-a3b-instruct",
+        "qwen3-coder-next"
+      ],
+      "larger_when": [
+        "small_misses_threshold",
+        "context_too_short"
+      ],
+      "settled_by": "Compiler, tests, emulator or board (#36)",
+      "why": "The compiler rejects most bad patches at little cost, which favours a small model with several attempts."
+    },
+    {
+      "id": "cryptographic_research",
+      "role": "mathematical_reasoning",
+      "capabilities": [
+        "mathematical_reasoning"
+      ],
+      "without_model": "Published test vectors and the claim graph (#28)",
+      "small": "deepseek-r1-distill-qwen-7b",
+      "larger": [
+        "deepseek-r1-distill-qwen-32b"
+      ],
+      "larger_when": [
+        "small_misses_threshold"
+      ],
+      "settled_by": "An appointed cryptography reviewer (#6)",
+      "why": "No model settles a security claim. A better one saves reading time and nothing else."
+    },
+    {
+      "id": "mathematical_reasoning",
+      "role": "mathematical_reasoning",
+      "capabilities": [
+        "mathematical_reasoning"
+      ],
+      "without_model": "Recomputation by tools",
+      "small": "deepseek-r1-distill-qwen-7b",
+      "larger": [
+        "deepseek-r1-distill-qwen-32b"
+      ],
+      "larger_when": [
+        "small_misses_threshold",
+        "cheaper_per_verified"
+      ],
+      "settled_by": "Recomputation outside the model",
+      "why": "Arithmetic belongs to tools. The model only sets the problem up."
+    },
+    {
+      "id": "formal_methods_assistance",
+      "role": "formal_proof",
+      "capabilities": [
+        "formal_methods"
+      ],
+      "without_model": "Tactics built into the proof assistant",
+      "small": "goedel-prover-v2-8b",
+      "larger": [],
+      "larger_when": [
+        "small_misses_threshold",
+        "checker_accepts_more"
+      ],
+      "settled_by": "Proof checker (#30) for the exact statement",
+      "why": "The checker makes wrong proofs harmless, so many cheap attempts are fair. deepseek-prover-v2-7b is the alternative: smaller, but a long context needs more than three times the cache."
+    },
+    {
+      "id": "semantic_embeddings",
+      "role": "embedding",
+      "capabilities": [
+        "literature_retrieval",
+        "embedding_reranking"
+      ],
+      "without_model": "Lexical search (#17)",
+      "small": "qwen3-embedding-0.6b",
+      "larger": [
+        "qwen3-embedding-4b"
+      ],
+      "larger_when": [
+        "small_misses_threshold"
+      ],
+      "settled_by": "Known relevant sources, held in custody (#37)",
+      "why": "Exact names and identifiers are what lexical search is good at. It stays in as the first arm."
+    },
+    {
+      "id": "reranking",
+      "role": "reranking",
+      "capabilities": [
+        "embedding_reranking"
+      ],
+      "without_model": "The order of the first search",
+      "small": "qwen3-reranker-0.6b",
+      "larger": [
+        "qwen3-reranker-4b"
+      ],
+      "larger_when": [
+        "small_misses_threshold"
+      ],
+      "settled_by": "Known relevant sources, held in custody (#37)",
+      "why": "Worth nothing if the first search missed the source, so measure that first."
+    },
+    {
+      "id": "engineering_repair",
+      "role": "coding",
+      "capabilities": [
+        "test_generation_repair",
+        "python_scientific"
+      ],
+      "without_model": "Known fixes and a search for the failing change",
+      "small": "qwen2.5-coder-7b-instruct",
+      "larger": [
+        "qwen3-coder-30b-a3b-instruct",
+        "qwen3-coder-next"
+      ],
+      "larger_when": [
+        "small_misses_threshold",
+        "cheaper_per_verified"
+      ],
+      "settled_by": "A test that fails on the defect and passes on the fix (#21)",
+      "why": "Failed repairs cost test runs and review, so count those and not only tokens."
+    }
+  ],
+  "builds": {
+    "qwen3-4b-gguf": {
+      "of": "qwen3-4b",
+      "files": {
+        "Q4_K_M": {
+          "prefix": "Qwen3-4B-Q4_K_M",
+          "bytes": 2497280256
+        },
+        "Q8_0": {
+          "prefix": "Qwen3-4B-Q8_0",
+          "bytes": 4280404704
+        }
+      }
+    },
+    "qwen3-coder-next-gguf": {
+      "of": "qwen3-coder-next",
+      "files": {
+        "Q4_K_M": {
+          "prefix": "Qwen3-Coder-Next-Q4_K_M/",
+          "bytes": 48410992032
+        },
+        "Q8_0": {
+          "prefix": "Qwen3-Coder-Next-Q8_0/",
+          "bytes": 84812055968
+        }
+      }
+    }
+  },
+  "runtimes": [
+    {
+      "id": "llama.cpp",
+      "revision": "fd36a77cf9f29abaabf0ab43dbd0667110077e15",
+      "verdict": "first",
+      "hosts": [
+        "linux",
+        "macos"
+      ],
+      "architectures": [
+        "llama",
+        "qwen2",
+        "qwen3",
+        "qwen3_moe",
+        "qwen3_next"
+      ],
+      "why": "Counts tokens before a call, has an offline switch and structured output, and runs the same files on a Mac and on Linux."
+    },
+    {
+      "id": "mlx-lm",
+      "revision": "bd0c171d51c5791b9640688ae23b915cf3fdf4b5",
+      "verdict": "second",
+      "hosts": [
+        "macos"
+      ],
+      "architectures": [
+        "llama",
+        "qwen2",
+        "qwen3",
+        "qwen3_moe",
+        "qwen3_next"
+      ],
+      "why": "Separate arm on Apple hardware. Its server has no path that counts tokens and says itself that it is not recommended for production."
+    },
+    {
+      "id": "vllm",
+      "revision": "cfafcf14164b6e54868c8fe9164c90e72509705d",
+      "verdict": "separate_host",
+      "hosts": [
+        "linux"
+      ],
+      "architectures": [
+        "llama",
+        "qwen2",
+        "qwen3",
+        "qwen3_moe",
+        "qwen3_next"
+      ],
+      "why": "For a Linux inference host with accelerators and many requests at once. Runs llama and qwen2 through Transformers. 79 direct dependencies to lock."
+    },
+    {
+      "id": "sglang",
+      "revision": "c39c230492361e73a0a77850ba0bbad8907b58dd",
+      "verdict": "later",
+      "hosts": [
+        "linux"
+      ],
+      "architectures": [
+        "llama",
+        "qwen2",
+        "qwen3",
+        "qwen3_moe",
+        "qwen3_next"
+      ],
+      "why": "Same kind of host as vLLM. Compare only once vLLM has been measured there. 84 direct dependencies to lock."
+    },
+    {
+      "id": "mistral.rs",
+      "revision": "3de766de0d2742f8362eef532d76f2be354bf9aa",
+      "verdict": "later",
+      "hosts": [
+        "linux",
+        "macos"
+      ],
+      "architectures": [
+        "llama",
+        "qwen2",
+        "qwen3",
+        "qwen3_moe",
+        "qwen3_next"
+      ],
+      "why": "The only engine here written in Rust. Token counting and offline start were not checked."
+    }
+  ]
+}

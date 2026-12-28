@@ -23,6 +23,7 @@ from source_identity import make_identity
 from trust_boundary import Authority, GovernanceStore, Principal
 
 from . import Access, Corpus, Query, Service, claim_chunks, prompt
+from .alike import load
 
 QUESTIONS = Path(__file__).with_name("questions-1.0.0.json")
 CORE, OS = "github.com/fzkml/fzkml", "github.com/fzkml/fzkml-os"
@@ -312,6 +313,7 @@ def main() -> None:
     parser.add_argument("--core", required=True)
     parser.add_argument("--os", required=True)
     parser.add_argument("--rights", action="store_true", help="compare with the rights engine on")
+    parser.add_argument("--alike", action="store_true", help="with the word list of alike.py")
     parser.add_argument("--show", help="print the prompt for one question")
     arguments = parser.parse_args()
     asked = json.loads(QUESTIONS.read_text())
@@ -333,6 +335,8 @@ def main() -> None:
         )
         return
     bench = Bench(places)
+    if arguments.alike:
+        bench.service.alike = load()
     if arguments.show:
         text = next(q["question"] for q in asked["questions"] if q["id"] == arguments.show)
         pack = bench.ask(text)

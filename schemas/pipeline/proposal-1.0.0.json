@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/pipeline/proposal-1.0.0.json",
+  "title": "Pipeline proposal payload, version 1.0.0",
+  "description": "One rehearsed proposal and where it stands. Revisions keep every step. DESTROYED means that the copy and the lease are gone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "kind",
+    "edit",
+    "lease",
+    "repository",
+    "base_sha",
+    "expires_at",
+    "state",
+    "reason",
+    "outcome",
+    "change",
+    "proposal",
+    "text"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "kind": {
+      "enum": [
+        "repair",
+        "feature",
+        "refactor",
+        "documentation",
+        "dependency_update"
+      ]
+    },
+    "edit": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "repository": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "expires_at": {
+      "description": "End of the lease.",
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "state": {
+      "enum": [
+        "STARTED",
+        "CAPTURED",
+        "SUBMITTED",
+        "DESTROYED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "outcome": {
+      "description": "Null until DESTROYED. succeeded means that a reviewer may look at the proposal, not that it is right.",
+      "enum": [
+        "succeeded",
+        "failed",
+        null
+      ]
+    },
+    "change": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "base_tree",
+            "new_tree",
+            "files"
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "base_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            "new_tree": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            "files": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposal": {
+      "description": "The proposal of #23, also when it was rejected.",
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "text": {
+      "description": "Digest of the pull request text. Null unless every step succeeded.",
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "succeeded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "change": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "proposal": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "text": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "state": {
+            "const": "DESTROYED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "text": {
+            "type": "null"
+          },
+          "state": {
+            "const": "DESTROYED"
+          }
+        }
+      }
+    }
+  ]
+}

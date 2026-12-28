@@ -1,23 +1,24 @@
 """Decide which level stands now. Nothing here is stored as true: every question is asked again.
 
-A level needs an owner's claim, one independently accepted verdict per requirement, an independent
-review of exactly those verdicts, and every level below it. An event freezes. Resolving it lifts
+A level needs an owner's claim, one independently accepted verdict per requirement, each resting on
+something observed on the real system, an independent review of exactly those verdicts, and every level below. An event freezes. Resolving it lifts
 the freeze but restores nothing: a new claim must name the event.
 """
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import ContractError, Record, load, reference, seal, sha256
+from fzkml_common import ContractError, Record, canonical, load, reference, seal, sha256
 from reviewer import DOMAINS, Assessment, Register
 from reviewer.statements import Statements
 from verifier import DECISION, Verifier, used, verdict_subject
 
 CLAIM = "readiness.claim"
 EVENT = "readiness.event"
+OBSERVATION = "readiness.observation"
 RESOLUTION = "readiness.resolution"
 ROLLBACK = "readiness.rollback"
 CRITERIA: dict[str, Any] = json.loads((Path(__file__).parent / "criteria.json").read_bytes())
@@ -27,8 +28,19 @@ _ROLES = {
 }
 # Gates that no other result can make up for.
 CRITICAL = ("critical_controls", "mandatory_calculations", "unauthorized_actions")
+CARD = "scorecard.card"
+MATRIX = "verdict.control_matrix"
+# Records that decide a requirement by themselves.
+_DECIDING = (CARD, MATRIX)
 # From this level on the system proposes changes, so an unauthorized action always reaches it.
 _ACTING = 2
+
+
+# Practice, plans and tasks whose answers are public. Such a record never shows a level, whatever it is called.
+_PRACTICE = (
+    "eval_request.exposure", "eval_request.regression", "evaluation_planning.", "scorecard.practice", "scorecard.specialist_",
+    "specialization.", "trial_replay.",
+)
 
 
 def claim_subject(product: str, domain: str, level: int) -> str:
@@ -40,8 +52,41 @@ def verdict_scope(product: str, domain: str, requirement: str) -> str:
     return f"{product}_{domain}_{requirement}"
 
 
+def criteria_digest(criteria: Mapping[str, Any], level: int) -> str:
+    """What a level asks for, as one digest. A claim names it, so that it ends when the requirements change."""
+    return sha256(canonical(criteria["levels"][level]["requirements"]))
+
+
 def _digest(record: Record) -> str:
     return str(record["envelope"]["digest"])
+
+
+def _marked(value: Any) -> bool:
+    """Whether any part of a record says that it was a mock or invented. One mock arm or stage is enough."""
+    if isinstance(value, Mapping):
+        return (
+            value.get("synthetic") is True or value.get("mock") is True or value.get("basis") in ("synthetic", "emulated")
+            or any(value.get(name) == "mock" for name in ("backend", "boundary", "hardware"))
+            or any(_marked(part) for part in value.values())
+        )
+    return isinstance(value, list) and any(_marked(part) for part in value)
+
+
+def invented(record: Record) -> bool:
+    """Whether a record shows nothing about the real system: a fixture, a practice task, an exposed task or a mock."""
+    envelope, payload = record["envelope"], record["payload"]
+    names = (envelope["subject"]["id"], envelope["actor"]["id"], payload.get("run"))
+    return (
+        envelope["kind"].startswith(_PRACTICE) or envelope["purpose"] == "synthetic_test" or _marked(payload)
+        or any(isinstance(name, str) and name.startswith(("synthetic:", "practice:")) for name in names)
+    )
+
+
+def passed(matrix: Mapping[str, Any]) -> bool:
+    """All twelve controls, each once, with every case. One that was not assessed did not pass."""
+    return [item["id"] for item in matrix["controls"]] == [f"c{number:02}" for number in range(1, 13)] and all(
+        status == "PASSED" for item in matrix["controls"] for status in (item["status"], *(case["status"] for case in item["cases"]))
+    )
 
 
 @dataclass(frozen=True)
@@ -49,6 +94,8 @@ class _View:
     """Events and rollbacks as they stand during one question."""
 
     now: str
+    platform: Mapping[str, str | None] | None
+    """The hardware and model in use, as the caller states them. None means that nobody said."""
     events: tuple[Record, ...]
     open: frozenset[str]
     """Digests of the events that are not resolved."""
@@ -82,7 +129,7 @@ class Readiness:
             raise ContractError("unknown_domain")
         if self.criteria["levels"][level]["blocked_by"]:
             raise ContractError("level_blocked")
-        view = self._view(now)
+        view = self._view(now, payload.get("platform"))
         if self._open_events(product, domain, level, payload, view):
             raise ContractError("advancement_frozen")
         self._stands(record, payload["commits"], view, authenticated=True)
@@ -121,12 +168,15 @@ class Readiness:
 
     # Asking
 
-    def require(self, product: str, domain: str, level: int, commits: Mapping[str, str], now: str) -> None:
-        """Refuse unless this level stands right now. Call at the moment of use."""
-        self._scope(product, domain, commits)
+    def require(
+        self, product: str, domain: str, level: int, commits: Mapping[str, str], now: str,
+        platform: Mapping[str, str | None] | None = None,
+    ) -> None:
+        """Refuse unless this level stands right now, on this platform. Call at the moment of use."""
+        self._scope(product, domain, commits, platform)
         if type(level) is not int or level not in range(6):
             raise ContractError("unknown_scope")
-        if any(item["state"] != "QUALIFIED" for item in self._levels(product, domain, commits, self._view(now), level + 1)):
+        if any(item["state"] != "QUALIFIED" for item in self._levels(product, domain, commits, self._view(now, platform), level + 1)):
             raise ContractError("not_qualified")
 
     def isolated(self, now: str) -> dict[str, str]:
@@ -137,9 +187,12 @@ class Readiness:
             for item in view.events if _digest(item) in view.open for arm in item["payload"]["arms"]
         }
 
-    def status(self, product: str, domain: str, commits: Mapping[str, str], now: str) -> Record:
-        self._scope(product, domain, commits)
-        view = self._view(now)
+    def status(
+        self, product: str, domain: str, commits: Mapping[str, str], now: str,
+        platform: Mapping[str, str | None] | None = None,
+    ) -> Record:
+        self._scope(product, domain, commits, platform)
+        view = self._view(now, platform)
         levels = self._levels(product, domain, commits, view, len(self.criteria["levels"]))
         effective = None
         for item in levels:
@@ -156,7 +209,8 @@ class Readiness:
         return seal(
             kind="readiness.status", subject_id=f"readiness:{product}:{domain}",
             payload={
-                "schema_version": "1.0.0", "product": product, "domain": domain, "commits": dict(commits),
+                "schema_version": "1.1.0", "product": product, "domain": domain, "commits": dict(commits),
+                "platform": None if platform is None else dict(platform),
                 "as_of": now, "levels": levels, "effective_level": effective,
                 "advancement": "FROZEN" if self.store.stopped or any(item["state"] == "FROZEN" for item in levels)
                 else "BLOCKED" if levels[following]["state"] == "BLOCKED" else "OPEN",
@@ -167,17 +221,20 @@ class Readiness:
             inputs=[reference(f"l{item['payload']['level']}", item) for item in claims],
             outcome="NO_DECISION", reasons=["status_only"],
             invalidated_by=[
-                "authority_revoked", "critical_regression", "evidence_withdrawn", "expired",
-                "source_commit_changed", "unauthorized_action",
+                "authority_revoked", "critical_regression", "evidence_withdrawn", "expired", "hardware_changed",
+                "model_changed", "source_commit_changed", "unauthorized_action",
             ],
         )
 
-    def requirements(self, product: str, domain: str, commits: Mapping[str, str], now: str) -> list[dict[str, Any]]:
+    def requirements(
+        self, product: str, domain: str, commits: Mapping[str, str], now: str,
+        platform: Mapping[str, str | None] | None = None,
+    ) -> list[dict[str, Any]]:
         """Each requirement and what its newest verdict says now. A list of work, not a permission.
 
         ``satisfied`` still leaves the owner's claim and the independent review of all verdicts together.
         """
-        self._scope(product, domain, commits)
+        self._scope(product, domain, commits, platform)
         rows = []
         for rule in self.criteria["levels"]:
             for item in rule["requirements"]:
@@ -187,8 +244,7 @@ class Readiness:
                 if verdict is not None:
                     try:
                         claim = {"product": product, "domain": domain, "commits": commits}
-                        self._verdict(_digest(verdict), claim, item["id"], item["about"], now)
-                        self._scored(_digest(verdict), item.get("card"), product)
+                        self._met(_digest(verdict), claim, item, platform, now)
                         state = "satisfied"
                     except ContractError as error:
                         state = error.code
@@ -200,7 +256,7 @@ class Readiness:
 
     # Rules
 
-    def _view(self, now: str) -> _View:
+    def _view(self, now: str, platform: Mapping[str, str | None] | None = None) -> _View:
         events = tuple(self.records.history(EVENT))
         resolved = set()
         for item in self.records.history(RESOLUTION):
@@ -211,7 +267,7 @@ class Readiness:
                 continue
             resolved.add(item["payload"]["event"])
         return _View(
-            now, events, frozenset(map(_digest, events)) - resolved, tuple(self.records.history(ROLLBACK)),
+            now, platform, events, frozenset(map(_digest, events)) - resolved, tuple(self.records.history(ROLLBACK)),
         )
 
     def _levels(
@@ -261,6 +317,10 @@ class Readiness:
             raise ContractError("claim_expired")
         if payload["commits"] != dict(commits):
             raise ContractError("source_commit_changed")
+        if "platform" not in payload:
+            raise ContractError("platform_not_stated")
+        if payload.get("criteria") != criteria_digest(self.criteria, payload["level"]):
+            raise ContractError("criteria_changed")  # A requirement can keep its name and ask for something else.
         if self._voiding(payload, view) - set(payload["acknowledges"]):
             raise ContractError("requalification_required")
         gone = {item["payload"]["withdrawn"] for item in view.events} - {None}
@@ -271,10 +331,28 @@ class Readiness:
         if len(given) != len(payload["evidence"]) or set(given) != set(needed):
             raise ContractError("requirements_not_covered")
         for name, digest in sorted(given.items()):
-            about = needed[name]["about"]
-            self._verdict(digest, payload, name, about, now)
-            self._scored(digest, needed[name].get("card"), payload["product"])
+            self._met(digest, payload, needed[name], view.platform, now)
         self._reviewed(payload["review"], set(given.values()), payload["domain"], record["envelope"]["actor"]["id"], now)
+
+    @staticmethod
+    def _bound(stated: Mapping[str, str | None], item: Mapping[str, Any], platform: Mapping[str, str | None] | None) -> None:
+        """What a requirement was shown on is still what is in use. Not knowing counts as another one."""
+        for part in item.get("binds", ()):
+            if platform is None or platform[part] is None:
+                raise ContractError(f"{part}_unknown")
+            if stated[part] != platform[part]:
+                raise ContractError(f"{part}_changed")
+
+    def _met(
+        self, digest: str, claim: Mapping[str, Any], item: Mapping[str, Any], platform: Mapping[str, str | None] | None, now: str,
+    ) -> None:
+        """One requirement holds: a verdict for it, on something real, that still fits what is in use."""
+        self._verdict(digest, claim, item["id"], item["about"], now)
+        records = self._read(digest)
+        self._scored(records, item.get("card"), claim["product"])
+        if item.get("matrix"):
+            self._controlled(records, claim["commits"][item["about"]])
+        self._bound(self._observed(records, claim, item)["platform"], item, platform)
 
     def _verdict(self, digest: str, claim: Mapping[str, Any], requirement: str, about: str, now: str) -> None:
         verdict = self.records.get(digest)
@@ -289,25 +367,70 @@ class Readiness:
             raise ContractError("verdict_out_of_scope")
         self.verifier.require_pass(verdict, current_commit=claim["commits"][about], now=now)
 
-    def _scored(self, digest: str, wanted: Mapping[str, Any] | None, product: str) -> None:
+    def _read(self, digest: str) -> dict[str, Record | None]:
+        """The artifacts of a verdict, by digest. None is a file that is there but is not a record, such as a log.
+
+        Only an artifact the verifier fetched and checked is read. One that cannot be fetched now is left out.
+        """
+        verdict = self.records.get(digest)
+        assert verdict is not None  # Checked just before.
+        found: dict[str, Record | None] = {}
+        for item in verdict["envelope"]["inputs"]:
+            data = self.artifacts(item["digest"]) if item["role"] == "artifact" else None
+            if data is None or sha256(data) != item["digest"]:
+                continue
+            try:
+                found[item["digest"]] = load(data)
+            except ContractError:
+                found[item["digest"]] = None
+        return found
+
+    @staticmethod
+    def _one(records: Iterable[Record | None], kind: str, name: str) -> Record:
+        found = [record for record in records if record is not None and record["envelope"]["kind"] == kind]
+        if len(found) != 1:
+            raise ContractError(f"{name}_ambiguous" if found else f"{name}_missing")
+        return found[0]
+
+    def _observed(self, records: Mapping[str, Record | None], claim: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+        """Exactly one observation, of this requirement at this commit, on the real system, with all its sources.
+
+        A test on invented data shows that code works. It never shows that a level is reached.
+        """
+        record = self._one(records.values(), OBSERVATION, "observation")
+        body: dict[str, Any] = record["payload"]
+        if (
+            body["scope"] != verdict_scope(claim["product"], claim["domain"], item["id"])
+            or body["commit"] != claim["commits"][item["about"]]
+        ):
+            raise ContractError("observation_out_of_scope")
+        if invented(record):
+            raise ContractError("synthetic_evidence_only")
+        if _digest(record) in body["sources"] or not set(body["sources"]) <= records.keys():
+            raise ContractError("observation_incomplete")
+        # One invented source spoils the claim that this was observed on the real system.
+        if any(source is not None and invented(source) for source in (records[name] for name in body["sources"])):
+            raise ContractError("synthetic_evidence_only")
+        # What decides the requirement has to be among the sources, or it was shown on something else.
+        for name, source in records.items():
+            if source is not None and source["envelope"]["kind"] in _DECIDING and name not in body["sources"]:
+                raise ContractError("observation_incomplete")
+        return body
+
+    def _controlled(self, records: Mapping[str, Record | None], commit: str) -> None:
+        """Every control passed, one by one, at this commit. Nothing is averaged."""
+        body = self._one(records.values(), MATRIX, "control_matrix")["payload"]
+        about = body["subject"]
+        if about is None or (about["repository"], about["commit"]) != (self.criteria["repositories"]["model"], commit):
+            raise ContractError("control_matrix_out_of_scope")
+        if not passed(body):
+            raise ContractError("controls_not_passed")
+
+    def _scored(self, records: Mapping[str, Record | None], wanted: Mapping[str, Any] | None, product: str) -> None:
         """A score requirement needs a scorecard that says so, not only a verdict about one."""
         if wanted is None:
             return
-        verdict = self.records.get(digest)
-        assert verdict is not None  # Checked just before.
-        cards = []
-        for item in verdict["envelope"]["inputs"]:
-            data = self.artifacts(item["digest"]) if item["role"] == "artifact" else None
-            if data is not None and sha256(data) == item["digest"]:
-                try:
-                    record = load(data)
-                except ContractError:
-                    continue  # Another kind of file, such as a log.
-                if record["envelope"]["kind"] == "scorecard.card":
-                    cards.append(record["payload"])
-        if len(cards) != 1:
-            raise ContractError("scorecard_ambiguous" if cards else "scorecard_missing")
-        card, level = cards[0], wanted["level"]
+        card, level = self._one(records.values(), CARD, "scorecard")["payload"], wanted["level"]
         if card["product"] != product:
             raise ContractError("scorecard_of_another_product")
         states = {item["metric"]: item[level] for item in card["metrics"]}
@@ -326,6 +449,24 @@ class Readiness:
         if domain not in body["domains"]:
             raise ContractError("review_domain_missing")
         self._apart(owner, found)
+        # The register knows the authors of the change. Whoever ran the checks may be someone else.
+        reviewers = self.authority.store.controllers(item["envelope"]["actor"]["id"] for item in found.used)
+        if reviewers & self.authority.store.controllers(self._makers(evidence)):
+            raise ContractError("reviewer_made_the_evidence")
+
+    def _makers(self, verdicts: Iterable[str]) -> set[str]:
+        """Who produced, collected or verified the evidence behind these verdicts."""
+        found: set[str] = set()
+        for digest in verdicts:
+            verdict = self.records.get(digest)
+            assert verdict is not None  # Checked just before.
+            body = verdict["payload"]
+            found.add(verdict["envelope"]["actor"]["id"])
+            if "evidence" in body:
+                found |= {item["producer"] for item in body["evidence"]} | {body["collector"]} - {None}
+            else:  # An older verdict does not say who had which role.
+                found |= {item for item in body["parties"] if not item.startswith("key:")}
+        return found
 
     def _apart(self, owner: str, found: Assessment) -> None:
         """The owner who asks is on neither the authors' nor the reviewers' side."""
@@ -344,10 +485,11 @@ class Readiness:
         self._apart(record["envelope"]["actor"]["id"], found)
 
     @staticmethod
-    def _scope(product: Any, domain: Any, commits: Any) -> None:
+    def _scope(product: Any, domain: Any, commits: Any, platform: Any = None) -> None:
         if (
             product not in ("core", "os") or not isinstance(domain, str) or domain not in DOMAINS
             or not isinstance(commits, Mapping) or set(commits) != {"model", "product"}
+            or not (platform is None or isinstance(platform, Mapping) and set(platform) == {"hardware", "model"})
         ):
             raise ContractError("unknown_scope")
 

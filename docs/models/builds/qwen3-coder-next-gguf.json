@@ -1,0 +1,257 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:542f26692686a7e777521c71fa80ea18c3a868b943c41cb9b5dec231d325a59b",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:d5291d085a1d90cd94161fdd01489bc3705b2aa2aafa4680e5bb729a4677587e",
+   "id": "candidate:huggingface.co/Qwen/Qwen3-Coder-Next-GGUF@b82fb7382639d97b38fa7672e526c760c2fb358e"
+  }
+ },
+ "payload": {
+  "base_models": [],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "a9018d1f4e4e62421a3ad62ba6d9c32d884c2d5e",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 2408
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-F16/Qwen3-Coder-Next-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:b763aa9ecaa0e904f5f3d51dab813ff3acf329512d563dea9f6f1690a3afb17d",
+    "size": 49202919520
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-F16/Qwen3-Coder-Next-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:fdfc7030f9ad74536510aba1fb2a5f320e2707b117079942515e286fa3b456c7",
+    "size": 49296066560
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-F16/Qwen3-Coder-Next-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:7ecba5137cf69efe202875c852240b6c8d7cca58a4511e36bf48bf616134e617",
+    "size": 48992048768
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-F16/Qwen3-Coder-Next-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:2123c5cf7674131123d736e2a780fcadfae01346056ade288ba399a38c164a10",
+    "size": 11967180896
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:6bcfc9f9c37901eeb92172e2ab871224dab36a453d263bcb2547f737409534da",
+    "size": 15524827040
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:817def0691ee9d08bf3dc4444be7aed29c9e52091e8fa9d97901ce7e7f6f01d3",
+    "size": 14872168352
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:23aa634d47dca9b4ca3ea249384e6f01951b24c83cdc076f37f6f43d6c99883f",
+    "size": 14503294496
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:249c768cc5f130dc731567d6edcbdacc48e14dec9e02c5dbe2b2185d2c5bdb2b",
+    "size": 3510702144
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_0/Qwen3-Coder-Next-Q5_0-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:4754f53ff9e2afed6d39eaccd33a14433863ab6844deb63615435bf5a4ffd345",
+    "size": 17026609056
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_0/Qwen3-Coder-Next-Q5_0-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:0b301df2931eca8accaf5f001941d6e17d813c91d1927488a70a31510d9d7ab5",
+    "size": 16979683232
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_0/Qwen3-Coder-Next-Q5_0-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:e66beec8cda5227558bbe34734171afd1684f9f4361638a8ae3dddd4959be927",
+    "size": 16869201440
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_0/Qwen3-Coder-Next-Q5_0-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:08e33338421d31e03acb712dddb557e9afe16a688f1239a286d903c4fa03c7e2",
+    "size": 4119425088
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:d68162877891c4ba309c8601a69721ecfc7be2091ad99e8175a078ae59decdd3",
+    "size": 17813589920
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:3da1a3fda1061009126eb48c7098221653ab63e0a266d3b6d04f5eac3ae9aa74",
+    "size": 17479501728
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:df60c7a55c6e118d4984a829b74df6b9e863dcea749ee7dc25ab5e72913624e1",
+    "size": 17226413600
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:777ac63a6f94272934996b1cfd7e5619c6804e8580ec4e00311d2a465e298c6a",
+    "size": 4190867520
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q6_K/Qwen3-Coder-Next-Q6_K-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:96f5a82248f330b16f96b8764890807394a2c9ff15dd929739e84406a82f1c08",
+    "size": 20245400480
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q6_K/Qwen3-Coder-Next-Q6_K-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:8aba362152a27d594b72de6116229a1cbacf10016ab032fcbeeabf3e496cf50e",
+    "size": 20249793440
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q6_K/Qwen3-Coder-Next-Q6_K-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:3533e483d4a8f0c71d596b1a7f9b84a653c9034bdd04a7665d5cede7fcab48f6",
+    "size": 20119727648
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q6_K/Qwen3-Coder-Next-Q6_K-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:cd44084ec6bb816667821ec2ceba024a10910c01f7d53b6c4b7fdb4c868f8c1d",
+    "size": 4913543232
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q8_0/Qwen3-Coder-Next-Q8_0-00001-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:30b7554fc0c846a5dc3ecf585884c77471f73e3da698a8ba4fabd8e7868c6533",
+    "size": 26190321568
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q8_0/Qwen3-Coder-Next-Q8_0-00002-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:3f96379de5a5c4655cb378710ea571d5e9cc96f260120a44a6477198efcdc27d",
+    "size": 26212935584
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q8_0/Qwen3-Coder-Next-Q8_0-00003-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:5dd1ce07eaae95ee430331dc9c6f3120ff88e4211ad3a0cceeaa963f25328504",
+    "size": 26047157792
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-Coder-Next-Q8_0/Qwen3-Coder-Next-Q8_0-00004-of-00004.gguf",
+    "role": null,
+    "sha256": "sha256:76730702c630bf76305139165cb85421858604030851dfd64fe96a5e67cda99d",
+    "size": 6361641024
+   },
+   {
+    "format": "markdown",
+    "git_blob": "7901abacadbd019292d43dda9d383d259811c99e",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 5684
+   }
+  ],
+  "gated": false,
+  "license": "apache-2.0",
+  "metadata_digest": "sha256:f48d0cd1fbc03658e59692efb9d85b473e3d31ab731231d739cd20367b90c314",
+  "needs_own_code": false,
+  "parameters": null,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "Qwen/Qwen3-Coder-Next-GGUF",
+   "revision": "b82fb7382639d97b38fa7672e526c760c2fb358e"
+  },
+  "status": "CANDIDATE",
+  "stored_as": []
+ }
+}

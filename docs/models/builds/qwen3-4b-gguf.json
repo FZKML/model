@@ -1,0 +1,123 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:c79884b40279829f3abd8ed8a563b30d8f04eb89d61291f63f1782363d376f53",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:251c2ae06d909a281017851fa8b47bdfdf8fa022c4d4bddb62c501c66a290255",
+   "id": "candidate:huggingface.co/Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b"
+  }
+ },
+ "payload": {
+  "base_models": [
+   "Qwen/Qwen3-4B"
+  ],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "8842fad16a2af9b11a451b19e994e475e1c8b81d",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 1798
+   },
+   {
+    "format": "text",
+    "git_blob": "6f9739bb281a3d2ade8fb5f6dd6dde597a739c80",
+    "path": "LICENSE",
+    "role": "license",
+    "sha256": null,
+    "size": 11544
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-4B-Q4_K_M.gguf",
+    "role": null,
+    "sha256": "sha256:7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "size": 2497280256
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-4B-Q5_0.gguf",
+    "role": null,
+    "sha256": "sha256:7f99c1aeefbcf991f04f67104e3d6f7b899e95170359ce081b0618d4f11878f5",
+    "size": 2823710976
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-4B-Q5_K_M.gguf",
+    "role": null,
+    "sha256": "sha256:aca596860e8cb40af6539e3f2ea40df305f42515deac56d49c08d39a02e6533f",
+    "size": 2889513184
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-4B-Q6_K.gguf",
+    "role": null,
+    "sha256": "sha256:8a08533841623c2a689763b9318d8e27b3e052ad5b38015d4be4c04fa96f68a3",
+    "size": 3306260704
+   },
+   {
+    "format": null,
+    "git_blob": null,
+    "path": "Qwen3-4B-Q8_0.gguf",
+    "role": null,
+    "sha256": "sha256:8c2f07f26af9747e41988551106f149b03eb9b5cb6df636027b6bf6278473300",
+    "size": 4280404704
+   },
+   {
+    "format": "markdown",
+    "git_blob": "e9c4076ccc6f6961ec6bf4123279607a16b3509d",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 7576
+   },
+   {
+    "format": null,
+    "git_blob": "b79a3bdde8373ca566bd404904abbd5270d7825d",
+    "path": "params",
+    "role": null,
+    "sha256": null,
+    "size": 270
+   }
+  ],
+  "gated": false,
+  "license": "apache-2.0",
+  "metadata_digest": "sha256:b929589c5f31c0119676304d5e4101ee49eef68a2cc85b5410c0312db6ae1cf2",
+  "needs_own_code": false,
+  "parameters": null,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "Qwen/Qwen3-4B-GGUF",
+   "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b"
+  },
+  "status": "CANDIDATE",
+  "stored_as": []
+ }
+}

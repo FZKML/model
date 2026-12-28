@@ -2,11 +2,13 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
 from typing import Any
@@ -19,6 +21,7 @@ from engineering_support import (
     SUM,
     TOTAL,
     Asker,
+    ListedWorld,
     Quick,
     data,
     findings,
@@ -113,9 +116,9 @@ class Relations(QuickCase):
         callers = items(answer, "caller")
         self.assertEqual(callers["item:calc::quick_total"]["about"], TOTAL)
         self.assertEqual(callers["item:calc::total"]["about"], SUM)
-        # The OS depends on Core, but no use across the two is resolved.
-        self.assertIn("cross_repository_use_not_resolved", findings(answer))
-        self.assertNotIn(OS, {item["citation"]["repository"] for item in answer["payload"]["items"]})
+        # The OS pins this revision of Core and uses it.
+        self.assertEqual(callers["item:kernel::frames::frames_needed"]["citation"]["repository"], OS)
+        self.assertNotIn("cross_repository_use_not_resolved", findings(answer))
 
     def test_rule_with_its_places(self) -> None:
         answer = self.desk.ask("specifications", "half_even")
@@ -167,6 +170,151 @@ class Relations(QuickCase):
         self.assertEqual((items(used, "dependency"), findings(used)), ({}, {"matched_by_name_only"}))
         self.assertIn("matched_by_name_only", findings(desk.ask("gaps", f"{CORE}#item:calc::round::Rounds::apply")))
         self.assertNotIn("matched_by_name_only", findings(desk.ask("gaps", SUM)))
+
+
+def pinned(change: Any) -> Any:
+    """Change Core, then let the OS pin the commit that results."""
+    def both(world: Any) -> None:
+        change(world)
+        commit = ListedWorld(copy(world)).commits[CORE, "r1"]
+        lines = [re.sub(r'rev = "\w+"', f'rev = "{commit}"', line) for line in lines_of(world, "Cargo.toml", repository=OS)]
+        put(world, "Cargo.toml", lines, repository=OS)
+    return both
+
+
+class Across(QuickCase):
+    """Uses of Core by the OS. An answer may only follow the commit that the OS pins."""
+
+    USER = "item:kernel::frames::frames_needed"
+
+    def test_what_the_other_repository_provides(self) -> None:
+        answer = self.desk.ask("dependencies", "frames_needed")
+        found = items(answer, "dependency")["item:calc::total"]
+        self.assertEqual((found["citation"]["repository"], found["status"]), (CORE, "resolved"))
+        self.assertEqual(found["notes"], ["other_repository", "references"])
+        self.assertEqual(findings(answer), set())
+        self.assertEqual(misquoted(answer, data()), [])
+
+        self.assertNotIn("item:calc::total", items(self.desk.ask("dependencies", "banner"), "dependency"))
+
+    def test_a_target_that_may_not_be_compiled(self) -> None:
+        def fast(world: Any) -> None:
+            put(world, "src/frames.rs", ["pub fn frames_needed() { calc::quick_total(&[1]); }"], repository=OS)
+
+        answer = Quick(fast).ask("dependencies", "frames_needed")
+        self.assertIn("target_not_known_active", items(answer, "dependency")["item:calc::quick_total"]["notes"])
+
+    def test_users_there_are_found_through_what_rests_on_the_symbol(self) -> None:
+        def more(world: Any) -> None:
+            put(world, "src/frames.rs", [*lines_of(world, "src/frames.rs", repository=OS),
+                                         "pub fn reserve() -> Option<u64> { frames_needed(&[1]) }",
+                                         "#[test]", "fn fits() { assert!(reserve().is_some()); }"], repository=OS)
+
+        answer = Quick(more).ask("affected", SUM)
+        callers, tests = items(answer, "caller"), items(answer, "test")
+        self.assertEqual(callers[self.USER]["about"], TOTAL)
+        self.assertEqual(callers["item:kernel::frames::reserve"]["notes"], ["other_repository", "references"])
+        self.assertIn("other_repository", tests["item:kernel::frames::fits"]["notes"])
+        # quick_total is nobody's business there.
+        self.assertNotIn(self.USER, items(Quick().ask("affected", "quick_total"), "caller"))
+
+    def test_another_pin_gives_no_users(self) -> None:
+        answer = self.desk.ask("affected", SUM, "r2")
+        self.assertNotIn(self.USER, items(answer, "caller"))
+        self.assertLessEqual({"cross_repository_use_not_resolved", "cross_repository_version_mismatch"}, findings(answer))
+
+    def test_an_upgrade_names_the_users_of_the_old_commit(self) -> None:
+        for symbol in (SUM, None):
+            with self.subTest(symbol):
+                answer = self.desk.ask("regression", symbol, "r2", "r1")
+                self.assertEqual(items(answer, "caller")[self.USER]["about"], TOTAL)
+                self.assertIn("cross_repository_version_mismatch", findings(answer))
+                self.assertNotIn("cross_repository_use_not_resolved", findings(answer))
+
+    def test_a_name_that_is_not_there_is_a_gap(self) -> None:
+        def wrong(world: Any) -> None:
+            put(world, "src/frames.rs", ["pub fn frames_needed() { calc::nothing() }"], repository=OS)
+
+        desk = Quick(wrong)
+        for asked in (("dependencies", "frames_needed"), ("affected", SUM)):
+            self.assertIn("cross_repository_use_not_resolved", findings(desk.ask(*asked)))
+
+    def test_a_lock_file_that_names_another_commit(self) -> None:
+        def lock(world: Any) -> None:
+            put(world, "Cargo.lock", ["version = 3", "[[package]]", 'name = "calc"', 'version = "0.1.0"',
+                                      f'source = "git+https://{CORE}#{"e" * 40}"'], repository=OS)
+
+        desk = Quick(lock)
+        answer = desk.ask("dependencies", "frames_needed")
+        self.assertEqual(items(answer, "dependency")["calc"]["status"], "pins_disagree")
+        self.assertNotIn("item:calc::total", items(answer, "dependency"))
+        self.assertNotIn(self.USER, items(desk.ask("affected", SUM), "caller"))
+
+    def test_an_unreadable_user_leaves_no_trace(self) -> None:
+        def bar(world: Any) -> None:
+            next(g for g in world["grants"] if g["repository"] == OS)["paths"] = ["Cargo.toml", "src/lib.rs"]
+
+        answer = Quick(bar).ask("affected", SUM)
+        self.assertEqual(outcome(answer), ("answered", "answered"))
+        self.assertNotIn("frames", str(answer))
+
+    def test_an_unsure_first_step_stays_unsure(self) -> None:
+        def twice(world: Any) -> None:
+            lines = lines_of(world, "src/lib.rs")
+            put(world, "src/lib.rs", [*lines, "pub use round::total;"])
+            put(world, "src/round.rs", [*lines_of(world, "src/round.rs"), "pub fn total() {}"])
+            put(world, "src/frames.rs", [*lines_of(world, "src/frames.rs", repository=OS),
+                                         "pub fn reserve() { frames_needed(&[1]); }"], repository=OS)
+
+        callers = items(Quick(pinned(twice)).ask("affected", TOTAL), "caller")
+        self.assertEqual({callers[name]["status"] for name in (self.USER, "item:kernel::frames::reserve")}, {"ambiguous"})
+
+
+class Obligations(ContractTest):
+    ID = "numeric:obligation/rounding-is-total"
+
+    def ask(self, symbol: str | None, change: Any = lambda world: None, **head: Any) -> set[str]:
+        """Finding codes about the duty, where the operator registered it differently at the head."""
+        desk = Quick(change)
+        if head:
+            space, commit = desk.world.workspace, desk.world.commits[CORE, "r2"]
+            found = space.get(CORE, commit)
+            assert found is not None
+            [duty] = found.specs.obligations
+            space.withdraw(CORE, commit)
+            space.add(replace(found, specs=replace(found.specs, obligations=(replace(duty, **head),))))
+        rows = desk.ask("changes", symbol, "r2", "r1")["payload"]["findings"]
+        return {row["code"] for row in rows if row["subject"] == self.ID}
+
+    @staticmethod
+    def unmet(world: Any) -> None:
+        world["repositories"][0]["obligations"][0]["discharged"] = []
+
+    def test_a_dropped_dependency_is_named(self) -> None:
+        for symbol in (None, "ties_even"):
+            with self.subTest(symbol):
+                self.assertIn("obligation_dependency_dropped", self.ask(symbol, self.unmet, depends=("rounding",)))
+        self.assertEqual(self.ask(SUM, self.unmet, depends=("rounding",)), set())
+        self.assertIn("obligation_reworded", self.ask(None, self.unmet, statement="Some inputs are rounded."))
+
+    def test_nothing_is_said_of_a_duty_that_stayed(self) -> None:
+        self.assertFalse(self.ask(None, self.unmet) & {"obligation_change_not_judged", "obligation_dependency_dropped"})
+
+    def test_what_may_only_be_hidden_is_not_called_a_change(self) -> None:
+        # The test that met the duty is gone at the head, or hidden there. This caller cannot tell.
+        def elsewhere(world: Any) -> None:
+            """The rule that the duty rests on stands in a file that the head does not have."""
+            self.unmet(world)
+            put(world, "docs/range.txt", ["range -8 to 8"])
+            put(world, "docs/range.txt", None, "r2")
+            world["grants"][0]["paths"].append("docs/range.txt")
+            rule = next(r for r in world["repositories"][0]["rules"] if r["about"] == "range")
+            rule.update(path="docs/range.txt", pattern="range (-?\\d+) to (-?\\d+)")
+
+        for change in (lambda world: None, elsewhere):
+            codes = self.ask(None, change)
+            self.assertIn("obligation_change_not_judged", codes)
+            self.assertFalse(codes & {"obligation_discharge_dropped", "obligation_dependency_dropped"})
 
 
 class Evidence(Case):
@@ -599,7 +747,6 @@ class Details(ContractTest):
 
     def test_references(self) -> None:
         desk = Quick()
-        self.assertIn("cross_repository_use_not_resolved", findings(desk.ask("dependencies", "frames_needed")))
         inside = items(desk.ask("dependencies", TOTAL), "dependency")
         self.assertEqual((inside["item:calc::checked_sum"]["status"], inside["item:calc::checked_sum"]["notes"]),
                          ("resolved", ["references"]))
@@ -867,7 +1014,7 @@ class Details(ContractTest):
         self.assertEqual({v["status"] for v in alone.values()}, {"declared"})
         both = items(desk.ask("dependencies", "frames_needed"), "dependency")
         self.assertEqual({k: v["status"] for k, v in both.items()},
-                         {"calc": "pinned_here", "helper": "declared", "bare": "not_pinned"})
+                         {"calc": "pins_disagree", "helper": "declared", "bare": "not_pinned"})
         rows = desk.ask("affected", SUM)["payload"]["findings"]
         self.assertEqual({row["subject"] for row in rows if row["code"].startswith("cross_")}, {f"{OS}:kernel"})
 

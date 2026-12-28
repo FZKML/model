@@ -1,0 +1,97 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "producer:capacity",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "build_changed",
+        "host_changed",
+        "runtime_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:c921996cfec74ca94101974b34ba3d9fa045af9f9ec979ddc5f8339bbd3c3228",
+    "inputs": [],
+    "kind": "metrics.layout",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:343f0dda5ae2ad4c511d478e061fb40efdfe1e43d76da7696b28fd802b8a2e68",
+      "id": "metrics:layout:synthetic"
+    }
+  },
+  "payload": {
+    "activation_bytes_per_token": {
+      "basis": "estimated",
+      "value": 100
+    },
+    "build": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "cache": {
+      "block_tokens": 256,
+      "groups": [
+        {
+          "head_dim": 8,
+          "kind": "attention",
+          "kv_heads": 4,
+          "layers": 1,
+          "window": 1024,
+          "window_known": true
+        },
+        {
+          "bytes_per_sequence": {
+            "basis": "stated",
+            "value": 10000
+          },
+          "kind": "state",
+          "layers": 3
+        }
+      ],
+      "row_block": {
+        "bytes": 34,
+        "elements": 32
+      }
+    },
+    "context_tokens": 32768,
+    "mapped_bytes": {
+      "basis": "estimated",
+      "value": 1000000
+    },
+    "placement": "accelerator",
+    "precision": "q4_0",
+    "runtime": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "runtime_bytes": {
+      "accelerator_bytes": {
+        "basis": "estimated",
+        "value": 100000
+      },
+      "ram_bytes": {
+        "basis": "estimated",
+        "value": 50000
+      }
+    },
+    "schema_version": "1.0.0",
+    "synthetic": true,
+    "temporary_bytes": {
+      "accelerator_bytes": {
+        "basis": "estimated",
+        "value": 0
+      },
+      "ram_bytes": {
+        "basis": "estimated",
+        "value": 200000
+      }
+    },
+    "weights_bytes": {
+      "basis": "estimated",
+      "value": 1000000
+    }
+  }
+}

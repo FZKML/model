@@ -14,7 +14,7 @@ from typing import Any
 
 import claim_graph
 from fzkml_common import ContractError, canonical, sha256
-from repo_index import FactCache, Index, RefTracker, compare
+from repo_index import FactCache, Index, RefTracker, across, compare
 from repo_index import build as build_index
 from repo_index.source import Entry, Source, object_id
 from repo_index.text import split_lines
@@ -109,6 +109,8 @@ class View:
     spec_failed: bool
     hidden_subjects: frozenset[tuple[str, str]]
     """Contract and subject of rules left out. Their traces must not look complete."""
+    unsure: frozenset[str]
+    """Obligations registered with a rule or contract that was left out."""
     claims: Claims | None
     paths: frozenset[str]
     _lines: dict[str, list[str]] = field(default_factory=dict)
@@ -136,6 +138,7 @@ class Workspace:
         self._revisions: dict[tuple[str, str], Revision] = {}
         self._views: OrderedDict[tuple[str, str, str], View] = OrderedDict()
         self._changes: dict[tuple[str, str], dict[str, Any]] = {}
+        self._links: dict[tuple[str, ...], dict[str, Any]] = {}
         self._facts = FactCache()
         self.built = 0
         """Views built so far. Tests and the benchmark read it."""
@@ -153,6 +156,7 @@ class Workspace:
             (key, view) for key, view in self._views.items() if key[:2] != (repository, commit)
         )
         self._changes.clear()
+        self._links.clear()
 
     def get(self, repository: str, commit: str) -> Revision | None:
         return self._revisions.get((repository, commit))
@@ -160,6 +164,7 @@ class Workspace:
     def forget_views(self) -> None:
         self._views.clear()
         self._changes.clear()
+        self._links.clear()
 
     def view(self, revision: Revision, paths: frozenset[str]) -> View:
         """The revision as seen by somebody who may read exactly these paths."""
@@ -191,7 +196,16 @@ class Workspace:
             if rule.id not in kept
             for about in (rule.about, *rule.covers)
         )
-        return View(source, index, graph, failed, hidden, revision.claims, paths)
+        contracts = {contract.id for contract in specs.contracts}
+        left_out = {(r.contract, r.about) for r in revision.specs.rules
+                    if r.role is None and r.id not in kept}
+        unsure = frozenset(
+            item.id for item in revision.specs.obligations
+            if item.contract not in contracts
+            or any((item.contract, about) in left_out for about in item.depends)
+            or any(node not in kept for node, _ in item.discharged)
+        )
+        return View(source, index, graph, failed, hidden, unsure, revision.claims, paths)
 
     def changes(self, old: View, new: View) -> dict[str, Any]:
         """``repo_index.compare`` of two views, kept while neither is forgotten."""
@@ -201,3 +215,12 @@ class Workspace:
                 self._changes.clear()
             self._changes[key] = compare(old.index, new.index)
         return self._changes[key]
+
+    def links(self, views: list[View]) -> dict[str, Any]:
+        """``repo_index.across`` of one view per repository. It sees readable files only."""
+        key = tuple(sorted(view.index.digest for view in views))
+        if key not in self._links:
+            if len(self._links) >= KEPT_VIEWS:
+                self._links.clear()
+            self._links[key] = across([view.index for view in views])
+        return self._links[key]

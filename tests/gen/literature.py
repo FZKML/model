@@ -36,7 +36,14 @@ def build() -> dict[str, bytes]:
     merged["payload"]["versions"][0]["source_class"] = "reviewed"
     text = copy(lit.sealed(body))
     text["payload"]["versions"][0]["full_text"] = "Synthetic."
+    kinds = lit.landscape()
+    kinds["links"] = [lit.link(version="version:secure_aggregation", result="main", comparisons=[])]
+    unsaid = copy(lit.sealed(kinds))
+    del unsaid["payload"]["versions"][0]["results"][0]["nature"]
     return {
+        "valid/catalogue-kinds.json": encode(lit.sealed(kinds)),
+        "valid/transfer-kinds.json": encode(transfer(kinds)),
+        "invalid/schema_violation--nature-not-said.json": encode(reseal(unsaid)),
         "valid/catalogue.json": encode(lit.sealed(body)),
         "valid/catalogue-disputed.json": encode(lit.sealed(disputed())),
         "valid/transfer-violated-assumption.json": encode(transfer(body)),

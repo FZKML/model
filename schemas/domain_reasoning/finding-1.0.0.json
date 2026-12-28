@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/domain_reasoning/finding-1.0.0.json",
+  "title": "Reasoning finding, version 1.0.0",
+  "description": "What existing checkers said about one claim, beside its evidence, assumptions and gaps. There is no pass.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposal",
+    "family",
+    "recipe",
+    "subject",
+    "claim",
+    "checkers",
+    "computation",
+    "evidence",
+    "assumptions",
+    "explanation",
+    "contradictions",
+    "missing",
+    "not_shown",
+    "limitations",
+    "independent_review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "proposal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "family": {
+      "enum": [
+        "finite_field_arithmetic",
+        "proof_obligation",
+        "cryptographic_assumption",
+        "federated_experiment",
+        "secure_aggregation",
+        "differential_privacy",
+        "rust_safety",
+        "kernel_isolation",
+        "native_parity"
+      ]
+    },
+    "recipe": {
+      "const": "1.0.0"
+    },
+    "subject": {
+      "description": "What the claim is about, at one exact revision.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asked",
+        "standing",
+        "draft",
+        "strongest"
+      ],
+      "properties": {
+        "asked": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "standing": {
+          "enum": [
+            "supported_in_scope",
+            "refuted",
+            "contradicted",
+            "never_supported",
+            "undecided"
+          ]
+        },
+        "draft": {
+          "description": "What happens to the sentence that was proposed.",
+          "enum": [
+            "kept",
+            "corrected",
+            "withheld"
+          ]
+        },
+        "strongest": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "checkers": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "description": "One checker and its own words. Nothing is translated or left out.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "code",
+          "record",
+          "outcome",
+          "reasons"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "code": {
+            "description": "Digest of the checker's source files.",
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NO_DECISION",
+              "NOT_APPLICABLE",
+              "REFUSED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "computation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "given",
+            "expected",
+            "state",
+            "value"
+          ],
+          "properties": {
+            "operation": {
+              "enum": [
+                "round",
+                "local_update",
+                "decode_sum",
+                "reconstruct",
+                "log_ratio_upper"
+              ]
+            },
+            "given": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 81,
+                "pattern": "^-?(0|[1-9][0-9]{0,79})$"
+              }
+            },
+            "expected": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 81,
+                "pattern": "^-?(0|[1-9][0-9]{0,79})$"
+              }
+            },
+            "state": {
+              "enum": [
+                "value",
+                "rejected"
+              ]
+            },
+            "value": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 81,
+                "pattern": "^-?(0|[1-9][0-9]{0,79})$"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "kind",
+          "id",
+          "digest"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "kind": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/kind"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "source"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "source": {
+            "enum": [
+              "checker",
+              "proposer"
+            ]
+          }
+        }
+      }
+    },
+    "explanation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "origin",
+            "counts_as_evidence"
+          ],
+          "properties": {
+            "digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "origin": {
+              "const": "generated"
+            },
+            "counts_as_evidence": {
+              "const": false
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contradictions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "missing": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "not_shown": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1
+    },
+    "independent_review": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

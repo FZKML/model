@@ -70,8 +70,9 @@ lease, which is 30 minutes at the longest.
 
 **Killed at any point.** `test_recovery_after_a_kill_at_every_step` ends a real process before and after each
 lasting step, 20 places in all. Each time a new runner cleans up, nothing of the old run is returned and the
-next run succeeds. In one gap only time helps: between the broker's decision and the first run record, the
-paths stay closed until the lease expires.
+next run succeeds and its paths are free. `recover` also hands back a decision that was spent and never became a
+run: the first record is written before a worker starts, so without one nothing ran.
+`test_recovery_that_is_killed_as_well` kills the recovery itself in the same way.
 
 A failed teardown, or a run without an ending, blocks the runner until `recover` has destroyed what is
 left. The backend must confirm it, even if the directory is already gone. A test that fails is a result: the command must report it in its output and still end with 0.

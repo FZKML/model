@@ -5,6 +5,10 @@ import re
 from fzkml_common import ContractError, Record, verify
 
 _TITLE = 72
+_VERBS = {
+    "repair": "Repair", "feature": "Add", "refactor": "Refactor", "documentation": "Document",
+    "dependency_update": "Update",
+}
 
 
 def _code(text: str) -> str:
@@ -27,14 +31,22 @@ def pull_request(proposal: Record, issue: int) -> dict[str, str]:
         raise ContractError("not_proposed")
     if type(issue) is not int or issue < 1:
         raise ContractError("schema_violation")
-    tests, evidence = payload["failure"]["tests"], payload["evidence"]
+    # Older proposals did not say their kind, and were all repairs.
+    kind, paths = payload.get("kind", "repair"), [item["path"] for item in payload["files"]]
+    tests, evidence = payload["failure"]["tests"] if payload["failure"] else [], payload["evidence"]
     # Older proposals did not record this.
     checked = payload.get("tests")
-    mock = evidence["boundary"] == "mock"
-    more = f" and {len(tests) - 1} more" if len(tests) > 1 else ""
-    title = f"Repair {tests[0]}{more}"
+    about = tests if kind == "repair" else paths
+    title = f"{_VERBS[kind]} {about[0]}{f' and {len(about) - 1} more' if len(about) > 1 else ''}"
     if len(title) > _TITLE:
-        title = f"Repair {len(tests)} failing test{'s' if len(tests) > 1 else ''}"
+        what = "failing test" if kind == "repair" else "file"
+        title = f"{_VERBS[kind]} {len(about)} {what}{'s' if len(about) > 1 else ''}"
+    if evidence is None:
+        how = "No test was run. Only documentation changes."
+    elif evidence["boundary"] == "mock":
+        how = "**No test was really run.** The worker was a mock."
+    else:
+        how = f"Tests ran in a worker. Isolation: {evidence['boundary']}."
     found = [f"{item['path']}: {item['finding']} ({item['count']})" for item in checked["findings"]] if checked else []
     old_tests = checked["original"]["result"] if checked and checked["original"] else (
         "existing tests were not changed" if checked else "not recorded")
@@ -48,7 +60,7 @@ Refs #{issue}
 
 ## Evidence
 
-{"**No test was really run.** The worker was a mock." if mock else f"Tests ran in a worker. Isolation: {evidence['boundary']}."}
+{how}
 
 | | |
 |---|---|
@@ -56,6 +68,7 @@ Refs #{issue}
 | Proposed tree | `{payload["new_tree"]}` |
 | Diff | `{payload["diff"]["digest"]}`, {payload["diff"]["size"]} bytes |
 | Proposal | `{proposal["envelope"]["digest"]}`, attempt {payload["attempt"]} |
+| Kind | {kind.replace("_", " ")} |
 | Failed before, passed after | {len(tests)} |
 
 {_bullets(tests)}

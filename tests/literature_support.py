@@ -126,3 +126,38 @@ def unsupported() -> dict[str, Any]:
         links=[link(comparisons=checks), link("link:title", found_by="title_match", comparisons=[])],
         studies=[study()],
     )
+
+
+FIELDS = {
+    # field: (nature, source class, what the invented source says)
+    "federated_learning": ("measurement", "preprint", "Accuracy falls by 1 point with 100 clients."),
+    "zero_knowledge_proofs": ("theorem", "peer_reviewed", "The relation is sound in the invented model."),
+    "secure_aggregation": ("theorem", "preprint", "The sum hides single inputs."),
+    "privacy_accounting": ("theorem", "preprint", "The output leaks at most e."),
+    "cryptographic_assumptions": ("conjecture", "preprint", "The invented problem is hard."),
+    "formal_verification": ("machine_checked_theorem", "internal_experiment", "Rounding matches its definition."),
+    "reproducible_experiments": ("measurement", "internal_experiment", "One round takes 3 seconds."),
+    "other": ("assertion", "vendor_claim", "The library is fast."),
+}
+
+
+def landscape() -> dict[str, Any]:
+    """One invented source for each field. Aggregation leans on a conjecture, and accounting on it."""
+    def source(field: str, cites: list[Any]) -> dict[str, Any]:
+        nature, kind, text = FIELDS[field]
+        more: dict[str, Any] = {"venue": "Synthetic Journal", "review_statement": at("Front matter")}
+        return version(
+            f"version:{field}", f"work:{field}", source_class=kind, assumptions=[], cites=cites,
+            results=[{"id": "main", "text": text, "at": at("3"), "assumptions": [], "nature": nature, "field": field}],
+            **(more if kind == "peer_reviewed" else {}),
+        )
+
+    leans = {"secure_aggregation": "cryptographic_assumptions", "privacy_accounting": "secure_aggregation"}
+    items = [
+        source(field, [{"version": f"version:{leans[field]}", "result": "main", "use": "relies_on"}]
+               if field in leans else [])
+        for field in FIELDS
+    ]
+    again = rerun(assumptions=[], results=[])
+    checked = study(where="version:rerun") | {"version": "version:federated_learning", "result": "main"}
+    return payload([*items, again], schema_version="1.2.0", studies=[checked])

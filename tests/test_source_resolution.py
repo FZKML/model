@@ -151,6 +151,14 @@ class Rules(Recovery):
         self.resolve(by="source_two")
         self.usable(self.right)
 
+    def test_a_reviewer_who_changed_controller_is_not_independent(self) -> None:
+        self.see(OLD, 2)
+        self.world.store.remember_controller("governance:source", "org-o")
+        self.refused("reviewer_not_independent", self.resolve)
+        self.blocked(self.right)
+        self.resolve(by="source_two")
+        self.usable(self.right)
+
     def test_evidence_from_a_revoked_or_unknown_observer(self) -> None:
         self.see(OLD, 2)
         self.world.store.revoke("worker:observer")

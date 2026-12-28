@@ -70,6 +70,10 @@ An abstention is `NO_DECISION`. It may still list what was found, so a person ca
 - **Citations are read again** from the pinned blob: hash, lines, and the symbol's name in them.
 - **`check` asks again.** Any difference is `stale_answer`: a moved branch, a withdrawn revision, a
   lost right, revoked evidence, or an edited answer.
+- **Another repository is judged at the commit it pins.** If the OS still pins the base of a change in
+  Core, its users of the base are listed: they are what an upgrade would touch.
+- **A duty that got easier is named.** `obligation_dependency_dropped` and the like appear even if no rule
+  changed. If the reader may simply not see a side, it is `obligation_change_not_judged`.
 - **Claims stay separate.** `stated`, `observed`, `reproduced` and `supported` are separate notes.
   A statement supports nothing, and `supported` is not accepted.
 
@@ -99,8 +103,9 @@ So the cache helps little in total. Skipping those checks would be faster and is
 
 - Inherits the limits of the [index](../repo_index/README.md): lexical, no macros, no inferred types.
   Method calls matched by name are counted in `findings`, not listed.
-- Uses across repositories are not resolved. Where a dependency makes them possible, the answer says so.
-  Only a Cargo `git` dependency with a full `rev` counts as pinned.
+- Uses across repositories follow Cargo `git` dependencies only, and only where manifest and lock file
+  name the commit in the request, or its base. Otherwise the answer says `cross_repository_use_not_resolved`.
+  Glob re-exports, macros and method calls are not followed there.
 - Rules and claims are those that the operator registered. There is no loader for the real Core and OS here.
 - An answer holds at most 400 items, and says how many were left out.
 - Rights attach to content. Two files of a repository with the same bytes have the

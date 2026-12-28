@@ -1,0 +1,123 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:candidate",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "license_changed",
+    "revision_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "publisher_claims_only"
+   ]
+  },
+  "digest": "sha256:d502c3c5cf6453a5aef5a6129af6f9da4e1cf548bfa1272796bbc7507815a699",
+  "inputs": [],
+  "kind": "model.candidate",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:c3a5309b37ced7b71dde915cd0175dfc5453edc05bf4f36aeaac12d5e0e7a008",
+   "id": "candidate:huggingface.co/deepseek-ai/DeepSeek-Prover-V2-7B@a8d9e14432b2e8dd9df2a4d4e70f1ba9bc8d9b7b"
+  }
+ },
+ "payload": {
+  "base_models": [],
+  "depends_on": [],
+  "files": [
+   {
+    "format": null,
+    "git_blob": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+    "path": ".gitattributes",
+    "role": null,
+    "sha256": null,
+    "size": 1519
+   },
+   {
+    "format": "text",
+    "git_blob": "d42fae903e9fa07f3e8edb0db00a8d905ba49560",
+    "path": "LICENSE",
+    "role": "license",
+    "sha256": null,
+    "size": 1064
+   },
+   {
+    "format": "markdown",
+    "git_blob": "74dec1d8e18bc81abd85dd70e147edde9b69e89e",
+    "path": "README.md",
+    "role": "model_card",
+    "sha256": null,
+    "size": 9957
+   },
+   {
+    "format": "json",
+    "git_blob": "24e7705f3f30c6efccf04dca8d5e906740cef78e",
+    "path": "config.json",
+    "role": "config",
+    "sha256": null,
+    "size": 833
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00001-of-000002.safetensors",
+    "role": "weights",
+    "sha256": "sha256:f7eebe5f578ccfa90eea70b00c164adff6df2bdec511b9939c101234c3e3ae65",
+    "size": 8596557586
+   },
+   {
+    "format": "safetensors",
+    "git_blob": null,
+    "path": "model-00002-of-000002.safetensors",
+    "role": "weights",
+    "sha256": "sha256:7dd518c7ca44e82a7bda20f1959bd131b89f721c70fb3bc2e9ac0b53ad2c4ce9",
+    "size": 5224205544
+   },
+   {
+    "format": "json",
+    "git_blob": "629136d2494fd5adeac9683eca246759e94b151d",
+    "path": "model.safetensors.index.json",
+    "role": "weights_index",
+    "sha256": null,
+    "size": 22736
+   },
+   {
+    "format": "json",
+    "git_blob": "ae8c6f0b4e0cdb2102a045267678e8f3d3d54ceb",
+    "path": "tokenizer.json",
+    "role": "tokenizer",
+    "sha256": null,
+    "size": 4610628
+   },
+   {
+    "format": "json",
+    "git_blob": "a93ec11b38b56e5163e1400a0de16dea715933d8",
+    "path": "tokenizer_config.json",
+    "role": "tokenizer_config",
+    "sha256": null,
+    "size": 3883
+   }
+  ],
+  "gated": false,
+  "license": null,
+  "metadata_digest": "sha256:7413918411c258297383201b22d0f8d288bbbbe79c1c06f535e484cd4648f169",
+  "needs_own_code": false,
+  "parameters": 6910365696,
+  "schema_version": "1.0.0",
+  "source": {
+   "host": "huggingface.co",
+   "repository": "deepseek-ai/DeepSeek-Prover-V2-7B",
+   "revision": "a8d9e14432b2e8dd9df2a4d4e70f1ba9bc8d9b7b"
+  },
+  "status": "CANDIDATE",
+  "stored_as": [
+   "BF16"
+  ]
+ }
+}

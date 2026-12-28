@@ -15,19 +15,19 @@
         "recorded"
       ]
     },
-    "digest": "sha256:e09d269d38c5046eb7a3599606f568cb098b096297dbcd3c2797611c40a6b1c4",
+    "digest": "sha256:d2823104344297b445bc098344899b7d5c1f0dd4bebd138f8e7b03298e195916",
     "inputs": [
       {
-        "digest": "sha256:f520d446fe3ee1bedfe56329bd3599906fb6e2028d658404a74d762a379ad419",
+        "digest": "sha256:4b983d97665f3fda907d8816e6fb6d3777995ab84cacaa8d604f5ffe18d3ab00",
         "id": "example.invalid/synthetic/core",
-        "revision": "1",
+        "revision": "2",
         "role": "supersedes"
       }
     ],
     "kind": "admission.repository_state",
     "policy_epoch": 0,
     "purpose": "evidence",
-    "revision": 2,
+    "revision": 3,
     "schema_version": "1.0.0",
     "subject": {
       "digest": "sha256:f6449bc2fc3a64fab328f667d9337200d5713580e792eff84f4176ec34af0f34",

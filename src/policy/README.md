@@ -23,8 +23,10 @@ example, needs both `rag` and `external_inference`.
 | `rights.request` | Authenticated requester | One operation, declared purpose, audience, accepted conditions, exact sources |
 | `rights.decision` | This engine | The request, the grants relied on, conditions, policy epoch, expiry of 15 minutes at most |
 
-A change or withdrawal is a new revision of the same grant. A permit needs a reviewer whose controller
-is not behind any grantee, and every grantee must be enrolled.
+A change or withdrawal is a new revision of the same grant. Every grantee of a permit must be enrolled, and
+none may ever have shared a controller with its reviewer. Changing employer does not make a reviewer independent.
+This is asked again at every decision and use: if the requester comes under the reviewer's controller later, the
+permit stops counting.
 
 Grants and source identities live in the governance store. Restoring an old product ledger does not bring
 back a withdrawn right.
@@ -40,7 +42,7 @@ reported. The caller is not told which source caused it.
 | 2 | `rights_conflicting` | A permit and a prohibition coexist, a grant is disputed, or the source itself is in conflict |
 | 3 | `rights_prohibited` | A prohibition is active, or data limited to local processing would leave: external inference, redistribution or a public audience |
 | 4 | `rights_unknown` | No grant, unknown object, or a different revision or digest |
-| 5 | `rights_not_verified` | Not verified, or its reviewer has been revoked |
+| 5 | `rights_not_verified` | Not verified, its reviewer has been revoked, or reviewer and requester have shared a controller |
 | 6 | `rights_expired` | Past its end |
 | 7 | `rights_not_yet_valid` | Before its start |
 | 8 | `principal_not_covered` | The principal is not listed |
@@ -75,8 +77,31 @@ with engine.using(decision, principal=…, operation="retrieval", identity=…, 
 `using` checks the requester's key again and evaluates everything again, so a cached decision never outlives a change. A withdrawal either
 lands first and stops the use, or waits until the body ends.
 
+To ask about many decisions at once, for example before ranking:
+
+```python
+codes = engine.refusals([(decision, identity), …], principal=…, operation="retrieval", now=…)
+```
+
+Each answer is `None`, or the code that `using` would raise. All are for one moment and under one lock. The limit is 512
+pairs and 512 sources in their decisions together, about a second. Writers wait that long, and a withdrawal gives up after
+ten. Beyond the limit nothing is answered (`batch_too_large`). The answers are
+old as soon as they arrive, so the action itself still needs `using`.
+
+## What is shared, and what is never kept
+
+- **No decision is reused.** Every call queries the ledger, the revocations and the policy epoch again.
+- **Within one lock**, a parent, a repository or a decision that several sources share is evaluated once. Nobody can
+  write in between.
+- **Between calls**, the engine remembers which exact bytes passed record verification: at most 4,096 records and 8 MB,
+  oldest use out first. A changed record has other bytes and is verified again.
+
+`tests/rights_reference.py` keeps the evaluation without any of this. `tests/rights_scenario.py` compares them.
+
 ## Limits
 
+- Lifting a prohibition is not checked for a shared controller, because a prohibition names nobody in particular. It
+  allows nothing by itself: a permit from an independent reviewer is still needed.
 - A use that has finished is not undone. Removing derived copies after a withdrawal is #18.
 - `using` holds the only write lock, so a long body blocks other writers.
 - Grants survive a new policy epoch, because they record facts. Decisions do not. If reviewing itself

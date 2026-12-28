@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/common/integration-1.0.0.json",
+  "title": "Integration rehearsal payload, version 1.0.0",
+  "description": "What happened when candidate commits were merged in order onto a base, in a disposable copy. It never approves a merge: independent_acceptance is always NOT_OBTAINED.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "base",
+    "candidates",
+    "combinations",
+    "introduced",
+    "last_state",
+    "environment",
+    "not_run",
+    "limitations",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "mode": {
+      "description": "A plan reads Git objects only and runs nothing.",
+      "enum": [
+        "plan",
+        "rehearsal"
+      ]
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "commit",
+          "state",
+          "covered_by",
+          "merge_bases",
+          "new_commits"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "state": {
+            "enum": [
+              "merged",
+              "in_base",
+              "already_merged",
+              "conflict",
+              "not_reached"
+            ]
+          },
+          "covered_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merge_bases": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          },
+          "new_commits": {
+            "$ref": "defs-1.0.0.json#/$defs/count"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "combinations": {
+      "type": "array",
+      "maxItems": 65,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "tree",
+          "state",
+          "problems",
+          "problems_total"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "tree": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "clean",
+              "incompatible",
+              "not_checked"
+            ]
+          },
+          "problems": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "generator",
+                "path",
+                "expected",
+                "actual",
+                "detail"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "merge_conflict",
+                    "schema_changed",
+                    "schema_removed",
+                    "schema_invalid",
+                    "schema_incompatible",
+                    "generator_failed",
+                    "fixture_stale",
+                    "fixture_verdict",
+                    "fixture_check_failed",
+                    "output_stale",
+                    "test_failed"
+                  ]
+                },
+                "generator": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_./-]{1,200}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "path": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expected": {
+                  "description": "Digest of what the generator makes.",
+                  "anyOf": [
+                    {
+                      "$ref": "defs-1.0.0.json#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "actual": {
+                  "description": "Digest of what the tree contains.",
+                  "anyOf": [
+                    {
+                      "$ref": "defs-1.0.0.json#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_./-]{1,200}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "problems_total": {
+            "$ref": "defs-1.0.0.json#/$defs/count"
+          }
+        }
+      },
+      "minItems": 2
+    },
+    "introduced": {
+      "description": "Every step that broke something the step before it did not. The first entry is the first incompatible combination.",
+      "type": "array",
+      "maxItems": 65,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "candidate",
+          "kinds",
+          "problems",
+          "combination"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "maxItems": 11,
+            "items": {
+              "enum": [
+                "merge_conflict",
+                "schema_changed",
+                "schema_removed",
+                "schema_invalid",
+                "schema_incompatible",
+                "generator_failed",
+                "fixture_stale",
+                "fixture_verdict",
+                "fixture_check_failed",
+                "output_stale",
+                "test_failed"
+              ]
+            },
+            "minItems": 1
+          },
+          "problems": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "combination": {
+            "description": "The candidates that are all needed for this problem, in order. Empty if the base has it.",
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          }
+        }
+      }
+    },
+    "last_state": {
+      "enum": [
+        "clean",
+        "incompatible",
+        "not_checked",
+        "not_reached"
+      ]
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python",
+        "platform"
+      ],
+      "properties": {
+        "python": {
+          "$ref": "defs-1.0.0.json#/$defs/text"
+        },
+        "platform": {
+          "enum": [
+            "linux",
+            "darwin",
+            "other"
+          ]
+        }
+      }
+    },
+    "not_run": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "defs-1.0.0.json#/$defs/text"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "defs-1.0.0.json#/$defs/text"
+      },
+      "minItems": 1
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

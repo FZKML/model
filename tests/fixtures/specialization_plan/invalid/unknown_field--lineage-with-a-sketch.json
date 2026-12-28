@@ -1,0 +1,561 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "owner_authorization_not_obtained"
+      ]
+    },
+    "digest": "sha256:d45cc0f02bb5b5e58fa71177586cbb7904c6cb2f0668eeb8eb6a744bf85d474c",
+    "inputs": [
+      {
+        "digest": "sha256:64d8dc2bbc26ac70c7929d55ac3d361f2fb93d6679be2e2dbbd89706039bf73d",
+        "id": "synthetic:specialization",
+        "revision": "1",
+        "role": "split"
+      }
+    ],
+    "kind": "specialization.lineage",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:5a12aa6ec29fdf8af3b13b64a455495fab0a47ba2cd40ff71a0c3fd671c3335b",
+      "id": "synthetic:specialization"
+    }
+  },
+  "payload": {
+    "items": [
+      {
+        "content_sha256": "sha256:ef1568eedc158918325a0ed269fc74cf41d2a37884b872bafa8a41359bc3d0c1",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-0",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:ef1568eedc158918325a0ed269fc74cf41d2a37884b872bafa8a41359bc3d0c1",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch": [
+          "0000000000000000"
+        ],
+        "sketch_sha256": "sha256:fb15dc52e847bd2255cae2338e121368d010143387de7311691e14a756932131",
+        "source": "source:early-0",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:f74409cdc99407571633e4bd67929eb9139d2c29f1656a9b36227a963567e90f",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-1",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:f74409cdc99407571633e4bd67929eb9139d2c29f1656a9b36227a963567e90f",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:3d213dc1e43df706da3c5ec26b831a6c5028e3d7bb429a7952e168d652759ed7",
+        "source": "source:early-1",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:fc0c962eba1c345d7d639333d196bb3a144c98e31e3b0820eae9afdf31187dee",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-10",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:fc0c962eba1c345d7d639333d196bb3a144c98e31e3b0820eae9afdf31187dee",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:25e39dcef7a2bb59eba795e41288c7595307fc2fae8f7a48bd6e0136f780fd5a",
+        "source": "source:early-10",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:2007b6cc5afcccbc3e122711028b523ab087563393166a46a2b6ed56f314f230",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-11",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:2007b6cc5afcccbc3e122711028b523ab087563393166a46a2b6ed56f314f230",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:a88d0585173dd34975784d748bfde08972b02292711afc7cdd556b0299f90ddb",
+        "source": "source:early-11",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:2f571c489cc8a98cdde028237b33e297062bdeb0d3b0976ab2edbee7df3e3e48",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-12",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:2f571c489cc8a98cdde028237b33e297062bdeb0d3b0976ab2edbee7df3e3e48",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:815783828d55201118aae4a94bfd2c10cb9113b3186fc8ec04b04bf20418d552",
+        "source": "source:early-12",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:a2e7db77f80bccc77a6009a47e62b4d71418a154e49c2f72f7856765f6e3f1e4",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-13",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:a2e7db77f80bccc77a6009a47e62b4d71418a154e49c2f72f7856765f6e3f1e4",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:d8394276dfafd21e6a279c68494a10a8a539236e0cecac54529ae8aac46f1386",
+        "source": "source:early-13",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:52fae3b18ec891aaa28a37ce034780cf26b0f698b5972d5a574d82a36e9d24ba",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-14",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:52fae3b18ec891aaa28a37ce034780cf26b0f698b5972d5a574d82a36e9d24ba",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:73674e9ef454ad414d15451e295e75f490b0ecbfe194cc481f6b21afd69f15af",
+        "source": "source:early-14",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:4229aedd5b093fb3eba7c6c987b43a92cbae47fdf96d9c71465a8d59712f5885",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-15",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:4229aedd5b093fb3eba7c6c987b43a92cbae47fdf96d9c71465a8d59712f5885",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:4639c652ccb9fff1a8a6fafad2e809327aad5a4ec3af87213550c9d6339d58f6",
+        "source": "source:early-15",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:87b4111f3f6c6a4533a3c09f6c486d8e9b59ac80f9840dc0dc528c63aff66b40",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-16",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:87b4111f3f6c6a4533a3c09f6c486d8e9b59ac80f9840dc0dc528c63aff66b40",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:32fcebf73e41cfe7b40ed17e91d6e89afc68b99310288a0d9b4bbedd5e5a6098",
+        "source": "source:early-16",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:f8fe8d705a72e1481da99ccc87839baa717795b49a3efd5b9b38685bdf4f4b81",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-17",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:f8fe8d705a72e1481da99ccc87839baa717795b49a3efd5b9b38685bdf4f4b81",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:ac631a70214967f7e0e9dc9ae740f889f497c16973f09f639a7048618c12775a",
+        "source": "source:early-17",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:a7a2440942aa4d8e1e893439febe1f73e6ae39607f9ca16afbdcf5dbfa02dffe",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-18",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:a7a2440942aa4d8e1e893439febe1f73e6ae39607f9ca16afbdcf5dbfa02dffe",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:9fc72b42a292b9d1fb34c233fed3dca6f1b4cdec53c92a967450f48135706413",
+        "source": "source:early-18",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:037c152171dcb121f3bfde5f2e6db160b4018ba1662ee543e6506e42e7bc75ea",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-19",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:037c152171dcb121f3bfde5f2e6db160b4018ba1662ee543e6506e42e7bc75ea",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:f914196f23745f26865a39139bb19350c8596f3da7024185411a61f876bbbef4",
+        "source": "source:early-19",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:95372d2edef8432271a89ed232f2bcd17ecb52871264d7f130e04aae5618723f",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-2",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:95372d2edef8432271a89ed232f2bcd17ecb52871264d7f130e04aae5618723f",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:2294c55db99b840559d021f6c240c435474b32e6de0a5ca084a7acbc345e183a",
+        "source": "source:early-2",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:e1b583f03b2781cc53cdb66475f3f90f74e8f6d7e3799072eae246787244599c",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-3",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:e1b583f03b2781cc53cdb66475f3f90f74e8f6d7e3799072eae246787244599c",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:3dd602b268715af5aba6bde6f46f0b492df68aeac8a23878beff5f3888369bff",
+        "source": "source:early-3",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:347f6f4595b3560e6cfe36ebbe285b35e20e7e632fd32910dd42bf1df2283596",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-4",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:347f6f4595b3560e6cfe36ebbe285b35e20e7e632fd32910dd42bf1df2283596",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:b7eef4aa31f42080be5de7ca1e76f80dc103a626177e6fc4dd5bad837fbefd9b",
+        "source": "source:early-4",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:2aedfc461382b52cd788f494b4d9143ddb83aa1e803ede439e09894a6ffa830d",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-5",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:2aedfc461382b52cd788f494b4d9143ddb83aa1e803ede439e09894a6ffa830d",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:0291f11f8b9ab9dcf4f7c2ae10cd43d25e3ff44c9d02b492fd3571af54b02f86",
+        "source": "source:early-5",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:49e4b51d6ea4682b16e4027c66b979a9a1ca3d4e1d551a79ef2d194bce545db9",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-6",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:49e4b51d6ea4682b16e4027c66b979a9a1ca3d4e1d551a79ef2d194bce545db9",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:b402bb8940a7feb765dbc64d48e3dc01b97577a6b6336617aa68b46e4c1b52c1",
+        "source": "source:early-6",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:6c34f30e757959da67b0739d559f64a0772bc5848720121fb17a1b8802db35f2",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-7",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:6c34f30e757959da67b0739d559f64a0772bc5848720121fb17a1b8802db35f2",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:c0539e8e92f4428086e421a93873913fc7a0b883b9554e4177098a2f8c9d9e19",
+        "source": "source:early-7",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:d86a6e3057d8a08e4554f5e9d191fcdf6f612f54e5cc5b018b49c7c3acf162a8",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-8",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:d86a6e3057d8a08e4554f5e9d191fcdf6f612f54e5cc5b018b49c7c3acf162a8",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:42d7f6ec4bb402ef45b1bbd9128505d598c0e513c524917fda68a56937f97414",
+        "source": "source:early-8",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:718fbb2726135e377b27b4c3be888a257b9a3d498b396a106d18469db79ada91",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:early-9",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:718fbb2726135e377b27b4c3be888a257b9a3d498b396a106d18469db79ada91",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:2b0550e77629fb32fb321d4c214656304c406e4b3d0c6da45085159254dc59f0",
+        "source": "source:early-9",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:f5ab7fe10a90a78adaa1d16f5af606a7ac68eb7ec4a0be04390d45ed68989022",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:gone",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:f5ab7fe10a90a78adaa1d16f5af606a7ac68eb7ec4a0be04390d45ed68989022",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:3ebe342901c28509141cb606d31d9736da836e7a67181e5aefe0f42455d53975",
+        "source": "source:gone",
+        "withdrawn": true
+      },
+      {
+        "content_sha256": "sha256:d53a45dc6b4f37a4ebb825a96219ba3cea6f635dd39b41447a58755112ef5fa5",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:late-0",
+        "kind": "data",
+        "observed_at": "2026-04-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:d53a45dc6b4f37a4ebb825a96219ba3cea6f635dd39b41447a58755112ef5fa5",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:350fcd16b0c18eb443df466aa2f320e07e4a87eac952318ac264a08ef7a719d8",
+        "source": "source:late-0",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:e20927f4011a22e8a61ed99aade54771c3c143fd54d7b7b5d8bc5da6bc37504f",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:late-1",
+        "kind": "data",
+        "observed_at": "2026-04-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:e20927f4011a22e8a61ed99aade54771c3c143fd54d7b7b5d8bc5da6bc37504f",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:e4592a1fddb9d7737fc3a3066e29a5a3d9cff79338162feaf9fa890c657f7519",
+        "source": "source:late-1",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:8099c4c93e481a74f73cc9ab4e4b2f00f02494bf7da184dfeb5fb62904c4c7ec",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:late-2",
+        "kind": "data",
+        "observed_at": "2026-04-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:8099c4c93e481a74f73cc9ab4e4b2f00f02494bf7da184dfeb5fb62904c4c7ec",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:d104ce2e6a9cf7aeb65cf6bb83df790b69c92870367b949ede2c62fe8e1dfe2e",
+        "source": "source:late-2",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:a69fc2b6f423759671301a37a03682e1c26103c6f132cb6297b82062c1d3c8ea",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:late-3",
+        "kind": "data",
+        "observed_at": "2026-04-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": {
+          "artifact_digest": "sha256:a69fc2b6f423759671301a37a03682e1c26103c6f132cb6297b82062c1d3c8ea",
+          "expires_at": "2027-06-01T00:00:00Z",
+          "operation": "fine_tuning"
+        },
+        "sketch_sha256": "sha256:ddcaea0bc7421de3803845b824cf00acaa3c05eeed2481cc4e59db684a726710",
+        "source": "source:late-3",
+        "withdrawn": false
+      },
+      {
+        "content_sha256": "sha256:7c3acafebd5dd4a7096f19213cbd90853f85c795dc62c2f63f7b0719f443b2ae",
+        "derived_from": [],
+        "disclosure": "complete",
+        "domain": "privacy_accounting",
+        "exposed": false,
+        "id": "item:no-rights",
+        "kind": "data",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "reviewer": "person:reviewer",
+        "revision": "1",
+        "rights": null,
+        "sketch_sha256": "sha256:b2ee101f8496b42f0f0cf801ee4131e11cf488c4cea8fec897fdb22a9b72715b",
+        "source": "source:no-rights",
+        "withdrawn": false
+      }
+    ],
+    "items_sha256": "sha256:181646a7fbc4a368a1793773e022f8b0f082d42719dc570e3217039dc16b7f7f",
+    "schema_version": "1.0.0"
+  }
+}

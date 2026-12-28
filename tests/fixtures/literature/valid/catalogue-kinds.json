@@ -1,0 +1,493 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:eda900188f440260537a75c7835f27eaa2e91a48cff45f2702153b56dca7c550",
+    "inputs": [],
+    "kind": "literature.catalogue",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:2ac8b8eb858ba586edd50cfecc5f2d0a70bc013cac52cc2b98496fcf72f8ce6b",
+      "id": "synthetic:literature"
+    }
+  },
+  "payload": {
+    "links": [
+      {
+        "comparisons": [],
+        "found_by": "code_reading",
+        "id": "link:noise",
+        "implementation": {
+          "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+          "commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "path": "src/noise.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            3
+          ],
+          "symbol": null
+        },
+        "result": "main",
+        "version": "version:secure_aggregation"
+      }
+    ],
+    "notices": [],
+    "schema_version": "1.2.0",
+    "studies": [
+      {
+        "id": "study:1",
+        "kind": "replication",
+        "outcome": "confirmed",
+        "reported_in": "version:rerun",
+        "result": "main",
+        "version": "version:federated_learning"
+      }
+    ],
+    "versions": [
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:federated_learning",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "federated_learning",
+            "id": "main",
+            "nature": "measurement",
+            "text": "Accuracy falls by 1 point with 100 clients."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:federated_learning"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:zero_knowledge_proofs",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "zero_knowledge_proofs",
+            "id": "main",
+            "nature": "theorem",
+            "text": "The relation is sound in the invented model."
+          }
+        ],
+        "review_statement": {
+          "label": null,
+          "page": null,
+          "section": "Front matter"
+        },
+        "sequence": 1,
+        "source_class": "peer_reviewed",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": "Synthetic Journal",
+        "work": "work:zero_knowledge_proofs"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [
+          {
+            "result": "main",
+            "use": "relies_on",
+            "version": "version:cryptographic_assumptions"
+          }
+        ],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:secure_aggregation",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "secure_aggregation",
+            "id": "main",
+            "nature": "theorem",
+            "text": "The sum hides single inputs."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:secure_aggregation"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [
+          {
+            "result": "main",
+            "use": "relies_on",
+            "version": "version:secure_aggregation"
+          }
+        ],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:privacy_accounting",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "privacy_accounting",
+            "id": "main",
+            "nature": "theorem",
+            "text": "The output leaks at most e."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:privacy_accounting"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:cryptographic_assumptions",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "cryptographic_assumptions",
+            "id": "main",
+            "nature": "conjecture",
+            "text": "The invented problem is hard."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:cryptographic_assumptions"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:formal_verification",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "formal_verification",
+            "id": "main",
+            "nature": "machine_checked_theorem",
+            "text": "Rounding matches its definition."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "internal_experiment",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:formal_verification"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:reproducible_experiments",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "reproducible_experiments",
+            "id": "main",
+            "nature": "measurement",
+            "text": "One round takes 3 seconds."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "internal_experiment",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:reproducible_experiments"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:other",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "other",
+            "id": "main",
+            "nature": "assertion",
+            "text": "The library is fast."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "vendor_claim",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:other"
+      },
+      {
+        "access": "public",
+        "artifact_digest": null,
+        "assumptions": [],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab South",
+            "name": "Bo Sample",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:rerun",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "independent_replication",
+        "title": "Counting Again",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:rerun"
+      }
+    ],
+    "works": [
+      {
+        "id": "work:cryptographic_assumptions",
+        "note": null
+      },
+      {
+        "id": "work:federated_learning",
+        "note": null
+      },
+      {
+        "id": "work:formal_verification",
+        "note": null
+      },
+      {
+        "id": "work:other",
+        "note": null
+      },
+      {
+        "id": "work:privacy_accounting",
+        "note": null
+      },
+      {
+        "id": "work:reproducible_experiments",
+        "note": null
+      },
+      {
+        "id": "work:rerun",
+        "note": null
+      },
+      {
+        "id": "work:secure_aggregation",
+        "note": null
+      },
+      {
+        "id": "work:zero_knowledge_proofs",
+        "note": null
+      }
+    ]
+  }
+}

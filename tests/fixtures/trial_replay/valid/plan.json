@@ -1,0 +1,135 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "evaluator:trial-replay",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "component_changed",
+        "protocol_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:83505e04355fcab60af14cb415fbf7081f63bb9cc0d5b25e58dbc0befd6419c4",
+    "inputs": [
+      {
+        "digest": "sha256:d7041388a05a8fffb04dd9e3a1d7208dc0374ccadc31ef165c359d0b3d112fd3",
+        "id": "synthetic:model:tiny",
+        "revision": "1",
+        "role": "manifest"
+      },
+      {
+        "digest": "sha256:db5bc8d807b31e240f81f675022badb85ab26b06221f0595fe1ee329bf8c7e9a",
+        "id": "synthetic:model:tiny",
+        "revision": "1",
+        "role": "manifest"
+      },
+      {
+        "digest": "sha256:18399907b175aac74fa2cce2d3910ca34458a7b0d3ae7a47a39e93e7d7579c71",
+        "id": "synthetic:inference.profile",
+        "revision": "1",
+        "role": "profile"
+      },
+      {
+        "digest": "sha256:6389a2a62817f17d848c8857b82cdf9af430b61e68f8b7eabe274b69dac1470c",
+        "id": "synthetic:inference.profile",
+        "revision": "1",
+        "role": "profile"
+      }
+    ],
+    "kind": "trial_replay.plan",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:501f9038dd83c25fe727093f605d2170753a273be62bf0e8405c85caa4fa84ef",
+      "id": "trial_replay:generalist"
+    }
+  },
+  "payload": {
+    "arms": [
+      {
+        "backend": "llama_cpp",
+        "build": "sha256:b1d6bebc600fa9130cb15643dd45a6d6b41d3a1d4affcf2ba0e8e3289f018d0c",
+        "components": {
+          "engine": "sha256:edf62285121d907af483e758ec8cd5d8c89a350863a65f39f864e457e05b4fbb",
+          "quantization": "none",
+          "template": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "tokenizer": "sha256:fec847a58d109a17b61bae293280d3d05429b47ce626830ba704ea53e376c5a8",
+          "tools": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "weights": "sha256:54ca7d4339776f5518a05383a847ab95ebebce349d4c531877a54c5df82d7977"
+        },
+        "id": "alpha",
+        "manifest": {
+          "digest": "sha256:d7041388a05a8fffb04dd9e3a1d7208dc0374ccadc31ef165c359d0b3d112fd3",
+          "id": "synthetic:model:tiny"
+        },
+        "price": {
+          "input_microunits_per_kilotoken": 1000,
+          "output_microunits_per_kilotoken": 2000
+        },
+        "profile": {
+          "digest": "sha256:18399907b175aac74fa2cce2d3910ca34458a7b0d3ae7a47a39e93e7d7579c71",
+          "id": "synthetic:inference.profile"
+        }
+      },
+      {
+        "backend": "vllm",
+        "build": "sha256:cdfb2dadd5a2c1d36d195f262b4fd93b6ab900d87681c85e01f056ead5e06949",
+        "components": {
+          "engine": "sha256:0732bf02243c87ddfe3ed00146959ef3d040367156f8aeceeeedd71d053e6ec4",
+          "quantization": "none",
+          "template": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "tokenizer": "sha256:aca272148bc16ec8a0fe319ad2acf758408b4ee156ae62b9f7641c3107f25354",
+          "tools": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "weights": "sha256:c00c4171daf447e0e267f20e89c0a0a09844360cb00a40bdabd20522b5cb86cf"
+        },
+        "id": "beta",
+        "manifest": {
+          "digest": "sha256:db5bc8d807b31e240f81f675022badb85ab26b06221f0595fe1ee329bf8c7e9a",
+          "id": "synthetic:model:tiny"
+        },
+        "price": {
+          "input_microunits_per_kilotoken": 4000,
+          "output_microunits_per_kilotoken": 8000
+        },
+        "profile": {
+          "digest": "sha256:6389a2a62817f17d848c8857b82cdf9af430b61e68f8b7eabe274b69dac1470c",
+          "id": "synthetic:inference.profile"
+        }
+      }
+    ],
+    "baseline": {
+      "code": "sha256:2d56180b98bb95d036afc26bd99baa69bf1aac00b223df245e763c8400d5378f",
+      "id": "rules"
+    },
+    "caps": {
+      "arm_cost_micros": 1000000,
+      "attempts": 2,
+      "peak_bytes": 1000,
+      "task_ms": 10000
+    },
+    "eligible_for_promotion": false,
+    "limits": {
+      "context_tokens": 4096,
+      "max_output_tokens": 256,
+      "timeout_seconds": 60
+    },
+    "min_pairs": 5,
+    "prompts": "sha256:25f564ca7b759c3cd962a9b4dd1fb2e5941ecffd67f59eae846a7c744eb1f653",
+    "role": "generalist",
+    "schema_version": "1.0.0",
+    "seed": 7,
+    "synthetic": true,
+    "tasks": [
+      "practice:repository_comprehension:1000",
+      "practice:research_accuracy:1001"
+    ]
+  }
+}

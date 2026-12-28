@@ -1,0 +1,59 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:pipeline",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "base_changed",
+        "decision_revoked",
+        "plan_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "all_checks_passed"
+      ]
+    },
+    "digest": "sha256:b49e605be59a90c125e5a50fe99467af006a04c085ea48142e697bcfe4b1bfc2",
+    "inputs": [
+      {
+        "digest": "sha256:494a0cf4bce0c24e89ad3b5d44b13d0fcefd3607a32ad9665a72522fa393a284",
+        "id": "pipeline:proposal:8aee48fa3c5ca3edd8d9ede8a980b94650325d961858f1f734ae85f906e576f4",
+        "revision": "4",
+        "role": "supersedes"
+      }
+    ],
+    "kind": "pipeline.proposal",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 5,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:cb97a31c11cb3254499d22e2184e660de8eb2ac81148c259f52e5ef89ee08b38",
+      "id": "pipeline:proposal:8aee48fa3c5ca3edd8d9ede8a980b94650325d961858f1f734ae85f906e576f4"
+    }
+  },
+  "payload": {
+    "base_sha": "26926d1aa3142d10484596ed531834207549417f",
+    "change": {
+      "base_tree": "8eab9544e491177ac523efab3c89d981bb56c719",
+      "digest": "sha256:4d6072a7570292fad0e7bc93ffb651bb072fea295f3d23189a551c562e1705f9",
+      "files": 1,
+      "new_tree": "60843e93895097c3b8f2410dd0f3dff34075300f"
+    },
+    "edit": "sha256:e9c3cc70c2c1f4bb9a3616411d9460da69c6ce1bdbb4d653ea16128f618a7246",
+    "expires_at": "2030-01-01T00:20:00Z",
+    "kind": "documentation",
+    "lease": "lease:d28d4144d97f3ead6b4e6f0b00660bce4fcda83854bd3dd87a56bd65aaa7102a",
+    "outcome": "succeeded",
+    "plan": "sha256:86f06b71def37b6914016ef038371cbc98df1bbb34d8d1862e5cd2b1f2ac525e",
+    "proposal": null,
+    "reason": "all_checks_passed",
+    "repository": "git.invalid/alpha/core",
+    "schema_version": "1.0.0",
+    "state": "DESTROYED",
+    "text": "sha256:7483a8a50e24d49993d614f206762086ddbc6b7513eb5c14bf9e9863f4b6e4cc"
+  }
+}

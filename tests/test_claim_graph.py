@@ -3,13 +3,16 @@
 import json
 from typing import Any
 
+import literature_support
 from claim_support import AUTHOR, OTHER, about, chain, claim, item, review, run, sealed
 from support import ACTOR, ContractTest, copy
 from trust_support import LATER, T0, T1, T2, World
 
 from claim_graph import METHODS, PROPERTIES, Graph, accept, assess, edge, gap
 from claim_graph.core import load_core
+from claim_graph.papers import load_papers
 from fzkml_common import seal, sha256
+from literature import Catalogue
 
 TOP = "synthetic:claim"
 
@@ -410,3 +413,82 @@ class CoreTest(ContractTest):
         self.refused("unreadable_claim_file", load_core, "c1", lambda path: b'{"a":1,"a":2}')
         self.assertTrue(seal(kind="claim.graph", subject_id="synthetic:core", payload=graph.payload,
                              purpose="evidence", actor=ACTOR, policy_epoch=0, created_at=T0))
+
+
+class PaperTest(ContractTest):
+    """What a paper says, what code is said to do, and what was seen, in one graph."""
+
+    def graph(self, body: Any, *more: Any, links: tuple[Any, ...] = ()) -> Graph:
+        nodes, edges = load_papers(Catalogue(body), literature_support.read, recorded_by=AUTHOR)
+        known = {row["id"]: row for row in [*nodes, *more]}
+        return Graph(known.values(), [*edges, *(edge(kind, known[a], known[b]) for kind, a, b in links)])
+
+    def body(self, *links: Any) -> Any:
+        return literature_support.landscape() | {"links": list(links)}
+
+    def linked(self, field: str = "secure_aggregation", **more: Any) -> Any:
+        return literature_support.link(version=f"version:{field}", result="main", comparisons=[], **more)
+
+    def test_a_paper_is_stated_and_no_more(self) -> None:
+        graph = self.graph(self.body())
+        for field in literature_support.FIELDS:
+            with self.subTest(field):
+                found = assess(graph, f"result:version:{field}:main", T1)
+                self.assertEqual((found.stated, found.observed, found.reproduced, found.supported),
+                                 (True, False, False, False))
+        kinds = {key: row["scope"]["property"] for key, row in graph.nodes.items() if key.startswith("result:")}
+        self.assertEqual(kinds["result:version:privacy_accounting:main"], "privacy")
+        self.assertEqual(kinds["result:version:reproducible_experiments:main"], "empirical")
+        self.assertEqual(kinds["result:version:formal_verification:main"], "mathematical")
+
+    def test_a_timing_of_proofs_is_not_about_security(self) -> None:
+        body = self.body()
+        body["versions"][1]["results"][0]["nature"] = "measurement"
+        graph = self.graph(body)
+        self.assertEqual(graph.nodes["result:version:zero_knowledge_proofs:main"]["scope"]["property"], "empirical")
+
+    def test_a_test_supports_the_assertion_about_code_and_not_the_theorem(self) -> None:
+        body = self.body(self.linked())
+        of = self.graph(body).nodes["assertion:link:noise"]["scope"]
+        result = "result:version:secure_aggregation:main"
+        theorem = self.graph(body).nodes[result]["scope"]
+        proof = item("proof", "observation", method="formal_proof", outcome="PASS", scope=of)
+        test = item("test", "observation", method="test", outcome="PASS", scope=theorem)
+        graph = self.graph(body, proof, test, links=(
+            ("supports", "synthetic:proof", "assertion:link:noise"), ("supports", "synthetic:test", result)))
+        self.assertTrue(assess(graph, "assertion:link:noise", T1).supported)
+        found = assess(graph, result, T1)
+        self.assertEqual((found.supported, found.reasons), (False, ["method_insufficient"]))
+
+    def test_withdrawal_reaches_what_relies_on_it(self) -> None:
+        body = self.body(self.linked("privacy_accounting"))
+        body["notices"] = [literature_support.notice(target="version:cryptographic_assumptions")]
+        graph = self.graph(body)
+        for field in ("cryptographic_assumptions", "secure_aggregation", "privacy_accounting"):
+            self.assertFalse(assess(graph, f"result:version:{field}:main", T1).stated, field)
+        self.assertTrue(assess(graph, "result:version:zero_knowledge_proofs:main", T1).stated)
+
+    def test_dispute(self) -> None:
+        body = self.body()
+        body["versions"][7]["cites"] = [
+            {"version": "version:zero_knowledge_proofs", "result": "main", "use": "disputes"}]
+        found = assess(self.graph(body), "result:version:zero_knowledge_proofs:main", T1)
+        self.assertEqual(found.reasons, ["conflicting_evidence"])
+
+    def test_code_that_breaks_an_assumption_or_moved(self) -> None:
+        body = self.body(self.linked())
+        source = next(row for row in body["versions"] if row["id"] == "version:secure_aggregation")
+        source["assumptions"] = literature_support.version("version:x")["assumptions"]
+        source["results"][0]["assumptions"] = ["real_noise"]
+        self.assertEqual(self.graph(body).nodes["assertion:link:noise"]["limitations"],
+                         ["unknown: Noise is a real-valued Gaussian."])
+        found = assess(self.graph(body), "assertion:link:noise", T1)
+        self.assertEqual((found.reasons, found.conditions),
+                         (["evidence_missing"], ["assumption:version:secure_aggregation:real_noise"]))
+        body["links"][0]["comparisons"] = [literature_support.check("real_noise", "violated")]
+        self.assertEqual(assess(self.graph(body), "assertion:link:noise", T1).reasons, ["conflicting_evidence"])
+        body = self.body(self.linked(implementation=literature_support.place() | {"blob": "0" * 40}))
+        self.assertEqual(assess(self.graph(body), "assertion:link:noise", T1).reasons, ["evidence_withdrawn"])
+
+    def test_older_catalogue(self) -> None:
+        self.refused("nature_not_recorded", self.graph, literature_support.payload())
