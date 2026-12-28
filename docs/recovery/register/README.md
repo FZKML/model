@@ -73,6 +73,23 @@ excluded by name and only counted.
 
 Planning the same batch again then gives only duplicates, even if the import ledger is lost.
 
+## When a source is withdrawn
+
+`retraction(profile, rows, candidates, imported, owner)` is a dry run too. It takes the rows that lost all support in the
+history (#3) and says what would leave the register. The register must pass the same checks as for an import.
+
+| Outcome | When |
+|---|---|
+| `retract` | The register holds exactly what we last imported |
+| `gone` | It was never imported, or somebody removed it already |
+| `conflicting` | A person edited it, no import wrote it, another project owns it, or it is there under its old key. **It stays** |
+| `pending` | Evidence whose resource would go, although its own source still stands. A person decides |
+| `rejected` | Unknown table |
+
+A retracted row stays in the import ledger. If a batch brings it again, `plan` answers `removed_from_register`, so it does
+not come back by itself. `register.retraction` is private, and `register.retraction_report` has counts only.
+**Taking a row out needs the same separate authorization as writing one.**
+
 ## Limits
 
 - A provider must offer a version that changes with every edit. Without one, an edit to another row

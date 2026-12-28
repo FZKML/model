@@ -44,22 +44,11 @@ def check_profile(profile: dict[str, Any]) -> dict[str, Any]:
     return profile
 
 
-def plan(
-    profile: dict[str, Any],
-    tables: dict[str, list[Values]],
-    candidates: list[Register],
-    imported: dict[tuple[str, str], str] | None = None,
-    expected: dict[str, int] | None = None,
-    owner: Confirmed | None = None,
-) -> dict[str, Any]:
-    """Classify every row. `imported` maps (table, key) to the digest last written there.
-
-    `owner` comes from `confirm`. The flag in the profile alone confirms nothing.
-
-    A blocked plan still lists every row, so a reviewer sees the whole difference.
-    """
+def find_register(
+    profile: dict[str, Any], candidates: list[Register], owner: Confirmed | None
+) -> tuple[Register, set[str]]:
+    """The register to compare with, and everything that forbids relying on it."""
     check_profile(profile)
-    imported = imported or {}
     blockers: set[str] = set()
     if owner is None or (owner.register_id, owner.layout) != (
         profile["register_id"], layout_digest(profile)
@@ -82,7 +71,25 @@ def plan(
         blockers.add("unexpected_tab")
     if not all(table["same"] for table in layout_now["tables"]):
         blockers.add("column_mismatch")
+    return register, blockers
 
+
+def plan(
+    profile: dict[str, Any],
+    tables: dict[str, list[Values]],
+    candidates: list[Register],
+    imported: dict[tuple[str, str], str] | None = None,
+    expected: dict[str, int] | None = None,
+    owner: Confirmed | None = None,
+) -> dict[str, Any]:
+    """Classify every row. `imported` maps (table, key) to the digest last written there.
+
+    `owner` comes from `confirm`. The flag in the profile alone confirms nothing.
+
+    A blocked plan still lists every row, so a reviewer sees the whole difference.
+    """
+    register, blockers = find_register(profile, candidates, owner)
+    imported = imported or {}
     layout = {table["name"]: table for table in profile["tables"]}
     aliases = {(a["table"], a["legacy"]): a["canonical"] for a in profile["aliases"]}
     excluded = sorted(name for name in tables if screen(name) == "restricted")
