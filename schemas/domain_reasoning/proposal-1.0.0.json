@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/domain_reasoning/proposal-1.0.0.json",
+  "title": "Reasoning proposal, version 1.0.0",
+  "description": "What an agent or a model asks to have checked. It names stored evidence by digest and brings none. It grants nothing and starts nothing by itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "treat_as",
+    "family",
+    "recipe",
+    "claim",
+    "subject",
+    "target",
+    "evidence",
+    "computation",
+    "assumptions",
+    "explanation",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "treat_as": {
+      "const": "data"
+    },
+    "family": {
+      "enum": [
+        "finite_field_arithmetic",
+        "proof_obligation",
+        "cryptographic_assumption",
+        "federated_experiment",
+        "secure_aggregation",
+        "differential_privacy",
+        "rust_safety",
+        "kernel_isolation",
+        "native_parity"
+      ]
+    },
+    "recipe": {
+      "const": "1.0.0"
+    },
+    "claim": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "subject": {
+      "description": "What the claim is about, at one exact revision.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        }
+      }
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "digest"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "computation": {
+      "anyOf": [
+        {
+          "description": "One pure calculation from a fixed list, on whole numbers.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "given",
+            "expected"
+          ],
+          "properties": {
+            "operation": {
+              "enum": [
+                "round",
+                "local_update",
+                "decode_sum",
+                "reconstruct",
+                "log_ratio_upper"
+              ]
+            },
+            "given": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 81,
+                "pattern": "^-?(0|[1-9][0-9]{0,79})$"
+              }
+            },
+            "expected": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "maxLength": 81,
+                "pattern": "^-?(0|[1-9][0-9]{0,79})$"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "explanation": {
+      "anyOf": [
+        {
+          "description": "Generated text. It is never evidence and changes no answer.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_bytes"
+      ],
+      "properties": {
+        "evidence_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        }
+      }
+    }
+  }
+}

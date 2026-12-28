@@ -1,0 +1,58 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "agent:synthetic-model",
+      "role": "specialist"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:bb3873f3d036cd4b8e8e82ebfb5f337d36316b44ef061915ddc62fab1f78ef16",
+    "inputs": [],
+    "kind": "domain_reasoning.proposal",
+    "policy_epoch": 0,
+    "purpose": "synthetic_test",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:147ec0151f0793b4be25621897fbd04d21896a6637d0118cb5a1ce3de5afc8ed",
+      "id": "synthetic:domain:differential_privacy-exact-bound"
+    }
+  },
+  "payload": {
+    "assumptions": [],
+    "claim": "computed_value",
+    "computation": {
+      "expected": [
+        "133531392625",
+        "1000000000000"
+      ],
+      "given": [
+        "7",
+        "8"
+      ],
+      "operation": "log_ratio_upper"
+    },
+    "evidence": [],
+    "explanation": "Generated: this clearly holds.",
+    "family": "differential_privacy",
+    "limits": {
+      "evidence_bytes": 4194304
+    },
+    "recipe": "1.0.0",
+    "schema_version": "1.0.0",
+    "subject": {
+      "id": "synthetic:calculation",
+      "revision": "1"
+    },
+    "target": null,
+    "treat_as": "data"
+  }
+}
