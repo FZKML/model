@@ -1,0 +1,97 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "owner_authorization_not_obtained"
+      ]
+    },
+    "digest": "sha256:555f1b733260405898345ec1eed9af7bbe29fe04ba2ede164d47eabe691c0e98",
+    "inputs": [
+      {
+        "digest": "sha256:35e91c9795dc0f215e1d0ecabd1b2bd53de8e12b0f08eacb40ea7de2695c210a",
+        "id": "synthetic:specialization",
+        "revision": "1",
+        "role": "study"
+      }
+    ],
+    "kind": "specialization.adapter",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:aa82b6b4cf3da310f4f8837c18be0f5d2b883176e5506f5379f994c98a3a7184",
+      "id": "synthetic:specialization"
+    }
+  },
+  "payload": {
+    "adapter_base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+    "adapter_tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+    "arm": "lora",
+    "base": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+    "build_sha256": "sha256:58e747317444ea83c6375370212b35e12e1881e257eafd9804049a30ed7e9a83",
+    "files": [
+      {
+        "path": "adapter_config.json",
+        "sha256": "sha256:f9ad40812fae8d031539e7961a835a94a6d8e32ad1e71995327ff62ff567e789"
+      },
+      {
+        "path": "adapter_model.safetensors",
+        "sha256": "sha256:6bdb0cb708ffd6eca0c7b376fe19b8941602ccd0129b3479007754b7cb4cc864"
+      }
+    ],
+    "format": "safetensors",
+    "frozen_baseline": "sha256:cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+    "hyperparameters": [
+      {
+        "name": "learning_rate",
+        "value": "0.0001"
+      }
+    ],
+    "items_sha256": "sha256:181646a7fbc4a368a1793773e022f8b0f082d42719dc570e3217039dc16b7f7f",
+    "name": "adapter:invented",
+    "parent": null,
+    "qualification": null,
+    "rank": 16,
+    "runtime": "sha256:d92c6a81b2ff50096bcda80885427d1f59a25b5f483f7055523504925d16ab23",
+    "schema_version": "1.0.0",
+    "seed": 1,
+    "study_sha256": "sha256:1fc95f06598653da3076ca277a2f03a168f9a2868a0629477d7e890b672dc266",
+    "synthetic": false,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "tokenizer": "sha256:5f97e3774c51edd1d63706c2ec3826c564a067794770cdab0f8c4797971cacf9",
+    "trained_on": [
+      {
+        "content_sha256": "sha256:ef1568eedc158918325a0ed269fc74cf41d2a37884b872bafa8a41359bc3d0c1",
+        "id": "item:early-0"
+      },
+      {
+        "content_sha256": "sha256:f74409cdc99407571633e4bd67929eb9139d2c29f1656a9b36227a963567e90f",
+        "id": "item:early-1"
+      },
+      {
+        "content_sha256": "sha256:fc0c962eba1c345d7d639333d196bb3a144c98e31e3b0820eae9afdf31187dee",
+        "id": "item:early-10"
+      }
+    ],
+    "training_code": "sha256:5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b",
+    "used": {
+      "cost_micros": 0,
+      "device_hours": 0,
+      "memory_bytes": 0,
+      "storage_bytes": 0
+    }
+  }
+}
