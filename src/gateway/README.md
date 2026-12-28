@@ -14,14 +14,17 @@ download a model. No backend was started or measured, and mock answers show noth
 3. A local build passes `Verifier.qualified` (#11). Its build, tokenizer and template match the profile.
 4. The provider reports the same identity as the profile: route, destination, backend, version, model,
    build, tokenizer, template and context size.
-5. The broker's decision (#20) for this request is redeemed, once.
+5. The attempt is stored, then its highest cost is held in the budget (#40), if there is one. Only then is the
+   broker's decision (#20) for this request redeemed, once.
 6. The rights engine (#9) allows every source now: `rag` for a local route, `external_inference` for hosted.
    A hosted request also spends its export capability.
 7. The provider counts the prompt tokens. **This is the first time it sees the prompt**, so the receipt says
    `provider_called` from here on. Prompt plus largest answer must fit the context, the tokens and the
    highest cost allowed. Nothing is truncated. A request that does not fit has still used its decision.
-8. The provider answers once. Lease, model revocation and the time limit are checked at each step.
-9. The reply is checked before anything is returned, and a receipt is written.
+8. The provider answers once. Lease, model revocation and the time limit are checked at each step, and every
+   0.2 seconds while it reports no step. That holds for counting too.
+9. The reply is checked. The receipt and the end of the attempt are stored together, and only then is anything
+   returned.
 
 A failed reply check returns no text, only a reason.
 
@@ -40,6 +43,72 @@ A failed reply check returns no text, only a reason.
 
 A tool call in a result is a proposal. Running it needs its own broker action. Generated text is labelled
 untrusted, with the class of the prompt, and cannot become a `system` message.
+
+## One attempt, whatever happens (#166, #168)
+
+An attempt is one use of one decision. [`inference.attempt`](../../schemas/inference/attempt-1.0.0.json) binds it
+to the request, profile, build, lease, decision, reserved amounts and deadline. Each state is stored
+**before** the step it allows:
+
+```mermaid
+stateDiagram-v2
+  [*] --> CREATED: request, profile and decision fit
+  CREATED --> RESERVED: cost held in the budget
+  RESERVED --> AUTHORIZED: decision redeemed
+  AUTHORIZED --> COUNTING: provider may see the prompt
+  COUNTING --> GENERATING: provider may generate
+  GENERATING --> SETTLED: usage known
+  GENERATING --> INDETERMINATE: outcome or usage unknown
+  CREATED --> CANCELLED
+  RESERVED --> CANCELLED
+  AUTHORIZED --> CANCELLED
+  COUNTING --> CANCELLED: never generated
+  GENERATING --> CANCELLED: stopped for a known reason
+  CANCELLED --> SETTLED: reconciled
+  INDETERMINATE --> SETTLED: reconciled
+```
+
+`usage` is null from the moment a provider may have worked until it is known. It is known only if the right model
+reported it for the prompt that was counted. Then the broker gets no usage, and the budget keeps holding the
+highest cost. A provider that used more than its decision allowed is charged for what it used, and the broker
+ends the lease.
+
+| Refusal | Cause |
+|---|---|
+| `capability_replayed` | This decision already served an attempt, even one that got nowhere |
+| `unresolved_attempt` | An earlier attempt at this request may have been answered. Reconcile it first |
+| `already_answered` | This request has its answer. Ask with a new request |
+| `attempt_superseded` | Recovery ended this attempt in the meantime. Its late answer is not used |
+| `provider_busy` | A call that was given up on has not ended yet. There is never a second one beside it |
+
+A retry is a new attempt with a new decision, so it takes its amounts from what is left in the lease.
+Nothing here retries by itself.
+
+An answer that arrived and may not be used is quarantined: the attempt keeps its size and digest, and its text is
+dropped.
+
+### After a crash
+
+`Recovery(gateway).recover(now)` ends attempts whose deadline has passed. It never asks a provider and never
+redeems anything. Run it at each start, and any time after. Running it twice changes nothing.
+
+| Last stored state | Becomes | Usage |
+|---|---|---|
+| `CREATED`, `RESERVED`, `AUTHORIZED` | `CANCELLED` | 0, because no provider was asked. The hold is released |
+| `COUNTING` | `CANCELLED` | Unknown. It never generated, but the provider may have seen the prompt |
+| `GENERATING` | `INDETERMINATE` | Unknown, also if a reply had already arrived |
+| Any end | Unchanged | The broker and the budget are told if they had not been |
+
+An attempt before its deadline is returned as `waiting`, since its process may still run. If the process is known to
+have ended, `stopped=True` does not wait. If that was wrong, the late answer is refused, not used twice.
+
+`reconcile(attempt, usage, evidence, now)` replaces an unknown usage, once. The same again changes nothing, and
+anything else is `conflicting_settlement`. **It does not check who says so**, like `Budget` itself: only the host
+with the governance store can call it. A signed statement for it needs a row in the authority matrix of #5.
+
+`account()` lists each allowed decision exactly once, from the broker's own receipts: settled, unknown with the
+most it can have cost, or never begun. `metrics_payload` turns an ended attempt into a report for #40, with
+`missing` for what is unknown.
 
 ## Hosted route
 
@@ -95,7 +164,11 @@ with the checks above, a recorded comparison of counted and used tokens, and a c
 
 - Digests of a short prompt or answer can be guessed. Treat receipts as sensitive as the prompt.
 - The gateway trusts the labels it gets. Whoever reads a source must label it correctly.
-- If the process dies during a call, the decision stays spent and there is no receipt.
-- A hanging token count cannot be cancelled: `count` has no step. The transport must have its own time limit.
-- Whole-second clock. Cancellation is as quick as the provider's steps.
+- Python cannot end a thread. A provider that ignores the stop for 0.5 seconds is given up on, but keeps running
+  until its process ends. The attempt then says `provider_stopped: false`, and the broker is not told that it stopped.
+  A real backend outside this process would need a way to stop it, which does not exist here.
+- `recover` with `stopped=True` tells the broker that the call has ended. For a mock that is true once its process has.
+- The settlement reports `cpu_seconds` as 0, because the gateway starts no process. Nobody measured the provider.
+- Whole-second clock for deadlines, with a limit on real time as well.
+- Two gateways must not share one ledger connection between threads.
 - Tool arguments are flat: text, whole numbers from 0, and yes or no.

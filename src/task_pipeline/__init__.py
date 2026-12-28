@@ -2,5 +2,9 @@
 
 from .pipeline import Pipeline, Result, Task
 from .proposing import Captured, Proposed, Proposing, Shown, Work
+from .suggesting import Carried, Suggesting, Suggestion
 
-__all__ = ["Captured", "Pipeline", "Proposed", "Proposing", "Result", "Shown", "Task", "Work"]
+__all__ = [
+    "Captured", "Carried", "Pipeline", "Proposed", "Proposing", "Result", "Shown", "Suggesting", "Suggestion", "Task",
+    "Work",
+]

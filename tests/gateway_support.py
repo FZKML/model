@@ -35,20 +35,24 @@ AGENTS["asker"] = Principal(
 
 
 class GatewayWorld(ModelWorld, BrokerWorld):
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, store: str = ":memory:", ledger: str = ":memory:") -> None:
+        super().__init__(store, ledger)
         payload = self.payload()
         self.model = self.manifest(payload)
         evaluation = next(self.records[item["dataset"]["digest"]] for item in payload["datasets"] if item["use"] == "evaluation")
         self.proof = (self.model, self.attest(self.model), self.qualify(self.model, evaluation))
         self.now = T1
-        self.ticks: list[str | Callable[[], None]] = []
+        self.ticks: list[Any] = []
         self.identity = Identity(
             "local", "local:mock", "mock", "1.0.0", "synthetic/tiny", build_digest(payload),
             payload["compatibility"]["tokenizer_digest"], digest("7"), 64,
         )
+        self.renew()
+
+    def renew(self, actions: int = 50) -> None:
+        """Another lease, for example after a provider went over the ceiling of the last one."""
         self.name = self.lease("writer", operations=["request_inference"], budget={
-            "actions": 50, "cpu_seconds": 0, "tokens": 100000, "output_bytes": 1 << 20, "cost_microunits": 1000000,
+            "actions": actions, "cpu_seconds": 0, "tokens": 2000 * actions, "output_bytes": 1 << 20, "cost_microunits": 1000000,
         })
 
     def clock(self) -> str:
