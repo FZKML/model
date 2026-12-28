@@ -1,0 +1,163 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "tool:domain-reasoning",
+      "role": "producer"
+    },
+    "created_at": "2030-01-02T03:04:05Z",
+    "decision": {
+      "invalidated_by": [
+        "checker_changed",
+        "evidence_changed",
+        "recipe_changed",
+        "subject_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "claim_contradicted",
+        "draft_withheld"
+      ]
+    },
+    "digest": "sha256:c3978431e0497b1286cd4226cf910bc0777cafdbdd670b716f9d981cb7d5f95a",
+    "inputs": [
+      {
+        "digest": "sha256:a05e01f556d407c01cc53b76b0b3a2bdf47c9c8a826ec9525c6d8bc285c39888",
+        "id": "synthetic:native-0",
+        "revision": "1",
+        "role": "checker_result"
+      },
+      {
+        "digest": "sha256:9210b3827afa77f257a0428f986212917750bf43e5abc3b213cffb6a03c8735c",
+        "id": "synthetic:native-1",
+        "revision": "1",
+        "role": "checker_result"
+      },
+      {
+        "digest": "sha256:cb1e03f3072c5886e90002eed7c186f6dbac9aca02aca496fca1f0eb4baf5c94",
+        "id": "synthetic:hosted",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:0e9de270b17e926cecc3b7a981a05fd1794cdd405dd567f4d9138474999bc267",
+        "id": "synthetic:native-0",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:ec6c13481772e8a4c44c4822d7934adab78fc5096fcbf87c2bea1c609d1d434b",
+        "id": "synthetic:native-1",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+        "id": "synthetic:native-machine",
+        "revision": "1",
+        "role": "evidence"
+      },
+      {
+        "digest": "sha256:7d0691312bfd1ab2c2ca6e3590333ed527c5266f45515b3ecca57fac9502b5fd",
+        "id": "synthetic:domain:native_parity-two-answers",
+        "revision": "1",
+        "role": "proposal"
+      }
+    ],
+    "kind": "domain_reasoning.finding",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:b9f628fb2672cfbbd22b309cfdb6ba8f67334bbef7052a33fd2a6d3576ef6c0b",
+      "id": "finding:7d0691312bfd1ab2c2ca6e3590333ed5"
+    }
+  },
+  "payload": {
+    "assumptions": [],
+    "checkers": [
+      {
+        "code": "sha256:b3f1c52989df3ad57a4d8747e08cc72c0c6f489e9edee798b9f085e3414cf850",
+        "name": "os_assurance.conformance",
+        "outcome": "NO_DECISION",
+        "reasons": [
+          "independent_acceptance_missing",
+          "no_board_evidence",
+          "upstream_merged"
+        ],
+        "record": "sha256:a05e01f556d407c01cc53b76b0b3a2bdf47c9c8a826ec9525c6d8bc285c39888"
+      },
+      {
+        "code": "sha256:b3f1c52989df3ad57a4d8747e08cc72c0c6f489e9edee798b9f085e3414cf850",
+        "name": "os_assurance.conformance",
+        "outcome": "FAIL",
+        "reasons": [
+          "independent_acceptance_missing",
+          "no_board_evidence",
+          "results_differ",
+          "upstream_merged"
+        ],
+        "record": "sha256:9210b3827afa77f257a0428f986212917750bf43e5abc3b213cffb6a03c8735c"
+      }
+    ],
+    "claim": {
+      "asked": "equal_on_this_case",
+      "draft": "withheld",
+      "standing": "contradicted",
+      "strongest": null
+    },
+    "computation": null,
+    "contradictions": [
+      "checkers_disagree"
+    ],
+    "evidence": [
+      {
+        "digest": "sha256:cb1e03f3072c5886e90002eed7c186f6dbac9aca02aca496fca1f0eb4baf5c94",
+        "id": "synthetic:hosted",
+        "kind": "native.run",
+        "role": "hosted"
+      },
+      {
+        "digest": "sha256:918d411f1b5a2e979c1f93fd64c6c789d5807fe3e128280adf307710b1237c38",
+        "id": "synthetic:native-machine",
+        "kind": "machine.evidence",
+        "role": "machine"
+      },
+      {
+        "digest": "sha256:0e9de270b17e926cecc3b7a981a05fd1794cdd405dd567f4d9138474999bc267",
+        "id": "synthetic:native-0",
+        "kind": "native.run",
+        "role": "native"
+      },
+      {
+        "digest": "sha256:ec6c13481772e8a4c44c4822d7934adab78fc5096fcbf87c2bea1c609d1d434b",
+        "id": "synthetic:native-1",
+        "kind": "native.run",
+        "role": "native"
+      }
+    ],
+    "explanation": {
+      "counts_as_evidence": false,
+      "digest": "sha256:18e517e194759d1fcbc6475f5e21cc047ea817d1d6864be5224df023ebdaf954",
+      "origin": "generated"
+    },
+    "family": "native_parity",
+    "independent_review": "NOT_OBTAINED",
+    "limitations": [
+      "One case. Equal results from two builds of one program are no independent check."
+    ],
+    "missing": [],
+    "not_shown": [
+      "no_board_evidence",
+      "other_cases",
+      "physical_hardware"
+    ],
+    "proposal": "sha256:7d0691312bfd1ab2c2ca6e3590333ed527c5266f45515b3ecca57fac9502b5fd",
+    "recipe": "1.0.0",
+    "schema_version": "1.0.0",
+    "subject": {
+      "id": "github.com/fzkml/fzkml",
+      "revision": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+  }
+}
