@@ -3,14 +3,19 @@
 from typing import Any
 
 import literature_support as lit
-from literature_support import at, check, follow_up, journal, link, notice, payload, place, rerun, study, version
+from literature_support import (
+    ORIGINAL, at, check, follow_up, journal, landscape, link, notice, payload, place, read, rerun, sealed, study,
+    version,
+)
 from rights_support import READER, RightsWorld
 from source_support import subject
 from support import ACTOR, ContractTest, copy
 from trust_support import T1
 
 from fzkml_common import sha256
-from literature import Catalogue, check_citations, checklist, compare, decide, reading, replication, standing
+from literature import (
+    Catalogue, check_citations, checklist, compare, decide, reading, replication, standing, survey,
+)
 
 PRE = "version:preprint"
 
@@ -359,6 +364,82 @@ class CitationTest(ContractTest):
         self.assertEqual(self.problems(cited, follow_up(assumptions=cited["assumptions"])), ["location_not_given"])
         loop = version(PRE, cites=[{"version": PRE, "result": "bound", "use": "relies_on"}])
         self.assertEqual(self.problems(loop), ["relies_on_itself"])
+
+
+class KindTest(ContractTest):
+    """Proved, measured, repeated and asserted are four different things."""
+
+    def one(self, field: str, body: Any, **more: Any) -> Any:
+        for item in body["versions"]:
+            if item["id"] == f"version:{field}":
+                item.update({key: value for key, value in more.items() if key != "nature"})
+                if "nature" in more:
+                    item["results"][0]["nature"] = more["nature"]
+        return body
+
+    def test_each_field_is_listed_with_what_was_done(self) -> None:
+        found = survey(Catalogue(landscape()))
+        self.assertEqual({row["field"]: (row["shown"], row["standing"]) for row in found["results"]}, {
+            "federated_learning": ("measured", []),
+            "zero_knowledge_proofs": ("proved_on_paper", []),
+            "secure_aggregation": ("proved_on_paper", ["relies_on_unshown"]),
+            "privacy_accounting": ("proved_on_paper", ["relies_on_unshown"]),
+            "cryptographic_assumptions": ("conjectured", ["result_only_conjectured"]),
+            "formal_verification": ("proved_by_machine", ["proof_artifact_missing"]),
+            "reproducible_experiments": ("measured", ["measurement_not_repeated"]),
+            "other": ("asserted", ["result_only_asserted"]),
+        })
+        self.assertEqual({row["field"] for row in found["results"] if row["repeated"]["replication"] == "confirmed"},
+                         {"federated_learning"})
+        self.assertEqual([(row["fields"], row["field"], row["standing"]) for row in found["bridges"]], [
+            (["privacy_accounting"], "secure_aggregation", ["relies_on_unshown"]),
+            (["secure_aggregation"], "cryptographic_assumptions", ["result_only_conjectured"]),
+        ])
+
+    def test_generated_explanation_proves_nothing(self) -> None:
+        """Not even when somebody recorded its result as a checked theorem."""
+        body = self.one("zero_knowledge_proofs", landscape(), source_class="generated_explanation",
+                        nature="machine_checked_theorem", artifact_digest="sha256:" + "a" * 64)
+        body["versions"].append(follow_up(
+            assumptions=[], results=[], cites=[
+                {"version": "version:zero_knowledge_proofs", "result": "main", "use": "relies_on"}]))
+        body["works"].append({"id": "work:follow-up", "note": None})
+        body["links"] = [link(version="version:zero_knowledge_proofs", result="main", comparisons=[])]
+        catalogue = Catalogue(body)
+        [row] = [row for row in survey(catalogue)["results"] if row["field"] == "zero_knowledge_proofs"]
+        self.assertEqual((row["shown"], row["standing"]), ("explained_by_a_generator", ["generated_explanation_only"]))
+        found = compare(catalogue, "link:noise", read)
+        self.assertEqual((found.transferable, found.reasons), (False, ("generated_explanation_only",)))
+        problems = [row for row in check_citations(catalogue) if row["citing"] == "version:follow-up"]
+        self.assertEqual(problems[0]["problems"], ["relies_on_generated_explanation"])
+
+    def test_machine_checked_with_its_artifact(self) -> None:
+        body = self.one("formal_verification", landscape(), artifact_digest="sha256:" + "a" * 64)
+        self.assertEqual(standing(Catalogue(body), "version:formal_verification", "main"), [])
+
+    def test_a_rerun_by_the_same_people_does_not_count(self) -> None:
+        body = self.one("rerun", landscape(), authors=ORIGINAL)
+        self.assertEqual(standing(Catalogue(body), "version:federated_learning", "main"), ["measurement_not_repeated"])
+
+    def test_decision_says_which_kind(self) -> None:
+        body = landscape() | {"links": [link(version="version:reproducible_experiments", result="main", comparisons=[])]}
+        record = decide(Catalogue(body), "link:noise", read, record=sealed(body), now=T1, actor=ACTOR, policy_epoch=0)
+        self.assertEqual((record["payload"]["schema_version"], record["payload"]["nature"]), ("1.1.0", "measurement"))
+        self.assertEqual(record["envelope"]["decision"]["reasons"], ["measurement_not_repeated"])
+        self.assertIn("measurement, reproducible_experiments", checklist(record))
+
+    def test_later_version_that_only_asserts_it(self) -> None:
+        body = landscape()
+        later = copy(body["versions"][1]) | {"id": "version:later", "sequence": 2}
+        later["results"][0]["nature"] = "assertion"
+        body["versions"].append(later)
+        self.assertEqual(standing(Catalogue(body), "version:zero_knowledge_proofs", "main"), ["source_revised"])
+
+    def test_older_catalogues(self) -> None:
+        self.refused("nature_not_recorded", survey, Catalogue(payload()))
+        body = landscape()
+        self.refused("unknown_field", Catalogue, body | {"schema_version": "1.1.0"})
+        self.refused("schema_violation", Catalogue, body | {"schema_version": "1.3.0"})
 
 
 class RightsTest(ContractTest):

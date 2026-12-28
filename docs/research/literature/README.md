@@ -30,6 +30,23 @@ of the two cannot both hold (`separate`). Silence about a condition does not cou
 `check_citations` looks at each citation: relied on after a retraction, a newer version existed, no
 location given, dated before what it cites, or an assumption of the cited result that was dropped.
 
+## Proved, measured, repeated, asserted
+
+Since catalogue 1.2.0 each result has a `field` (such as `privacy_accounting`) and a `nature`:
+
+| `nature` | Stands on its own only if |
+|---|---|
+| `definition`, `theorem` | Nothing else is recorded against it |
+| `machine_checked_theorem` | The digest of the checked proof is recorded |
+| `measurement` | Somebody independent confirmed it |
+| `assertion`, `conjecture` | Never |
+
+`generated_explanation` is a source class for text that a model wrote. It never shows its result, whatever
+nature somebody recorded. A result that relies on one that is not shown gets `relies_on_unshown`.
+
+`survey(catalogue)` lists every result by field with these kinds apart, and each place where one field leans
+on another, such as aggregation on a hardness conjecture.
+
 ## Checklist
 
 1. Does the version still stand? Check notices, later versions, sibling versions and every result it
@@ -74,6 +91,9 @@ real-valued noise and the code draws integers. Fixture:
 | `source_superseded` | A notice names a replacement from another work |
 | `result_disputed` | A standing version disputes this result and its conditions are not shown to be separate |
 | `related_version_withdrawn` | Another version of the same work was pulled |
+| `result_only_asserted`, `result_only_conjectured`, `generated_explanation_only` | The source does not show it |
+| `proof_artifact_missing`, `measurement_not_repeated` | It says it does, and the proof or an independent run is missing |
+| `relies_on_unshown` | One of the five above, for a result this one relies on |
 | `relies_on_…` | One of the above, for a result this one relies on |
 | `replication_failed`, `reproduction_failed` | An independent one failed, or the outcomes were mixed |
 | `relies_on_failed_replication`, `relies_on_failed_reproduction` | The same, for a result this one relies on |
@@ -86,6 +106,7 @@ what relies on it, other versions of the same work, and results whose replicatio
 
 ## Limits
 
+- `nature` is what a person recorded after reading. A machine-checked proof is not checked again here.
 - People are matched by name, person id and affiliation. Funding and friendship are not visible.
 - Rewording an assumption counts as a change, even if the meaning is the same.
 - Conditions are what a person typed in. Quantity names must match exactly to be compared.
