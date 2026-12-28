@@ -49,9 +49,19 @@ class FactCache:
         self._rows = {k: v for k, v in self._rows.items() if k in live}
 
 
+@dataclass(frozen=True)
+class Outward:
+    """What a repository takes from outside, in words. The document keeps only digests of it."""
+
+    names: dict[str, frozenset[str]] = field(default_factory=dict)  # symbol key -> full paths
+    crates: dict[tuple[str, str], list[dict]] = field(default_factory=dict)  # (package, alias)
+    libraries: dict[str, str] = field(default_factory=dict)  # package -> library name
+
+
 @dataclass
 class Index:
     document: dict
+    outward: Outward = field(default_factory=Outward, repr=False, compare=False)
     symbols: dict[str, dict] = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -172,7 +182,8 @@ def build(
                 "Method calls are matched by name only and marked name-only.",
                 "An edge shows a textual reference, not that the code runs or is correct.",
             ],
-        }
+        },
+        Outward(linked.names, linked.crates, linked.libraries),
     )
 
 

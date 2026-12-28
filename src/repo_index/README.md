@@ -40,7 +40,26 @@ step: `resolved`, `ambiguous` or `name-only`.
 
 Pull requests are indexed under their own scope (`pull/7`) and never replace `main`.
 
+## Between repositories
+
+`across([core, os])` links Rust uses in one repository to items in the other, and `upgrade(old, new, [os])`
+lists what moving a pin puts at risk. An edge exists only if the commit that the manifest or lock file
+names is the commit that was indexed. Everything else is a gap with a reason, never a guess:
+
+| Reason | Meaning |
+|---|---|
+| `pinned_elsewhere` | Pinned to another commit than the one indexed |
+| `not_pinned` | A branch or tag, and no lock file that settles it |
+| `pins_disagree` | The manifest and a lock file, or two lock files, name different commits |
+| `not_found` | The pinned revision has no such item that the index can see |
+
+`active` is `unknown` if the dependency asks for features that the other index was not built with.
+Core and OS have no Cargo dependency on each other today, so on the real repositories this finds none.
+OS names its Core revision in a file of its own, which is not read.
+
 ## Limits
+
+- Between repositories, only Cargo `git` dependencies are followed, and glob re-exports are not.
 
 - Lexical, not a compiler. Macros are not expanded, so items they generate are absent.
 - Types are not inferred. Method calls match by name and are marked `name-only`.
