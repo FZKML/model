@@ -9,6 +9,7 @@ the parts fit together and that every attempt is counted. It says nothing about 
 | `baseline.py` | the reference arm: ordinary code that reads the same prompt and abstains where it has no rule |
 | `script.py` | what a written provider answers on each attempt, and a clock that moves only when the script says so |
 | `replay.py` | runs the plan through `routing.run`, one gateway call per attempt, and reports to `src/observability/` |
+| `service.py` | what the same trial would have asked of one host: memory, waiting, starts, tokens, reviews and cost |
 | `report.py` | totals per arm, paired coverage, and the way back to single attempts |
 
 ```python
@@ -49,11 +50,35 @@ get in, and the module does not import the store of answers (`src/eval_isolation
 - The practice counts come from public tasks with public answers. They test the grading and are not a benchmark.
 - Reports and attempts hold no prompt, answer or task name. Only `Replay.trials` does, for grading, and it is not a record.
 
+## On one host
+
+```python
+service(plan, done, {"alpha": layout, "beta": layout}, host, Load(sequences=4, batch_tokens=512, most_waiting=8, gap_ms=1000), now=now)
+```
+
+| Value | Where it comes from |
+|---|---|
+| Whether the arm fits, and its peak | Calculated by `plan_capacity` (#161) for the context limit of the plan and the sequences of `Load` |
+| Queue delay | `simulate` (#161). Each task reserves its prompt and longest answer, and holds it through all its retries |
+| Cold and warm latency, loading, tokens per second | The script, through the metrics of #40. The first call of an arm is cold |
+| Failures, retries, abstentions | The replay |
+| Share of reviews in the cost | Only if every cost is known and every answer was looked at. Otherwise `null` |
+| Cost per verified result | Always withheld. Nobody independent has decided anything |
+
+- Tasks, prompts, limits, arrivals and `Load` are the same for every arm. The arrivals are drawn from the seed of the plan.
+- An arm with an unknown layout, or any arm on an expired host, is `UNASSESSED` and gets no queue. One that needs too much is
+  `DOES_NOT_FIT`. What its script said is still counted, because attempts must not disappear.
+- `peak.calculated_bytes` is the loaded model with every sequence at its longest. `peak.reserved_bytes` is what the queue held.
+  `peak.stated_bytes` is what the script claims. None of them was measured.
+- The record says `measured: null` and `ranking: null`, and its schema allows nothing else.
+- Several sequences at once slow each other down on a real engine. The simulation ignores that, so real queues are longer.
+
 ## Commands
 
 ```bash
 python3 tools/run_tests.py test_trial_replay
 python3 tests/trial_support.py report --tasks 10
+python3 tests/trial_support.py service --tasks 10
 python3 tests/trial_support.py bench --tasks 10
 ```
 

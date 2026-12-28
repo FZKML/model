@@ -1,8 +1,10 @@
 """Replay fixtures from written replies. They describe no real model."""
 
+from capacity_support import cell, host, layout
 from support import copy, encode, reseal
-from trial_replay import Review
+from trial_replay import Load, Review, service
 from trial_support import Trials, mixed
+from trust_support import T1
 
 
 def build() -> dict[str, bytes]:
@@ -11,6 +13,9 @@ def build() -> dict[str, bytes]:
     plan = trials.plan(tasks)
     steps = {tasks[0].id: [alpha.step(answer=TimeoutError(), elapsed_ms=None), alpha.step()], tasks[1].id: [alpha.step()]}
     done = trials.replay(tasks, {"alpha": steps}, {"alpha": {tasks[1].id: Review(60, None)}}, plan)
+    builds = {arm["id"]: arm["build"] for arm in plan["payload"]["arms"]}
+    layouts = {"alpha": layout(build=builds["alpha"]), "beta": layout(build=builds["beta"], cache=None)}
+    served = service(plan, done, layouts, host(accelerator_bytes=cell(8_000_000)), Load(2, 512, 4, 500), now=T1)
     trials.close()
     unknown = next(item for item in done.attempts if item["payload"]["cost_micros"] is None)
 
@@ -19,6 +24,9 @@ def build() -> dict[str, bytes]:
     real["payload"]["synthetic"] = False
     priced["payload"]["arms"][0]["cost_per_accepted"]["value"] = 5
     ranked["payload"]["pairs"][0]["finding"] = "CANDIDATE_BETTER"
+    measured, sorted_ = copy(served), copy(served)
+    measured["payload"]["measured"] = {"tokens_per_second": 40}
+    sorted_["payload"]["ranking"] = ["alpha", "beta"]
     answered = copy(unknown)
     answered["payload"]["task"] = tasks[0].id
     blind = copy(plan)
@@ -26,11 +34,14 @@ def build() -> dict[str, bytes]:
     files = {
         "valid/plan.json": plan,
         "valid/report.json": done.report,
+        "valid/service.json": served,
         "valid/attempt-with-unknown-cost.json": unknown,
         "invalid/schema_violation--report-allows-promotion.json": reseal(promoted),
         "invalid/schema_violation--report-says-real.json": reseal(real),
         "invalid/schema_violation--cost-per-accepted-without-a-decision.json": reseal(priced),
         "invalid/schema_violation--written-replies-rank-an-arm.json": reseal(ranked),
+        "invalid/schema_violation--service-says-measured.json": reseal(measured),
+        "invalid/schema_violation--service-ranks-arms.json": reseal(sorted_),
         "invalid/unknown_field--attempt-names-its-task.json": reseal(answered),
         "invalid/schema_violation--plan-with-a-blind-task.json": reseal(blind),
     }

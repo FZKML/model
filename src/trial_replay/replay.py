@@ -94,6 +94,8 @@ class _Runner:
         self.name, self.rules, self.caps = name, rules, rules["caps"]
         self.secret, self.budget, self.now = secret, budget, now
         self.rows: dict[str, list[_Row]] = {}
+        self.phases: dict[tuple[str, int], tuple[int | None, int | None]] = {}
+        """Loading and generation time of an attempt. They go to the metrics of #40 and not into the attempt record."""
 
     def key(self, task: str) -> str:
         return run_key(self.secret, f"{self.name}/{task}")
@@ -169,6 +171,7 @@ class _Written(_Runner):
         state = "TIMED_OUT" if (result.state, result.reason) == ("CANCELLED", "time_exceeded") else result.state
         row = _Row(run, number, state, result.reason, asked, int(asked), result.record["envelope"]["digest"])
         if step is not None and asked:
+            self.phases[run, number] = (step.load_ms, step.generation_ms)
             usage = said["usage"] or dict.fromkeys(("input_tokens", "output_tokens", "cost_microunits"))
             row = replace(
                 row, elapsed_ms=step.elapsed_ms, peak_bytes=step.peak_bytes, accelerator_bytes=step.accelerator_bytes,
@@ -307,10 +310,12 @@ def _observed(
                 "stages": {**dict.fromkeys(STAGES, _cell(None)), "inference": _cell(row.elapsed_ms)},
             }
             if configuration is not None:
+                start = "unknown" if not row.calls else "warm" if warm else "cold"
+                load, generation = runner.phases.get((row.run, row.number), (None, None))
                 payload["serving"] = {
-                    "configuration": configuration, "start": "unknown" if not row.calls else "warm" if warm else "cold",
+                    "configuration": configuration, "start": start,
                     "accelerator_memory_bytes": _cell(row.accelerator_bytes),
-                    "load_milliseconds": _cell(None), "generation_milliseconds": _cell(None),
+                    "load_milliseconds": _cell(load if start == "cold" else None), "generation_milliseconds": _cell(generation),
                 }
                 warm = warm or bool(row.calls)
             metrics.receive(METRIC, payload, now)

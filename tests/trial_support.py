@@ -1,6 +1,7 @@
 """Two written providers behind real gateways, and a command that replays them.
 
   python3 tests/trial_support.py report --tasks 10    print the report, after adding it up again
+  python3 tests/trial_support.py service --tasks 10   print what the trial would ask of an invented host
   python3 tests/trial_support.py bench --tasks 10     time the harness, which is real, on written replies, which are not
 """
 
@@ -22,6 +23,7 @@ if __name__ == "__main__":
 
 from dataclasses import replace
 
+import capacity_support
 from eval_isolation import Task
 from fzkml_common import Record, canonical
 from gateway import Message, Result
@@ -31,7 +33,9 @@ from gateway_support import PUBLIC, GatewayWorld
 from model_support import BUILDER, use
 from scorecard import CATEGORIES
 from scorecard.practice import make
-from trial_replay import Arm, Caps, Clock, Replay, Review, Route, Step, check_report, compile_plan, completion, replay, solve
+from trial_replay import (
+    Arm, Caps, Clock, Load, Replay, Review, Route, Step, check_report, compile_plan, completion, replay, service, solve,
+)
 from trust_support import T0, T1
 
 SECRET = b"synthetic trial secret".ljust(32, b"-")
@@ -131,7 +135,10 @@ def invented(trials: Trials, tasks: Sequence[Task], seed: int = SEED) -> tuple[d
         for name, world in trials.worlds.items():
             rng = random.Random(f"{seed}:{name}:{task.id}")
             given, made = len(task.prompt.split()), rng.randint(5, 60)
-            good = world.step(rng.choice((solve(task.prompt), ABSTAIN)), given=given, made=made, elapsed_ms=rng.randint(200, 3000))
+            took = rng.randint(200, 3000)
+            good = world.step(
+                rng.choice((solve(task.prompt), ABSTAIN)), given=given, made=made, elapsed_ms=took, generation_ms=took // 2, load_ms=900,
+            )
             bad = rng.choice((
                 world.step(answer=TimeoutError(), given=given, elapsed_ms=4000), world.step("{", given=given, finish="length"),
                 world.step(answer=HttpResponse(200, f"http://{name}.invalid:8080", b"<html>"), given=given, elapsed_ms=None),
@@ -144,7 +151,7 @@ def invented(trials: Trials, tasks: Sequence[Task], seed: int = SEED) -> tuple[d
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=("report", "bench"))
+    parser.add_argument("what", choices=("report", "service", "bench"))
     parser.add_argument("--tasks", type=int, default=10)
     options = parser.parse_args()
     marks = [time.perf_counter()]
@@ -173,6 +180,11 @@ def main() -> int:
     check_report(done.report, done.attempts)
     marks.append(time.perf_counter())
     trials.close()
+    if options.what == "service":
+        layouts = {arm["id"]: capacity_support.layout(build=arm["build"]) for arm in plan["payload"]["arms"]}
+        host = capacity_support.host(accelerator_bytes=capacity_support.cell(8_000_000))
+        sys.stdout.write(canonical(service(plan, done, layouts, host, Load(4, 512, 8, 1000), now=T1)).decode() + "\n")
+        return 0
     if options.what == "report":
         sys.stdout.write(canonical(done.report).decode() + "\n")
         return 0

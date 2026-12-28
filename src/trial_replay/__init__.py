@@ -5,8 +5,9 @@ from .plan import BASELINE, Caps, Route, compile_plan, routing_plan
 from .replay import Arm, Replay, replay
 from .report import check_report, drill_down
 from .script import Clock, Review, Step, completion
+from .service import Load, service
 
 __all__ = [
-    "BASELINE", "Arm", "Caps", "Clock", "Replay", "Review", "Route", "Step", "check_report", "compile_plan",
-    "completion", "drill_down", "replay", "routing_plan", "solve",
+    "BASELINE", "Arm", "Caps", "Clock", "Load", "Replay", "Review", "Route", "Step", "check_report", "compile_plan",
+    "completion", "drill_down", "replay", "routing_plan", "service", "solve",
 ]

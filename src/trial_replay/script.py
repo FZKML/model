@@ -19,6 +19,10 @@ class Step:
     elapsed_ms: int | None = None
     peak_bytes: int | None = None
     accelerator_bytes: int | None = None
+    load_ms: int | None = None
+    """Loading the model. It counts for the first call of an arm only, because the others start warm."""
+    generation_ms: int | None = None
+    """From the first token to the last."""
 
 
 @dataclass(frozen=True)
