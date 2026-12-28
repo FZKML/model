@@ -1,0 +1,89 @@
+{
+ "envelope": {
+  "actor": {
+   "id": "producer:capacity",
+   "role": "producer"
+  },
+  "created_at": "2026-12-28T00:40:00Z",
+  "decision": {
+   "invalidated_by": [
+    "build_changed",
+    "host_changed",
+    "runtime_changed"
+   ],
+   "outcome": "NO_DECISION",
+   "reasons": [
+    "recorded"
+   ]
+  },
+  "digest": "sha256:400880b154038c70bd461283267e1e3c7f58270225443d8f9c055a2c0e457082",
+  "inputs": [],
+  "kind": "metrics.layout",
+  "policy_epoch": 0,
+  "purpose": "evidence",
+  "revision": 1,
+  "schema_version": "1.0.0",
+  "subject": {
+   "digest": "sha256:3d9a89f478058b1f60f79006d73748fb0fd5183d2c7cda874f9a9913e72d50e5",
+   "id": "metrics:layout:qwen3-embedding-4b"
+  }
+ },
+ "payload": {
+  "activation_bytes_per_token": {
+   "basis": "missing",
+   "value": null
+  },
+  "build": null,
+  "cache": {
+   "block_tokens": 1,
+   "groups": [
+    {
+     "head_dim": 128,
+     "kind": "attention",
+     "kv_heads": 8,
+     "layers": 36,
+     "window": null,
+     "window_known": true
+    }
+   ],
+   "row_block": {
+    "bytes": 2,
+    "elements": 1
+   }
+  },
+  "context_tokens": 40960,
+  "mapped_bytes": {
+   "basis": "missing",
+   "value": null
+  },
+  "placement": null,
+  "precision": "bf16",
+  "runtime": null,
+  "runtime_bytes": {
+   "accelerator_bytes": {
+    "basis": "missing",
+    "value": null
+   },
+   "ram_bytes": {
+    "basis": "missing",
+    "value": null
+   }
+  },
+  "schema_version": "1.0.0",
+  "synthetic": false,
+  "temporary_bytes": {
+   "accelerator_bytes": {
+    "basis": "missing",
+    "value": null
+   },
+   "ram_bytes": {
+    "basis": "missing",
+    "value": null
+   }
+  },
+  "weights_bytes": {
+   "basis": "stated",
+   "value": 8043592088
+  }
+ }
+}

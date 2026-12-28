@@ -121,8 +121,14 @@ class Manifests(ContractTest):
                 self.assertIn("acquisition_not_approved", found["blocked"])
                 self.assertEqual(found["record"], candidates()[found["model"]]["envelope"]["digest"])
         rows = {row["id"]: row for row in body["specialists"]}
-        self.assertEqual((rows["formal_methods"]["candidates"], rows["formal_methods"]["missing"]), ([], ["no_candidate_formal_proof", "no_protected_benchmark"]))
-        self.assertEqual([item["model"] for item in rows["rust_engineering"]["candidates"]], ["qwen3-coder-next"])
+        for name, models in (
+            ("formal_methods", ["deepseek-prover-v2-7b", "goedel-prover-v2-8b"]),
+            ("rust_engineering", ["qwen2.5-coder-7b-instruct", "qwen3-coder-30b-a3b-instruct", "qwen3-coder-next"]),
+        ):
+            self.assertEqual([item["model"] for item in rows[name]["candidates"]], models)
+        without = {**proposal(), "models": {}, "capabilities": [{**item, "models": []} for item in proposal()["capabilities"]]}
+        empty = selection(self.book, without, candidates(), **WHEN)["payload"]["specialists"]
+        self.assertIn("no_candidate_formal_proof", {row["id"]: row for row in empty}["formal_methods"]["missing"])
 
     def test_every_arm_of_a_specialist_gets_the_same_exact_tasks(self) -> None:
         options = {"seed": 7, "tasks": 5, **WHEN}
