@@ -112,17 +112,16 @@ reproduces it. "Retested" means the same script was run again on the merged tree
 
 ## Decisions only the owner can make
 
-[`decisions.md`](decisions.md) has the facts, options and a proposal for each.
-[`open-work.md`](open-work.md) shows how the open pull requests fit together, and in which order.
+[`decisions.md`](decisions.md) has the facts, options, consequences and a proposal for each.
 
 1. Appoint real, independent reviewers for the 13 domains (#6). Nothing can pass before this.
 2. Locate and confirm the research register (#4), and give someone access to the private originals (#3, #7, #5).
 3. Decide the DCO, the licence and ADRs 0001 and 0002 (#2). No commit by an agent is signed off,
    and those commits are now in `main`.
 4. Decided on 2026-12-25 (#27): c02, c04, c05, c09, c10 and c11 stay open until a component downloads artifacts
-   or logs, and that component must pass them. There is no "not applicable". Still open: c01, c03 and c12.
+   or logs, and that component must pass them. There is no "not applicable". The collector has passed the other six since.
 5. Set thresholds for research accuracy, privacy and security, Rust and OS evidence, and regression detection
-   (#38). **Until then a model that fails all four can still meet both levels on paper.**
+   (#38). While one is missing, no level can be met.
 6. Name someone outside engineering to write the fresh tasks and hold the answers (#37, #38).
 7. Choose an execution host (#22), and approve any model before it is run (#19, #39).
 8. Confirm the 22 readiness requirements in `src/readiness/criteria.json` (#43).

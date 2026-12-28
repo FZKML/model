@@ -117,6 +117,8 @@ class Delivery(Case):
         head = self.history.branch("claimed", ("claimed.txt", "1"))
         self.history.git("branch", "aside", "main")
         number = self.world.pull(head, self.history.merge("claimed", into="aside"), base="main")
+        self.assertEqual(pull(self.world.report(), number)["reasons"], ["merged_after_base"])  # It may still be coming.
+        self.world.merged("next", ("next.txt", "1"), issue=2)
         report = self.world.report()
         self.assertEqual(pull(report, number)["reasons"], ["merged_flag_contradicts_history"])
         self.assertEqual(issue(report, 1)["delivery"], "UNKNOWN")
@@ -138,13 +140,159 @@ class Delivery(Case):
     def test_an_open_change_beside_a_merged_one_is_partial(self) -> None:
         self.world.merged("first", ("first.txt", "1"))
         self.world.pull(self.history.branch("open", ("open.txt", "1")), state="open")
-        self.assertEqual(issue(self.world.report(), 1)["delivery"], "PARTIAL")
+        report = self.world.report()
+        self.assertEqual((issue(report, 1)["delivery"], report["classes"]["open_work"], report["classes"]["partial"]), ("PARTIAL", [1, 2], [1]))
 
     def test_the_base_moves_and_the_answer_with_it(self) -> None:
         before = self.history.head()
         number = self.world.merged("first", ("first.txt", "1"))
-        self.assertEqual(pull(self.world.report(base=before), number)["delivery"], "UNKNOWN")
+        self.assertEqual((pull(self.world.report(base=before), number)["delivery"], pull(self.world.report(base=before), number)["reasons"]),
+                         ("UNKNOWN", ["merged_after_base"]))
         self.assertEqual(pull(self.world.report(), number)["delivery"], "ON_BASE")
+
+
+class Shapes(Case):
+    """Stacks and squashes, where the flag, the commits and the content disagree."""
+
+    def stack(self, *names: str) -> dict[str, int]:
+        """Each branch starts at the one before it, and each pull request goes into that one. Nothing is merged yet."""
+        heads, before = {}, "main"
+        for name in names:
+            heads[name] = self.history.branch(name, (f"{name}.txt", "1"), start=before)
+            before = name
+        return heads
+
+    def test_a_stack_merged_from_the_top_down_is_all_on_main(self) -> None:
+        heads = self.stack("one", "two", "three")
+        three = self.world.pull(heads["three"], self.history.merge("three", into="two"), base="two")
+        two = self.world.pull(self.history.git("rev-parse", "two"), self.history.merge("two", into="one"), base="one")
+        one = self.world.pull(self.history.git("rev-parse", "one"), self.history.merge("one"))
+        report = self.world.report()
+        self.assertEqual([pull(report, number)["delivery"] for number in (one, two, three)], ["ON_BASE"] * 3)
+        self.assertEqual(report["problems"], [])
+
+    def test_a_stack_merged_from_the_bottom_up_loses_the_rest(self) -> None:
+        heads = self.stack("one", "two", "three")
+        one = self.world.pull(heads["one"], self.history.merge("one"))
+        two = self.world.pull(heads["two"], self.history.merge("two", into="one"), base="one")
+        three = self.world.pull(heads["three"], self.history.merge("three", into="two"), base="two", issue=2)
+        report = self.world.report()
+        self.assertEqual([pull(report, number)["delivery"] for number in (one, two, three)], ["ON_BASE", "NOT_ON_BASE", "NOT_ON_BASE"])
+        self.assertEqual(report["classes"]["partial"], [1, 2])
+        self.assertEqual(report["classes"]["merged"], [1])
+        # The middle branch is brought over later. The top one was merged into it before, so it comes along.
+        last = self.world.pull(self.history.git("rev-parse", "two"), self.history.merge("two"))
+        report = self.world.report()
+        self.assertEqual([pull(report, number)["delivery"] for number in (one, two, three, last)], ["ON_BASE"] * 4)
+
+    def test_an_open_stack_is_open(self) -> None:
+        heads = self.stack("one", "two")
+        self.world.pull(heads["one"], state="open")
+        self.world.pull(heads["two"], state="open", base="one", issue=2)
+        self.world.checks[heads["two"]] = "FAILED"
+        report = self.world.report()
+        self.assertEqual([item["delivery"] for item in report["pulls"]], ["OPEN", "OPEN"])
+        self.assertEqual((codes(report), report["classes"]["open_work"]), ({("open_checks_failed", "4")}, [1, 2]))
+
+    def test_a_squash_onto_main_is_on_main(self) -> None:
+        head = self.history.branch("work", ("a.txt", "1"), ("a.txt", "2"), ("b.txt", "1"))
+        number = self.world.pull(head, self.history.squash("work"))
+        self.assertNotIn(head, Repository(self.history.root).ancestors("main"))
+        self.assertEqual(pull(self.world.report(), number)["delivery"], "ON_BASE")
+
+    def squashed_stack(self) -> tuple[int, int]:
+        heads = self.stack("parent", "child")
+        child = self.world.pull(heads["child"], self.history.merge("child", into="parent"), base="parent", issue=2)
+        self.world.merged("between", ("between.txt", "1"))  # main moves on before the squash.
+        return child, self.world.pull(self.history.git("rev-parse", "parent"), self.history.squash("parent"))
+
+    def test_a_child_merged_before_its_parent_was_squashed_is_carried(self) -> None:
+        child, parent = self.squashed_stack()
+        report = self.world.report()
+        self.assertEqual((pull(report, child)["delivery"], pull(report, child)["by"]), ("SUPERSEDED", parent))
+        self.assertEqual((report["classes"]["superseded"], report["classes"]["merged"], report["problems"]), ([child], [1, 2], []))
+
+    def test_what_is_on_main_by_itself_is_not_called_carried(self) -> None:
+        self.history.branch("parent", ("parent.txt", "1"))
+        direct = self.world.merged("direct", ("direct.txt", "1"))
+        self.history.merge("main", into="parent")
+        self.world.pull(self.history.git("rev-parse", "parent"), self.history.squash("parent"))
+        self.assertIsNone(self.world.snapshot(plan())["payload"]["pulls"][0]["carried_by"])
+        self.assertEqual(pull(self.world.report(), direct)["delivery"], "ON_BASE")
+
+    def test_a_child_merged_after_its_parent_was_squashed_is_lost(self) -> None:
+        heads = self.stack("parent", "child")
+        self.world.pull(heads["parent"], self.history.squash("parent"))
+        child = self.world.pull(heads["child"], self.history.merge("child", into="parent"), base="parent", issue=2)
+        report = self.world.report()
+        self.assertEqual((pull(report, child)["delivery"], pull(report, child)["by"]), ("NOT_ON_BASE", None))
+
+    def test_a_squash_that_was_edited_carries_nothing(self) -> None:
+        heads = self.stack("parent", "child")
+        child = self.world.pull(heads["child"], self.history.merge("child", into="parent"), base="parent", issue=2)
+        self.history.git("merge", "-q", "--squash", "parent")
+        parent = self.world.pull(self.history.git("rev-parse", "parent"), self.history.commit("child.txt", "changed while merging"))
+        report = self.world.report()
+        self.assertEqual((pull(report, parent)["delivery"], pull(report, child)["delivery"]), ("ON_BASE", "NOT_ON_BASE"))
+
+    def test_an_acceptance_from_before_the_squash_does_not_cover_the_child(self) -> None:
+        before = self.history.head()
+        self.squashed_stack()
+        claim = {"issue": 2, "commit": before, "record": digest("a"), "expires_at": LATER}
+        self.assertEqual(issue(self.world.report(acceptances=[claim]), 2)["acceptance"], "OUTDATED")
+        claim["commit"] = self.history.head()
+        self.assertEqual(issue(self.world.report(acceptances=[claim]), 2)["acceptance"], "CLAIMED")
+
+
+class Classes(Case):
+    def test_the_nine_classes_are_told_apart(self) -> None:
+        self.world = Programme(issues=6)
+        self.addCleanup(self.world.close)
+        self.history = self.world.history
+        for number, name in ((2, "two"), (3, "three"), (4, "four"), (5, "five")):
+            self.world.merged(name, (f"{name}.txt", "1"), issue=number)
+        self.world.pull(self.history.branch("six", ("six.txt", "1")), state="open", issue=6)
+        rows = {
+            1: {}, 2: {"implementation": "partial", "waits_for": ["engineering"]},
+            3: {"implementation": "prepared", "waits_for": ["decision"], "decisions": [1], "real_evidence": "A real run"},
+            4: {"implementation": "prepared", "waits_for": ["review"], "real_evidence": "A real run"}, 5: {"implementation": "prepared", "decisions": [1]}, 6: {"waits_for": ["decision"]},
+        }
+        payload = copy(plan(decisions=[(1, "open"), (2, "decided")])["payload"])
+        payload["issues"] = [entry(number, **changes) for number, changes in rows.items()]
+        written = seal_plan(payload)
+        claim = {"issue": 4, "commit": self.history.head(), "record": digest("a"), "expires_at": LATER}
+        report = self.world.report(written, acceptances=[claim])
+        self.assertEqual(report["classes"], {
+            "open_work": [1, 2, 6], "merged": [2, 3, 4, 5], "partial": [2], "superseded": [], "synthetic_tests_passed": [2, 3, 4, 5],
+            "acceptance_evidence_missing": [3], "acceptance_claimed": [4], "owner_decision": [3, 5, 6], "qualified": [],
+        })
+        self.assertEqual([(item["decision"], item["issues"]) for item in report["decisions"]], [(1, [3, 5]), (2, [])])
+        self.assertEqual(report["problems"], [])
+        text = render(build(self.world.snapshot(written), written), written, "synthetic/programme")
+        self.assertIn("| Qualified for this commit | 0 | – |", text)
+        self.assertIn("Not yet observed: A real run", text)
+        two, five = (f"[#{number}](https://github.com/synthetic/programme/issues/{number})" for number in (2, 5))
+        self.assertIn(f"| Tests pass, **on invented data** | 4 | All but {two.replace('2', '1')}, {five.replace('5', '6')} |", text)
+        self.world.checks[self.history.head()] = "FAILED"
+        self.assertEqual(self.world.report(written)["classes"]["synthetic_tests_passed"], [])
+
+    def test_a_plan_that_contradicts_itself_or_the_history(self) -> None:
+        report = self.world.report(plan(implementation="prepared", decisions=[(1, "decided")]))
+        self.assertEqual(codes(report), {("claims_more_than_is_on_base", "1"), ("claims_more_than_is_on_base", "2")})
+        payload = copy(plan(decisions=[(1, "decided")])["payload"])
+        payload["issues"][0]["decisions"] = [1, 3]
+        del payload["issues"][1]["implementation"]
+        self.assertEqual(codes(self.world.report(seal_plan(payload))), {
+            ("waits_for_a_decided_question", "1"), ("unknown_decision", "1"), ("implementation_not_stated", "2")})
+        payload["decisions"] *= 2
+        self.refused("duplicate_entry", seal_plan, payload)
+        payload["decisions"] = [{"decision": 1, "title": "Ask someone@example.invalid", "state": "open"}]
+        self.refused("private_text", seal_plan, payload)
+
+    def test_times_that_cannot_be_right(self) -> None:
+        self.refused("captured_before_base", self.world.snapshot, plan(), captured_at="2029-12-31T23:59:59Z")
+        report = self.world.report(plan(as_of="2029-12-31T23:59:59Z"))
+        self.assertEqual(codes(report), {("plan_older_than_base", self.history.head())})
 
 
 class Evidenced(Case):
@@ -243,6 +391,10 @@ class Evidenced(Case):
         self.assertEqual([item["current"] for item in report["levels"]], [False])
         self.assertIn("level_outdated", {code for code, _ in codes(report)})
         self.assertIn("| Qualified level | None |", self.text(levels=[canonical(status)]))
+        self.assertEqual(report["classes"]["qualified"], [])
+        status["payload"]["effective_level"], status["payload"]["commits"]["model"] = 1, self.history.head()
+        report = self.world.report(levels=[canonical(reseal(status))])
+        self.assertEqual(report["classes"]["qualified"], [f"core:{status['payload']['domain']}:l1"])
         self.refused("wrong_status", self.world.report, levels=[canonical(note())])
 
     def text(self, **changes: Any) -> str:
@@ -393,6 +545,29 @@ class Command(Case):
         self.capture()
         self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
 
+    def test_a_changed_plan_gets_a_second_snapshot_of_the_same_commit(self) -> None:
+        self.capture()
+        first = {path: path.read_bytes() for path in self.folder.glob("*-*.json")}
+        changed = json.loads((self.folder / "plan.json").read_bytes())
+        changed["issues"][0]["next_action"] = "Something else"
+        (self.folder / "plan.json").write_bytes(canonical(changed))
+        self.assertEqual(self.run_it("write"), (2, "REFUSED plan_changed\n"))
+        self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
+        later = NOW.replace("2030-01-02", "2030-01-03")
+        self.assertNotEqual(later, NOW)
+        for number, at in ((2, later), (3, later.replace("2030-01-03", "2030-01-04"))):
+            base = self.history.head()
+            code, output = self.run_it("capture", "--exports", str(self.exports), "--base", base, "--at", at)
+            self.assertEqual((code, f"report-{base[:7]}-{number}.json" in output), (0, True), output)
+            self.assertEqual(self.run_it("--check", "--base", base)[0], 0)
+            self.assertIn("Something else", (self.folder.parent / "status.md").read_text())
+            # An earlier time would be written and then never shown.
+            self.assertEqual(self.capture(), (2, "REFUSED snapshot_exists\n"))
+        self.assertEqual({path: path.read_bytes() for path in first}, first)
+        (self.folder / f"snapshot-{base[:7]}.json").unlink()
+        self.assertEqual(self.run_it("capture", "--exports", str(self.exports), "--base", base, "--at", NOW.replace("2030-01-02", "2030-01-05")),
+                         (2, "REFUSED snapshot_exists\n"))
+
     def test_check_finds_edits_staleness_and_rewritten_history(self) -> None:
         self.capture()
         code, output = self.run_it("--check", "--base", "a" * 40)
@@ -409,6 +584,31 @@ class Command(Case):
         self.run_it("write")
         code, output = self.run_it("--check")
         self.assertEqual((code, "pull request 3: history disagrees" in output), (1, True))
+
+    def test_check_finds_what_time_made_wrong(self) -> None:
+        claims = self.folder.parent / "claims.json"
+        claims.write_text(json.dumps([{"issue": 1, "commit": self.history.head(), "record": digest("a"), "expires_at": "2030-01-05T00:00:00Z"}]))
+        self.assertEqual(self.run_it("capture", "--exports", str(self.exports), "--base", self.history.head(), "--at", NOW, "--acceptances", str(claims))[0], 0)
+        self.assertEqual(self.run_it("--check", "--now", NOW)[0], 0)
+        for now, extra, words in (
+            ("2030-01-05T00:00:00Z", (), ["issue 1: its acceptance has expired since"]),
+            ("2030-01-20T00:00:00Z", (), ["stale: the snapshot is 17 days old", "issue 1: its acceptance has expired since"]),
+            ("2030-01-20T00:00:00Z", ("--max-age", "30"), ["issue 1: its acceptance has expired since"]),
+            ("2030-01-01T00:00:00Z", (), ["the snapshot is from the future"]),
+        ):
+            code, output = self.run_it("--check", "--now", now, *extra)
+            self.assertEqual((code, json.loads(output)["problems"]), (1, words))
+
+    def test_check_repeats_every_proof(self) -> None:
+        self.capture()
+        path = next(self.folder.glob("snapshot-*.json"))
+        for name, change in (("replacement", {"replacement": {"by": 9, "proven": True}}), ("squashed branch", {"carried_by": 3}), ("squashed branch", {"carried_by": 9})):
+            record = json.loads(path.read_bytes())
+            record["payload"]["pulls"][0].update({"on_base": True, "replacement": None, "carried_by": None, **change})
+            path.write_bytes(canonical(reseal(record)))
+            self.run_it("write")
+            code, output = self.run_it("--check")
+            self.assertEqual((code, f"pull request 3: its {name} is not proven here" in output), (1, True), output)
 
     def test_without_the_history_the_check_says_so(self) -> None:
         self.capture()
@@ -460,6 +660,11 @@ class Published(ContractTest):
         self.assertEqual([item["issue"] for item in report["issues"] if item["original"]], list(range(1, 44)))
         self.assertEqual((pull(report, 123)["delivery"], pull(report, 123)["by"]), ("SUPERSEDED", 137))
         self.assertEqual(pull(report, 137)["delivery"], "ON_BASE")
+
+    def test_the_plan_numbers_decisions_as_their_page_does(self) -> None:
+        written = json.loads((FOLDER / "plan.json").read_bytes())
+        headings = re.findall(r"^## (\d+)\.", (FOLDER.parent / "decisions.md").read_text(), re.MULTILINE)
+        self.assertEqual([item["decision"] for item in written["decisions"]], [int(number) for number in headings])
 
     def test_every_snapshot_stays_readable(self) -> None:
         for path in FOLDER.glob("snapshot-*.json"):
