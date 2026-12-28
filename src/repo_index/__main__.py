@@ -25,7 +25,6 @@ from fzkml_common import ContractError, canonical
 from . import (
     FactCache,
     GitSource,
-    PersistentCache,
     build,
     dangling,
     dependents,
@@ -33,7 +32,7 @@ from . import (
     explain,
     history,
 )
-from .cache import clear
+from .cache import PersistentCache, clear
 
 
 def _short(key: str) -> str:

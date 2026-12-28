@@ -43,6 +43,7 @@ CHILD = """
 import json, sys
 sys.path[:0] = [sys.argv[1]]
 from repo_index import MemorySource, build, selection
+from repo_index.cache import PersistentCache
 job = json.load(sys.stdin)
 cache = PersistentCache(job["path"], access="team", allowed=lambda repository, entry: True)
 found = []
