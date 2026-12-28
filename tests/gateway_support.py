@@ -125,7 +125,11 @@ class GatewayWorld(ModelWorld, BrokerWorld):
 
     def gateway(self, *script: Any, provider: Any = None, **options: Any) -> Gateway:
         self.provider = provider or MockProvider(self.identity, script)
-        return Gateway(self.broker, self.gate, self.verifier, self.provider, self.clock, **options)
+        found = Gateway(self.broker, self.gate, self.verifier, self.provider, self.clock, **options)
+        # A check between two steps would read the clock once more, and events here are queued by reading.
+        # On a slow machine that would move them to another stage.
+        found.poll_seconds, found.grace_seconds = 60, 10
+        return found
 
     def run(self, *script: Any, messages: tuple[Message, ...] = (Message("user", SECRET + " hello", PUBLIC),),
             profile: Any = None, provider: Any = None, offline: bool = True, limits: dict[str, int] | None = None,

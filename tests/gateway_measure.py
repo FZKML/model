@@ -65,7 +65,6 @@ def measure(count: int) -> dict[str, Any]:
         # A provider that never reports a step, and a lease that ends while it hangs.
         for _ in range(20):
             world.renew()
-            provider = Silent(world, "complete")
             moment: list[float] = []
             request, decision = world.ready()
 
@@ -73,7 +72,7 @@ def measure(count: int) -> dict[str, Any]:
                 world.end(world.name)
                 moment.append(time.perf_counter())
 
-            world.ticks = [T1] * 5 + [end]
+            provider = Silent(world, "complete", end)
             result = world.go(request, decision, provider=provider)
             cancelled.append(time.perf_counter() - moment[0])
             assert result.reason == "lease_ended"
