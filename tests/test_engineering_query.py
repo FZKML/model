@@ -195,6 +195,15 @@ class Across(QuickCase):
         self.assertEqual(findings(answer), set())
         self.assertEqual(misquoted(answer, data()), [])
 
+        self.assertNotIn("item:calc::total", items(self.desk.ask("dependencies", "banner"), "dependency"))
+
+    def test_a_target_that_may_not_be_compiled(self) -> None:
+        def fast(world: Any) -> None:
+            put(world, "src/frames.rs", ["pub fn frames_needed() { calc::quick_total(&[1]); }"], repository=OS)
+
+        answer = Quick(fast).ask("dependencies", "frames_needed")
+        self.assertIn("target_not_known_active", items(answer, "dependency")["item:calc::quick_total"]["notes"])
+
     def test_users_there_are_found_through_what_rests_on_the_symbol(self) -> None:
         def more(world: Any) -> None:
             put(world, "src/frames.rs", [*lines_of(world, "src/frames.rs", repository=OS),
@@ -293,9 +302,19 @@ class Obligations(ContractTest):
 
     def test_what_may_only_be_hidden_is_not_called_a_change(self) -> None:
         # The test that met the duty is gone at the head, or hidden there. This caller cannot tell.
-        codes = self.ask(None)
-        self.assertIn("obligation_change_not_judged", codes)
-        self.assertNotIn("obligation_discharge_dropped", codes)
+        def elsewhere(world: Any) -> None:
+            """The rule that the duty rests on stands in a file that the head does not have."""
+            self.unmet(world)
+            put(world, "docs/range.txt", ["range -8 to 8"])
+            put(world, "docs/range.txt", None, "r2")
+            world["grants"][0]["paths"].append("docs/range.txt")
+            rule = next(r for r in world["repositories"][0]["rules"] if r["about"] == "range")
+            rule.update(path="docs/range.txt", pattern="range (-?\\d+) to (-?\\d+)")
+
+        for change in (lambda world: None, elsewhere):
+            codes = self.ask(None, change)
+            self.assertIn("obligation_change_not_judged", codes)
+            self.assertFalse(codes & {"obligation_discharge_dropped", "obligation_dependency_dropped"})
 
 
 class Evidence(Case):

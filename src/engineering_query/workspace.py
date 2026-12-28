@@ -197,7 +197,8 @@ class Workspace:
             for about in (rule.about, *rule.covers)
         )
         contracts = {contract.id for contract in specs.contracts}
-        left_out = {(r.contract, r.about) for r in revision.specs.rules if r.id not in kept}
+        left_out = {(r.contract, r.about) for r in revision.specs.rules
+                    if r.role is None and r.id not in kept}
         unsure = frozenset(
             item.id for item in revision.specs.obligations
             if item.contract not in contracts

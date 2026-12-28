@@ -475,17 +475,13 @@ def _other_repositories(case: Case, name: str, seeds: set[str], found: Found) ->
             [pin for pin in rows["pins"] if (pin["repository"], pin["target"]) == (other, name)]
             for rows in linked
         ]
-        if not held[0]:
-            continue
-        here = [any(pin["state"] == "pinned_here" for pin in pins) for pins in held]
+        followed = any(pin["state"] == "pinned_here" for pins in held for pin in pins)
         for pin in held[0]:
             if pin["state"] != "pinned_here":
                 found.note("cross_repository_version_mismatch", f"{other}:{pin['owner']}")
-                if not any(here):
+                if not followed:
                     found.note("cross_repository_use_not_resolved", f"{other}:{pin['owner']}")
-        for side, rows, pinned in zip(sides, linked, here, strict=True):
-            if not pinned:
-                continue
+        for rows in linked:
             if any(gap["repository"] == name and gap["source"].startswith(f"{other}#")
                    and gap["reason"] == "not_found" for gap in rows["gaps"]):
                 found.note("cross_repository_use_not_resolved", other)
