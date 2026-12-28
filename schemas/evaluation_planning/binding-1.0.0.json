@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/evaluation_planning/binding-1.0.0.json",
+  "title": "Evaluation plan binding payload, version 1.0.0",
+  "description": "Which exact records a plan was made for. Digests only: no name, task or answer has a field here. It grants nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment",
+    "protocol",
+    "requirements",
+    "task_set",
+    "evaluator_run",
+    "trial_plan",
+    "missing",
+    "thresholds_not_accepted",
+    "grants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "assessment": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "requirements": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest",
+      "description": "The readiness requirements of #43 at that time."
+    },
+    "task_set": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evaluator_run": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trial_plan": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "evaluator_run",
+          "task_set",
+          "trial_plan"
+        ]
+      }
+    },
+    "thresholds_not_accepted": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "grants": {
+      "const": "nothing"
+    }
+  }
+}
