@@ -1,6 +1,7 @@
 """Parser limits, quarantine, output checks and the permission to parse (#12)."""
 
 import io
+import json
 import re
 import stat
 import struct
@@ -68,6 +69,13 @@ class Text(Documents):
             with self.subTest(data[:12]):
                 self.quarantined(reason, data, "json")
 
+    def test_json_depth_and_output_byte_limits_are_deterministic(self) -> None:
+        literal = json.dumps("[" * 200 + '"' + "\\").encode()
+        content = b"[" * 128 + literal + b"]" * 128
+        self.payload(content + b"\n", "json", segment_bytes=len(content))
+        self.quarantined("too_deep", b"[" + content + b"]", "json")
+        self.quarantined("output_too_large", content, "json", segment_bytes=len(content) - 1)
+
     def test_ambiguous_encoding(self) -> None:
         for data in (
             "caf\u00e9".encode("latin-1"), "text".encode("utf-16"), b"\xef\xbb\xbftext", b"a\x00b", b"a\rb",
@@ -88,6 +96,14 @@ class Text(Documents):
         # Each part is within its limit, but together they do not fit in one record.
         self.quarantined("output_too_large", (b"a" * 60000 + b"\n\n") * 20)
         self.refused("input_too_large", self.world.parse, b"a" * 11, input_bytes=10)
+
+    def test_bytes_that_exceed_the_pinned_size_are_refused_before_hashing(self) -> None:
+        source = self.world.document(b"a")
+        request = self.world.request(source, input_bytes=1)
+        crossing, rights = self.world.permit(request), self.world.rights(source)
+        with mock.patch.object(parsing.service, "sha256", side_effect=AssertionError("unexpected input hash")):
+            self.refused("input_mismatch", self.world.parsing.parse, request, b"a" * 65536,
+                         crossing=crossing, rights=rights, now=T1)
         self.refused("limit_too_high", self.world.parse, b"a", input_bytes=CEILINGS["input_bytes"] + 1)
 
     def test_empty_document(self) -> None:

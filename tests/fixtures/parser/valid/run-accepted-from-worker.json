@@ -16,7 +16,7 @@
         "output_verified"
       ]
     },
-    "digest": "sha256:8bf4d8b1c15f53e7a4f438bb530d06c76a6c3aa0d3015033449dfe8f6036ab3d",
+    "digest": "sha256:223e9322327f09fc45db7a200bc0ff2edfdeaefb4362864cb90e71a05c616272",
     "inputs": [
       {
         "digest": "sha256:b6036b05d9f686af82d62605c994296097c6b404a3d46881c0b9d84b7047aa3d",
@@ -37,8 +37,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:086720e48029e1342ecb1a96c8067f757670468c7f1651ced170be262bff9392",
-      "id": "parser:run:505f73acc01adf2994ec03559862ae36d6ced44aff914fc83a99dbc6ca1198b4"
+      "digest": "sha256:0846475d1bf0ffa9382b9475277b11d07a8123edd094bbe14db548ece42de42c",
+      "id": "parser:run:c96aa7613f652aebbd640346ae15761e56a73b1925aac8e6d734bb630d0580db"
     }
   },
   "payload": {
@@ -56,11 +56,11 @@
       "segments": 5000
     },
     "output": {
-      "digest": "sha256:5205fba45cb5d2d2d48d2f585e15857c94b58e37a36dbcfcb792616dc6ea3476",
+      "digest": "sha256:568e05ba50678fa32efd53394286aa09d7647e280491f84a9f00885299e45788",
       "schema": "parser/document-1.0.0.json"
     },
     "parser": {
-      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
+      "implementation": "sha256:82b72f54340578e50dc94cd26c4c4cf13f46eaa58020d5d0fd75bed1a95aca1b",
       "name": "text",
       "version": "1.0.0"
     },
@@ -76,7 +76,7 @@
     "status": "ACCEPTED",
     "worker": {
       "boundary": "mock",
-      "run": "sha256:212ce668ed1acf7fb3d22e1526dacfa8e0f42527ba97589ac445a247c5d064c8",
+      "run": "sha256:a121d837146e7a56158e1d13479fffc6cd3af34d6d5b5524bac20e4b06861b13",
       "state": "SUCCEEDED"
     }
   }

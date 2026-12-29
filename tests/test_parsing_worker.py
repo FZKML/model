@@ -7,6 +7,7 @@ from typing import Any
 from unittest import mock
 
 import parsing.service
+import parsing_support
 from fzkml_common import canonical, load
 from parsing import CEILINGS, Placement
 from parsing_support import JSON, MARKDOWN, TEXT, ParsingWorld, stored, tarred, zipped
@@ -69,8 +70,8 @@ class Accepted(ThroughWorker):
         self.assertEqual(run["isolation"], "worker")
         self.assertEqual(run["worker"], {"run": worker["envelope"]["digest"], "state": "SUCCEEDED", "boundary": "mock"})
 
-    def test_no_parser_runs_in_the_calling_process(self) -> None:
-        """Every parser is broken here, so only the worker's own output can have been used."""
+    def test_worker_does_not_dispatch_the_registered_parser_in_the_caller(self) -> None:
+        """Only the worker produces output. The caller still verifies it against the input."""
         for data, format in ((TEXT, "text"), (JSON, "json"), (stored(), "zip"), (tarred(), "tar")):
             source = self.world.document(data)
             request = self.world.request(source, format)
@@ -84,6 +85,21 @@ class Accepted(ThroughWorker):
 
 
 class Quarantined(ThroughWorker):
+    def test_worker_cannot_turn_unambiguous_json_validation_into_a_text_echo(self) -> None:
+        def copy_source(data, limits, meter):
+            return {"segments": [{"kind": "data", "start_line": 1, "end_line": 1, "text": data.decode()}], "members": []}
+
+        registry = {**parsing_support.PARSERS, ("json", "1.0.0"): (("json",), copy_source)}
+        for data, reason in (
+            (b'{"a": 1, "\\u0061": 2}', "malformed_document"),
+            (b'{"key":}', "malformed_document"),
+            (b"[" * 129 + b"0" + b"]" * 129, "too_deep"),
+        ):
+            with self.subTest(reason=reason), mock.patch.object(parsing_support, "PARSERS", registry):
+                result = self.parse(data, "json")
+                self.assertEqual(result.run["payload"]["worker"]["state"], "SUCCEEDED")
+                self.assertEqual((result.run["payload"]["reason"], result.document), (reason, None))
+
     def test_output_that_does_not_match_the_source(self) -> None:
         def change(**changes: Any) -> Callable[[Path, Any], object]:
             def act(path: Path, step: Any) -> None:

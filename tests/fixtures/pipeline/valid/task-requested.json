@@ -16,7 +16,7 @@
         "requested"
       ]
     },
-    "digest": "sha256:9712fa5d733f0dd14501c5412855aa63e57a44a23a296c97025a383dfef675c2",
+    "digest": "sha256:6d3ef2e943e46ff83c5a01b7da8cf6888bfe2fee7c305d8f02c2704a63d10308",
     "inputs": [],
     "kind": "pipeline.task",
     "policy_epoch": 0,
@@ -24,7 +24,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:999eea9a97fed9a713341bf7cf4b40e66542fb07541745016f7e5e2e9ed45464",
+      "digest": "sha256:a0505d40198a7dfa44a2a094c9f5909e1c08b3986403c1dbeec7ff9ecd6d7ac8",
       "id": "pipeline:task:bf025859dee9632dea08ad05567ae228ceb21c2fc2902b8d6898e0c3fb92a3dc"
     }
   },
@@ -36,7 +36,7 @@
     "edit": "sha256:dffe572c638e866a886b950737727a4543f511a12d0e55307f40b720c0b9c6ba",
     "expires_at": "2030-01-01T00:20:00Z",
     "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
-    "job": "sha256:9400beb9be1b0b173279f89024f49edcf82ce2922123f18989ce25407f9f1fbf",
+    "job": "sha256:eca0f4bc9e14c38579cc2331dee893cac7b5b27fa4fd2b5afcd9d1074911cfc6",
     "lease": "lease:fb99b7d665a69a3b950eb6d65dd40df5c9bdf8bb28a58c5fd2fdb85657f95883",
     "outcome": null,
     "parser_run": null,

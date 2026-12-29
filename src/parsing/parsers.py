@@ -21,6 +21,8 @@ Parse = Callable[[bytes, dict[str, int], Meter], Parts]
 
 _HEADING = re.compile(r" {0,3}#{1,6}([ \t]|\Z)")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+_JSON_STRUCTURE = re.compile(r'\\.|["{}\[\]]', re.DOTALL)
+JSON_MAX_DEPTH = 128
 
 
 def decode(data: bytes) -> str:
@@ -107,9 +109,27 @@ def _refuse(_: str) -> None:
     raise ContractError("malformed_document", "not a number")
 
 
-def parse_json(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
-    """Check that the text is one unambiguous JSON value, and keep it as it is written."""
-    text = decode(data)
+def check_json(text: str, data_bytes: int, limits: dict[str, int], meter: Meter) -> None:
+    """Verify one bounded JSON value, including any result returned by a worker."""
+    depth, quoted = 0, False
+    for token in _JSON_STRUCTURE.finditer(text):
+        meter.tick()
+        value = token[0]
+        if value == '"':
+            quoted = not quoted
+        elif not quoted:
+            if value in ("[", "{"):
+                depth += 1
+                if depth > JSON_MAX_DEPTH:
+                    raise ContractError("too_deep")
+            elif value in ("]", "}"):
+                depth -= 1
+                if depth < 0:
+                    raise ContractError("malformed_document")
+    segment_bytes = data_bytes - 1 if text.endswith("\n") else data_bytes
+    if segment_bytes > limits["segment_bytes"]:
+        raise ContractError("output_too_large")
+    meter.tick()
     try:
         json.loads(text, object_pairs_hook=_unique, parse_constant=_refuse, parse_int=str, parse_float=str)
     except RecursionError:
@@ -119,6 +139,12 @@ def parse_json(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
     except ValueError:
         raise ContractError("malformed_document") from None
     meter.tick()
+
+
+def parse_json(data: bytes, limits: dict[str, int], meter: Meter) -> Parts:
+    """Check that the text is one unambiguous JSON value, and keep it as it is written."""
+    text = decode(data)
+    check_json(text, len(data), limits, meter)
     lines = lines_of(text)
     return {"segments": [_segment("data", lines, 0, len(lines))], "members": []}
 
