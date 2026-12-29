@@ -140,6 +140,7 @@ class Workspace:
         self._changes: dict[tuple[str, str], dict[str, Any]] = {}
         self._links: dict[tuple[str, ...], dict[str, Any]] = {}
         self._facts = FactCache()
+        self._revision = 0
         self.built = 0
         """Views built so far. Tests and the benchmark read it."""
 
@@ -148,15 +149,22 @@ class Workspace:
         if key in self._revisions:
             raise ContractError("revision_already_added")
         self._revisions[key] = revision
+        self._revision += 1
 
     def withdraw(self, repository: str, commit: str) -> None:
         """Forget a commit and everything computed from it."""
         self._revisions.pop((repository, commit), None)
+        self._revision += 1
         self._views = OrderedDict(
             (key, view) for key, view in self._views.items() if key[:2] != (repository, commit)
         )
         self._changes.clear()
         self._links.clear()
+
+    @property
+    def revision(self) -> tuple[int, int]:
+        """Version of the registered graphs and the tracked ref state, for one workspace."""
+        return self._revision, len(self.refs.events)
 
     def get(self, repository: str, commit: str) -> Revision | None:
         return self._revisions.get((repository, commit))

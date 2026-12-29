@@ -64,6 +64,9 @@ _LEAST = ("definition", "claim", "rule", "before", "after")
 _CLASS = "internal"
 """Everything read from a repository gets this class, whatever its audience."""
 _MOST = 64
+_BLOBS_PER_STAGE = 8
+_BLOB_BYTES = 256 << 10
+_BLOB_LINES = 8192
 
 
 class Permits(Protocol):
@@ -132,6 +135,8 @@ class Answerer:
     gateway: Gateway
     watch: Callable[[str], None] = lambda stage: None
     """Called before each stage. Tests use it to change something in between."""
+    full_recomputation: bool = False
+    """Use the reference evidence check and read each citation independently."""
 
     def answer(self, session: Session, question: Any) -> Answer:
         """One attempt at most. Whatever goes wrong becomes a reason, never a guess."""
@@ -186,16 +191,20 @@ class Answerer:
 
     def _passages(self, payload: dict[str, Any]) -> tuple[Passage, ...]:
         """Each cited place once, with its text read from the pinned blob and not from the answer."""
-        places: dict[bytes, dict[str, Any]] = {}
+        places: dict[tuple[Any, ...], dict[str, Any]] = {}
         for item in payload["items"]:
-            place = places.setdefault(canonical(item["citation"]), {**item, "roles": [], "states": []})
+            cited = item["citation"]
+            at = (cited["repository"], cited["commit"], cited["tree"], cited["path"], cited["blob"],
+                  tuple(cited["span"]), cited["lines"], cited["symbol"], item["source"])
+            place = places.setdefault(at, {**item, "roles": [], "states": []})
             if item["role"] not in place["roles"]:
                 place["roles"].append(item["role"])
             if item["status"] and item["status"] not in place["states"]:
                 place["states"].append(item["status"])
         found: list[Passage] = []
+        read = self._source_reader()
         for item in places.values():
-            text = self._text(item["citation"])
+            text = self._text(item["citation"], read)
             if text.strip():
                 found.append(Passage(
                     f"p{len(found) + 1}", item["citation"], item["source"], tuple(item["roles"]), text,
@@ -203,14 +212,38 @@ class Answerer:
                 ))
         return tuple(found)
 
-    def _text(self, cited: dict[str, Any]) -> str:
-        revision = self.engine.workspace.get(cited["repository"], cited["commit"])
-        if revision is None:
-            raise ContractError("stale_answer")
-        body = revision.source.blob(cited["blob"])
+    def _source_reader(self) -> Callable[[dict[str, Any]], list[str]]:
+        """Reuse verified lines within one stage. The rendering stage starts anew under live rights."""
+        decoded: dict[tuple[str, str, str, str], list[str]] = {}
+
+        def read(cited: dict[str, Any]) -> list[str]:
+            key = cited["repository"], cited["commit"], cited["tree"], cited["blob"]
+            if key not in decoded:
+                repository, commit, tree, blob = key
+                revision = self.engine.workspace.get(repository, commit)
+                if revision is None:
+                    raise ContractError("stale_answer")
+                if revision.source.tree != tree:
+                    raise ContractError("citation_mismatch")
+                body = revision.source.blob(blob)
+                if object_id("blob", body) != blob:
+                    raise ContractError("citation_mismatch")
+                lines = split_lines(body.decode("utf-8", "replace"))
+                if (self.full_recomputation or len(body) > _BLOB_BYTES or len(lines) > _BLOB_LINES
+                        or len(decoded) >= _BLOBS_PER_STAGE):
+                    return lines
+                decoded[key] = lines
+            return decoded[key]
+
+        return read
+
+    def _text(self, cited: dict[str, Any], read: Callable[[dict[str, Any]], list[str]]) -> str:
+        lines = read(cited)
         first, last = cited["span"]
-        text = "\n".join(split_lines(body.decode("utf-8", "replace"))[first - 1 : last])
-        if object_id("blob", body) != cited["blob"] or sha256(text.encode()) != cited["lines"]:
+        if not 1 <= first <= last <= len(lines):
+            raise ContractError("citation_mismatch")
+        text = "\n".join(lines[first - 1:last])
+        if sha256(text.encode()) != cited["lines"]:
             raise ContractError("citation_mismatch")
         return text
 
@@ -300,14 +333,32 @@ class Answerer:
         """Ask for the evidence again, and let go of the rights only once the answer is made."""
         access, evidence, now = session.access, work.evidence, self.gateway.clock()
         assert evidence is not None
-        self.engine.check(access, question["query"], evidence, now)
+        def revision() -> tuple[Any, ...]:
+            databases = access.engine.store.db, access.engine.ledger.db
+            # data_version sees external commits; total_changes sees writes on this connection.
+            # This guard is only compared during this answer, on these exact connections.
+            return (self.engine.workspace.revision, access.epoch,
+                    tuple((db.execute("PRAGMA data_version").fetchone()[0], db.total_changes) for db in databases))
+
+        start = revision()
+        if self.full_recomputation:
+            self.engine.check(access, question["query"], evidence, now, full=True)
+        else:
+            self.engine.check(access, question["query"], evidence, now)
         shown = {quote.passage.source for item in statements for quote in item.quotes}
         shown |= {item.source for item in work.passages} if mode == "retrieval_only" else set()
-        with access.hold(NEEDS["local_model"], shown, now):
+        final_time = self.gateway.clock()
+        with access.hold(NEEDS["local_model"], shown, final_time):
+            final_revision = revision()
+            if start != final_revision or final_time != now:
+                self.engine.check(access, question["query"], evidence, final_time)
+            read = self._source_reader()
             for passage in work.passages:
-                if self._text(dict(passage.citation)) != passage.text:
+                if self._text(dict(passage.citation), read) != passage.text:
                     raise ContractError("citation_mismatch")
-            record = self._record(question, work, mode, reason, statements, now)
+            if revision() != final_revision:
+                raise ContractError("stale_answer")
+            record = self._record(question, work, mode, reason, statements, final_time)
             return Answer(record, statements, work.passages if mode == "retrieval_only" else (), _findings(evidence))
 
     def _instead(self, session: Session, question: Any, work: _Work, reason: str) -> Answer:
