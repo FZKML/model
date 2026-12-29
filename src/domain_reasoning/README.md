@@ -80,6 +80,9 @@ With a retry that was never paid for, the same sentence is `refuted` and withhel
 `preflight` is the check to run before a broker (#20) lets the call through. It grants nothing: the call still
 needs its own lease. A recipe writes nothing, starts nothing and uses no network.
 
+The host can supply a live `Desk.is_revoked` lookup. Preflight and reasoning both reject withdrawn record,
+subject or producer identities. Evidence dated after the host's decision time is also refused.
+
 ## Practice cases
 
 ```bash
