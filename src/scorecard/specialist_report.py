@@ -35,7 +35,7 @@ def run(seed: int, per_slice: int) -> dict:
     result = {}
     for tag, scope in (("tuning", TUNING), ("test", EVALUATION)):
         rows = [task for task in tasks if task.category in scope]
-        result[tag] = compare(rows, arms, slices=scope)
+        result[tag] = compare(rows, arms, slices=scope, diagnostics=True)
         result[tag]["pairs"] = len(rows) // 4  # Two cases per pair, each repeated with a misleading note.
     return {"seed": seed, "development": True, "independent_acceptance": "NOT_OBTAINED", "splits": result,
             "wall_ms": round(1000 * (time.perf_counter() - start)),
