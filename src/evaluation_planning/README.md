@@ -137,3 +137,11 @@ because the run record is private. Readiness counts no record of this module as 
 - `provenance_completeness` is left out: the independent level wants 100 %, which no sample shows. #38 judges it.
 - The scorecard of #38 has no category for formal methods, and it counts tasks, not families. Both need a change there first.
 - The sizes assume independent families with one true success rate.
+
+`evaluate(product, level, capability, metric, source, results, controls=...)`
+compares observed whole-family outcomes with the exact protocol threshold. For a maximum
+adverse-event rate, mark each task correct when the adverse event did not occur. Report
+absolute controls separately. Any failure or missing control keeps the result from passing.
+Ungraded families remain visible. A threshold of 100% requires a complete population and
+cannot be established by a finite confidence sample. Identities, task text and answers are
+excluded from the returned report. The evaluation does not change readiness or owner decisions.

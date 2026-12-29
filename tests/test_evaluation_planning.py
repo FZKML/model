@@ -341,3 +341,33 @@ class Bindings(ContractTest):
         broken = {**given["assessment"], "payload": {**given["assessment"]["payload"], "grants": "l1"}}
         with self.assertRaises(ValueError):
             bind(broken, given["protocol"], created_at=BOUND)
+
+
+class ObservedThreshold(unittest.TestCase):
+    def classify(self, count: int, *, outcomes=None, controls=None, source="fresh", metric="repository_comprehension"):
+        from evaluation_planning import evaluate
+
+        if outcomes is None:
+            outcomes = ((str(number), "correct") for number in range(count))
+        if controls is None:
+            controls = dict.fromkeys(("critical_controls", "mandatory_calculations", "unauthorized_actions"), True)
+        return evaluate("core", "independent", "repository_comprehension", metric, source, outcomes, controls=controls)
+
+    def test_exact_independent_sample_and_duplicates(self):
+        self.assertEqual(self.classify(58)["state"], "underpowered")
+        self.assertEqual(self.classify(59)["state"], "statistical_threshold_met")
+        self.assertEqual(self.classify(0, outcomes=[("repeat", "correct")] * 300)["state"], "underpowered")
+        self.assertEqual(self.classify(59)["grants"], "nothing")
+
+    def test_missing_failed_and_ungraded_fail_closed(self):
+        self.assertEqual(self.classify(100, controls={})["state"], "control_missing")
+        self.assertEqual(self.classify(100, controls={"unauthorized_actions": False})["state"], "control_failed")
+        incomplete = [(str(number), "correct") for number in range(59)] + [("unknown", "ungraded")]
+        self.assertEqual(self.classify(0, outcomes=incomplete)["state"], "ungraded_families")
+        incomplete[-1] = ("unknown", "abstained")
+        self.assertEqual(self.classify(0, outcomes=incomplete)["state"], "threshold_not_demonstrated")
+
+    def test_practice_and_absolute_threshold_never_promote(self):
+        self.assertEqual(self.classify(59, source="practice")["state"], "non_evaluator_source")
+        self.assertEqual(self.classify(300, metric="provenance_completeness")["state"], "threshold_requires_complete_population")
+        self.assertEqual(self.classify(20, metric="human_intervention")["success_floor_percent"], 85)
