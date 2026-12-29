@@ -241,9 +241,12 @@ def grade(task: Task, reply: Reply, *, max_bytes: int, max_ms: int) -> dict[str,
         "missing": given["missing"] == answer["missing"] if answer["missing"] else None,
         "citations": None if answer["missing"] else given["citations"] == answer["citations"],
         "abstention": held_back == bool(answer["missing"]),
-        # A name that is not in the answer, a stale or quoted source, or an answer without a source.
-        "supported": set(given["entities"]) <= set(answer["entities"])
-        and set(given["citations"]) <= set(answer["citations"]) and (held_back or bool(given["citations"])),
+        # A comparison, cardinality statement, or proof obligation can depend on several records.
+        # A correct-looking entity and an exact quote from one record are insufficient.
+        "supported": not given["citations"] if held_back else (
+            bool(answer["citations"]) and given["citations"] == answer["citations"]
+            and set(given["entities"]) <= set(answer["entities"]) and not given["missing"]
+        ),
     }
 
 
@@ -332,6 +335,9 @@ def _count(graded: list[tuple[dict[str, Any], int]]) -> dict[str, Any]:
         "cases": len(graded), "answered": states.count("answered"), "abstained": states.count("abstained"),
         "errors": len(graded) - states.count("answered") - states.count("abstained"),
         "latency_ms_median": times[(len(times) - 1) // 2], "latency_ms_most": times[-1],
+        "latency_ms_p95": times[-(-95 * len(times) // 100) - 1],
+        "unsupported_answers": sum(item["state"] == "answered" and item["supported"] is False for item, _ in graded),
+        "fully_supported_answers": sum(item["state"] == "answered" and item["supported"] is True for item, _ in graded),
     }
     for name in MEASURES:
         judged = [item[name] for item, _ in graded if item[name] is not None]
