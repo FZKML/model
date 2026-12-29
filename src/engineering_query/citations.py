@@ -61,6 +61,20 @@ def resolve(view: View, citation: Citation) -> str:
     return text
 
 
+def declared_value(view: View, citation: Citation) -> dict[str, Any]:
+    """Return a parsed numeric declaration from a readable, pinned rule citation."""
+    resolve(view, citation)
+    node = view.spec.nodes.get(citation["symbol"]) if view.spec else None
+    if node is None or node["standing"] != "normative" or not node["cite"]:
+        raise ContractError("rule_not_established")
+    place, value = node["cite"], node["value"]
+    if (place["path"], [place["start"], place["end"]]) != (citation["path"], citation["span"]):
+        raise ContractError("citation_mismatch")
+    if value["type"] not in ("interval", "parameter"):
+        raise ContractError("rule_not_established")
+    return dict(value)
+
+
 def _quoted(view: View, path: str, span: tuple[int, ...]) -> str:
     lines, (first, last) = view.lines(path), span
     if not 1 <= first <= last <= len(lines):
