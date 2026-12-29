@@ -38,6 +38,7 @@ class _Nothing:
         self.records.__class__ = _Scanning
         self.registry = Registry(self.records, engine.store)
         self.grants, self.current = _Forgetful(), _Forgetful()
+        self.withdrawals = _Forgetful()
 
 
 class Reference(RightsEngine):
