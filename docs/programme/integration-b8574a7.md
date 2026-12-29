@@ -73,7 +73,7 @@ cancelled after 10m06s. Both jobs on an even earlier head `56171c9b` were cancel
 [Separate merge run](https://github.com/FZKML/model/actions/runs/52297977583)
 
 #231 changed the job limit from 10 to 20 minutes and did not change the command. The pinned main push ran
-the offline command in 6m33s on Python 3.11 and 5m56s on 3.13. These jobs cover a different tree and cannot
+the offline command in 6m31s on Python 3.11 and 5m52s on 3.13. These jobs cover a different tree and cannot
 isolate a performance regression on the earlier branch. They show that the pinned tree completes within the
 original limit on both GitHub runners. No expiry metadata was supplied for the retained checks.
 [Pinned main CI](https://github.com/FZKML/model/actions/runs/52408042116)
