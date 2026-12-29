@@ -101,3 +101,27 @@ each time a result is relied on.
 - The SBOM and provenance files are identified, not interpreted.
 - A base model is pinned by digest, but its own attestation is not checked again here.
 - Results also depend on hardware, which the build digest does not cover (#31).
+
+### Offline pilot preflight (#162)
+
+Call `model_manifest.pilot.preflight` with a sealed candidate record, a route
+(`generalist` or `coding`), an explicit UTC time and policy epoch, and optional
+`Material`. The no-material form reports the gaps in a nomination. Material
+includes the original manifest and signed attestation, governance qualification,
+live rights decisions, runtime lock, host and layout records, expected gateway
+identity, and a deadline. Use the existing manifest verifier to supply the
+registered sources, evaluated datasets and pinned dependency-lock bytes. The
+first pilot preflight compares unconverted files. A converted build requires
+its own provenance and qualification.
+
+The sealed report distinguishes unresolved evidence from rejected evidence.
+It pins the verified records and digests for the count/generation identity and
+engine lock. Only a complete synthetic case can produce `REHEARSAL_ONLY`.
+`rehearse` checks a recorded count and response against that pinned identity
+and reports only fixed reasons and numeric usage. The real entry point
+`run_local` refuses all calls. The owner has to authorize a separate local
+gateway change under #19 after intake approval and the host review under #22.
+No permission survives a change in rights, runtime, artifact, host or expiry.
+
+Run the offline readiness regressions with
+`python3 tools/run_tests.py test_model_pilot test_model_manifest test_model_candidate`.
