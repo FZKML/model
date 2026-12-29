@@ -75,6 +75,8 @@ class Limits:
     ranking_bytes: int = 8 << 20
     packs: int = 4096
     """Packs that can still be exported. Older ones are refused with ``unknown_pack``."""
+    traces: int = 4096
+    """Recent governance traces retained by the service."""
 
 
 @dataclass
@@ -112,8 +114,15 @@ class Service:
     _partitions: Bounded[Reader, _Partition] = field(init=False, repr=False)
     _issued: Bounded[str, tuple[str, ...]] = field(init=False, repr=False)
     _epoch: int | None = field(init=False, default=None)
+    _serial: int = field(init=False)
+    _ranking_hits: int = field(init=False, default=0)
+    _ranking_misses: int = field(init=False, default=0)
 
     def __post_init__(self) -> None:
+        if self.limits.traces < 0:
+            raise ContractError("invalid_limit")
+        self._serial = len(self.traces)
+        del self.traces[:max(0, len(self.traces) - self.limits.traces)]
         self._cache = Bounded(self.limits.rankings, self.limits.ranking_bytes)
         self._partitions = Bounded(self.limits.indexes, self.limits.index_bytes)
         self._issued = Bounded(self.limits.packs, self.limits.packs)
@@ -260,10 +269,13 @@ class Service:
         key = reader, text, query.limit, query.lexical_only
         found = self._cache.get(key)
         if found is None:
+            self._ranking_misses += 1
             reach = self._reach(projects, sources, lapsed) if partition.postings is None else None
             found = self._rank(query, partition.postings, reach)
             size = 600 + 2 * sum(map(len, projects)) + sum(120 + len(row[0]) for row in found[0])
             self._cache.put(key, found, size)
+        else:
+            self._ranking_hits += 1
         return found
 
     def _reach(self, projects: Iterable[str], sources: frozenset[str], lapsed: frozenset[str]) -> set[str]:
@@ -344,7 +356,8 @@ class Service:
             "rankings": len(self._cache), "ranking_bytes": self._cache.used, "rankings_evicted": self._cache.evicted,
             "indexes": len(self._partitions), "index_bytes": self._partitions.used,
             "indexes_evicted": self._partitions.evicted, "packs": len(self._issued),
-            "word_bytes": self.corpus.words.used,
+            "word_bytes": self.corpus.words.used, "traces": len(self.traces),
+            "ranking_hits": self._ranking_hits, "ranking_misses": self._ranking_misses,
         }
 
     # Context
@@ -372,7 +385,7 @@ class Service:
         shown = {item["citation"]["repository"] for item in passages}
         record = seal(
             kind="context.pack",
-            subject_id=f"context:pack:{len(self.traces) + 1}",
+            subject_id=f"context:pack:{self._serial + 1}",
             payload={
                 **self._described(),
                 "question": sha256(query.text.encode()),
@@ -442,10 +455,13 @@ class Service:
         self, access: Access, query: Query, steps: list[dict[str, Any]], pack: Record, now: str
     ) -> None:
         decision = pack["envelope"]["decision"]
+        self._serial += 1
+        if not self.limits.traces:
+            return
         self.traces.append(
             seal(
                 kind="context.trace",
-                subject_id=f"context:trace:{len(self.traces) + 1}",
+                subject_id=f"context:trace:{self._serial}",
                 payload={
                     "schema_version": self._described()["schema_version"],
                     "question": sha256(query.text.encode()),
@@ -461,6 +477,8 @@ class Service:
                 reasons=decision["reasons"],
             )
         )
+        if len(self.traces) > self.limits.traces:
+            del self.traces[0]
 
 
 class Changed(Exception):
