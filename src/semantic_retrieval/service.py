@@ -127,6 +127,11 @@ class SemanticService(Service):
             self._start("lexical")
             self._about["downgraded"].append("lexical_anchor_missing")
             return found, enough
+        if self.settings.lexical_anchor and sum(len(self.corpus.chunks[key].text) for key, _, _ in found) > query.max_characters:
+            # The downstream character packer is order-dependent if it has to drop anything.
+            self._start("lexical")
+            self._about["downgraded"].append("lexical_context_budget")
+            return found, enough
         epoch = access.epoch
         reach = self._reach(reader[-1], frozenset(allowed), lapsed)
         try:

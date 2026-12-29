@@ -582,6 +582,15 @@ class CalibratedRouting(ContractTest):
         guarded = world.ask(asked)
         self.assertEqual(sorted(places(lexical)), sorted(places(guarded)))
 
+    def test_character_budget_cannot_change_guarded_context(self) -> None:
+        world = World(settings=replace(LOW, lexical_anchor=True))
+        asked = "What does the crane lift at the quay?"
+        past = world.ask(asked, lexical_only=True, max_characters=50)
+        guarded = world.ask(asked, max_characters=50)
+        self.assertEqual(past["payload"]["passages"], guarded["payload"]["passages"])
+        self.assertEqual(about(guarded), ("lexical", ["lexical_context_budget"]))
+        self.assertEqual(world.embedder.seen, [])
+
     def test_family_split_and_near_duplicate_guard(self) -> None:
         from semantic_retrieval.families import check_split, suites
 
