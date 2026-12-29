@@ -10,6 +10,7 @@ from retrieval.bounded import Bounded
 from retrieval.service import Changed, Permit, Reader
 
 from .fusion import CONFIDENCE, Graph, choose, expand, reciprocal
+from .hints import Hints
 from .provider import Answer, Embedder, Model, Reranker, Unavailable, admit
 from .vectors import ONE, Partition, Vector, checked
 
@@ -66,6 +67,8 @@ class SemanticService(Service):
     reranker: Reranker | None = None
     settings: Settings = Settings()
     graph: Graph = field(default_factory=Graph)
+    hints: Hints | None = None
+    _counterevidence: list[tuple[str, str]] = field(init=False, repr=False)
     _vectors: Bounded[Reader, Partition] = field(init=False, repr=False)
     _models: dict[str, Model] = field(init=False, repr=False)
     _about: dict[str, Any] = field(init=False, repr=False)
@@ -90,6 +93,7 @@ class SemanticService(Service):
     # What the pack says about the search
 
     def _start(self, mode: str) -> None:
+        self._counterevidence = []
         self._about = {"requested": self.settings.mode, "used": mode, "downgraded": [], "models": []}
 
     def _described(self) -> dict[str, Any]:
@@ -146,6 +150,15 @@ class SemanticService(Service):
             return [], False
         ranked = self._reranked(access, query, ranked, permitted, now)
         chunks = self.corpus.chunks
+        if self.hints is not None:
+            exportable = access.permitted("rag", {chunks[key].identity for key in reach}, now)
+            if any(key not in chunks for key in ranked):
+                raise Changed
+            permitted_keys = {key for key in reach if key in chunks and chunks[key].identity in exportable}
+            ranked, self._counterevidence = self.hints.order(query.text, ranked, chunks, permitted_keys)
+            # Include pairs ahead of incidental neighbours. Selection still applies the normal budget.
+            priority = dict.fromkeys(key for pair in self._counterevidence for key in pair)
+            ranked = list(dict.fromkeys([*priority, *ranked]))
         extra = expand(
             ranked[:3], self.corpus, self.graph, reach, limit=self.settings.neighbours,
             least=self.settings.least_confidence, classes=self.settings.neighbour_classes,
@@ -158,11 +171,32 @@ class SemanticService(Service):
             raise Changed  # A vector or a text that took part may no longer be used that way.
         rows = [(key, scores.get(key, 0), how.get(key, "graph")) for key in kept]
         names_match = bool(rows) and self._names_found(query, kept)
+        if self._counterevidence and not self._paired(kept):
+            return [], False
         if self.settings.lexical_anchor and (not names_match or set(kept) != {key for key, _, _ in found}):
             self._start("lexical")
             self._about["downgraded"].append("evidence_set_changed")
             return found, enough
         return rows, names_match
+
+    def _paired(self, keys: Collection[str]) -> bool:
+        return all(left in keys and right in keys for left, right in self._counterevidence)
+
+    def _pack(
+        self, access: Access, query: Query, rows: list[tuple[str, int, str]], used: list[dict[str, str]],
+        now: str, reason: str,
+    ) -> Record:
+        if rows and self._counterevidence:
+            # Use the same character budget as Service, after its final permissions filtered the candidate rows.
+            room, chosen = query.max_characters, set()
+            for key, _, _ in rows:
+                size = len(self.corpus.chunks[key].text)
+                if size <= room:
+                    room -= size
+                    chosen.add(key)
+            if not self._paired(chosen):
+                return super()._pack(access, query, [], [], now, "counterevidence_unavailable")
+        return super()._pack(access, query, rows, used, now, reason)
 
     def _near(
         self, access: Access, query: Query, reader: Reader, reach: set[str], permitted: Permit, now: str
