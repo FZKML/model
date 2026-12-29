@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from fzkml_common import Record, canonical
+from fzkml_common import ContractError, Record, canonical
 from policy import RightsEngine
 from policy.engine import MAX_BATCH
 from policy.snapshot import VerifiedReader
+from retrieval import Access
 from retrieval_support import OPEN, SECRET, Desk, paths
 from rights_reference import Reference, reason
 from rights_scenario import Story, tally
@@ -143,6 +144,19 @@ class Batch(ContractTest):
         self.world.store.stop("synthetic")
         self.assertEqual(self.ask(uses), ["stopped"] * 4)
 
+    def test_access_checks_each_boundary_after_a_withdrawal(self) -> None:
+        ready = self.each()
+        identities = [identity for _, identity in ready]
+        access = Access(self.world.engine, READER, "internal_research", "organization", [record for record, _ in ready])
+        self.assertEqual(set(access.permitted("retrieval", identities, T1)), set(identities))
+        self.world.withdraw(self.files[0], self.grants[0])
+        # A caller's stale hints cannot short-circuit the held boundary.
+        with mock.patch.object(access, "permitted", return_value=dict.fromkeys(identities, "stale")), \
+                self.assertRaisesRegex(ContractError, "context_not_permitted"):
+            with access.hold(("retrieval",), identities, T1):
+                self.fail("withdrew one of the held sources")
+        self.assertEqual(set(access.permitted("retrieval", identities, T1)), set(identities[1:]))
+
     def test_size_is_bounded(self) -> None:
         use = (self.decide(*self.files), subject(self.files[0]))
         self.assertEqual(self.ask([]), [])
@@ -232,6 +246,17 @@ class Reading(ContractTest):
             self.assertEqual(self.engine.refusals([(allowed, subject(self.file))], **USE), ["digest_mismatch"])
         self.alter('"status":"disputed"', '"status":"active"')
         self.assertEqual(self.decide(), "rights_verified")
+
+    def test_a_returned_record_cannot_change_cached_decision_bytes(self) -> None:
+        decision = self.engine.decide(self.world.ask(self.file), T1)
+        use = (decision, subject(self.file))
+        with self.engine.using(decision, identity=use[1], **USE) as returned:
+            returned["payload"]["allowed"] = False
+        self.assertEqual(self.engine.refusals([use], **USE), [None])
+        self.assertGreater(self.engine._decision_reader.hits, 0)
+        edited = copy(decision)
+        edited["payload"]["allowed"] = 1  # Python equality is too weak for JSON values.
+        self.assertEqual(self.engine.refusals([(edited, use[1])], **USE), ["unknown_decision"])
 
     def test_it_is_bounded_and_forgets_the_oldest_use(self) -> None:
         reader = VerifiedReader(self.world.store.records.reader)
