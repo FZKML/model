@@ -140,7 +140,7 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 
 | Mode | What is shown |
 |---|---|
-| `answered` | Statements, each with quotes, file and lines. The reason is `quotes_match` |
+| `answered` | Statements, each with quotes, file and lines. The reason is `quotes_match` or `typed_support_checked` |
 | `retrieval_only` | What was found, marked as not answered by a model. Only if the question asked for this fallback |
 | `abstained` | Only the reason |
 
@@ -157,12 +157,59 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `model_abstained` | The model said that the passages do not answer the question |
 | `unknown_passage`, `quote_mismatch`, `quote_too_short` | A quote cannot be found where it is said to stand |
 | `statement_beyond_quote` | A number, or a name written like code, that is not in the statement's own quotes |
+| `statement_contradicted`, `statement_insufficient` | A typed statement conflicts with its inputs or cannot be established. The gateway abstains |
 | `unexpected_tool` | A tool was proposed. None is offered here, and none is run |
 
 Any other reason comes unchanged from `engineering_query`, the trust gate, the broker or the gateway.
 
-**A quote that matches is not support.** It shows that the words stand there. Whether the statement follows from them
-is not judged, so every record says `support: not_checked`. "There is no limit of 64" passes with the quote `limit(64)`.
+### Typed statement support (#233)
+
+The version 1.0 reply stays readable, and its replay still marks support `not_checked`. Set
+`Session.typed_statements` to advertise [reply 1.1](../../schemas/inference/statements-1.1.0.json).
+It accepts literal quotations, unverified prose, or a structured claim with no provider-written sentence.
+One incorrect or insufficient typed claim withholds the answer. The receipt captures that decision.
+
+| Statement | Authority for the result |
+|---|---|
+| Quotation | The characters are at the cited location |
+| Unverified interpretation | The provider's prose with checked quotations |
+| Verified fact | Pinned query metadata or a parsed normative declaration at the cited location |
+| Deterministic conclusion | The current result of a bound #170 recipe, including its scope and checker assumptions |
+| Contradicted | A checked value disagrees, or the bound recipe refutes or disputes the claim |
+| Insufficient evidence | The inputs cannot establish the exact claim |
+
+Built-in facts cover an indexed definition, its build activation, a Core-to-OS dependency pin's alignment,
+and a parsed interval or parameter. Fact claims cite complete passages. A numeric declaration keeps its
+value, units and stage. A dependency claim names the compared repository and its requested commit.
+A matching dependency pin establishes revision alignment and an interval establishes what the pinned
+specification declares.
+
+A host may register a `RecipeBinding` for the signed-in session. It supplies a sealed #170 proposal and
+the evidence desk. Its mapping ties every proposal input digest to a pin over the exact authorized
+quote, repository, revision, path, blob and line range. An offer is advertised only when all of its
+complete cited passages fit in the prompt. The model selects an offer using its digest. The gateway
+revalidates the query, checks the exact source pin and checker subject revision, and runs the existing
+recipe while the rights are held. Withdrawn records, unsupported predicates, contradictory results and
+missing checker assumptions withhold the typed statement. The displayed sentence is rendered from the
+verified claim and scope.
+
+[Replay 1.1](../../schemas/inference/answer-1.1.0.json) binds the claim, scope, evidence and checker
+by digest. It records the verification outcome and the elapsed typed-check time. It keeps the legacy
+receipt unchanged when no typed verification ran. Results retain producer-only status.
+
+The public Core reference describes an exact synthetic three-client round, arithmetic conformance,
+a candidate proof backend and synthetic privacy accounting. The OS reference describes pinned imports
+from Core and distinguishes the QEMU stub harness from a hardware result. The gateway's synthetic
+tests exercise those scope distinctions and use the registered #170 checkers. Neither reference
+repository is needed at runtime.
+[Core reference at d36ba11](https://github.com/FZKML/fzkml/blob/d36ba11e0034812ae62791ea96c609a1b80c79cc/README.md)
+[OS reference at d3dd0d5](https://github.com/FZKML/fzkml-os/blob/d3dd0d56a4e8dd07b4abb4d45cde3720b030bacc/README.md)
+
+To see a typed fact with the offline mock:
+
+```bash
+PYTHONPATH=src python3 -m gateway ask --typed src/gateway/examples/question.json
+```
 
 [`inference.answer`](../../schemas/inference/answer-1.0.0.json) is kept for replay: digests of question, evidence,
 passages, statements and reply, the model's build, tokens and times. It has no text, repository or path. The same

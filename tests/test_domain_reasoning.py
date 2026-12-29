@@ -111,6 +111,23 @@ class Drafts(ContractTest):
 
 
 class Findings(ContractTest):
+    def test_evidence_withdrawn_after_preflight_never_reaches_a_checker(self) -> None:
+        case = pick("differential_privacy", "both-attempts-paid")
+        key = case.evidence["case"][0]["envelope"]["digest"]
+        withdrawn: set[str] = set()
+        desk = replace(case.desk, is_revoked=withdrawn.__contains__)
+        self.assertEqual(preflight(case.proposal, desk), [])
+        withdrawn.add(key)
+        self.assertEqual(preflight(case.proposal, desk), ["evidence_withdrawn"])
+        with patch("domain_reasoning.engine._gather") as gather:
+            self.refused("proposal_refused", reason, case.proposal, desk)
+        gather.assert_not_called()
+
+    def test_a_future_record_is_not_current_evidence(self) -> None:
+        case = pick("differential_privacy", "both-attempts-paid")
+        desk = replace(case.desk, now="2020-01-01T00:00:00Z")
+        self.assertEqual(preflight(case.proposal, desk), ["evidence_from_future"])
+
     def test_no_claim_can_ever_pass(self) -> None:
         for family, name in (("rust_safety", "reviewed"), ("native_parity", "equal"), ("kernel_isolation", "control-held")):
             finding = verify(pick(family, name).finding())
