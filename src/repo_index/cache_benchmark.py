@@ -78,6 +78,9 @@ def step(name: str, count: int, path: str) -> dict[str, Any]:
         "index": index.digest,
     }
     if name != "clean":
+        counts = cache.counts()
+        hits, misses = counts["hits"], counts["misses"]
+        row.update(hits=hits, misses=misses, hit_rate=round(hits / (hits + misses), 6) if hits + misses else None)
         row["disk_mb"] = round(Path(path).stat().st_size / 1e6, 1)
     return row
 
