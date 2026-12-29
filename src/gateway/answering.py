@@ -5,7 +5,7 @@
 """
 
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -22,7 +22,10 @@ from .adapters import TokenCounter
 from .gateway import REQUEST, Gateway, Result
 from .messages import Message, messages_digest
 from .provider import Call
+from .statements import CONFLICTS as _CONFLICTS
+from .statements import STALE as _STALE
 from .statements import Passage, Statement, read_statements
+from .verification import RecipeBinding, check_statement, recipe_offers
 
 QUESTION = "inference/question-1.0.0.json"
 ANSWER = "inference.answer"
@@ -33,14 +36,15 @@ INSTRUCTIONS = (
     '[{"passage": "p1", "text": "..."}]}]}. Every statement needs at least one quote, copied exactly from the '
     "passage it names. If the passages do not answer the question, set insufficient to true and give no statement."
 )
-_CONFLICTS = {
-    "claim_contradicted", "conflicting_evidence", "contradicted", "contradiction_recorded", "contradicts",
-    "pins_disagree",
-}
-_STALE = {
-    "dependency_not_live", "evidence_expired", "evidence_withdrawn", "gone", "obligation_stale", "place_changed",
-    "stale", "stale_dependency", "superseded",
-}
+TYPED_INSTRUCTIONS = INSTRUCTIONS + (
+    ' You may instead use schema_version "1.1.0". Each statement then contains either text or a typed claim '
+    'alongside its quotes. Claim fields are subject (repository, revision, id, evidence_revision), predicate, value, unit, '
+    'assumptions, and basis. The subject uses the cited repository, commit and symbol. For indexed_definition, '
+    'build_activation, dependency_alignment, declared_parameter or declared_interval, set basis and '
+    'evidence_revision to null. '
+    'Cite the complete passage for a factual statement. A provided recipe offer can be copied as a typed claim '
+    'with complete quotes from its listed passages. Use an interpretation or abstain when no check applies.'
+)
 _USABLE = {
     # Symbols, and how sure a link between two of them is.
     "activation_changed", "active", "added", "ambiguous", "changed", "deleted", "inactive", "name_only", "rebound",
@@ -58,7 +62,10 @@ _USABLE = {
 """May go before a model, which is told the state, as the reader is. A state that is on no list ends the question."""
 _ABOUT_CHANGE = {"changes", "gaps", "regression"}
 """Here a stale rule is what was asked for."""
-_NEVER_SHOWN = {"citation_mismatch", "evidence_conflicts", "evidence_stale", "evidence_state_unknown", "stale_answer"}
+_NEVER_SHOWN = {
+    "citation_mismatch", "evidence_conflicts", "evidence_stale", "evidence_state_unknown", "stale_answer",
+    "statement_contradicted", "statement_insufficient",
+}
 _LEAST = ("definition", "claim", "rule", "before", "after")
 """An answer without the first of these would be about something else."""
 _CLASS = "internal"
@@ -86,6 +93,8 @@ class Session:
     counter: TokenCounter
     """Counts here, before any provider may see the prompt. It must fit the pinned tokenizer and template."""
     model: tuple[Record, Any, Any] | None = None
+    typed_statements: bool = False
+    recipes: Mapping[str, RecipeBinding] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True)
@@ -116,6 +125,7 @@ class _Work:
     left_out: int = 0
     result: Result | None = None
     limits: tuple[int, int] = (0, 0)
+    verification: list[dict[str, Any]] = field(default_factory=list)
 
     @contextmanager
     def stage(self, name: str) -> Iterator[None]:
@@ -230,7 +240,8 @@ class Answerer:
         most = question["max_output_tokens"]
         room = min(question["max_input_tokens"], allowed["context_tokens"] - most)
         head = (
-            Message("system", INSTRUCTIONS, Label("public", trusted=True)),
+            Message("system", TYPED_INSTRUCTIONS if session.typed_statements else INSTRUCTIONS,
+                    Label("public", trusted=True)),
             Message("user", _task(question["query"], work.evidence), Label(_CLASS, trusted=False)),
         )
 
@@ -246,6 +257,11 @@ class Answerer:
             elif not kept or set(passage.roles) & set(_LEAST):
                 # Without its main subject the rest would mislead.
                 raise ContractError("evidence_too_large")
+        if session.typed_statements and session.recipes:
+            for offer in recipe_offers(session.recipes, kept):
+                message = Message("user", canonical({"recipe_offer": offer}).decode(), Label(_CLASS, trusted=False))
+                if count([*messages, message]) <= room:
+                    messages.append(message)
         work.left_out = len(work.passages) - len(kept)
         work.passages = tuple(kept)
         work.limits = count(messages), most
@@ -300,13 +316,33 @@ class Answerer:
         """Ask for the evidence again, and let go of the rights only once the answer is made."""
         access, evidence, now = session.access, work.evidence, self.gateway.clock()
         assert evidence is not None
-        self.engine.check(access, question["query"], evidence, now)
+        typed = any(item.claim is not None for item in statements)
+        if not typed:
+            self.engine.check(access, question["query"], evidence, now)
         shown = {quote.passage.source for item in statements for quote in item.quotes}
         shown |= {item.source for item in work.passages} if mode == "retrieval_only" else set()
         with access.hold(NEEDS["local_model"], shown, now):
+            if typed:
+                # The rights and revocation state used by typed verification stay held through rendering.
+                self.engine.check(access, question["query"], evidence, now)
             for passage in work.passages:
                 if self._text(dict(passage.citation)) != passage.text:
                     raise ContractError("citation_mismatch")
+            if typed:
+                with work.stage("statement_support"):
+                    checked = []
+                    for item in statements:
+                        if item.claim is not None:
+                            item, trace = check_statement(
+                                item, evidence, self.engine.workspace, session.recipes, now,
+                                access.engine.store.is_revoked,
+                            )
+                            work.verification.append(trace)
+                            if trace["status"] in ("contradicted", "insufficient_evidence"):
+                                raise ContractError(trace["reason"])
+                        checked.append(item)
+                    statements = tuple(checked)
+                reason = "typed_support_checked"
             record = self._record(question, work, mode, reason, statements, now)
             return Answer(record, statements, work.passages if mode == "retrieval_only" else (), _findings(evidence))
 
@@ -333,13 +369,24 @@ class Answerer:
         asked = None if question is None else sha256(canonical(question))
         provider = sum(result.seconds.get(name, 0.0) for name in ("count", "generate")) if result else 0.0
         stages = {name: round(1000 * work.stages.get(name, 0.0)) for name in ("retrieve", "pack", "infer")}
+        typed = bool(work.verification)
+        if typed:
+            stages["statement_support"] = round(1000 * work.stages.get("statement_support", 0.0))
+        checks = iter(work.verification)
+        rows = [
+            {"text": sha256(item.text.encode()), "quotes": [quote.digest() for quote in item.quotes],
+             "quotes_match": True, "support": next(checks)["status"] if item.claim is not None
+             else item.quoted_support if typed else "not_checked"}
+            for item in statements
+        ]
         inputs = [reference("evidence", evidence)] if evidence else []
         ledger = self.gateway.ledger
         with ledger.transaction():
             record = seal(
                 kind=ANSWER, subject_id=f"inference:answer:{ledger.count(ANSWER) + 1}",
                 payload={
-                    "schema_version": "1.0.0", "mode": mode, "reason": reason, "question": asked,
+                    "schema_version": "1.1.0" if typed else "1.0.0",
+                    "mode": mode, "reason": reason, "question": asked,
                     "evidence": evidence["envelope"]["subject"]["digest"] if evidence else None,
                     "passages": [
                         {"source": item.source, "lines": item.citation["lines"], "span": list(item.citation["span"])}
@@ -355,11 +402,8 @@ class Answerer:
                         "prompt_limit": work.limits[0], "output_limit": work.limits[1],
                         "used": receipt["usage"] if receipt else None,
                     },
-                    "statements": [
-                        {"text": sha256(item.text.encode()), "quotes": [quote.digest() for quote in item.quotes],
-                         "quotes_match": True, "support": "not_checked"}
-                        for item in statements
-                    ],
+                    "statements": rows,
+                    **({"verification": work.verification} if typed else {}),
                     "milliseconds": {
                         **stages, "provider": round(1000 * provider),
                         "total": round(1000 * (time.perf_counter() - work.began)),

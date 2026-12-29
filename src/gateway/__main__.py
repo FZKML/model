@@ -7,6 +7,7 @@
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -32,14 +33,17 @@ def _states(passage: Passage) -> str:
 def lines(answer: Answer) -> list[str]:
     """What a reader sees. The mode comes first, so that found text is not taken for an answer."""
     shown = [f"{answer.mode}: {answer.reason}"]
-    for statement in answer.statements:
-        shown.append(f"- {_plain(statement.text)}")
+    receipts = answer.record["payload"]["statements"]
+    for statement, row in zip(answer.statements, receipts, strict=True):
+        state = row["support"]
+        label = f"[{state.replace('_', ' ')}] " if state != "not_checked" else ""
+        shown.append(f"- {label}{_plain(statement.text)}")
         for quote in statement.quotes:
             cited = quote.passage.citation
             at = f"{cited['repository']}@{cited['commit']} {cited['path']}:{quote.lines[0]}-{quote.lines[1]}"
             shown.append(f"    {_plain(at)}{_states(quote.passage)}")
             shown += [f"    | {_plain(line)}" for line in quote.text.split("\n")]
-    if answer.statements:
+    if answer.statements and answer.record["payload"]["schema_version"] == "1.0.0":
         shown.append("Each quote stands at its place. Whether a statement follows from its quotes was not checked.")
     if answer.passages:
         shown.append("No model answered. These passages were found, and nobody has read them for you:")
@@ -99,7 +103,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         prog="gateway", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("ask").add_argument("question", type=Path)
+    ask = commands.add_parser("ask")
+    ask.add_argument("question", type=Path)
+    ask.add_argument("--typed", action="store_true", help="show a typed indexed-definition example")
     commands.add_parser("demo")
     options = parser.parse_args()
     if options.command == "demo":
@@ -108,7 +114,7 @@ def main() -> int:
     try:
         question = loads(options.question.read_bytes())
         desk = fresh()
-        answer = desk.answerer.answer(desk.session(), question)
+        answer = desk.answerer.answer(replace(desk.session(), typed_statements=options.typed), question)
     except ContractError as error:
         print(f"refused: {error.code}", file=sys.stderr)
         return 2

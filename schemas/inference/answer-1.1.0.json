@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/inference/answer-1.1.0.json",
+  "title": "Answer record with typed support for replay, version 1.1.0",
+  "description": "What an answer rested on, as digests. No question, passage, statement, repository or path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "reason",
+    "question",
+    "evidence",
+    "passages",
+    "passages_left_out",
+    "model",
+    "receipt",
+    "response_digest",
+    "tokens",
+    "statements",
+    "milliseconds",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "mode": {
+      "$ref": "answer-1.0.0.json#/properties/mode"
+    },
+    "reason": {
+      "$ref": "answer-1.0.0.json#/properties/reason"
+    },
+    "question": {
+      "$ref": "answer-1.0.0.json#/properties/question"
+    },
+    "evidence": {
+      "$ref": "answer-1.0.0.json#/properties/evidence"
+    },
+    "passages": {
+      "$ref": "answer-1.0.0.json#/properties/passages"
+    },
+    "passages_left_out": {
+      "$ref": "answer-1.0.0.json#/properties/passages_left_out"
+    },
+    "model": {
+      "$ref": "answer-1.0.0.json#/properties/model"
+    },
+    "receipt": {
+      "$ref": "answer-1.0.0.json#/properties/receipt"
+    },
+    "response_digest": {
+      "$ref": "answer-1.0.0.json#/properties/response_digest"
+    },
+    "tokens": {
+      "$ref": "answer-1.0.0.json#/properties/tokens"
+    },
+    "statements": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "quotes",
+          "quotes_match",
+          "support"
+        ],
+        "properties": {
+          "text": {
+            "$ref": "answer-1.0.0.json#/properties/statements/items/properties/text"
+          },
+          "quotes": {
+            "$ref": "answer-1.0.0.json#/properties/statements/items/properties/quotes"
+          },
+          "quotes_match": {
+            "$ref": "answer-1.0.0.json#/properties/statements/items/properties/quotes_match"
+          },
+          "support": {
+            "enum": [
+              "quotation",
+              "unverified_interpretation",
+              "verified_fact",
+              "deterministic_conclusion",
+              "contradicted",
+              "insufficient_evidence"
+            ]
+          }
+        }
+      }
+    },
+    "milliseconds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retrieve",
+        "pack",
+        "infer",
+        "provider",
+        "total",
+        "statement_support"
+      ],
+      "properties": {
+        "retrieve": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "pack": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "infer": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "provider": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "total": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "statement_support": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      },
+      "description": "Not reproducible. Leave it out when comparing two runs."
+    },
+    "verification": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "scope",
+          "evidence",
+          "checker",
+          "finding",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "claim": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "scope": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "evidence": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "checker": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "finding": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "quotation",
+              "unverified_interpretation",
+              "verified_fact",
+              "deterministic_conclusion",
+              "contradicted",
+              "insufficient_evidence"
+            ]
+          },
+          "reason": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "answer-1.0.0.json#/allOf/0"
+    },
+    {
+      "$ref": "answer-1.0.0.json#/allOf/1"
+    }
+  ]
+}
