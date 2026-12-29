@@ -1,10 +1,11 @@
 """Synthetic development repositories with disjoint topics, wording and source revisions."""
 
 from collections.abc import Sequence
+from difflib import SequenceMatcher
 from random import Random
 
-from eval_isolation.similarity import near_duplicate, words
 from fzkml_common import ContractError
+from retrieval.rank import tokens
 
 from .quality import Item, NAMES
 
@@ -55,7 +56,10 @@ def check_split(tuning: Sequence[Item], evaluation: Sequence[Item]) -> None:
         item.id.rsplit(":", 1)[0] for item in evaluation
     }:
         raise ContractError("overlapping_families")
-    if any(words(a.text) == words(b.text) or near_duplicate(a.text, b.text) for a in tuning for b in evaluation):
+    left_words = [tokens(item.text) for item in tuning]
+    right_words = [tokens(item.text) for item in evaluation]
+    if any(SequenceMatcher(None, left, right, autojunk=False).ratio() >= 0.88
+           for left in left_words for right in right_words):
         raise ContractError("overlapping_wording")
 
 
