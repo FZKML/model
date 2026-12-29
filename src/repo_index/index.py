@@ -10,6 +10,7 @@ from fzkml_common import ContractError, canonical, sha256
 
 from . import facts as facts_module
 from .link import NAME_ONLY, Linker, digest
+from .rust import Declaration
 from .source import Source
 
 VERSION = "1.1.0"
@@ -60,6 +61,7 @@ class Outward:
     names: dict[str, frozenset[str]] = field(default_factory=dict)  # symbol key -> full paths
     crates: dict[tuple[str, str], list[dict]] = field(default_factory=dict)  # (package, alias)
     libraries: dict[str, str] = field(default_factory=dict)  # package -> library name
+    rust: dict[str, Declaration] = field(default_factory=dict)
 
 
 @dataclass
@@ -136,10 +138,37 @@ class Index:
             "tree": repo["tree"],
             "path": symbol["path"],
             "blob": symbol["blob"],
-            "span": symbol["span"],
+            "span": list(symbol["span"]),
             "symbol": key,
             "index": self.digest,
             "active": symbol["active"],
+        }
+
+    def rust_context(self, key: str) -> dict | None:
+        """Return source-derived Rust context for a key from a fresh build of this index."""
+        if self.document["extractor"] != facts_module.EXTRACTOR:
+            return None
+        declaration = self.outward.rust.get(key)
+        if declaration is None:
+            return None
+        symbol = self.symbols[key]
+        target = declaration.target
+        return {
+            "evidence": "static",
+            "definition": self.citation(key),
+            "kind": symbol["kind"],
+            "visibility": declaration.visibility,
+            "enclosing_modules": [
+                {"name": name, "visibility": visibility} for name, visibility in declaration.enclosing_modules
+            ],
+            "test": symbol["test"],
+            "cfg": list(symbol["cfg"]),
+            "target": {"crate": target.crate, "kind": target.kind, "root": target.root, "blob": target.blob,
+                       "features": list(target.features), "no_std": target.no_std},
+            "dependencies": [
+                {"kind": edge["kind"], "confidence": edge["confidence"], "target": self.citation(edge["target"])}
+                for edge in self.outgoing(key) if edge["kind"] != "contains"
+            ],
         }
 
 
@@ -189,7 +218,7 @@ def build(
                 "An edge shows a textual reference, not that the code runs or is correct.",
             ],
         },
-        Outward(linked.names, linked.crates, linked.libraries),
+        Outward(linked.names, linked.crates, linked.libraries, linked.rust_declarations),
     )
 
 
