@@ -125,3 +125,17 @@ No permission survives a change in rights, runtime, artifact, host or expiry.
 
 Run the offline readiness regressions with
 `python3 tools/run_tests.py test_model_pilot test_model_manifest test_model_candidate`.
+
+### Local build profile
+
+`describe_build` binds an original publisher nomination to the manifest,
+builder attestation, model configuration, and an exact runtime revision.
+It records the weight, tokenizer and template digests, the publisher's
+parameter count, and the declared memory requirements. The dependency
+lock is a digest-pinned JSON array with one unique row per dependency,
+sorted by name. Each row has `name`, `revision`, `digest` and `license`.
+Use the profile alongside the existing manifest and rights decisions.
+Declared hardware requirements describe the build. Host measurements,
+license and dependency approval, and authorization still require their
+respective owners. Converted models need separate manifests for their
+new weights and base provenance.
