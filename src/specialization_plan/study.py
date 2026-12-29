@@ -3,6 +3,8 @@
 from collections.abc import Mapping
 from typing import Any
 
+from fzkml_common import canonical, sha256
+
 DOMAINS = (
     "federated_learning", "zk_arithmetic", "privacy_accounting", "rust_no_std", "ci_evidence", "os_assurance", "cited_engineering",
 )
@@ -16,11 +18,21 @@ METRICS = {
 GATES = {"critical_controls", "mandatory_calculations", "unauthorized_actions"}
 
 
+def assignment_digest(split: Mapping[str, Any]) -> str:
+    """Pin the exact assignment, cutoff, seed, exclusions and custody status."""
+    return sha256(canonical(split))
+
+
 def gaps(study: Mapping[str, Any], split: Mapping[str, Any]) -> list[str]:
     """Everything that keeps the study from starting. **It is never empty**: permission is not given here."""
     found = {"owner_authorization_not_obtained", "independent_review_not_obtained", "custody_check_not_obtained"}
     if study["split"] is None or study["split"] != split["items_sha256"]:
         found.add("split_not_pinned")
+    if "split_assignment" in study:
+        if study["split_assignment"] != assignment_digest(split):
+            found.add("split_assignment_mismatch")
+    elif study.get("schema_version") == "1.1.0":
+        found.add("split_assignment_missing")
     for part in ("train", "validation", "test"):
         if not split[part]:
             found.add(f"no_{part}_items")
@@ -32,18 +44,24 @@ def gaps(study: Mapping[str, Any], split: Mapping[str, Any]) -> list[str]:
         found |= {f"unpinned:{name}:{pin}" for pin in _PINS if arm[pin] is None}
         if name in TRAINED:
             found |= {f"unpinned:{name}:{pin}" for pin in _ADAPTER_PINS if not arm[pin]}
+            settings = [setting["name"] for setting in (arm["hyperparameters"] or ())]
+            if len(set(settings)) != len(settings):
+                found.add(f"hyperparameter_repeated:{name}")
             # A LoRA or QLoRA adapter fits only the weights and the tokenizer that it was made for.
             for pin in ("base", "tokenizer"):
                 if arm[f"adapter_{pin}"] is not None and arm[f"adapter_{pin}"] != arm[pin]:
                     found.add(f"adapter_{pin}_mismatch:{name}")
         elif any(arm[pin] for pin in _ADAPTER_PINS):
             found.add(f"adapter_in_untrained_arm:{name}")
-    # Otherwise a difference could come from another base model, and not from the training.
-    if len({arm["base"] for arm in arms.values()}) > 1:
-        found.add("arms_differ_in_base")
+    # Match the serving dependencies so the comparison isolates the proposed intervention.
+    for pin in _PINS:
+        if len({arm[pin] for arm in arms.values() if arm[pin] is not None}) > 1:
+            found.add(f"arms_differ_in_{pin}")
     if len(study["seeds"]) < 3 or len(set(study["seeds"])) != len(study["seeds"]):
         found.add("too_few_seeds")
     metrics = {metric["name"] for metric in study["metrics"]}
+    if len(metrics) != len(study["metrics"]):
+        found.add("metric_repeated")
     found |= {f"metric_missing:{name}" for name in METRICS - metrics}
     found |= {f"margin_missing:{metric['name']}" for metric in study["metrics"] if metric["margin"] is None}
     found |= {f"gate_missing:{name}" for name in GATES - set(study["gates"])}

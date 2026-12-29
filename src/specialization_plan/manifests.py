@@ -6,7 +6,7 @@ from typing import Any
 from fzkml_common import ContractError, canonical, sha256
 
 from .split import Item, _plain
-from .study import _ADAPTER_PINS, _PINS, TRAINED
+from .study import _ADAPTER_PINS, _PINS, TRAINED, assignment_digest
 
 _FILES = {"adapter_model.safetensors", "adapter_config.json"}
 
@@ -59,6 +59,8 @@ def adapter_problems(adapter: Mapping[str, Any], study: Mapping[str, Any], split
         found.add("build_mismatch")
     if adapter["study_sha256"] != study_digest(study) or not adapter["items_sha256"] == study["split"] == split["items_sha256"]:
         found.add("plan_mismatch")
+    if "split_assignment" in study and study["split_assignment"] != assignment_digest(split):
+        found.add("split_assignment_mismatch")
     plan = next((row for row in study["arms"] if row["arm"] == adapter["arm"]), {})
     found |= {f"pin_mismatch:{pin}" for pin in (*_PINS, *_ADAPTER_PINS) if pin not in plan or adapter[pin] != plan[pin]}
     if adapter["seed"] not in study["seeds"]:
