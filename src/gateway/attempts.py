@@ -61,10 +61,13 @@ class Attempts:
             if any(item["payload"]["decision"] == payload["decision"] for item in earlier):
                 raise ContractError("capability_replayed")
             for item in earlier:
-                if item["payload"]["state"] in (*OPEN, "INDETERMINATE"):
-                    # It may have been answered. Asking again could be a second execution.
+                previous = item["payload"]
+                if previous["state"] in (*OPEN, "INDETERMINATE") or (
+                    previous["usage"] is None and (not previous["provider_stopped"] or previous["generation"] != "none")
+                ):
+                    # The prior call may still be running, or may already have generated a result.
                     raise ContractError("unresolved_attempt")
-                if item["payload"]["reason"] == "reply_accepted":
+                if previous["reason"] == "reply_accepted":
                     raise ContractError("already_answered")
             if len(earlier) >= 1000:
                 raise ContractError("too_many_attempts")
