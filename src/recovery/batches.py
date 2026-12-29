@@ -121,6 +121,8 @@ class History:
         `package` is the digest of the exact bytes the batch was read from. The same batch in another package that
         still stands is a second source for it. Withdrawn sources are refused.
         """
+        if any(screen(table) != "research" for table in batch.tables) or batch.digest != batch_digest(batch.namespace, batch.tables):
+            raise ContractError("batch_mismatch")
         source = self.sources.get(batch.digest, {"packages": [], "withdrawn": None})
         packages = sorted({*source["packages"], *([package] if package else [])})
         if package in self.refused or not self._stands({**source, "packages": packages}):
@@ -194,8 +196,12 @@ class History:
         history.batches = set(payload["batches"])
         history.conflicts = [dict(row) for row in payload["conflicts"]]
         for source in payload.get("sources", ()):
+            if source["batch"] in history.sources:
+                raise ContractError("source_repeated")
             history.sources[source["batch"]] = {"packages": sorted(source["packages"]), "withdrawn": source["withdrawn"]}
         history.refused = {row["package"]: row["reason"] for row in payload.get("refused", ())}
+        if len(history.refused) != len(payload.get("refused", ())):
+            raise ContractError("source_repeated")
         named = set().union(*history.support.values(), (row["batch"] for row in history.conflicts if "batch" in row))
         if not named <= history.sources.keys() <= history.batches:
             raise ContractError("unknown_source")  # a row rests on a batch that the record does not explain

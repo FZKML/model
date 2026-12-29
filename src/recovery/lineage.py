@@ -11,7 +11,7 @@ from .batches import BATCH_REASONS, History
 
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 STANDINGS = ("supported", "contested", "unsupported", "not_recorded")
-AVAILABLE = ("present", "changed", "unreadable", "missing")
+AVAILABLE = ("present", "changed", "unreadable", "missing", "not_checked")
 
 
 def standing(history: History) -> dict[tuple[str, str, str], str]:
@@ -115,7 +115,7 @@ def source_report(
     return {
         "schema_version": "1.0.0",
         "status": "gaps" if any(problems.values()) else "complete",
-        "packages": {name: package_states[name] for name in (*AVAILABLE, "not_checked")},
+        "packages": {name: package_states[name] for name in AVAILABLE},
         "rows": {name: counts[name] for name in STANDINGS} | {"checkable_now": checkable},
         "expected_rows": sum(expected.values()),
         "gaps": [{"code": code, "count": count} for code, count in sorted(problems.items()) if count],
