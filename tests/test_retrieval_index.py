@@ -471,8 +471,12 @@ class LimitTest(ContractTest):
 
     def test_old_packs_can_no_longer_be_exported(self) -> None:
         desk = Desk(World(20), "r1")
-        desk.service = Service(desk.corpus, desk.service.refs, ACTOR, limits=Limits(packs=2))
-        packs = [desk.ask(f"What must every rule{number} stay below?") for number in range(3)]
+        desk.service = Service(desk.corpus, desk.service.refs, ACTOR, limits=Limits(packs=2, traces=2))
+        packs = [desk.ask(f"What must every rule{number} stay below?") for number in range(4)]
+        self.assertEqual([row["envelope"]["subject"]["id"] for row in packs],
+                         [f"context:pack:{number}" for number in range(1, 5)])
+        self.assertEqual([row["envelope"]["subject"]["id"] for row in desk.service.traces],
+                         ["context:trace:3", "context:trace:4"])
         self.assertEqual(desk.service.kept()["packs"], 2)
         with self.assertRaises(ContractError) as caught:
             desk.service.export(desk.access, packs[0], "local_model", NOW)

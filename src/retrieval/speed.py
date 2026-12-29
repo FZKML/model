@@ -75,7 +75,9 @@ def questions(world: World, seed: int) -> dict[str, list[str]]:
 
 def measure(passages: int, indexed: bool, seed: int = 7) -> dict[str, Any]:
     world = World(round(passages / 1.0505), seed)
+    start_build = time.perf_counter()
     desk = Desk(world, "r1")
+    built = time.perf_counter() - start_build
     if not indexed:
         desk.corpus.words.size = 1 << 60  # As it was: every word count stays.
     before = _memory()
@@ -91,8 +93,11 @@ def measure(passages: int, indexed: bool, seed: int = 7) -> dict[str, Any]:
 
     cold = ask("What must happen first?")
     rows = {}
+    elapsed = queries = 0
     for kind, texts in questions(world, seed).items():
         first, again = [ask(text) for text in texts], [ask(text) for text in texts]
+        queries += len(first) + len(again)
+        elapsed += sum(row["whole"] for row in (*first, *again))
         rows[kind] = {
             "trials": len(texts),
             **{part: _spread([row[part] for row in first]) for part in ("ranking", "permissions", "packing", "whole")},
@@ -104,6 +109,8 @@ def measure(passages: int, indexed: bool, seed: int = 7) -> dict[str, Any]:
     return {
         "passages": len(desk.corpus.chunks),
         "indexed": indexed,
+        "construct_corpus_ms": _ms(built),
+        "queries_per_second": round(queries / elapsed, 3),
         "cold_ranking_ms": _ms(cold["ranking"]),
         "ranking_after_withdrawal_ms": _ms(withdrawn["ranking"]),
         "questions_ms": rows,
@@ -126,7 +133,11 @@ def _ms(seconds: float) -> float:
 
 def _spread(seconds: list[float]) -> dict[str, float]:
     order = sorted(seconds)
-    return {"median": _ms(order[len(order) // 2]), "p95": _ms(order[max(0, -(-len(order) * 95 // 100) - 1)])}
+    return {
+        "median": _ms(order[len(order) // 2]),
+        "p95": _ms(order[-(-len(order) * 95 // 100) - 1]),
+        "p99": _ms(order[-(-len(order) * 99 // 100) - 1]),
+    }
 
 
 def main() -> None:
