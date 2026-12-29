@@ -38,7 +38,8 @@ def quote_pin(quote: Quote) -> str:
 
 def recipe_offers(bindings: Mapping[str, RecipeBinding], passages: Sequence[Passage]) -> list[dict[str, Any]]:
     """Advertise only bindings whose complete quote inputs fit the authorized prompt."""
-    visible = {quote_pin(locate(passage, passage.text)): passage for passage in passages}
+    visible = {quote_pin(locate(passage, passage.text)): passage for passage in passages
+               if not (CONFLICTS | STALE).intersection(passage.states)}
     offers = []
     for key, binding in sorted(bindings.items()):
         pins = set(binding.citations.values())
@@ -90,15 +91,16 @@ def _contradicted() -> _Result:
     return _Result("contradicted", "statement_contradicted")
 
 
-def _fact(item: dict[str, Any], predicate: str, workspace: Workspace) -> tuple[Any, str | None]:
+def _fact(item: dict[str, Any], predicate: str, workspace: Workspace,
+          pins: Mapping[str, str]) -> tuple[Any, str | None]:
     role, status = item["role"], item["status"]
     if predicate == "indexed_definition" and role == "definition":
         return True, None
     if predicate == "build_activation" and role == "definition" and status in ("active", "inactive"):
         return status, None
     if predicate == "dependency_alignment" and role == "dependency" and item["kind"] == "package":
-        if status in ("pinned_here", "pinned_elsewhere", "not_pinned"):
-            return status, None
+        if status in ("pinned_here", "pinned_elsewhere", "not_pinned") and item["about"] in pins:
+            return {"repository": item["about"], "revision": pins[item["about"]], "alignment": status}, None
     if predicate in ("declared_parameter", "declared_interval") and role == "rule":
         # A declaration can be read even when the implementation trace has missing slots.
         # A stale rule or a rule with inaccessible or conflicting evidence cannot be used.
@@ -119,7 +121,8 @@ def _fact(item: dict[str, Any], predicate: str, workspace: Workspace) -> tuple[A
     raise ContractError("fact_not_established")
 
 
-def _factual(statement: Statement, claim: Mapping[str, Any], evidence: Record, workspace: Workspace) -> _Result:
+def _factual(statement: Statement, claim: Mapping[str, Any], evidence: Record, workspace: Workspace,
+             pins: Mapping[str, str]) -> _Result:
     subject = claim["subject"]
     if subject["evidence_revision"] is not None:
         return _unsupported()
@@ -132,7 +135,7 @@ def _factual(statement: Statement, claim: Mapping[str, Any], evidence: Record, w
                 or (cited["repository"], cited["commit"]) != (subject["repository"], subject["revision"])):
             continue
         try:
-            value, unit = _fact(item, claim["predicate"], workspace)
+            value, unit = _fact(item, claim["predicate"], workspace, pins)
             facts.add(canonical([value, unit]))
         except ContractError:
             continue
@@ -183,7 +186,7 @@ def _recipe(statement: Statement, claim: Mapping[str, Any], binding: RecipeBindi
 
 def check_statement(
     statement: Statement, evidence: Record, workspace: Workspace, bindings: Mapping[str, RecipeBinding],
-    now: str, revoked: Callable[[str], bool],
+    now: str, revoked: Callable[[str], bool], *, pins: Mapping[str, str] | None = None,
 ) -> tuple[Statement, dict[str, Any]]:
     """Return canonical prose and a redacted trace. Never display provider prose as a verified claim."""
     claim = statement.claim
@@ -195,7 +198,7 @@ def check_statement(
             outcome = _contradicted()
         elif not states & STALE:
             if claim["basis"] is None:
-                outcome = _factual(statement, claim, evidence, workspace)
+                outcome = _factual(statement, claim, evidence, workspace, pins or {})
             elif binding := bindings.get(claim["basis"]):
                 outcome = _recipe(statement, claim, binding, now, revoked)
     except ContractError:

@@ -134,6 +134,20 @@ class TypedAnswers(AnswerCase):
                 answer = self.ask("specifications", "RANGE", "r1", None, reply)
                 self.assertEqual(answer.reason, expected)
 
+    def test_versioned_quotes_keep_quotation_and_interpretation_separate(self):
+        quote = "pub fn checked_sum(a: u64, b: u64) -> Option<u64> {"
+        reply = json.dumps({"schema_version": "1.1.0", "insufficient": False, "statements": [
+            {"text": text, "quotes": [{"passage": "p1", "text": quote}]}
+            for text in (quote, "This function always succeeds.")
+        ]})
+        answer = self.ask("definition", SUM, "r1", None, reply)
+        self.assertEqual(answer.mode, "answered")
+        payload = verify(answer.record)["payload"]
+        self.assertEqual(payload["schema_version"], "1.1.0")
+        self.assertEqual([row["support"] for row in payload["statements"]],
+                         ["quotation", "unverified_interpretation"])
+        self.assertEqual(payload["verification"], [])
+
     def test_provider_cannot_pair_arbitrary_prose_with_typed_support(self):
         reply = json.loads(response(typed({"repository": CORE, "revision": REVISION, "id": SUM,
                                            "evidence_revision": None}, "indexed_definition", value=True),
@@ -149,19 +163,26 @@ class TypedAnswers(AnswerCase):
         pin = next(passage for passage in self.host.answerer._passages(evidence["payload"])
                    if passage.citation["symbol"] == "calc" and "pinned_here" in passage.states)
         subject = {"repository": OS, "revision": pin.citation["commit"], "id": "calc", "evidence_revision": None}
-        claim = typed(subject, "dependency_alignment", value="pinned_here")
+        core_pin = self.host.commits[CORE, "r1"]
+        alignment = {"repository": CORE, "revision": core_pin, "alignment": "pinned_here"}
+        claim = typed(subject, "dependency_alignment", value=alignment)
         quote = locate(pin, pin.text)
         kwargs = (evidence, self.host.workspace, {}, self.host.now, lambda _: False)
-        _, trace = check_statement(Statement("", (quote,), claim), *kwargs)
+        _, trace = check_statement(Statement("", (quote,), claim), *kwargs, pins={CORE: core_pin})
         self.assertEqual(trace["status"], "verified_fact")
+        answer = self.ask("dependencies", symbol, "r1", None, response(claim, pin.text, pin.id))
+        self.assertEqual(answer.reason, "typed_support_checked")
         for changes in (
-            {"value": "hardware_compatible"}, {"value": "pinned_elsewhere"}, {"value": True},
+            {"value": "hardware_compatible"}, {"value": alignment | {"alignment": "pinned_elsewhere"}},
+            {"value": alignment | {"revision": "0" * 40}}, {"value": True},
             {"unit": "bytes"}, {"predicate": "native_verified"}, {"assumptions": ["released"]},
             {"subject": subject | {"repository": CORE}}, {"subject": subject | {"id": "another_dependency"}},
             {"subject": subject | {"revision": "0" * 40}}, {"basis": "sha256:" + "0" * 64},
         ):
             with self.subTest(changes=changes):
-                rendered, trace = check_statement(Statement("", (quote,), claim | changes), *kwargs)
+                rendered, trace = check_statement(
+                    Statement("", (quote,), claim | changes), *kwargs, pins={CORE: core_pin},
+                )
                 self.assertEqual(rendered.text, "")
                 self.assertIn(trace["status"], ("contradicted", "insufficient_evidence"))
 

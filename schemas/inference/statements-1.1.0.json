@@ -129,6 +129,33 @@
                             "$ref": "../common/defs-1.0.0.json#/$defs/code"
                           }
                         }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "repository",
+                          "revision",
+                          "alignment"
+                        ],
+                        "properties": {
+                          "repository": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "revision": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                          },
+                          "alignment": {
+                            "enum": [
+                              "pinned_here",
+                              "pinned_elsewhere",
+                              "not_pinned"
+                            ]
+                          }
+                        }
                       }
                     ]
                   },

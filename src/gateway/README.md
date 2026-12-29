@@ -180,8 +180,9 @@ One incorrect or insufficient typed claim withholds the answer. The receipt capt
 
 Built-in facts cover an indexed definition, its build activation, a Core-to-OS dependency pin's alignment,
 and a parsed interval or parameter. Fact claims cite complete passages. A numeric declaration keeps its
-value, units and stage. These facts concern the named revision, so a matching dependency pin establishes
-revision alignment and an interval establishes what the specification declares.
+value, units and stage. A dependency claim names the compared repository and its requested commit.
+A matching dependency pin establishes revision alignment and an interval establishes what the pinned
+specification declares.
 
 A host may register a `RecipeBinding` for the signed-in session. It supplies a sealed #170 proposal and
 the evidence desk. Its mapping ties every proposal input digest to a pin over the exact authorized

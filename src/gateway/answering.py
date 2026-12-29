@@ -42,6 +42,7 @@ TYPED_INSTRUCTIONS = INSTRUCTIONS + (
     'assumptions, and basis. The subject uses the cited repository, commit and symbol. For indexed_definition, '
     'build_activation, dependency_alignment, declared_parameter or declared_interval, set basis and '
     'evidence_revision to null. '
+    'For dependency_alignment, state the compared repository, revision and alignment in the value. '
     'Cite the complete passage for a factual statement. A provided recipe offer can be copied as a typed claim '
     'with complete quotes from its listed passages. Use an interpretation or abstain when no check applies.'
 )
@@ -126,6 +127,7 @@ class _Work:
     result: Result | None = None
     limits: tuple[int, int] = (0, 0)
     verification: list[dict[str, Any]] = field(default_factory=list)
+    typed_reply: bool = False
 
     @contextmanager
     def stage(self, name: str) -> Iterator[None]:
@@ -157,6 +159,7 @@ class Answerer:
                 result = self._infer(session, messages, wanted, work)
             with work.stage("verify"):
                 statements = read_statements(result.text or "", work.passages)
+                work.typed_reply = statements[0].wire_version == "1.1.0"
                 self.watch("render")
                 return self._show(session, asked, work, "answered", "quotes_match", statements)
         except ContractError as error:
@@ -330,12 +333,13 @@ class Answerer:
                     raise ContractError("citation_mismatch")
             if typed:
                 with work.stage("statement_support"):
+                    pins = {row["id"]: row["commit"] for row in question["query"]["repositories"]}
                     checked = []
                     for item in statements:
                         if item.claim is not None:
                             item, trace = check_statement(
                                 item, evidence, self.engine.workspace, session.recipes, now,
-                                access.engine.store.is_revoked,
+                                access.engine.store.is_revoked, pins=pins,
                             )
                             work.verification.append(trace)
                             if trace["status"] in ("contradicted", "insufficient_evidence"):
@@ -369,7 +373,7 @@ class Answerer:
         asked = None if question is None else sha256(canonical(question))
         provider = sum(result.seconds.get(name, 0.0) for name in ("count", "generate")) if result else 0.0
         stages = {name: round(1000 * work.stages.get(name, 0.0)) for name in ("retrieve", "pack", "infer")}
-        typed = bool(work.verification)
+        typed = work.typed_reply or bool(work.verification)
         if typed:
             stages["statement_support"] = round(1000 * work.stages.get("statement_support", 0.0))
         checks = iter(work.verification)

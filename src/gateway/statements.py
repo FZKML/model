@@ -68,6 +68,7 @@ class Statement:
     text: str = field(repr=False)
     quotes: tuple[Quote, ...]
     claim: Mapping[str, Any] | None = field(default=None, repr=False)
+    wire_version: str = "1.0.0"
 
     @property
     def quoted_support(self) -> str:
@@ -96,7 +97,7 @@ def read_statements(text: str, passages: Sequence[Passage]) -> tuple[Statement, 
         prose = item.get("text", "")
         if "text" in item:
             _within(prose, quotes)
-        found.append(Statement(prose, tuple(quotes), item.get("claim")))
+        found.append(Statement(prose, tuple(quotes), item.get("claim"), value["schema_version"]))
     return tuple(found)
 
 
