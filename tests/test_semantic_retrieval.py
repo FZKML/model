@@ -567,10 +567,6 @@ class QualityTest(ContractTest):
         self.refused("unknown_way", Desk, files, "hosted")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CalibratedRouting(ContractTest):
     def test_default_and_guarded_route_keep_lexical_eligibility(self) -> None:
         from semantic_retrieval import Settings
@@ -604,3 +600,40 @@ class CalibratedRouting(ContractTest):
         result = paired_safety([allowed], old, new)
         self.assertEqual(result["decision"], "candidate_rejected")
         self.assertEqual(result["introduced_unsupported_contexts"], 1)
+
+
+class PinnedRanking(ContractTest):
+    def test_exact_name_precedes_reviewed_neighbours_and_old_pins_are_ignored(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(files={CORE: {"src/lib.rs": "pub fn checked_total() {}\npub fn proposed_total() {}\n"}})
+        chunks = world.corpus.chunks
+        exact, other = (next(key for key, row in chunks.items() if row.name == symbol)
+                        for symbol in ("checked_total", "proposed_total"))
+        review = Pin.of(chunks[other])
+        order, _ = Hints({review: "reviewed"}).order("Find checked_total", [other, exact], chunks, set(chunks))
+        self.assertEqual(order, [exact, other])
+        old = replace(review, commit="f" * 40)
+        order, _ = Hints({old: "reviewed"}).order("Find it", [exact, other], chunks, set(chunks))
+        self.assertEqual(order, [exact, other])
+
+    def test_a_pinned_counterpart_is_exported_only_with_rights_and_room(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        files = {CORE: {"one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+                        "opposite.md": "# Review\n\nThe independent report disputes the lift.\n"}}
+        world = World(files=files)
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        question = "What does the crane lift at the quay?"
+        self.assertEqual(set(places(world.ask(question, limit=2))), set(selected))
+        self.assertEqual(places(world.ask(question, limit=1)), [])
+        self.assertEqual(places(world.ask(question, limit=2, max_characters=35)), [])
+        world.reader.refuse("retrieval", selected["opposite.md"].source)
+        world.embedder.seen.clear()
+        self.assertEqual(places(world.ask(question, limit=2)), ["one.md"])
+        self.assertFalse(any("independent report" in text for text in world.embedder.seen))
+
+
+if __name__ == "__main__":
+    unittest.main()
