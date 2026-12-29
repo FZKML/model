@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/withdrawal_event-1.0.0.json",
+  "title": "Durable memory withdrawal event, version 1.0.0",
+  "description": "The policy epoch and authenticated withdrawal reference are in the envelope. The event proves that the tombstone committed, without claiming physical erasure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target", "reason", "scope"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "target": {"$ref": "withdrawal-1.0.0.json#/properties/target"},
+    "reason": {"$ref": "withdrawal-1.0.0.json#/properties/reason"},
+    "scope": {"enum": ["source", "dependency"]}
+  }
+}
