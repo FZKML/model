@@ -106,8 +106,9 @@ supervisor can also report that its own call returned. A recovered attempt with 
 non-retryable until usage is reconciled, even when the previous provider has stopped.
 
 `reconcile(attempt, usage, evidence, now)` replaces an unknown usage, once. The same again changes nothing, and
-anything else is `conflicting_settlement`. **It does not check who says so**, like `Budget` itself: only the host
-with the governance store can call it. A signed statement for it needs a row in the authority matrix of #5.
+anything else is `conflicting_settlement`. A bill is not proof of process exit. If the broker still has an
+unconfirmed executor, reconciliation refuses. A conflicting settled budget also refuses before writing usage.
+Like `Budget`, this remains a trusted-host operation. A signed reconciliation statement needs approval under #5.
 
 `account()` lists each allowed decision exactly once, from the broker's own receipts: settled, unknown with the
 most it can have cost, or never begun. `metrics_payload` turns an ended attempt into a report for #40, with

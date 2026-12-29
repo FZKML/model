@@ -526,6 +526,30 @@ class ReconcileTest(RecoveryCase):
         # Now that it is settled, a new decision may ask again.
         self.assertEqual(world.go(request, world.permit(request)).state, "COMPLETED")
 
+    def test_a_bill_alone_does_not_confirm_that_the_provider_stopped(self) -> None:
+        world = self.world
+        request, decision, name = self.cut_off()
+        recovery = world.recovery()
+        recovery.recover(AFTER)
+        self.assertEqual(
+            self.code(lambda: recovery.reconcile(name, self.USAGE, digest("e"), AFTER)),
+            "provider_stop_unconfirmed",
+        )
+        self.assertIsNone(self.attempts(request)[0]["usage"])
+        self.assertTrue(world.broker.unsettled(decision["envelope"]["digest"]))
+        self.assertEqual(self.held()["state"], "OPEN")
+        recovery.recover(AFTER, stopped=True)
+        self.assertEqual(recovery.reconcile(name, self.USAGE, digest("e"), AFTER)["payload"]["usage"], self.USAGE)
+
+    def test_a_decision_revoked_within_the_same_second_keeps_no_result(self) -> None:
+        world = self.world
+        request, decision = world.ready()
+        world.ticks = [T1] * 4 + [lambda: world.store.mark_revoked(decision["envelope"]["digest"])]
+        result = world.go(request, decision)
+        self.assertEqual((result.reason, result.state, result.text), ("revoked", "CANCELLED", None))
+        self.assertEqual(world.contacts(), ["count", "complete"])
+        self.assertIsNone(self.attempts(request)[0]["usage"])
+
     def test_a_measured_attempt_cannot_be_corrected(self) -> None:
         world = self.world
         head = world.go(*world.ready()).attempt
@@ -535,13 +559,14 @@ class ReconcileTest(RecoveryCase):
 
     def test_a_hold_that_somebody_else_settled(self) -> None:
         world = self.world
-        _, _, name = self.cut_off()
+        request, _, name = self.cut_off()
         world.recovery().recover(AFTER, stopped=True)
         run = self.held()["run"]
         world.budget.settle(run, 1, 7, AFTER)
         self.assertEqual(
             self.code(lambda: world.recovery().reconcile(name, self.USAGE, digest("e"), AFTER)), "conflicting_settlement")
         self.assertEqual(self.held()["charged"], 7)
+        self.assertIsNone(self.attempts(request)[0]["usage"])
 
     def test_without_the_budget_nothing_is_released(self) -> None:
         world = self.world

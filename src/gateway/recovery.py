@@ -127,7 +127,10 @@ class Recovery:
             ).fetchall()
             for (subject,) in subjects:
                 head = self.attempts.ledger.head(ATTEMPT, subject)
-                if head is not None and subject.endswith(f"/{number}"):
+                if head is None:
+                    continue
+                item = head["payload"]
+                if item["budget"] == budget and str(item["number"]) == number:
                     found.append(head)
         return found
 
@@ -137,19 +140,25 @@ class Recovery:
         This does not check who says so. Only the host that keeps the governance store can call it.
         """
         parse_time(now)
-        head = self.attempts.ledger.head(ATTEMPT, attempt)
-        if head is None:
-            raise ContractError("unknown_attempt")
-        item = head["payload"]
-        if item["state"] in OPEN:
-            raise ContractError("unresolved_attempt")
-        if item["usage"] is None:
-            head = self.attempts.advance(
-                head, "SETTLED", now, reason=item["reason"], usage=dict(usage), settled_by="reconciliation",
-                evidence=evidence,
-            )
-        elif (item["usage"], item["evidence"]) != (usage, evidence):
-            raise ContractError("conflicting_settlement")
+        # Serialize the receipt and budget check with other settlements. Carry out the two
+        # idempotent downstream updates after the attempt itself has become durable.
+        with self.broker.store.transaction(), self.attempts.ledger.transaction():
+            head = self.attempts.ledger.head(ATTEMPT, attempt)
+            if head is None:
+                raise ContractError("unknown_attempt")
+            item = head["payload"]
+            if item["state"] in OPEN:
+                raise ContractError("unresolved_attempt")
+            if item["usage"] is None:
+                if not item["provider_stopped"] and self.broker.unsettled(item["decision"]):
+                    raise ContractError("provider_stop_unconfirmed")
+                head = self.attempts.advance(
+                    head, "SETTLED", now, reason=item["reason"], usage=dict(usage), settled_by="reconciliation",
+                    evidence=evidence,
+                )
+                self.books.check_charge(head, head["payload"]["usage"]["cost_microunits"])
+            elif (item["usage"], item["evidence"]) != (usage, evidence):
+                raise ContractError("conflicting_settlement")
         self.books.close(head, now)
         return head
 

@@ -441,6 +441,8 @@ class Gateway:
             if now >= deadline:
                 raise ContractError("time_exceeded")
             if now == seen:
+                if self.broker.store.is_revoked(grant.decision):
+                    raise ContractError("revoked")
                 self.broker.require_live(grant.lease_id, now)
             else:
                 # Also tells the broker that this executor still runs. Once per second is enough.
