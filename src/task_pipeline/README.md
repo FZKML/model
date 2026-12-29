@@ -134,3 +134,13 @@ These need the host and the measurements of #22, and a review by someone who bui
   deletes the copy of a proposal in progress, which then fails.
 - Plan, edit and test outcomes are given by the caller. No model writes them here, and no test of a repository is run.
 - If nobody can say whether an executor stopped and recovery is impossible, governance has to confirm it (#20).
+
+### Claiming a write lease
+
+Parse preflight and planned changes claim a lease in the governance store
+transaction that writes their first durable record. Two processes competing
+for the same lease cannot pass the same exclusivity check. A competing
+claimant may retry its claim after temporary database contention and receives
+`lease_in_use` if another pipeline already claimed it. The claim does not
+replace the broker's write-scope checks, worker isolation checks, or
+independent review of the finished proposal.
