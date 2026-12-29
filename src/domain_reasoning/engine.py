@@ -7,7 +7,7 @@ evidence, choose a checker, set what the host sets, or raise what comes out.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,6 +15,7 @@ from fzkml_common import (
     ContractError,
     Record,
     canonical,
+    parse_time,
     reference,
     seal,
     sha256,
@@ -40,11 +41,13 @@ class Desk:
     records: Mapping[str, Record]
     now: str
     settings: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    is_revoked: Callable[[str], bool] = lambda _: False
 
 
 def _refusals(proposal: Record, desk: Desk) -> tuple[set[str], dict[str, list[Record]]]:
     if verify(proposal)["envelope"]["kind"] != KIND:
         raise ContractError("wrong_kind")
+    now = parse_time(desk.now)
     body = proposal["payload"]
     recipe, found = RECIPES[body["family"]], set()
     if body["claim"] not in recipe.claims and body["claim"] not in recipe.never:
@@ -72,6 +75,11 @@ def _refusals(proposal: Record, desk: Desk) -> tuple[set[str], dict[str, list[Re
         if envelope["kind"] != recipe.roles[item["role"]][0]:
             found.add("wrong_evidence_kind")
             continue
+        if parse_time(envelope["created_at"]) > now:
+            found.add("evidence_from_future")
+        if any(desk.is_revoked(key) for key in
+               (envelope["digest"], envelope["subject"]["id"], envelope["actor"]["id"])):
+            found.add("evidence_withdrawn")
         if envelope["actor"]["id"] == proposal["envelope"]["actor"]["id"] or envelope["actor"]["role"] in _WRITERS:
             # A generated record is not evidence, even when it has the right shape.
             found.add("evidence_from_proposer")
