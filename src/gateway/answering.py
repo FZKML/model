@@ -387,7 +387,7 @@ class Answerer:
                     for item in statements:
                         if item.claim is not None:
                             item, trace = check_statement(
-                                item, evidence, self.engine.workspace, session.recipes, now,
+                                item, evidence, self.engine.workspace, session.recipes, final_time,
                                 access.engine.store.is_revoked, pins=pins,
                             )
                             work.verification.append(trace)
