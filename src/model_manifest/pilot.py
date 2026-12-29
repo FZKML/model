@@ -7,16 +7,19 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, canonical, parse_time, reference, seal, sha256, verify
 from gateway.provider import Identity, Reply
+from intake import Acquisitions
 from observability import plan_capacity
 
 from . import candidate
+from .build_profile import RuntimePin, describe_build
 from .digests import build_digest, component_digest, tokenizer_digest
 from .verify import Verifier
 
 PREFLIGHT = "model.pilot_preflight"
 _UNASSESSED = {
     "acquisition_review_missing", "capacity_unassessed", "candidate_bytes_missing", "dependency_lock_missing",
-    "evaluation_missing", "host_review_missing", "license_unstated", "review_missing", "rights_missing", "training_data_unknown",
+    "config_missing", "evaluation_missing", "host_review_missing", "license_unstated", "review_missing",
+    "rights_missing", "runtime_profile_missing", "training_data_unknown",
 }
 
 
@@ -33,6 +36,12 @@ class EngineLock:
 
 
 @dataclass(frozen=True)
+class Custody:
+    intake: Acquisitions
+    acquisitions: Mapping[str, str]
+
+
+@dataclass(frozen=True)
 class Material:
     manifest: Record
     attestation: Any
@@ -45,6 +54,8 @@ class Material:
     layout: Record
     expected: Identity
     expires_at: str
+    runtime_pin: RuntimePin | None = None
+    custody: Custody | None = None
 
 
 def _check(record: Record, kind: str) -> None:
@@ -112,6 +123,25 @@ def _qualification(material: Material, now: str) -> None:
     }
     if any((row["dataset"]["digest"], split) not in declared for row in assessed for split in row["splits"]):
         raise ContractError("evaluation_missing")
+
+
+def _verified_custody(material: Material, custody: Custody, now: str) -> list[Record]:
+    engine = material.verifier.engine
+    if custody.intake.store is not engine.store or custody.intake.ledger is not engine.ledger:
+        raise ContractError("different_store")
+    evidence = []
+    for identity, operation in sorted(material.verifier.required_rights(material.manifest)):
+        if operation != "storage":
+            continue
+        acquisition = custody.acquisitions.get(identity)
+        if acquisition is None:
+            raise ContractError("acquisition_review_missing")
+        artifact = engine.registry.require(identity)["payload"]["artifact"]
+        record = custody.intake.verify_custody(
+            acquisition, material.rights[(identity, operation)], identity=identity, artifact_digest=artifact["digest"], now=now,
+        )
+        evidence.append(record)
+    return evidence
 
 
 def _capacity(material: Material, now: str, epoch: int) -> Record:
@@ -202,14 +232,36 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
                     decision = material.rights[key]
                     pins.append(reference("rights", decision))
                     expires_at = min(expires_at, decision["payload"]["expires_at"])
+
             def runtime() -> None:
                 if material.expected.route != route:
                     raise ContractError("route_mismatch")
                 _identity(material)
+                pin = material.runtime_pin
+                if pin is None:
+                    if not synthetic:
+                        raise ContractError("runtime_profile_missing")
+                    return
+                if (pin.family, pin.revision, pin.dependency_lock) != (
+                    material.engine.backend, material.engine.revision, material.engine.dependencies,
+                ):
+                    raise ContractError("runtime_mismatch")
+                profile = describe_build(nomination, material.manifest, material.attestation, pin, material.verifier, now=now)
+                if profile["payload"]["context_tokens"] < material.engine.context_tokens:
+                    raise ContractError("context_exceeded")
+                pins.append(reference("build_profile", profile))
 
             if inspect("runtime", runtime):
                 identity_digest = sha256(canonical(asdict(material.expected)))
                 engine_digest = sha256(canonical(asdict(material.engine)))
+            if material.custody is not None and may_use:
+                def acquisition() -> None:
+                    nonlocal expires_at
+                    for record in _verified_custody(material, material.custody, now):
+                        pins.append(reference("custody", record))
+                        expires_at = min(expires_at, record["payload"]["expires_at"])
+
+                inspect("acquisition", acquisition)
         else:
             for name in ("qualification", "rights", "runtime"):
                 checks[name] = {"status": "UNASSESSED", "reason": "manifest_unverified"}
@@ -219,10 +271,14 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
             pins.append(reference("capacity", report))
 
         inspect("capacity", capacity)
-        for name, reason in (("acquisition", "acquisition_review_missing"), ("host", "host_review_missing")):
-            checks[name] = {"status": "CHECKED", "reason": "synthetic_rehearsal"} if synthetic else {
-                "status": "UNASSESSED", "reason": reason,
-            }
+        if "acquisition" not in checks:
+            checks["acquisition"] = (
+                {"status": "CHECKED", "reason": "synthetic_rehearsal"} if synthetic and material.custody is None
+                else {"status": "UNASSESSED", "reason": "acquisition_review_missing"}
+            )
+        checks["host"] = {"status": "CHECKED", "reason": "synthetic_rehearsal"} if synthetic else {
+            "status": "UNASSESSED", "reason": "host_review_missing",
+        }
 
     statuses = {check["status"] for check in checks.values()}
     state = "DENIED" if "DENIED" in statuses else "UNASSESSED" if "UNASSESSED" in statuses else "REHEARSAL_ONLY"
