@@ -569,3 +569,38 @@ class QualityTest(ContractTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CalibratedRouting(ContractTest):
+    def test_default_and_guarded_route_keep_lexical_eligibility(self) -> None:
+        from semantic_retrieval import Settings
+
+        self.assertEqual(Settings().mode, "lexical")
+        world = World(settings=replace(LOW, lexical_anchor=True))
+        denied = world.ask(REWORDED)
+        self.assertEqual(places(denied), [])
+        self.assertEqual(about(denied), ("lexical", ["lexical_anchor_missing"]))
+        self.assertEqual(world.embedder.seen, [])
+        asked = "How are seeds wiped?"
+        lexical = world.ask(asked, lexical_only=True)
+        guarded = world.ask(asked)
+        self.assertEqual(sorted(places(lexical)), sorted(places(guarded)))
+
+    def test_family_split_and_near_duplicate_guard(self) -> None:
+        from semantic_retrieval.families import check_split, suites
+
+        bundle = suites(235)
+        tuning, test = (bundle[name][1] for name in ("tuning", "test"))
+        self.assertEqual((len(tuning), len(test)), (50, 50))
+        self.assertEqual(len({item.topic for item in test}), 10)
+        self.refused("overlapping_wording", check_split, tuning, [replace(test[0], text=tuning[0].text)])
+
+    def test_matched_gate_does_not_trade_off_an_unsupported_context(self) -> None:
+        from semantic_retrieval.quality import paired_safety
+
+        allowed = Item("a:case", "topic", "core", "missing", "test", "?", ())
+        old = {"a:case": {"payload": {"passages": []}}}
+        new = {"a:case": {"payload": {"passages": [{"citation": {"repository": CORE, "path": "x"}, "text": "x"}]}}}
+        result = paired_safety([allowed], old, new)
+        self.assertEqual(result["decision"], "candidate_rejected")
+        self.assertEqual(result["introduced_unsupported_contexts"], 1)

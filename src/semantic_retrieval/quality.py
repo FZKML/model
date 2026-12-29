@@ -28,7 +28,7 @@ from .vectors import ONE
 
 PRACTICE = Path(__file__).with_name("practice-1.0.0.json")
 NAMES = {"core": CORE, "os": OS}
-WAYS = ("lexical", "semantic", "fused", "fused_reranked")
+WAYS = ("lexical", "semantic", "fused", "fused_reranked", "guarded_fused", "guarded_reranked")
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,10 @@ class Item:
 class Desk:
     """The practice projects behind one service. ``benchmark.misquoted`` reads ``sources``."""
 
-    def __init__(self, files: dict[str, dict[str, str]], way: str, settings: Settings | None = None) -> None:
+    def __init__(
+        self, files: dict[str, dict[str, str]], way: str, settings: Settings | None = None,
+        *, denied: frozenset[tuple[str, str]] = frozenset(),
+    ) -> None:
         if way not in WAYS:
             raise ContractError("unknown_way")
         corpus, refs = Corpus(), RefTracker()
@@ -57,16 +60,20 @@ class Desk:
             known = {path: "source:git_blob:" + sha256(f"{name}/{path}".encode())[7:] for path in contents}
             corpus.add(build_index(source), source.blob, known.get)
             refs.observe(NAMES[name], "main", source.commit, set())
-            allowed |= set(known.values())
+            allowed.update(source for path, source in known.items() if (name, path) not in denied)
         self.corpus = corpus
+        guarded = way.startswith("guarded_")
         self.service = SemanticService(
-            corpus, refs, ACTOR, embedder=WordEmbedder(), reranker=OverlapReranker() if way == "fused_reranked" else None,
-            settings=replace(settings or Settings(), mode=way.split("_")[0]),
+            corpus, refs, ACTOR, embedder=WordEmbedder(),
+            reranker=OverlapReranker() if way.endswith("reranked") else None,
+            settings=replace(settings or Settings(), mode="fused" if guarded else way.split("_")[0],
+                             lexical_anchor=guarded),
         )
         self.access: Access = Grants(allowed)
 
-    def ask(self, text: str, limit: int = 10) -> Record:
-        pins = {name: source.commit for name, source in self.sources.items()}
+    def ask(self, text: str, limit: int = 10, *, project: str | None = None) -> Record:
+        pins = {name: source.commit for name, source in self.sources.items()
+                if project is None or name == NAMES[project]}
         return self.service.retrieve(self.access, Query(text, pins, limit=limit, max_characters=200_000), NOW)
 
 
@@ -121,6 +128,12 @@ def summary(items: Sequence[Item], ask: Callable[[Item], Record]) -> dict[str, A
         "with_answer": len(answerable),
         "recall_at_5": recall(5),
         "recall_at_10": recall(10),
+        "precision_at_5": mean(sum(grade > 0 for grade in found[:5]) / 5 for _, found in answerable),
+        "sufficient": sum(sum(grade > 0 for grade in found) == len(item.expected) for item, found in answerable),
+        "unsupported_contexts": sum(bool(pack["payload"]["passages"]) and not any(grades(item, pack))
+                                    for item, pack in asked),
+        "abstention_confusion": {"true_positive": len(silent & empty), "false_positive": len(silent - empty),
+                                 "false_negative": len(empty - silent), "true_negative": len(items) - len(silent | empty)},
         "mrr": mean(next((1 / place for place, grade in enumerate(found, 1) if grade), 0.0) for _, found in answerable),
         "ndcg_at_10": mean(gain(found, [want[3] for want in item.expected], 10) for item, found in answerable),
         "abstained": len(silent),
@@ -129,14 +142,17 @@ def summary(items: Sequence[Item], ask: Callable[[Item], Record]) -> dict[str, A
     }
 
 
-def sweep(files: dict[str, dict[str, str]], items: Sequence[Item], way: str) -> list[dict[str, int]]:
+def sweep(
+    files: dict[str, dict[str, str]], items: Sequence[Item], way: str,
+    *, denied: frozenset[tuple[str, str]] = frozenset(), scoped: bool = False,
+) -> list[dict[str, int]]:
     """For each least similarity: questions answered with the right place, and questions wrongly answered."""
     if not items or any(item.split != "tuning" for item in items):
         raise ContractError("tuning_set_only")
     rows = []
     for least in (*range(1_000, 9_000, 500), ONE):
-        desk = Desk(files, way, Settings(least_similarity=least))
-        packs = [(item, desk.ask(item.text, 5)) for item in items]
+        desk = Desk(files, way, Settings(least_similarity=least), denied=denied)
+        packs = [(item, desk.ask(item.text, 5, project=item.project if scoped else None)) for item in items]
         rows.append({
             "least_similarity": least,
             "right": sum(any(grades(item, pack)) for item, pack in packs if item.expected),
@@ -145,10 +161,13 @@ def sweep(files: dict[str, dict[str, str]], items: Sequence[Item], way: str) -> 
     return rows
 
 
-def calibrate(files: dict[str, dict[str, str]], items: Sequence[Item], way: str = "fused") -> int:
+def calibrate(
+    files: dict[str, dict[str, str]], items: Sequence[Item], way: str = "fused",
+    *, denied: frozenset[tuple[str, str]] = frozenset(), scoped: bool = False,
+) -> int:
     """The lowest limit at which no more unanswerable questions get an answer than with words alone (#167)."""
-    rows = sweep(files, items, way)
-    words = sweep(files, items, "lexical")[-1]["answered_without_source"]
+    rows = sweep(files, items, way, denied=denied, scoped=scoped)
+    words = sweep(files, items, "lexical", denied=denied, scoped=scoped)[-1]["answered_without_source"]
     return next(row["least_similarity"] for row in rows if row["answered_without_source"] <= words)
 
 
@@ -194,10 +213,80 @@ def measure(full: bool = False) -> dict[str, Any]:
     return report
 
 
+def paired_safety(items: Sequence[Item], baseline: dict[str, Record], other: dict[str, Record]) -> dict[str, Any]:
+    """Reject new unsupported contexts and lost complete evidence on the same questions."""
+    from evaluation_planning import interval
+
+    def unsupported(item: Item, pack: Record) -> bool:
+        return bool(pack["payload"]["passages"]) and not any(grades(item, pack))
+
+    def sufficient(item: Item, pack: Record) -> bool:
+        return bool(item.expected) and sum(grade > 0 for grade in grades(item, pack)) == len(item.expected)
+
+    groups: dict[str, bool] = {}
+    introduced = lost = gains = 0
+    for item in items:
+        old, new = baseline[item.id], other[item.id]
+        added = unsupported(item, new) and not unsupported(item, old)
+        dropped = sufficient(item, old) and not sufficient(item, new)
+        introduced += added
+        lost += dropped
+        gains += sufficient(item, new) and not sufficient(item, old)
+        family = item.id.rsplit(":", 1)[0]
+        groups[family] = groups.get(family, True) and not (added or dropped)
+    return {
+        "introduced_unsupported_contexts": introduced, "lost_sufficient_contexts": lost, "gained_sufficient_contexts": gains,
+        "families": len(groups), "family_no_regression_basis_points": interval(sum(groups.values()), len(groups)) if groups else None,
+        "decision": "candidate_rejected" if introduced or lost else "benefit_not_shown" if not gains else "practice_gain",
+    }
+
+
+def generated(seed: int) -> dict[str, Any]:
+    from .families import suites
+
+    split = suites(seed)
+    # The tuning desk cannot read test documents, queries or labels.
+    files, tuning, denied = split["tuning"]
+    least = calibrate(files, tuning, denied=denied, scoped=True)
+    files, items, denied = split["test"]
+    baseline: dict[str, Record] = {}
+    ways = {}
+    for way in WAYS:
+        desk = Desk(files, way, Settings(least_similarity=least), denied=denied)
+        packs = {}
+        timings = []
+        for item in items:
+            start = time.perf_counter()
+            packs[item.id] = desk.ask(item.text, project=item.project)
+            timings.append(time.perf_counter() - start)
+        if way == "lexical":
+            baseline = packs
+        timings.sort()
+        ways[way] = {
+            "all": summary(items, lambda item: packs[item.id]),
+            "by_topic": {name: summary([item for item in items if item.topic == name], lambda item: packs[item.id])
+                         for name in sorted({item.topic for item in items})},
+            "contradictions_with_both_passages": sum(sum(grade > 0 for grade in grades(item, packs[item.id])) == 2
+                                                     for item in items if item.task == "contradiction"),
+            "citations_wrong": sum(misquoted(desk, pack) for pack in packs.values()),
+            "restricted_passages": sum((item.project, row["citation"]["path"]) in denied for item in items
+                                       for row in packs[item.id]["payload"]["passages"]),
+            "latency_p95_ms": round(1000 * timings[-(-95 * len(timings) // 100) - 1], 3),
+            "vector_bytes": desk.service.kept()["vector_bytes"],
+            "paired": paired_safety(items, baseline, packs),
+        }
+    return {"seed": seed, "development": True, "tuning_cases": len(tuning), "test_cases": len(items),
+            "least_similarity": least, "ways": ways, "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024,
+            "default": "lexical"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m semantic_retrieval.quality", description=__doc__)
     parser.add_argument("--full", action="store_true", help="also by project, kind of question and topic")
-    print(json.dumps(measure(parser.parse_args().full), indent=1))
+    parser.add_argument("--generated", action="store_true", help="use family-disjoint synthetic revisions")
+    parser.add_argument("--seed", type=int, default=235)
+    args = parser.parse_args()
+    print(json.dumps(generated(args.seed) if args.generated else measure(args.full), indent=1))
 
 
 if __name__ == "__main__":

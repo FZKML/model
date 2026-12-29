@@ -19,7 +19,7 @@ BATCH = 64
 
 @dataclass(frozen=True)
 class Settings:
-    mode: str = "fused"
+    mode: str = "lexical"
     depth: int = 50
     """Candidates from each ranking."""
     rerank_depth: int = 20
@@ -34,6 +34,8 @@ class Settings:
     neighbour_classes: tuple[str, ...] = ("implementation", "test", "specification", "decision", "claim")
     partitions: int = 8
     vector_bytes: int = 256 << 20
+    lexical_anchor: bool = False
+    """For a calibrated route, use semantic ranking only on the exact lexical evidence set."""
 
     def __post_init__(self) -> None:
         if (
@@ -115,6 +117,10 @@ class SemanticService(Service):
             if held is not None and held.epoch != access.epoch:
                 self._vectors.pop(reader)  # It may hold what was withdrawn, and this question will not look.
             return found, enough
+        if self.settings.lexical_anchor and not enough:
+            self._start("lexical")
+            self._about["downgraded"].append("lexical_anchor_missing")
+            return found, enough
         epoch = access.epoch
         reach = self._reach(reader[-1], frozenset(allowed), lapsed)
         try:
@@ -146,7 +152,12 @@ class SemanticService(Service):
         if access.epoch != epoch:
             raise Changed  # A vector or a text that took part may no longer be used that way.
         rows = [(key, scores.get(key, 0), how.get(key, "graph")) for key in kept]
-        return rows, bool(rows) and self._names_found(query, kept)
+        names_match = bool(rows) and self._names_found(query, kept)
+        if self.settings.lexical_anchor and (not names_match or set(kept) != {key for key, _, _ in found}):
+            self._start("lexical")
+            self._about["downgraded"].append("evidence_set_changed")
+            return found, enough
+        return rows, names_match
 
     def _near(
         self, access: Access, query: Query, reader: Reader, reach: set[str], permitted: Permit, now: str
