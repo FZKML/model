@@ -608,7 +608,7 @@ class PinnedRanking(ContractTest):
 
         world = World(files={CORE: {"src/lib.rs": "pub fn checked_total() {}\npub fn proposed_total() {}\n"}})
         chunks = world.corpus.chunks
-        exact, other = (next(key for key, row in chunks.items() if row.name == symbol)
+        exact, other = (next(key for key, row in chunks.items() if row.name.endswith("::" + symbol))
                         for symbol in ("checked_total", "proposed_total"))
         review = Pin.of(chunks[other])
         order, _ = Hints({review: "reviewed"}).order("Find checked_total", [other, exact], chunks, set(chunks))
