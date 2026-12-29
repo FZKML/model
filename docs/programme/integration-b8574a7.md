@@ -42,6 +42,7 @@ unreached in that historical order. The current-pin reachability check accounts 
 |---|---|---|
 | #209, #225 | #225 conflicts in `docs/review/packets/machine_learning.md` and `docs/review/packets/rights.md` | Both registrations are present |
 | #224, #175 | #175 conflicts in `tests/fixtures/readiness/valid/status-frozen.json` | The resolved fixture passes regeneration checks |
+| #182, #220 | #220 makes two semantic-overlay fixtures stale without a Git conflict | #245 regenerated both files |
 
 #219 restored separation tests previously hidden by duplicate definitions. #229 made the full offline runner
 fail before discovery when one definition hides another. Both are on main. The new rehearsal tooling under
