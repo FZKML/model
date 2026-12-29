@@ -28,6 +28,7 @@ MAX_BYTES = 256 * 1024 * 1024
 MIN_BYTES = 1024 * 1024
 _BATCH = 256
 _MAX_FACT_BYTES = 16 * 1024 * 1024
+_PENDING_BYTES = 4 << 20
 # What a row costs beyond its body: keys, digests, the indexes and page ends.
 _OVERHEAD = 500
 _EVERYTHING = "*"
@@ -150,6 +151,7 @@ class PersistentCache(FactCache):
         self.path, self.access, self.allowed = Path(path), access, allowed
         self.max_bytes, self.version, self.stats = max_bytes, code_version(), Stats()
         self._pending: dict[str, tuple[str, Entry, bytes]] = {}
+        self._pending_bytes = 0
         self._used: set[str] = set()
         if self.path.is_symlink():
             raise ContractError("not_a_cache")
@@ -187,6 +189,7 @@ class PersistentCache(FactCache):
         """Go on without storage. The file stays as it is, for ``clear``."""
         self.stats.unavailable = True
         self._pending.clear()
+        self._pending_bytes = 0
         self._used.clear()
         self.close()
 
@@ -204,76 +207,81 @@ class PersistentCache(FactCache):
         return sha256(key.encode() + b"\0" + body)
 
     def get(self, source: Source, entry: Entry) -> dict:
-        may = self.allowed(source.repo_id, entry)
-        self.stats.not_allowed += not may
         content = source.blob(entry.oid)
         if object_id("blob", content) != entry.oid:
             raise ContractError("object_mismatch", "blob")
+        may = self.allowed(source.repo_id, entry)
+        self.stats.not_allowed += not may
         key = self._key(source.repo_id, entry)
-        if may and (row := self._load(key)) is not None:
+        cached, reusable = self._load(key, source.repo_id, entry.oid) if may else (None, False)
+        if cached is not None:
             self.stats.hits += 1
-            return row
+            return cached
         self.stats.misses += 1
         row = facts.extract(entry.path, content)
         self.stats.extracted += 1
         self.extracted.append(entry.path)
         # An extractor error can come from this process, such as its stack depth. It is no fact.
-        if may and self._db and not str(row["skipped"]).startswith("extractor-error"):
-            data = json.dumps(row, separators=(",", ":")).encode()
-            if len(data) <= _MAX_FACT_BYTES:
-                self._pending[key] = source.repo_id, entry, zlib.compress(data, 1)
-                if len(self._pending) >= _BATCH:
-                    self.flush()
+        if reusable and self._db and not str(row["skipped"]).startswith("extractor-error"):
+            self._queue(key, source.repo_id, entry, row)
         return row
 
-    @staticmethod
-    def _decode(body: bytes) -> dict | None:
-        try:
-            stream = zlib.decompressobj()
-            decoded = stream.decompress(body, _MAX_FACT_BYTES + 1)
-            if len(decoded) > _MAX_FACT_BYTES or not stream.eof or stream.unused_data:
-                return None
-            row = json.loads(decoded)
-        except (zlib.error, ValueError, RecursionError):
-            return None
-        if (isinstance(row, dict) and row.keys() == {"class", "skipped", "data"}
-                and isinstance(row["class"], str)
-                and (row["skipped"] is None or isinstance(row["skipped"], str))
-                and (row["data"] is None or isinstance(row["data"], dict))):
-            return row
-        return None
-
-    def _load(self, key: str) -> dict | None:
+    def _queue(self, key: str, repository: str, entry: Entry, row: dict) -> None:
+        raw = json.dumps(row, separators=(",", ":")).encode()
+        body = zlib.compress(raw, 1) if len(raw) <= _MAX_FACT_BYTES else None
+        if body is None or len(body) > _PENDING_BYTES:
+            self.stats.not_stored += 1
+            return
+        if self._pending_bytes + len(body) > _PENDING_BYTES:
+            self.flush()
         if self._db is None:
-            return None
+            return
+        self._pending[key] = repository, entry, body
+        self._pending_bytes += len(body)
+        if len(self._pending) >= _BATCH:
+            self.flush()
+
+    def _drop_pending(self, key: str) -> None:
+        if pending := self._pending.pop(key, None):
+            self._pending_bytes -= len(pending[2])
+
+    def _load(self, key: str, repository: str, oid: str) -> tuple[dict | None, bool]:
+        if self._db is None:
+            return None, False
         try:
-            if pending := self._pending.get(key):
-                repository, entry, body = pending
-                gone = self._db.execute(
-                    "SELECT 1 FROM withdrawn_1 WHERE repository = ? AND oid IN (?, ?)",
-                    (repository, entry.oid, _EVERYTHING),
-                ).fetchone()
-                if gone:
-                    self._pending.pop(key, None)
-                    return None
-                return self._decode(body)
-            found = self._db.execute("SELECT body, digest FROM facts_1 WHERE key = ?", (key,)).fetchone()
-            if found is None:
-                return None
-            body, digest = found
-            if isinstance(body, bytes) and digest == self._digest(key, body) and (row := self._decode(body)) is not None:
+            body, digest, withdrawn = self._db.execute(
+                "SELECT fact.body, fact.digest, EXISTS (SELECT 1 FROM withdrawn_1 "
+                "WHERE repository = ? AND oid IN (?, ?)) "
+                "FROM (SELECT ? AS key) AS requested LEFT JOIN facts_1 AS fact USING (key)",
+                (repository, oid, _EVERYTHING, key),
+            ).fetchone()
+            if withdrawn:
+                self._drop_pending(key)
+                return None, False
+            pending = self._pending.get(key)
+            if pending is not None:
+                row = _decode(pending[2])
+                if row is not None:
+                    return row, True
+                self._drop_pending(key)
+                self.stats.damaged += 1
+            if body is None:
+                return None, True
+            if (isinstance(body, bytes) and len(body) <= _PENDING_BYTES and digest == self._digest(key, body)
+                    and (row := _decode(body)) is not None):
                 self._used.add(key)
-                return row
+                return row, True
             self.stats.damaged += 1
             self._db.execute("DELETE FROM facts_1 WHERE key = ? AND digest = ?", (key, digest))
         except STORAGE:
             self._give_up()
-        return None
+        return None, self._db is not None
 
     def flush(self) -> None:
         """Publish what is complete, all of it or nothing. A killed process loses only this."""
         pending, used = self._pending, self._used
         self._pending, self._used = {}, set()
+        self._pending_bytes = 0
         if self._db is None or not (pending or used):
             return
         try:
@@ -334,10 +342,9 @@ class PersistentCache(FactCache):
         so the whole file is checked first. If that fails, ``clear`` removes everything.
         """
         names = [_EVERYTHING] if oids is None else sorted(set(oids))
-        self._pending = {
-            key: row for key, row in self._pending.items()
-            if row[0] != repository or (oids is not None and row[1].oid not in names)
-        }
+        for key, (owner, entry, _) in list(self._pending.items()):
+            if owner == repository and (oids is None or entry.oid in names):
+                self._drop_pending(key)
         with _change(self._db) as db:
             if db.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",):
                 raise ContractError("storage_unavailable")
@@ -367,6 +374,24 @@ class PersistentCache(FactCache):
     def counts(self) -> dict[str, int | bool]:
         self.stats.relinked = self.linked
         return asdict(self.stats)
+
+
+def _decode(body: bytes) -> dict | None:
+    try:
+        inflater = zlib.decompressobj()
+        raw = inflater.decompress(body, _MAX_FACT_BYTES + 1)
+        if not inflater.eof or inflater.unused_data or len(raw) > _MAX_FACT_BYTES:
+            return None
+        row = json.loads(raw)
+    except (ValueError, zlib.error, RecursionError):
+        return None
+    if not isinstance(row, dict) or set(row) != {"class", "skipped", "data"} or not isinstance(row["class"], str):
+        return None
+    if (row["skipped"] is None and not isinstance(row["data"], dict)) or (
+        row["skipped"] is not None and (not isinstance(row["skipped"], str) or row["data"] is not None)
+    ):
+        return None
+    return row
 
 
 class _change:
