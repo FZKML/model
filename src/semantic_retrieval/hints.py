@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from fzkml_common import ContractError
 from retrieval import Chunk
-from retrieval.rank import names
+from retrieval.rank import matches, names
 
 AUTHORITY = ("reviewed", "recorded", "unreviewed")
 
@@ -43,7 +43,9 @@ class Hints:
     ) -> tuple[list[str], list[tuple[str, str]]]:
         """Prefer exact code names and trusted authority. Return only pinned, exportable counterevidence."""
         asked = set(names(question))
-        exact = {key for key in ranked if key in permitted and asked.intersection({chunks[key].name, chunks[key].symbol})}
+        exact = {key for key in ranked if key in permitted and any(
+            name == chunks[key].symbol or matches(chunks[key], name) for name in asked
+        )}
 
         def priority(key: str) -> tuple[bool, int]:
             authority = self.authority.get(Pin.of(chunks[key]), "recorded") if key in permitted else "unreviewed"
