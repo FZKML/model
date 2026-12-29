@@ -30,8 +30,16 @@ evaluation requirements. A comparable coding GGUF baseline is absent.
 python3 docs/models/pilot/build.py > /tmp/fzkml-pilot-bundle.json
 cmp docs/models/pilot/bundle.json /tmp/fzkml-pilot-bundle.json
 python3 tools/check.py --file /tmp/fzkml-pilot-bundle.json
-python3 tools/run_tests.py test_model_pilot test_pilot_dossier test_trial_service test_isolation_qualification
+python3 docs/models/pilot/rehearse.py --route both > /tmp/fzkml-pilot-rehearsal.json
+python3 tools/run_tests.py test_build_profile test_intake_custody test_model_pilot test_runtime_replay test_pilot_dossier test_trial_service test_isolation_qualification
 ```
+
+The second command-line tool can also rehearse `generalist` or `coding`.
+It pins the dossier digest and emits a cold start, a run with warmup, and a
+cancelled run with teardown for each selected route. It replays invented
+identities and reports recorded durations, tokens and cost. The live fields
+remain null. The command accepts no model path, runtime endpoint, prompt or
+download destination.
 
 The tests exercise the offline preflight with two invented manifests and
 recorded counts and replies. The shared #218 replay checks the load arithmetic
@@ -72,6 +80,48 @@ its receipt before retrying. Capture cold and warm latency, prompt and output
 tokens per second, peak host and accelerator memory, citation validity,
 unsupported answers, abstention and cost per independently verified result.
 A missing cost or unknown host prevents interpreting the run as ready.
+
+### Operator inputs and commands after approval
+
+| Input | Exact value the owner supplies |
+| --- | --- |
+| Runtime | Reviewed local executable or image digest, locked dependencies and driver, and destination bound to the approved local gateway |
+| Model | Verified local weight and tokenizer directories, the extracted template file, and the same build, tokenizer and template digests for count and generation |
+| Admission | Limits for context, sequences, batch tokens, attempt wall time, cost and expiry from the measured layout and the approved trial |
+| Evaluation | Sealed matched trial plan, seed, opaque evaluator-only split handles and scoring rules |
+| Governance | Assessed host, current approval and rights records and named rollback owner |
+
+Use the approved engine image in the offline host boundary. The runtime
+owner verifies its CLI before recording the launch invocation for the exact
+image. The nominated vLLM invocation takes these values from each authorized
+route's manifest and admission decision.
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLLM_NO_USAGE_STATS=1 \
+  vllm serve "$FZKML_MODEL_DIR" \
+    --tokenizer "$FZKML_TOKENIZER_DIR" --chat-template "$FZKML_TEMPLATE_FILE" \
+    --served-model-name "$FZKML_SERVE_ID" --dtype bfloat16 \
+    --host 127.0.0.1 --port "$FZKML_LOCAL_PORT" \
+    --max-model-len "$FZKML_CONTEXT_TOKENS" --max-num-seqs "$FZKML_SEQUENCES" \
+    --max-num-batched-tokens "$FZKML_BATCH_TOKENS" --no-enable-log-requests
+```
+
+The local address is reserved for the authorized gateway. Restrict its
+access and block outbound traffic at the host boundary. The gateway owner
+still has to provide the enabled operator entry point under #19. The
+repository's current local execution entry point refuses all real requests.
+The invocation above has no live runtime test or image approval.
+
+Run the retrieval-only reference once for each matched configuration. For
+each local route, record a cold start after teardown and a warm run after
+the recorded warmup. Keep seed, authorized inputs and scoring fixed. Record
+time to first token, separate prompt and output rates, and peak process and
+accelerator resident memory during both runs. Publish the exact request
+count and attempted budget alongside p50 and p95. Score correctness and
+citations against the frozen evaluation criteria. Divide measured total
+cost by the number of independently verified results and leave the ratio
+unassessed if cost is missing or there are no independently verified
+results. Keep evaluator material in its existing custody.
 
 On a failed gate, revoked decision, expired permit, unexpected destination
 or identity change, stop admission and cancel outstanding attempts. Reconcile

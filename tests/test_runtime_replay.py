@@ -6,25 +6,11 @@ from unittest.mock import patch
 
 from model_manifest.build_profile import RuntimePin
 from model_manifest.pilot import Custody, preflight
-from model_manifest.runtime_replay import End, Frame, Recording, Target, Workload, compatibility, run_recording
+from model_manifest.runtime_replay import Target, compatibility, run_recording
 from model_support import ModelWorld
-from pilot_support import material_for
+from pilot_support import material_for, runtime_recording
 from support import ContractTest, digest
 from trust_support import LATER, T1
-
-
-def workload_for(expected, *, warm=False, cancel=False):
-    request = digest("a")
-    workload = Workload(request, 8, 200, 30, warm=warm, cancel_after_chunks=1 if cancel else None)
-    chunks = (Frame(expected, 9, request, 2, "synthetic_private_chunk"),)
-    if not cancel:
-        chunks += (Frame(expected, 12, request, 3),)
-    script = Recording(
-        Frame(expected, 10), Frame(expected, 6, request, 31), chunks,
-        End(Frame(expected, 8, request), "cancelled" if cancel else "stop", 31, 2 if cancel else 5, 10),
-        Frame(expected, 5), Frame(expected, 7, request) if warm else None,
-    )
-    return workload, script
 
 
 class RuntimeReplay(ContractTest):
@@ -36,7 +22,7 @@ class RuntimeReplay(ContractTest):
         self.expected = replace(material.expected, backend="vllm")
         self.material = replace(material, engine=self.engine, expected=self.expected)
         self.assessment = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=self.material)
-        self.workload, self.script = workload_for(self.expected)
+        self.workload, self.script = runtime_recording(self.expected)
         self.target = Target("safetensors", "linux", "cuda")
 
     def run_script(self, **options):
@@ -49,7 +35,7 @@ class RuntimeReplay(ContractTest):
         with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
             cold = self.run_script()
             self.assertEqual(cold, self.run_script())
-            warm, script = workload_for(self.expected, warm=True)
+            warm, script = runtime_recording(self.expected, warm=True)
             result = self.run_script(recording=script, workload=warm)
         network.assert_not_called()
         self.assertEqual(cold["status"], "REHEARSED")
@@ -61,7 +47,7 @@ class RuntimeReplay(ContractTest):
         self.assertNotIn("synthetic_private_chunk", repr(result))
 
     def test_cancel_needs_an_ack_and_never_accepts_an_extra_chunk(self):
-        cancelled, script = workload_for(self.expected, warm=True, cancel=True)
+        cancelled, script = runtime_recording(self.expected, warm=True, cancel=True)
         result = self.run_script(recording=script, workload=cancelled)
         self.assertEqual((result["status"], result["output_tokens"]), ("CANCELLED", 2))
         self.assertTrue(result["teardown_verified"])
