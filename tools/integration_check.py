@@ -278,7 +278,7 @@ class Rehearsal:
             if broken:
                 step.state = "not_reached"
                 continue
-            step.merge_bases = self.git.text("merge-base", "--all", current, candidate).split() \
+            step.merge_bases = sorted(self.git.text("merge-base", "--all", current, candidate).split()) \
                 if self._related(current, candidate) else []
             if not step.merge_bases:
                 raise Refused("unrelated_history")
@@ -291,7 +291,11 @@ class Rehearsal:
             merged, paths = self.merge(current, candidate)
             if merged is None:
                 step.state, broken = "conflict", True
-                step.problems = [_problem("merge_conflict", path) for path in paths]
+                step.problems = [
+                    _problem("merge_conflict", path,
+                             detail="fixture_collision" if path.startswith("tests/fixtures/") else None)
+                    for path in paths
+                ]
                 continue
             current = merged
             reachable[candidate] = "merged"
@@ -374,15 +378,18 @@ def _digest(body: Any) -> str:
 
 
 class Checks:
-    def __init__(self, rehearsal: Rehearsal, base: str, cache: Cache, jobs: int) -> None:
+    def __init__(self, rehearsal: Rehearsal, base: str, cache: Cache, jobs: int,
+                 test_timeout: int | None = None) -> None:
         self.rehearsal, self.base, self.cache, self.jobs = rehearsal, base, cache, jobs
+        self.test_timeout = test_timeout
         self._slots = threading.Semaphore(jobs)
         self.processes = self.reused = 0
 
-    def _spawn(self, command: Sequence[str], folder: Path) -> tuple[int | None, bytes]:
+    def _spawn(self, command: Sequence[str], folder: Path,
+               seconds: int | None = None) -> tuple[int | None, bytes]:
         with self._slots:
             self.processes += 1
-            return self.rehearsal.place.spawn([sys.executable, *command], folder)
+            return self.rehearsal.place.spawn([sys.executable, *command], folder, seconds)
 
     def _probe(self, folder: Path, names: Sequence[str]) -> dict[str, Any]:
         """Run some generators in one process, with this tool's own guard against network use."""
@@ -498,15 +505,21 @@ class Checks:
 
     def tests(self, commit: str, names: Sequence[str]) -> list[str]:
         """Failing test classes. ``names`` empty means all of them."""
-        code, output = self._spawn(["tools/run_tests.py", *names], self.rehearsal.checkout(commit))
+        code, output = self._spawn(
+            ["tools/run_tests.py", *names], self.rehearsal.checkout(commit), self.test_timeout,
+        )
         text = output.decode("utf-8", "replace")
         if code == 0 and re.search(r"^tests: [1-9]\d* run, ", text, re.M):
             return []
+        if code is None:
+            return ["timeout"]
+        if "tests that never run:" in text.splitlines():
+            return ["overwritten_test"]
         if names:
             found = re.findall(r"^(?:ERROR|FAIL): \S+ \((?:unittest\.loader\._FailedTest\.)?([\w.]+?)(?:\.\w+)?\)", text, re.M)
         else:
             found = re.findall(r"^--- ([\w.]+)$", text, re.M)
-        return sorted(set(found)) or ["timeout" if code is None else "unknown"]
+        return sorted(set(found)) or ["unknown"]
 
     def check(self, step: Step, last: bool) -> None:
         """Fill in one combination. The last one is always run for real, by the tree's own check."""
@@ -575,9 +588,15 @@ def _combination(rehearsal: Rehearsal, checks: Checks | None, base: str, steps: 
     return [*earlier, bad.candidate]
 
 
-def _failing_tests(checks: Checks, steps: list[Step], names: Sequence[str]) -> None:
-    """Run the tests on the last combination, then find where each failing class first failed."""
+def _failing_tests(checks: Checks, steps: list[Step], names: Sequence[str],
+                   every_prefix: bool = False) -> None:
     usable = [step for step in steps if step.commit and step.state == "merged"]
+    if every_prefix:
+        for step in usable:
+            step.problems += [_problem("test_failed", detail=name)
+                              for name in checks.tests(str(step.commit), names)]
+        return
+    # Find where each class that fails on the last combination first failed.
     last = usable[-1]
     left = set(checks.tests(str(last.commit), names))
     for step in usable:
@@ -605,7 +624,8 @@ def _describe(step: Step) -> dict[str, Any]:
 
 
 def report(base: str, steps: list[Step], introduced: list[dict[str, Any]], *, trusted: bool,
-           tests: Sequence[str] | None) -> dict[str, Any]:
+           tests: Sequence[str] | None, every_prefix: bool = False,
+           test_timeout: int | None = None) -> dict[str, Any]:
     """The payload. It depends on the commits and the environment, not on time, place or cache."""
     unchecked = [step for step in steps if not step.checked and step.state != "conflict"]
     not_run = []
@@ -633,19 +653,30 @@ def report(base: str, steps: list[Step], introduced: list[dict[str, Any]], *, tr
             "platform": sys.platform if sys.platform in ("linux", "darwin") else "other",
         },
         "not_run": [*not_run, "Independent review", "Any network, push, workflow or production path"],
-        "limitations": ["Producer-run on synthetic fixtures. A clean rehearsal is not an approval to merge."],
+        "limitations": [
+            "Producer-run on synthetic fixtures. A clean rehearsal is not an approval to merge.",
+            *([f"Test timeout per invocation: {test_timeout or TIMEOUT} seconds."] if tests is not None else []),
+            *(["Tests ran on every reached prefix, including the base."] if every_prefix else []),
+        ],
         "independent_acceptance": "NOT_OBTAINED",
     }
 
 
 def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bool = False,
           tests: Sequence[str] | None = None, cache: Path | None = None, jobs: int | None = None,
+          every_prefix: bool = False, test_timeout: int | None = None,
           progress: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """Returns the report payload. ``tests=()`` runs all tests, None none. Raises Refused."""
     if not candidates or len(candidates) > MAX_CANDIDATES:
         raise Refused("candidate_count")
     if tests is not None and not trusted:
         raise Refused("tests_need_trust")
+    if tests is None and (every_prefix or test_timeout is not None):
+        raise Refused("test_options_need_tests")
+    if test_timeout is not None and test_timeout < 1:
+        raise Refused("invalid_test_timeout")
+    if jobs is not None and jobs < 1:
+        raise Refused("invalid_jobs")
     jobs = jobs or os.cpu_count() or 1
 
     def work(place: Workspace) -> dict[str, Any]:
@@ -653,7 +684,7 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
         _accept(source, [base, *candidates])
         rehearsal = Rehearsal(source, place)
         steps = rehearsal.steps(base, candidates)
-        checks = Checks(rehearsal, base, Cache(cache), jobs) if trusted else None
+        checks = Checks(rehearsal, base, Cache(cache), jobs, test_timeout) if trusted else None
         usable = [step for step in steps if step.commit and step.state == "merged"]
         if checks:
             pool = ThreadPoolExecutor(jobs)
@@ -668,7 +699,7 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
                     place.stop()
                 pool.shutdown(cancel_futures=True)
             if tests is not None:
-                _failing_tests(checks, steps, tests)
+                _failing_tests(checks, steps, tests, every_prefix)
         else:
             for step in usable:
                 step.problems = rehearsal.published_schemas(base, str(step.commit))
@@ -682,7 +713,8 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
         } for step, problems in _new(steps)]
         if checks:
             progress(f"{checks.processes} processes, {checks.reused} generator results reused")
-        return report(base, steps, introduced, trusted=trusted, tests=tests)
+        return report(base, steps, introduced, trusted=trusted, tests=tests,
+                      every_prefix=every_prefix, test_timeout=test_timeout)
 
     with _workspace() as place, ThreadPoolExecutor(1) as worker:
         result = worker.submit(work, place)
@@ -696,7 +728,7 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
         return result.result()
 
 
-def seal_report(payload: dict[str, Any]) -> dict[str, Any]:
+def seal_report(payload: dict[str, Any], *, at: str | None = None) -> dict[str, Any]:
     """As a record. The commits and the payload digest are repeatable, the time is the clock's."""
     from fzkml_common import seal
 
@@ -706,7 +738,8 @@ def seal_report(payload: dict[str, Any]) -> dict[str, Any]:
     return seal(
         kind="common.integration", subject_id=f"git:commit:{payload['base']['commit']}", payload=payload,
         purpose="evidence", actor={"id": "tool:integration_check", "role": "producer"}, policy_epoch=0,
-        created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), outcome="NO_DECISION",
+        created_at=at if at is not None else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        outcome="NO_DECISION",
         reasons=[reason], invalidated_by=["base_moved", "candidate_changed", "input_changed"],
     )
 
@@ -822,17 +855,28 @@ def main(arguments: Sequence[str]) -> int:
     parser.add_argument("--candidate", action="append", required=True)
     parser.add_argument("--trusted", action="store_true", help="you trust the code of every commit named")
     parser.add_argument("--tests", metavar="all|NAME,...")
+    parser.add_argument("--tests-every-prefix", action="store_true", help="run the tests at every reached prefix")
+    parser.add_argument("--test-timeout", type=int, metavar="SECONDS", help="limit each test runner invocation")
     parser.add_argument("--cache", type=Path, help="keep generated digests here between runs")
     parser.add_argument("--jobs", type=int)
     parser.add_argument("--report", type=Path, help="write the sealed report here")
+    parser.add_argument("--at", metavar="UTC", help="pin the report creation time for a repeatable record")
     given = parser.parse_args(arguments)
     tests = None if given.tests is None else [] if given.tests == "all" else given.tests.split(",")
     sys.path.insert(0, str(HERE.parents[1] / "src"))
+    if given.at is not None:
+        from fzkml_common import ContractError, parse_time
+
+        try:
+            parse_time(given.at)
+        except ContractError:
+            parser.error("--at expects YYYY-MM-DDTHH:MM:SSZ")
     started = time.monotonic()
     try:
         payload = check(
             given.repository, given.base, given.candidate, trusted=given.trusted, tests=tests,
             cache=given.cache, jobs=given.jobs, progress=lambda text: print(text, file=sys.stderr),
+            every_prefix=given.tests_every_prefix, test_timeout=given.test_timeout,
         )
     except Refused as error:
         print(f"REFUSED {error}")
@@ -840,7 +884,7 @@ def main(arguments: Sequence[str]) -> int:
     except KeyboardInterrupt:
         print("INTERRUPTED, cleaned up")
         return 130
-    record = seal_report(payload)
+    record = seal_report(payload, at=given.at)
     if given.report:
         given.report.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
     _print(payload)
