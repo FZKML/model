@@ -26,7 +26,7 @@ FILES = {
     },
     OS: {"docs/seeds.md": "# Seeds\n\n## Erasure\n\nSeeds are wiped when the round closes.\n"},
 }
-LOW = Settings(least_similarity=1_500)
+LOW = Settings(mode="fused", least_similarity=1_500)
 
 
 def identity(name: str, path: str) -> str:
