@@ -69,6 +69,8 @@ class Snapshot:
         self.records.reader = reader
         self.registry = _Registry(self.records, store)
         self.registry.settled = {}
+        # Source and ancestor tombstones for this transaction only.
+        self.withdrawals: dict[str, bool] = {}
         # By object, principal, operation, purpose and audience: latest grants, then those that restrict.
         self.grants: dict[tuple[str, ...], tuple[list[Record], list[Record]]] = {}
         # By decision: the grants it would rest on now, or why there are none.
