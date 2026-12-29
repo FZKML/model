@@ -144,3 +144,33 @@ claimant may retry its claim after temporary database contention and receives
 `lease_in_use` if another pipeline already claimed it. The claim does not
 replace the broker's write-scope checks, worker isolation checks, or
 independent review of the finished proposal.
+
+### Optional checkpoint for approved suggestions
+
+Construct `SuggestionCheckpoints(suggesting, directory)` with a dedicated
+owner-only directory to opt in. Normal `Suggesting` calls retain edits in
+memory. The checkpoint accepts source-free public synthetic requests
+answered by a local mock and already settled in the inference journal.
+An independent policy owner signs a `pipeline.checkpoint_permit` for the
+exact original request, response, edit, suggestion, plan, writer, repository
+revision and lease, with a retention deadline no later than the lease.
+The holder signs the release for that lease. Neither a model response nor a
+checkpoint grants write authority.
+
+`save` writes only the approved edit, through an atomic rename. It returns an
+opaque identifier after the custody record is durable. `resume` takes the
+original request and signed permit and release, revalidates the live writer
+and exact base, and commits the same single-use claim as the ordinary
+suggestion lifecycle. Use the existing proposal evidence callback and hand
+the draft text to an independent reviewer. Prompts and raw reply text are
+absent from the checkpoint and the custody ledger.
+
+Call `sweep` during startup and after expiry or revocation. An interrupted
+write with no durable custody record is discarded. The holder can
+`purge` an exact checkpoint with its signed release, even after expiry.
+If bytes are missing, supply new authority for any new work. If the
+single-use claim was already recorded, reconcile the existing proposal
+with `Proposing.recover` and `Suggesting.recover` in that order. Recovery
+never resubmits an inference request or runs another tool. A filesystem
+purge removes the live file, without making claims about storage snapshots
+or backups.

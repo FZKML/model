@@ -53,6 +53,8 @@ claim that is checked later, or take something away.
 | `task.action` | `capability_holder` | holder | asks | `src/broker/broker.py` |
 | `task.order` | `capability_issuer`, `policy_owner`, `security_owner` | governance | withdraws | `src/broker/broker.py` |
 | `task.order` | `capability_holder` | holder | withdraws | `src/broker/broker.py` |
+| `task.order` | `capability_holder` | holder | claims | `src/task_pipeline/checkpoints.py` |
+| `pipeline.checkpoint_permit` | `policy_owner` | governance | grants | `src/task_pipeline/checkpoints.py` |
 | `acquisition.order` | `policy_owner`, `reviewer`, `rights_reviewer` | any | withdraws | `src/intake/lifecycle.py` |
 | `admission.withdrawal` | `policy_owner` | any | withdraws | `src/memory/store.py` |
 | `inference.profile` | `policy_owner` | governance | grants | `src/gateway/gateway.py` |

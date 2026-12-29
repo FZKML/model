@@ -91,19 +91,29 @@ class Suggesting:
         ``show`` still has to bring the broker's decision for the finished diff and its test evidence.
         """
         self.broker.store.refuse_nested()
+        now = self.proposing.pipeline.runner.clock()
+        with self.records.transaction():
+            head = self._claim(suggestion, plan, lease, now)
+        return self._run_claimed(head, Work(plan, lease, suggestion.edit, issue), show, release, now)
+
+    def _claim(self, suggestion: Suggestion, plan: Record, lease: str, now: str) -> Record:
+        """Reserve single use in the same transaction that checks current authorization."""
         subject = suggestion.record["envelope"]["subject"]["id"]
-        head, now = self.records.head(SUGGESTION, subject), self.proposing.pipeline.runner.clock()
-        if head is None or head["envelope"]["digest"] != suggestion.record["envelope"]["digest"]:
+        head = self.records.head(SUGGESTION, subject)
+        if (head is None or head["payload"]["state"] != "SUGGESTED"
+                or head["envelope"]["digest"] != suggestion.record["envelope"]["digest"]):
             raise ContractError("suggestion_used")
         about = head["payload"]
         if about["edit"] != edit_digest(suggestion.edit):
             raise ContractError("suggestion_mismatch")
         self._authorized(head, plan, lease, suggestion.edit, now)
-        head = self._write(head, "TAKEN", "lease_for_this_suggestion", now, plan=plan["envelope"]["digest"], lease=lease)
+        return self._write(head, "TAKEN", "lease_for_this_suggestion", now, plan=plan["envelope"]["digest"], lease=lease)
+
+    def _run_claimed(self, head: Record, work: Work, show: Callable[[Captured], Shown], release: Any, now: str) -> Carried:
         try:
-            proposed = self.proposing.run(Work(plan, lease, suggestion.edit, issue), show, release)
+            proposed = self.proposing.run(work, show, release)
         except ContractError as error:
-            if not self.records.find(PROPOSING, "lease", lease):  # refused before it began
+            if not self.records.find(PROPOSING, "lease", work.lease):  # refused before it began
                 self._write(head, "ENDED", error.code, now, outcome="failed")
             raise
         ended = proposed.record["payload"]
@@ -113,10 +123,11 @@ class Suggesting:
         )
         return Carried(head, proposed)
 
-    def recover(self) -> list[str]:
+    def recover(self, releases: Mapping[str, Any] | None = None) -> list[str]:
         """Close what was taken up and never ended. Run ``Proposing.recover`` first, which clears up the work.
 
-        A suggestion is not taken up a second time. The model can be asked again.
+        Supply the holder's signed releases to also return leases whose claim was recorded before proposal
+        work began. The approval is not replayed. A new task needs new authority.
         """
         self.broker.store.refuse_nested()
         closed = []
@@ -128,6 +139,8 @@ class Suggesting:
                 raise ContractError("interrupted")
             # The work may have ended well, just before this could be written down.
             done = last["payload"] if last else {"reason": "interrupted", "outcome": "failed"}
+            if last is None and releases is not None:
+                self.proposing.pipeline.end_lease(lease, releases.get(lease), self.proposing.pipeline.runner.clock())
             self._write(
                 head, "ENDED", done["reason"], self.proposing.pipeline.runner.clock(), outcome=done["outcome"],
                 work=last["envelope"]["digest"] if last else None,
