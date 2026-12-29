@@ -107,3 +107,38 @@ It keeps nothing after the process ends. Before a real study, the events belong 
 - A sketch finds copies and light rewording. It does not find a translation or a full rewrite.
 - A sketch of a short text can be guessed. Treat it as confidential when the text is.
 - Ownership of these folders is requested from #2.
+
+### Pin a matched comparison
+
+Record `assignment_digest(split)` as `split_assignment` when drafting a
+study with payload version 1.1.0. The existing `split` field pins the item manifest. The assignment digest
+also pins the cutoff, seed, train/validation/test assignment, exclusions and
+custody status. Seal the study with a reference to the exact split envelope.
+Historical plans without the assignment digest continue to replay. Once a split
+has been registered for one item manifest, replay refuses a replacement.
+The independent evaluator performs the custody check separately.
+
+Use the same model, tokenizer and serving runtime for each comparison arm.
+Evaluate retrieval and tool calling before proposing LoRA or QLoRA. The trained
+arms also need their own pinned training code, targets, rank and hyperparameters.
+Use three or more seeds and register the margins and stop criteria before any
+authorized trial. Compare specialist quality, calibration and general-task
+retention alongside throughput, memory and cost per verified result. A recorded
+study remains a plan with owner authorization, independent review and custody
+decisions pending.
+
+### Portfolio decisions for the first pilot
+
+| Approach | Pilot role | Evidence needed to expand its use |
+| --- | --- | --- |
+| Generalist foundation model | Compare synthesis and cited explanations with the retrieval-only arm. | More independently verified answers at an acceptable memory and cost budget. |
+| Retrieval and tool calling | Preserve a cited, permission-scoped baseline and invoke deterministic tools for supported checks. | Matched evidence and tool-call budgets, correct citations and safe abstention. |
+| Specialist coding model | Compare local Rust and CI engineering tasks with the generalist on the same inputs. | Better repository-grounded answers without losing correctness on general engineering tasks. |
+| Embeddings and rerankers | Evaluate as a separately measured retrieval configuration. | Better held-out retrieval or answer quality under the same permissions, with no increase in unsupported answers. |
+| Deterministic verification | Use the existing exact arithmetic, provenance and proof-conformance checks where applicable. | Supported input scope and checked results bound to the exact source revision and assumptions. |
+| Small classifiers | Consider bounded classification tasks such as routing or abstention. | A calibrated improvement over deterministic rules on representative, held-out tasks. |
+| LoRA or QLoRA | Defer until the matched retrieval and tool-assisted baselines leave a repeatable gap. | Approved training lineage, controlled seeds, resource caps and an independently scored gain on that gap. |
+
+The model catalogue records the nominated candidates and the limits of
+publisher evidence. The first pilot follow-up tracks the operational
+prerequisites. [Model catalogue](../models/README.md) · [Pilot #236](https://github.com/FZKML/model/issues/236)
