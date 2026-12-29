@@ -34,6 +34,11 @@ flowchart LR
 
 `changes` and `regression` also accept no symbol, for the whole revision.
 
+Hosts checking a statement can call `declared_value(view, citation)` with a view they are
+authorized to read. It validates the exact location of a registered normative interval or
+parameter and returns its parsed value, including any units and stage. The result describes
+the declaration at that pin. The rule trace still controls claims about implementation agreement.
+
 ## Request
 
 [`request-1.0.0`](../../schemas/engineering_query/request-1.0.0.json) names the caller, purpose, audience,

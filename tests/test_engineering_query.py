@@ -35,7 +35,7 @@ from engineering_support import (
 from support import ContractTest, copy, reseal
 
 import claim_graph
-from engineering_query import World, answers, checked, resolve
+from engineering_query import World, answers, checked, declared_value, resolve
 from engineering_query.__main__ import _plain
 from engineering_query.bench import measure
 from engineering_query.demo import QUESTIONS, REPLAY, WORLD, replay
@@ -128,6 +128,18 @@ class Relations(QuickCase):
         self.assertEqual(rule["notes"], ["constraint_not_found", "reference_not_found"])
         self.assertEqual({k: v["status"] for k, v in items(answer, "rule_place").items()}, {
             "numeric:host/rounding": "same_value", "numeric:test/half": "tests"})
+
+    def test_numeric_value_requires_the_pinned_rule_location(self) -> None:
+        desk = self.desk
+        rule = items(desk.ask("specifications", "RANGE"), "rule")["numeric:spec/range"]
+        cited = rule["citation"]
+        revision = desk.world.workspace.get(cited["repository"], cited["commit"])
+        view = desk.world.workspace.view(revision, frozenset({cited["path"]}))
+        value = declared_value(view, cited)
+        self.assertEqual((value["type"], value["low"], value["high"]), ("interval", -8, 8))
+        for field in ("commit", "blob", "lines"):
+            self.refused("citation_mismatch", declared_value, view, cited | {field: "0" * 40})
+        self.refused("rule_not_established", declared_value, view, cited | {"symbol": "unregistered"})
 
     def test_document_that_names_the_symbol_or_only_its_file(self) -> None:
         named = items(self.desk.ask("specifications", SUM), "specification")
