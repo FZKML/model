@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/inference/statements-1.1.0.json",
+  "title": "Quoted or typed model statements, version 1.1.0",
+  "description": "Read from generated text. Well formed says nothing about true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "insufficient",
+    "statements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "insufficient": {
+      "type": "boolean",
+      "description": "The model's own word that the passages do not answer the question."
+    },
+    "statements": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 32,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "statements-1.0.0.json#/properties/statements/items"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claim",
+              "quotes"
+            ],
+            "properties": {
+              "claim": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "subject",
+                  "predicate",
+                  "value",
+                  "unit",
+                  "assumptions",
+                  "basis"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "repository",
+                      "revision",
+                      "id",
+                      "evidence_revision"
+                    ],
+                    "properties": {
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "revision": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{40}$"
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "evidence_revision": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "predicate": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "low",
+                          "high",
+                          "stage"
+                        ],
+                        "properties": {
+                          "low": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "high": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "stage": {
+                            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "repository",
+                          "revision",
+                          "alignment"
+                        ],
+                        "properties": {
+                          "repository": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "revision": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                          },
+                          "alignment": {
+                            "enum": [
+                              "pinned_here",
+                              "pinned_elsewhere",
+                              "not_pinned"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "assumptions": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                    },
+                    "uniqueItems": true
+                  },
+                  "basis": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "quotes": {
+                "$ref": "statements-1.0.0.json#/properties/statements/items/properties/quotes"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "insufficient": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "statements": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "statements": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

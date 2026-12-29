@@ -12,10 +12,19 @@ from typing import Any
 from fzkml_common import ContractError, loads, sha256, validate
 
 SCHEMA = "inference/statements-1.0.0.json"
+TYPED_SCHEMA = "inference/statements-1.1.0.json"
 SHORTEST = 8
 """A shorter quote would match almost anywhere."""
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)*(?![\w])")
 _NAME = re.compile(r"[A-Za-z_][\w]*(?:(?:::|\.|/|-)[\w]+)*")
+CONFLICTS = frozenset({
+    "claim_contradicted", "conflicting_evidence", "contradicted", "contradiction_recorded", "contradicts",
+    "pins_disagree",
+})
+STALE = frozenset({
+    "dependency_not_live", "evidence_expired", "evidence_withdrawn", "gone", "obligation_stale", "place_changed",
+    "stale", "stale_dependency", "superseded",
+})
 
 
 @dataclass(frozen=True)
@@ -58,13 +67,20 @@ class Quote:
 class Statement:
     text: str = field(repr=False)
     quotes: tuple[Quote, ...]
+    claim: Mapping[str, Any] | None = field(default=None, repr=False)
+    wire_version: str = "1.0.0"
+
+    @property
+    def quoted_support(self) -> str:
+        return "quotation" if any(self.text == quote.text for quote in self.quotes) else "unverified_interpretation"
 
 
 def read_statements(text: str, passages: Sequence[Passage]) -> tuple[Statement, ...]:
     """Every statement with checked quotes, or ContractError. One bad quote spoils the whole answer."""
     try:
         value = loads(text.encode())
-        validate(value, SCHEMA)
+        schema = TYPED_SCHEMA if isinstance(value, dict) and value.get("schema_version") == "1.1.0" else SCHEMA
+        validate(value, schema)
     except (ContractError, UnicodeEncodeError):
         # Nothing is repaired, and the reason does not repeat the text.
         raise ContractError("invalid_statements") from None
@@ -78,8 +94,10 @@ def read_statements(text: str, passages: Sequence[Passage]) -> tuple[Statement, 
             if cited["passage"] not in known:
                 raise ContractError("unknown_passage")
             quotes.append(locate(known[cited["passage"]], cited["text"]))
-        _within(item["text"], quotes)
-        found.append(Statement(item["text"], tuple(quotes)))
+        prose = item.get("text", "")
+        if "text" in item:
+            _within(prose, quotes)
+        found.append(Statement(prose, tuple(quotes), item.get("claim"), value["schema_version"]))
     return tuple(found)
 
 

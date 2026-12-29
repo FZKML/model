@@ -25,7 +25,7 @@ from model_manifest import (
 from source_identity import make_identity
 from trust_boundary import Gate, Principal
 
-from .answering import INSTRUCTIONS, Answerer, Session
+from .answering import INSTRUCTIONS, TYPED_INSTRUCTIONS, Answerer, Session
 from .gateway import Gateway
 from .mock import MockProvider
 from .provider import Call, Identity, Reply
@@ -63,6 +63,7 @@ class CopyingModel(MockProvider):
         if self.script:
             return super().complete(call, step)
         self.calls.append(call)
+        typed = call.messages[0].text == TYPED_INSTRUCTIONS
         statements: list[dict[str, Any]] = []
         for message in call.messages:
             step()
@@ -71,6 +72,17 @@ class CopyingModel(MockProvider):
             passage = json.loads(message.text)
             line = next(line for line in passage["text"].split("\n") if line.strip())
             if len(statements) < 8 and len(line.strip()) >= 8:
+                if typed and "definition" in passage["roles"] and len(passage["text"]) <= 4000:
+                    statements.append({
+                        "claim": {
+                            "subject": {"repository": passage["repository"], "revision": passage["commit"],
+                                        "id": passage["symbol"], "evidence_revision": None},
+                            "predicate": "indexed_definition", "value": True, "unit": None,
+                            "basis": None, "assumptions": [],
+                        },
+                        "quotes": [{"passage": passage["passage"], "text": passage["text"]}],
+                    })
+                    continue
                 name = passage["symbol"].rsplit("::", 1)[-1].rsplit("#", 1)[-1]
                 role = " and ".join(passage["roles"]).replace("_", " ")
                 where = "Core" if passage["repository"].endswith("/core") else "OS"
@@ -78,7 +90,8 @@ class CopyingModel(MockProvider):
                     "text": f"In {where}, {name} ({role}) stands in {passage['path']}.",
                     "quotes": [{"passage": passage["passage"], "text": line[:200]}],
                 })
-        text = json.dumps({"schema_version": "1.0.0", "insufficient": not statements, "statements": statements})
+        text = json.dumps({"schema_version": "1.1.0" if typed else "1.0.0",
+                           "insufficient": not statements, "statements": statements})
         counted = sum(len(item.text.split()) for item in call.messages)
         return Reply(self.identity, "stop", text, (), counted, len(text.split()))
 
