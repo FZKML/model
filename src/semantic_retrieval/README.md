@@ -135,7 +135,8 @@ Peak memory of the whole run was 32 MB. Recall@5 by kind and by project, all 56 
 The default search mode is lexical. Explicit semantic and fused modes remain available for
 experiments. Set `lexical_anchor=True` to permit those modes to reorder an eligible lexical
 context. On missing eligibility, name mismatch, or any change to the set of cited passages,
-the service returns the lexical result. This constraint does not validate downstream claims.
+the service returns the lexical result. It also keeps lexical order when the character budget
+would trim any part of the unfiltered context. This constraint does not validate downstream claims.
 
 `PYTHONPATH=src python3 -m semantic_retrieval.quality --generated --seed 235` builds separate
 practice repositories for tuning and test. Each split has ten independently authored families
