@@ -284,3 +284,24 @@ with the checks above, a recorded comparison of counted and used tokens, and a c
 - Whole-second clock for deadlines, with a limit on real time as well.
 - Two gateways must not share one ledger connection between threads.
 - Tool arguments are flat: text, whole numbers from 0, and yes or no.
+
+### Offline performance and replay
+
+Run `PYTHONPATH=src python3 -m gateway.benchmark --queries 120 --seed 234`
+for p50, p95 and p99 on the seeded Core/OS demo. The benchmark uses the real local
+rights and evidence paths with the existing copying provider. Stable workload and
+visible-result digests allow comparison of runs. Stage timings overlap. RSS is
+Linux process peak and includes the synthetic desk.
+
+Run `PYTHONPATH=src python3 -m gateway.benchmark --parity --queries 1000` to
+compare evidence revalidation with full recomputation. The fast replay rebuilds
+the payload from the pinned query, current scoped views, citations, policy and
+clock. When that payload matches, it reuses the already validated envelope.
+`Answerer.full_recomputation` also regenerates the envelope for comparison.
+
+Before rendering, the gateway holds fresh permissions for the output and checks
+that neither the evidence workspace nor either policy connection changed after
+replay began. A change runs replay again with the live rights held. The small
+blob-line cache lasts for one packing or rendering phase. Rendering checks blob
+and line digests again with a fresh cache. There is no cross-question answer or
+authorization cache.

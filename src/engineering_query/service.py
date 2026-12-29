@@ -48,6 +48,9 @@ class Engine:
 
     def ask(self, access: Access, request: Any, now: str) -> Record:
         """``access`` is the authenticated session. Nothing in ``request`` can widen it."""
+        return self._run(access, request, now)
+
+    def _run(self, access: Access, request: Any, now: str, expected: Record | None = None) -> Record:
         request = checked(request)
         parse_time(now)
         # Naming somebody else must fail loudly. It is a mistake or an attempt.
@@ -57,24 +60,32 @@ class Engine:
             if request[field] != held:
                 raise ContractError(f"{field}_mismatch")
         for _ in range(_ATTEMPTS):
-            answer = self._attempt(access, request, now)
+            answer = self._attempt(access, request, now, expected)
             if answer is not None:
                 return answer
-        return self._seal(access, request, now, "rights_changed", Found(), {}, {})
+        return self._result(access, request, now, "rights_changed", Found(), {}, {}, expected)
 
-    def check(self, access: Access, request: Any, answer: Record, now: str) -> None:
+    def check(self, access: Access, request: Any, answer: Record, now: str, *, full: bool = False) -> None:
         """Raise ``stale_answer`` unless the same question still has exactly this answer.
 
         Asking again covers every reason at once: a moved branch, a withdrawn revision, a lost
-        right, revoked evidence, and an answer somebody edited.
+        right, revoked evidence, and an answer somebody edited. Replay uses the same traversal,
+        citations and live permissions as asking. It compares the rebuilt payload while rights
+        are held. ``full`` also builds a new envelope, for callers checking the reference path.
         """
         verify(answer)
         if answer["envelope"]["kind"] != KIND:
             raise ContractError("wrong_kind")
-        if self.ask(access, request, now)["payload"] != answer["payload"]:
-            raise ContractError("stale_answer")
+        # Engines with a custom ask implementation keep their own replay semantics.
+        if full or getattr(self.ask, "__func__", None) is not _ENGINE_ASK:
+            if self.ask(access, request, now)["payload"] != answer["payload"]:
+                raise ContractError("stale_answer")
+        else:
+            self._run(access, request, now, answer)
 
-    def _attempt(self, access: Access, request: dict[str, Any], now: str) -> Record | None:
+    def _attempt(
+        self, access: Access, request: dict[str, Any], now: str, expected: Record | None,
+    ) -> Record | None:
         """None if rights changed in between. Then everything starts over without the lost part."""
         needs = NEEDS[request["destination"]]
         pinned: dict[tuple[str, str], Revision] = {}
@@ -109,9 +120,10 @@ class Engine:
         used = {item["source"] for item, _ in rows}
         try:
             with access.hold(needs, used, now):
-                return self._seal(
+                return self._result(
                     access, request, now, reason, found, views,
                     {op: {i: d for i, d in row.items() if i in used} for op, row in allowed.items()},
+                    expected,
                 )
         except ContractError as error:
             if error.code != "context_not_permitted":
@@ -140,38 +152,43 @@ class Engine:
         # Finding nothing is not evidence that there is nothing.
         return ("answered" if found.items else "no_evidence_found"), found
 
-    def _seal(
+    def _result(
         self, access: Access, request: dict[str, Any], now: str, reason: str, found: Found,
-        views: Mapping[tuple[str, str], View], used: dict[str, dict[str, str]],
+        views: Mapping[tuple[str, str], View], used: dict[str, dict[str, str]], expected: Record | None,
     ) -> Record:
         digest = sha256(canonical(request))
         items = [item for item, _ in found.items]
+        payload = {
+            "schema_version": "1.0.0",
+            "request": digest,
+            "question": request["question"],
+            "caller": access.principal,
+            "purpose": access.purpose,
+            "audience": access.audience,
+            "destination": request["destination"],
+            "status": "answered" if reason == "answered" else "abstained",
+            "symbol": found.symbol,
+            "revisions": [
+                {
+                    "repository": name, "commit": commit, "tree": view.source.tree,
+                    "current": self.workspace.refs.is_current(name, MAIN, commit),
+                }
+                for (name, commit), view in sorted(views.items())
+            ],
+            "items": items,
+            "findings": found.rows(),
+            "limitations": [*ALWAYS, *found.limitations],
+            "treat_as": "data",
+        }
+        if expected is not None:
+            if expected["payload"] != payload:
+                raise ContractError("stale_answer")
+            return expected
         needed = {decision for row in used.values() for decision in row.values()}
         return seal(
             kind=KIND,
             subject_id=f"engineering:answer:{digest[7:39]}",
-            payload={
-                "schema_version": "1.0.0",
-                "request": digest,
-                "question": request["question"],
-                "caller": access.principal,
-                "purpose": access.purpose,
-                "audience": access.audience,
-                "destination": request["destination"],
-                "status": "answered" if reason == "answered" else "abstained",
-                "symbol": found.symbol,
-                "revisions": [
-                    {
-                        "repository": name, "commit": commit, "tree": view.source.tree,
-                        "current": self.workspace.refs.is_current(name, MAIN, commit),
-                    }
-                    for (name, commit), view in sorted(views.items())
-                ],
-                "items": items,
-                "findings": found.rows(),
-                "limitations": [*ALWAYS, *found.limitations],
-                "treat_as": "data",
-            },
+            payload=payload,
             purpose="retrieval",
             actor=self.actor,
             policy_epoch=access.epoch,
@@ -184,6 +201,9 @@ class Engine:
             reasons=[reason],
             invalidated_by=INVALIDATED_BY,
         )
+
+
+_ENGINE_ASK = Engine.ask
 
 
 def checked(request: Any) -> dict[str, Any]:

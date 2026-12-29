@@ -362,6 +362,22 @@ class MovedTest(WithdrawnTest):
     def test_everything_stops_before_showing(self) -> None:
         self.between("render", lambda desk: desk.store.stop("incident:1"), "stale_answer", (1, 1))
 
+    def test_ref_change_between_replay_and_output_is_seen(self) -> None:
+        desk = self.desk()
+        original = desk.engine.check
+        replayed = []
+
+        def move_after_check(*args: Any, **kwargs: Any) -> None:
+            replayed.append(True)
+            original(*args, **kwargs)
+            if len(replayed) == 1:
+                desk.workspace.refs.observe(CORE, "main", desk.commits[CORE, "r1"], set())
+
+        with mock.patch.object(desk.engine, "check", move_after_check):
+            answer = self.ask("definition", SUM)
+        self.assertEqual(len(replayed), 2)
+        self.abstained("stale_answer", answer, (1, 1))
+
 
 class CommandTest(AnswerCase):
     def test_the_example(self) -> None:
