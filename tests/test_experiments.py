@@ -366,7 +366,7 @@ class Claims(ContractTest):
     def test_scope(self) -> None:
         item = toy.registration()
         found = card(item)
-        self.assertEqual(self.claim(item, found), [])
+        self.assertEqual(self.claim(item, found), ["membership_unassessed"])
         for changes, code in (
             ({"sites": [*toy.SITES, "site-d"]}, "extrapolates_to_other_sites"),
             ({"sites": ["site-a"]}, "site_not_tested_alone"),

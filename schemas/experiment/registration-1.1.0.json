@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/registration-1.1.0.json",
+  "title": "Experiment registration payload, version 1.1.0",
+  "description": "Everything about one matched synthetic experiment that must be fixed before the first run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "registered_at",
+    "approval",
+    "hypothesis",
+    "arms",
+    "factor",
+    "population",
+    "cells",
+    "federation",
+    "endpoints",
+    "subgroups",
+    "analysis",
+    "privacy",
+    "reproduction",
+    "budget",
+    "supersedes",
+    "limitations",
+    "membership"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "synthetic": {
+      "$ref": "registration-1.0.0.json#/properties/synthetic"
+    },
+    "registered_at": {
+      "$ref": "registration-1.0.0.json#/properties/registered_at"
+    },
+    "approval": {
+      "$ref": "registration-1.0.0.json#/properties/approval"
+    },
+    "hypothesis": {
+      "$ref": "registration-1.0.0.json#/properties/hypothesis"
+    },
+    "arms": {
+      "$ref": "registration-1.0.0.json#/properties/arms"
+    },
+    "factor": {
+      "$ref": "registration-1.0.0.json#/properties/factor"
+    },
+    "population": {
+      "$ref": "registration-1.0.0.json#/properties/population"
+    },
+    "cells": {
+      "$ref": "registration-1.0.0.json#/properties/cells"
+    },
+    "federation": {
+      "$ref": "registration-1.0.0.json#/properties/federation"
+    },
+    "endpoints": {
+      "$ref": "registration-1.0.0.json#/properties/endpoints"
+    },
+    "subgroups": {
+      "$ref": "registration-1.0.0.json#/properties/subgroups"
+    },
+    "analysis": {
+      "$ref": "registration-1.0.0.json#/properties/analysis"
+    },
+    "privacy": {
+      "$ref": "registration-1.0.0.json#/properties/privacy"
+    },
+    "reproduction": {
+      "$ref": "registration-1.0.0.json#/properties/reproduction"
+    },
+    "budget": {
+      "$ref": "registration-1.0.0.json#/properties/budget"
+    },
+    "supersedes": {
+      "$ref": "registration-1.0.0.json#/properties/supersedes"
+    },
+    "limitations": {
+      "$ref": "registration-1.0.0.json#/properties/limitations"
+    },
+    "membership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "alias_map",
+        "preprocessing"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "alias_map": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "preprocessing": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    }
+  }
+}
