@@ -160,7 +160,7 @@ class Grading(ContractTest):
         self.assertEqual(judged(self.whole), {
             "state": "answered", "identity": True, "missing": None, "citations": True, "abstention": True, "supported": True})
         short = judged(self.whole, citations=answer(self.whole)["citations"][:1])
-        self.assertEqual((short["identity"], short["citations"], short["supported"]), (True, False, True))
+        self.assertEqual((short["identity"], short["citations"], short["supported"]), (True, False, False))
         fewer = judged(self.whole, entities=answer(self.whole)["entities"][:1])
         self.assertEqual((fewer["identity"], fewer["citations"], fewer["supported"]), (False, True, True))
         more = judged(self.whole, entities=[*answer(self.whole)["entities"], "claim-9"])
@@ -272,3 +272,21 @@ class Reports(ContractTest):
             self.assertNotIn(task.id, text)
             for cite in answer(task)["citations"]:
                 self.assertNotIn(cite, text)
+
+
+class SpecialistReport(ContractTest):
+    def test_matched_development_split_keeps_raw_answers_out(self) -> None:
+        from scorecard.specialist_report import run
+
+        found = run(163, 2)
+        tuning, test = (found["splits"][name] for name in ("tuning", "test"))
+        def slices(report):
+            return {row["slice"] for row in report["arms"][0]["slices"]}
+
+        self.assertFalse(slices(tuning) & slices(test))
+        for band in (tuning, test):
+            arms = {arm["arm"]: arm["slices"] for arm in band["arms"]}
+            self.assertEqual(sum(row["unsupported_answers"] for row in arms["baseline"]), 0)
+            self.assertGreater(sum(row["unsupported_answers"] for row in arms["partial_citations"]), 0)
+        self.assertNotIn("DATA ", repr(found))
+        self.assertEqual(found["independent_acceptance"], "NOT_OBTAINED")

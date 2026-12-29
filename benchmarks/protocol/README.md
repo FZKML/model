@@ -228,3 +228,10 @@ real question is. A model can only show here that it does not fall behind.
 5. Call `scorecard.card()` for `core` and for `os`. A run that leaked or was voided has no card.
 
 Item results stay in custody. Only the card is published.
+
+For synthetic specialist answer comparisons, run
+`PYTHONPATH=src python3 -m scorecard.specialist_report --seed 163 --cases-per-slice 50`.
+The report groups routes by authoring template, keeping complete revision pairs and adversarial
+variants in one split. It distinguishes unsupported answers from incorrect abstentions and counts
+partial citation sets as insufficient for claims that require several records. It contains aggregate
+scores only and does not read evaluator custody or invoke a model.
