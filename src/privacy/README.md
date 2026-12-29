@@ -29,6 +29,14 @@ The only theorem modelled is discrete Laplace noise on integers, with basic comp
 `epsilon >= sensitivity * ln(b/a)`, checked against an exact rational upper bound. Core cites it in
 `specs/privacy/mechanism-pilot-a1-v1.json`. Any other family is `theorem_not_modelled`.
 
+For `observer.case` 1.1.0 the declared synthetic clipped L1 integer sum additionally checks the
+worst-case sensitivity against the clipping radius and maximum contributions per privacy unit.
+Add/remove uses one contribution set and replacement uses two. This profile claims no sampling
+amplification and does not model an average or a differently clipped mechanism. The accountant
+refuses non-increasing attempt sequences, vacuous delta, and untyped private or operational values
+presented as accounted releases. A consistent declaration still needs independent validation of
+the clipping, mechanism and transcript.
+
 ## Core's pilot-a1 table
 
 ```bash
