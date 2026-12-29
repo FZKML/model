@@ -37,7 +37,7 @@ def problems(files):
     return [f"{n}: wrong" for n, d in files.items() if verdict(d) != (NAME.match(n.split("/", 1)[1]).group(1) or "valid")]
 def main():
     made = {}
-    for path in GENERATORS.glob("*.py"):
+    for path in sorted(GENERATORS.glob("*.py")):
         if path.stem != "__init__":
             made |= {f"{path.stem}/{k}": v for k, v in importlib.import_module(f"gen.{path.stem}").build().items()}
     disk = {p.relative_to(FIXTURES).as_posix(): p.read_bytes() for p in FIXTURES.rglob("*") if p.is_file()}
@@ -245,6 +245,36 @@ class Schemas(Small):
 
 
 class Tests(Small):
+    def test_every_prefix_reports_a_failure_that_later_recovers(self) -> None:
+        path = "tests/test_extra.py"
+        broken = self.branch({path: "import unittest\nclass Extra(unittest.TestCase):\n"
+                              "    def test_value(self): self.fail()\n"})
+        repaired = self.commit({path: "import unittest\nclass Extra(unittest.TestCase):\n"
+                                "    def test_value(self): self.assertTrue(True)\n"}, on=broken)
+        options = {"tests": (), "every_prefix": True, "jobs": 2}
+        payload = self.trusted(broken, repaired, **options)
+        self.assertEqual(self.states(payload), ["clean", "incompatible", "clean"])
+        self.assertEqual([(problem["position"], problem["candidate"]) for problem in payload["introduced"]],
+                         [(1, broken)])
+        at = "2026-12-29T00:00:00Z"
+        self.assertEqual(tool.seal_report(payload, at=at),
+                         tool.seal_report(self.trusted(broken, repaired, **options), at=at))
+
+    def test_hidden_tests_are_reported(self) -> None:
+        branch = self.branch({"tests/test_extra.py": "import unittest\nclass Extra(unittest.TestCase):\n"
+                              "    def test_value(self): self.fail()\n"
+                              "    def test_value(self): self.assertTrue(True)\n"})
+        payload = self.trusted(branch, tests=(), every_prefix=True)
+        [problem] = payload["combinations"][1]["problems"]
+        self.assertEqual((problem["kind"], problem["detail"]), ("test_failed", "overwritten_test"))
+
+    def test_test_timeout_is_reported_at_the_prefix(self) -> None:
+        branch = self.branch({"tests/test_extra.py": "import time, unittest\nclass Extra(unittest.TestCase):\n"
+                              "    def test_value(self): time.sleep(20)\n"})
+        payload = self.trusted(branch, tests=(), every_prefix=True, test_timeout=2)
+        [problem] = payload["combinations"][1]["problems"]
+        self.assertEqual((problem["kind"], problem["detail"]), ("test_failed", "timeout"))
+
     def test_a_failure_is_traced_to_the_first_combination(self) -> None:
         a = self.branch({"src/part_a.py": "A = 'a2'\n", "tests/fixtures/both/valid/both.json": "a2b1"})
         c = self.branch({"notes.md": "two\n"})
