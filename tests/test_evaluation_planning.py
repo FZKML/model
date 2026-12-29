@@ -343,7 +343,7 @@ class Bindings(ContractTest):
             bind(broken, given["protocol"], created_at=BOUND)
 
 
-class ObservedThreshold(unittest.TestCase):
+class ObservedThreshold(ContractTest):
     def classify(self, count: int, *, outcomes=None, controls=None, source="fresh", metric="repository_comprehension"):
         from evaluation_planning import evaluate
 
