@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/pipeline/checkpoint-1.0.0.json",
+  "title": "Opaque custody and purge record for one synthetic checkpoint, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "state",
+    "reason",
+    "approval",
+    "blob",
+    "suggestion",
+    "plan",
+    "signer",
+    "key",
+    "lease",
+    "principal",
+    "expires_at",
+    "origin_lease",
+    "basis"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "state": {
+      "enum": [
+        "ACTIVE",
+        "PURGED"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "approval": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "blob": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "suggestion": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "signer": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "key": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "principal": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "origin_lease": {
+      "type": "string",
+      "pattern": "^lease:[0-9a-f]{64}$"
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true
+    }
+  }
+}

@@ -160,6 +160,26 @@
       "state": "implemented"
     },
     {
+      "kind": "task.order",
+      "roles": [
+        "capability_holder"
+      ],
+      "plane": "holder",
+      "effect": "claims",
+      "module": "src/task_pipeline/checkpoints.py",
+      "state": "implemented"
+    },
+    {
+      "kind": "pipeline.checkpoint_permit",
+      "roles": [
+        "policy_owner"
+      ],
+      "plane": "governance",
+      "effect": "grants",
+      "module": "src/task_pipeline/checkpoints.py",
+      "state": "implemented"
+    },
+    {
       "kind": "acquisition.order",
       "roles": [
         "policy_owner",
