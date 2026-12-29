@@ -94,6 +94,8 @@ def consistency(case: Case) -> Iterator[Finding]:
             own = views.get((observer["id"], item["id"]))
             if own is None:
                 continue
+            if own["treatment"] == "accounted_release" and item["class"] != "release":
+                yield "release_class_mismatch", f"{observer['id']}/{item['id']}"
             pooled = [views[m, item["id"]] for m in members if (m, item["id"]) in views]
             worst = max(_EXPOSURE.index(view["treatment"]) for view in (*pooled, own))
             if _EXPOSURE.index(own["treatment"]) < worst:
