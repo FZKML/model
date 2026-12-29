@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/comparison-1.0.0.json",
+  "title": "Specialization comparison, version 1.0.0",
+  "description": "Sample counts and synthetic threshold decisions, without observations, answers or acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "independent_acceptance",
+    "observations",
+    "assessments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "observations": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "assessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidate",
+          "finding",
+          "reasons",
+          "coverage",
+          "families"
+        ],
+        "properties": {
+          "candidate": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "finding": {
+            "enum": [
+              "thresholds_met",
+              "thresholds_failed",
+              "no_decision"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "insufficient_cases",
+                "missing_observation",
+                "failed_observation",
+                "critical_gate_failed",
+                "capability_gain_missing",
+                "validation_gain_missing",
+                "throughput_regressed",
+                "possible_overfitting",
+                "budget_peak_memory_bytes",
+                "budget_cost_per_verified_result_micros",
+                "regression_quality",
+                "regression_retention",
+                "regression_adversarial",
+                "regression_citation",
+                "regression_privacy",
+                "regression_calibration"
+              ]
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "validation",
+              "test"
+            ],
+            "properties": {
+              "validation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "test": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "families": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "validation",
+              "test"
+            ],
+            "properties": {
+              "validation": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "test": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

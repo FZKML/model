@@ -142,3 +142,82 @@ decisions pending.
 The model catalogue records the nominated candidates and the limits of
 publisher evidence. The first pilot follow-up tracks the operational
 prerequisites. [Model catalogue](../models/README.md) · [Pilot #236](https://github.com/FZKML/model/issues/236)
+
+## Executable synthetic specialization lifecycle
+
+Run this from the repository root with its locked Python environment.
+
+```bash
+PYTHONPATH=src python3 -m specialization_plan.rehearsal
+python3 tools/run_tests.py test_specialization_rehearsal test_specialization_lifecycle test_specialization_plan
+```
+
+The CLI regenerates invented inputs, freezes the dataset and split, pins the
+comparison, scores invented observations, records two synthetic adapter builds,
+and rehearses composition, retirement, and withdrawal. Its JSON report contains
+only digests, counts, outcome codes, and the fallback route. Match the report
+bytes across clean runs. The comparison pins a digest of every observation in
+canonical arm, case, and seed order. The producer's decision is `NO_DECISION`.
+The observations exercise the gates with invented scores. Real benchmark and
+model evidence require independent evaluation and separate authorization.
+
+### Which work would benefit from specialization?
+
+| Task family | First approach | Evidence that would justify a training study |
+| --- | --- | --- |
+| Cryptography explanations and reasoning | Retrieve pinned specifications and use established functional verification | Repeated errors explaining verified, in-scope behavior after improving evidence and prompts |
+| Federated learning architecture | Retrieve design constraints and use reproducible experiment tools | Residual architecture-selection errors with qualified evidence and matched budgets |
+| Rust code and debugging | Supply exact repository context and compiler/test diagnostics | Repeatable improvements on held-out, benign coding tasks with the same tool access |
+| OS and kernel concepts | Retrieve interfaces and distinguish native evidence from simulation | Cross-version failures that remain after supplying the applicable specifications and evidence |
+| Scientific claim verification | Retrieve sources and run claim, contradiction, and provenance checks | Gains in justified claim interpretation or abstention under the same evidence policy |
+| Mathematical reasoning | Prefer exact arithmetic and deterministic tools | Better selection or explanation of checked operations on held-out tasks |
+| Proof obligations | Retrieve the relevant specification and run its established conformance check | Better identification and explanation of applicable obligations with verification preserved |
+| Evidence-grounded engineering | Use repository retrieval, citations, and a focused prompt | A persistent gap in cited engineering judgments beyond retrieval and tooling |
+
+### Data, designs, and evaluation receipts
+
+- `specialization.dataset` binds each opaque task and source revision to source
+  bytes, a training-rights reference, preprocessing code and configuration, and
+  a checked synthetic example. The synthetic checker evaluates its own small
+  fixed recipes and binds the expected result to the exact example bytes. Only
+  example and sketch digests enter the dataset record. Snapshot revisions carry
+  forward withdrawal decisions and digests for withdrawn content, source
+  artifacts, and derivatives. Reviews still resolve the actual rights decision.
+- `specialization.split` 1.1 uses the existing splitter to keep task families,
+  overlapping source artifacts, exact duplicates, ancestor links, and similar
+  tasks in one component. The component cannot cross the time boundary. A
+  public benchmark match excludes the component, and the public exposure
+  snapshot digest pins that input to the protocol. Protected evaluator tasks
+  and answers stay in custody. The sketch check covers overlap and light
+  rewording. Semantic rewrites and evaluator-only contamination remain matters
+  for independent custody review.
+- `specialization.protocol` binds the dataset, exact recomputed assignments,
+  study, and shared base, tokenizer, chat template, runtime, prompt, retrieval,
+  tools, and evaluation protocol. Each method records its training code,
+  configuration, optimizer, budget, modules, rank, quantization, or ordered
+  parent builds as applicable. SFT, LoRA, QLoRA, composition, specialist, and
+  continual proposals all use the baseline, retrieval, and prompt/tool arms.
+  A changed snapshot, split or exposure list requires a fresh protocol.
+- `specialization.comparison` matches the same validation/test case and seed
+  across the candidate and every control. Each target has a minimum number of
+  distinct families in validation and test. Quality improvement is required per
+  target task. Regression checks run per task and seed, including tasks outside
+  the target. Scores and thresholds use integer parts per million. Throughput
+  is count per declared measurement interval. Peak resident memory is bytes and
+  cost per verified result uses integer micros of the preregistered currency.
+  Missing, failed, or insufficient observations withhold a decision. A critical
+  or privacy gate breach rejects the candidate. A validation gain absent on
+  test is flagged as possible overfitting. Retain the full evaluator-side
+  observations for a later replay and use the public receipt for aggregate
+  counts and reasons.
+- The synthetic `Lifecycle` registry validates base, tokenizer, runtime, method,
+  rank, and modules when linking parent adapters or composing an ordered stack.
+  Retirement and source withdrawal propagate through all component and parent
+  links. The registry routes to the frozen baseline. The qualification ledger
+  owns promotion, and the producer cannot supply independent acceptance.
+
+A PyTorch, Transformers, or PEFT study needs approved exact dependency and
+artifact pins, current rights, isolated authorized execution, and an independent
+custody and evaluation decision. The synthetic CLI uses the repository's existing
+Python dependencies. Keep training code and examples in separate provenance records.
+Review domains stay evaluation, machine learning, and rights.
