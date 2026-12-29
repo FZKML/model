@@ -274,7 +274,7 @@ class Reports(ContractTest):
                 self.assertNotIn(cite, text)
 
 
-class SpecialistReport(unittest.TestCase):
+class SpecialistReport(ContractTest):
     def test_matched_development_split_keeps_raw_answers_out(self) -> None:
         from scorecard.specialist_report import run
 
