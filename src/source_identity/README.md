@@ -86,3 +86,18 @@ What follows from it:
   would forget a conflict.
 - Two hosts that serve one repository, such as a mirror, are two repositories here.
 - Lookups scan the ledger. Add an index before large catalogues.
+
+## Derived evidence
+
+`record_derivation` records a digest for the exact output bytes and links one
+output occurrence and up to 64 distinct material occurrences. It pins the
+transform's code and configuration digests. Both observations of the same bytes
+remain distinct, even when they resolve to the same identity. An archive member
+must use its container's owner.
+
+Use the governance ledger. `verify_derivation` reopens the exact stored receipt
+and its referenced occurrences. A later source conflict or a withdrawn source,
+parent, or occurrence makes it unusable. The receipt contains digests and opaque
+references. It records provenance without granting rights, validating an argument,
+or attesting that a transform ran. A reviewer can replay the pinned transform
+where the material is authorized.
