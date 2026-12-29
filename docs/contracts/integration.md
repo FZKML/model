@@ -28,8 +28,11 @@ environment variables catch accidents. They are not a sandbox. Never use it on a
 |---|---|
 | `--trusted` | For every combination: `tools/check.py --schemas`, every fixture generator, and `docs/programme/walk.py` against `walk.json`. For the last one also `tools/fixtures.py` as it is |
 | `--tests all`, or `--tests test_a,test_b` | The tests on the last combination. If a class fails, the first combination where it fails |
+| `--tests-every-prefix` | With `--tests`, check the base and every reached combination for failures, even if a later commit repairs them |
+| `--test-timeout SECONDS` | Limit each test runner invocation. The default is 900 seconds |
 | `--cache FOLDER` | Keeps generated digests between runs |
 | `--report FILE` | The sealed record, kind `common.integration` |
+| `--at UTC` | Pin the timestamp of the sealed record in `YYYY-MM-DDTHH:MM:SSZ` form for byte-for-byte replay |
 
 Exit code 0: no problem found. 1: at least one combination has a problem. 2: refused. 130: interrupted.
 
@@ -40,14 +43,14 @@ for it. One commit alone means that this candidate is broken by itself. None mea
 
 | Kind | Meaning |
 |---|---|
-| `merge_conflict` | Git cannot merge this path. Later candidates are `not_reached` |
+| `merge_conflict` | Git cannot merge this path. A path under `tests/fixtures/` has detail `fixture_collision`. Later candidates are `not_reached` |
 | `fixture_stale`, `output_stale` | A generated file differs. `expected` is the digest of what the generator makes, `actual` of what is committed. Null means no such file |
 | `fixture_verdict` | A generated record is not accepted or refused as its name says |
 | `schema_changed`, `schema_removed` | A schema file of the base differs. Published schemas never change |
 | `schema_invalid` | `tools/check.py --schemas` fails |
 | `schema_incompatible` | A committed, stale record no longer loads as its name says |
 | `generator_failed`, `fixture_check_failed` | A generator raised or ended, or only `tools/fixtures.py` as a whole fails |
-| `test_failed` | A test class fails |
+| `test_failed` | A test class fails, the runner times out, or the full runner detects overwritten definitions |
 
 **Repair:** merge the candidates on a branch, run `python3 tools/fixtures.py --write`, and review the difference.
 
@@ -110,6 +113,10 @@ cache.
 by themselves, and the next run removes the folder. A run that is still going is never touched. Loss of power is not
 tested.
 
+To resume the generator work, pass the same base, candidates and private `--cache` directory. Only completed,
+reusable generator results survive. Merge trees, schema checks, test results and the final fixture check are
+recomputed.
+
 ## Optional use in CI
 
 Not switched on, and no required check depends on it. A maintainer could run a plan by hand
@@ -124,6 +131,6 @@ not belong in a workflow that a stranger's pull request can start.
 - Merge driver and filter settings of your clone are not used.
 - `schema_incompatible` looks at stale records only. A record that is still generated the same is checked by
   `fixture_verdict`.
-- Test failures are searched backwards from the last combination. A test that failed in between and passes at the end
-  is not reported.
+- By default, only failures on the last combination are traced to earlier prefixes. Use `--tests-every-prefix`
+  to detect transient failures. An attributed test failure identifies the first failing prefix in this order.
 - Linux and macOS. Tested on Linux only.
