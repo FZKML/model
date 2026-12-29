@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/register/checkpoint-1.0.0.json",
+  "title": "Private synthetic register import checkpoint, version 1.0.0",
+  "description": "Exact plan, profile and rollback intents. The envelope grants no permission to import.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile", "plan", "intents"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "profile": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "plan": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "intents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tab", "key", "before", "after", "restore", "owner_before"],
+        "properties": {
+          "tab": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+          "key": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+          "before": {"anyOf": [{"type": "null"}, {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}]},
+          "after": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+          "owner_before": {"anyOf": [{"type": "null"}, {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}]},
+          "restore": {
+            "anyOf": [
+              {"type": "null"},
+              {
+                "type": "array", "maxItems": 256,
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["column", "value"],
+                  "properties": {
+                    "column": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+                    "value": {"type": "string"}
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
