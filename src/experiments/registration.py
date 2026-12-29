@@ -6,6 +6,8 @@ from typing import Any
 
 from fzkml_common import ContractError, parse_time, payload_digest, validate
 
+from .overlap import Membership, assess
+
 Payload = dict[str, Any]
 REGISTRATION = "experiment/registration-1.0.0.json"
 # Without these a reader cannot tell whether the arms are matched.
@@ -13,6 +15,7 @@ MATCHED = {"initialization", "model", "objective", "optimizer", "preprocessing",
 # Changing one of these after seeing results makes the new analysis exploratory.
 DECISIVE = (
     "hypothesis", "arms", "factor", "population", "cells", "federation", "endpoints", "subgroups", "analysis", "budget",
+    "membership",
 )
 
 
@@ -23,7 +26,9 @@ def _distinct(items: list[Any]) -> None:
 
 def check(item: Payload) -> None:
     """Refuse what contradicts itself."""
-    validate(item, REGISTRATION)
+    versioned = isinstance(item, dict) and item.get("schema_version") == "1.1.0"
+    schema = "experiment/registration-1.1.0.json" if versioned else REGISTRATION
+    validate(item, schema)
     for key in ("arms", "cells", "endpoints", "subgroups"):
         _distinct([entry["id"] for entry in item[key]])
     for arm in item["arms"]:
@@ -45,7 +50,7 @@ def check(item: Payload) -> None:
         raise ContractError("invalid_dropout")
 
 
-def problems(item: Payload) -> list[str]:
+def design_problems(item: Payload) -> list[str]:
     """Defects of design that no result can repair."""
     check(item)
     found: set[str] = set()
@@ -102,10 +107,21 @@ def problems(item: Payload) -> list[str]:
     return sorted(found)
 
 
+def problems(item: Payload, *, membership: Membership | None = None, at: str | None = None) -> list[str]:
+    """Assess design and, for v1.1 registrations, current membership coverage."""
+    found = set(design_problems(item))
+    if "membership" in item:
+        report = assess(item, membership, at=at or item["registered_at"])["payload"]
+        found.update(report["reasons"])
+        if report["status"] == "UNKNOWN":
+            found.add("membership_unassessed")
+    return sorted(found)
+
+
 def amendments(old: Payload, new: Payload) -> list[str]:
     """Decisive parts that differ from the registration that ``new`` replaces."""
     check(old)
     check(new)
     if new["supersedes"] != payload_digest(old):
         raise ContractError("supersedes_mismatch")
-    return [key for key in DECISIVE if old[key] != new[key]]
+    return [key for key in DECISIVE if old.get(key) != new.get(key)]
