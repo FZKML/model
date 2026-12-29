@@ -24,6 +24,8 @@ from fzkml_common import (
     verify,
 )
 from repo_index import Index
+from repo_index.source import Source, object_id
+from repo_index.text import split_lines
 
 KIND = "semantic_overlay.metadata"
 VERSION = "semantic-overlay/1"
@@ -45,6 +47,7 @@ class Expected:
     toolchain: dict[str, str]
     target: dict[str, str]
     tests: bool = True
+    lockfile: tuple[str, str] | None = None  # exact path and blob in a tree with several Cargo.lock files
 
 
 @dataclass
@@ -62,10 +65,28 @@ class Overlay:
     gaps: set[tuple[str, str]] = field(default_factory=set)
     counts: dict[str, int] = field(default_factory=lambda: dict.fromkeys(
         ("joined", "generated", "added", "confirmed", "refuted", "activity_decided"), 0))
+    _compiler_references: dict[tuple[str, str], set[tuple[str, str]]] = field(
+        default_factory=lambda: defaultdict(set), repr=False)
+    source_spans_verified: bool = False
 
     def citation(self, key: str) -> dict[str, Any]:
         """As ``Index.citation``. For a generated symbol the lines are the cause, and it says so."""
         return self.index.citation(key) | {"generated": self.generated.get(key)}
+
+    def reference_evidence(self, source: str, target: str) -> dict[str, Any] | None:
+        """Explain a joined reference without assigning compiler authority to a static edge."""
+        def confidence(index: Index) -> str | None:
+            return next((row["confidence"] for row in index.outgoing(source)
+                         if row["target"] == target and row["kind"] == "references"), None)
+
+        joined = confidence(self.index)
+        if joined is None:
+            return None
+        return {"source": self.citation(source), "target": self.citation(target), "joined": joined,
+                "static": confidence(self.static), "source_spans_verified": self.source_spans_verified, "compiler": [
+                    {"record": digest, "status": status}
+                    for digest, status in sorted(self._compiler_references.get((source, target), ()))
+                ]}
 
     def seal(self, *, actor: dict[str, str], created_at: str, policy_epoch: int = 0) -> Record:
         return seal(
@@ -100,20 +121,25 @@ def seal_metadata(
 
 
 def choose(
-    index: Index, records: Iterable[Record], expected: Expected
+    index: Index, records: Iterable[Record], expected: Expected, *, source: Source | None = None,
 ) -> tuple[Overlay | None, list[str]]:
     """The overlay, or None and why. Then the static index is what there is, with its limits."""
     try:
-        return join(index, records, expected), []
+        return join(index, records, expected, source=source), []
     except ContractError as error:
         return None, [error.code]
 
 
-def join(index: Index, records: Iterable[Record], expected: Expected) -> Overlay:
+def join(index: Index, records: Iterable[Record], expected: Expected, *, source: Source | None = None) -> Overlay:
     """All records describe the same build, each for packages of its own. One bad record refuses all."""
     rows = [verify(record) for record in records]
     if not rows:
         raise ContractError("no_metadata")
+    repository = index.document["repository"]
+    if source is not None and (source.repo_id, source.commit, source.tree) != (
+        repository["id"], repository["commit"], repository["tree"],
+    ):
+        raise ContractError("source_mismatch")
     for record in rows:
         if record["envelope"]["kind"] != KIND:
             raise ContractError("wrong_kind")
@@ -121,7 +147,8 @@ def join(index: Index, records: Iterable[Record], expected: Expected) -> Overlay
     packages = [item["name"] for record in rows for item in record["payload"]["packages"]]
     if len(set(packages)) != len(packages):
         raise ContractError("duplicate_package")
-    return _Join(index, rows, sorted(packages)).run()
+    rows.sort(key=lambda row: row["envelope"]["digest"])
+    return _Join(index, rows, sorted(packages), source).run()
 
 
 def _check_build(index: Index, payload: dict[str, Any], expected: Expected) -> None:
@@ -136,6 +163,10 @@ def _check_build(index: Index, payload: dict[str, Any], expected: Expected) -> N
     }
     lock = build["lockfile"]
     if (lock is None and locks) or (lock is not None and locks.get(lock["path"]) != lock["blob"]):
+        raise ContractError("lockfile_mismatch")
+    if len(locks) > 1 and expected.lockfile is None:
+        raise ContractError("lockfile_selection_required")
+    if expected.lockfile is not None and (lock is None or expected.lockfile != (lock["path"], lock["blob"])):
         raise ContractError("lockfile_mismatch")
     if build["selection"] != index.document["selection"]:
         raise ContractError("selection_mismatch")
@@ -158,8 +189,10 @@ def _leaf(name: str) -> str:
 
 
 class _Join:
-    def __init__(self, index: Index, records: list[Record], packages: list[str]) -> None:
+    def __init__(self, index: Index, records: list[Record], packages: list[str], source: Source | None) -> None:
         self.static, self.records, self.packages = index, records, packages
+        self.source = source
+        self.line_bounds: dict[str, int] = {}
         self.repo = index.document["repository"]["id"]
         self.symbols = {key: dict(symbol) for key, symbol in index.symbols.items()}
         self.edges = {
@@ -176,7 +209,8 @@ class _Join:
         for symbol in index.symbols.values():
             if symbol["kind"] not in ("file", "module"):
                 self.by_path[symbol["path"]].append(symbol)
-        self.result = Overlay(index, index, records[0]["payload"]["build"], packages, records)
+        self.result = Overlay(index, index, records[0]["payload"]["build"], packages, records,
+                              source_spans_verified=source is not None)
 
     def run(self) -> Overlay:
         payloads = [record["payload"] for record in self.records]
@@ -188,8 +222,7 @@ class _Join:
                 if item["package"] not in own:
                     raise ContractError("foreign_package")
                 self.items[item["id"]] = item
-        for payload in payloads:
-            self._dependencies(payload["dependencies"])
+            self._dependencies(payload["dependencies"], own)
         # Written items first: whether a name is taken must not depend on the order of the list.
         for item in sorted(self.items.values(), key=lambda i: (i["origin"]["type"] != "source", i["id"])):
             if item["origin"]["type"] == "source":
@@ -197,7 +230,7 @@ class _Join:
             else:
                 self._add_generated(item)
         self._activity()
-        self._references([row for payload in payloads for row in payload["references"]])
+        self._references()
         for item in self.items.values():
             if item["foreign"] and item["id"] in self.keys:
                 self.result.foreign.append({
@@ -229,6 +262,18 @@ class _Join:
         first, last = place["span"]
         if self.blobs.get(place["path"]) != place["blob"] or first > last:
             raise ContractError("source_mismatch")
+        if self.source is not None:
+            blob = place["blob"]
+            if blob not in self.line_bounds:
+                data = self.source.blob(blob)
+                if object_id("blob", data) != blob:
+                    raise ContractError("source_mismatch")
+                try:
+                    self.line_bounds[blob] = len(split_lines(data.decode("utf-8")))
+                except UnicodeDecodeError:
+                    raise ContractError("source_mismatch") from None
+            if last > self.line_bounds[blob]:
+                raise ContractError("source_mismatch")
         if package is None:
             return
         # The package of a file is that of the nearest manifest above it.
@@ -245,7 +290,7 @@ class _Join:
         self._check_place(place, item["package"])
         found = [
             symbol for symbol in self._around(place)
-            if (symbol["kind"] == "impl") == (item["kind"] == "impl")
+            if symbol["kind"] == item["kind"]
             and (item["kind"] == "impl" or _leaf(symbol["name"]) == _leaf(item["name"]))
         ]
         # Several on one line, such as two methods of the same name. The full name may settle it.
@@ -324,14 +369,23 @@ class _Join:
                 elif symbol["active"] == "active":
                     self._gap("not_seen_by_compiler", key)
 
-    def _references(self, rows: list[dict[str, Any]]) -> None:
+    def _reference_rows(self):
+        for record in self.records:
+            payload = record["payload"]
+            owners = {row["name"] for row in payload["packages"]}
+            for row in payload["references"]:
+                owner = self.items.get(row["source"])
+                if owner is None or not set(row["targets"]) <= self.items.keys():
+                    raise ContractError("dangling_item")
+                if owner["package"] not in owners:
+                    raise ContractError("foreign_package")
+                yield row, record["envelope"]["digest"]
+
+    def _references(self) -> None:
         standard = _STD[self.result.build["target"]["standard_library"]]
         told: dict[str, set[str]] = defaultdict(set)
         unknown: dict[str, set[str]] = defaultdict(set)  # source -> method names, or "" for any
-        for row in rows:
-            wanted = {row["source"], *row["targets"]}
-            if not wanted <= self.items.keys():
-                raise ContractError("dangling_item")
+        for row, digest in self._reference_rows():
             if row["place"]:
                 self._check_place(row["place"])
             root = (row["external"] or "").split("::")[0]
@@ -340,7 +394,8 @@ class _Join:
             targets = row["targets"]
             fine = {
                 "resolved": len(targets) + (row["external"] is not None) == 1,
-                "ambiguous": len(targets) > 1, "unavailable": not targets,
+                "ambiguous": len(targets) > 1 and row["external"] is None,
+                "unavailable": not targets and row["external"] is None,
             }[row["status"]]
             if not fine:
                 raise ContractError("contradictory_reference")
@@ -357,8 +412,10 @@ class _Join:
                 if target not in self.keys:
                     unknown[source].add("")
                     continue
-                self._edge(source, self.keys[target], "references", row["status"])
-                told[source].add(self.keys[target])
+                joined = self.keys[target]
+                self._edge(source, joined, "references", row["status"])
+                self.result._compiler_references[source, joined].add((digest, row["status"]))
+                told[source].add(joined)
                 # A caller of an implementation also rests on what the trait declares.
                 declared = self.items[target]["implements"]
                 if declared is not None:
@@ -388,21 +445,23 @@ class _Join:
             self.result.refuted.append({"source": source, "target": target, "confidence": confidence})
         self.result.counts["refuted"] = len(self.result.refuted)
 
-    def _dependencies(self, rows: list[dict[str, Any]]) -> None:
+    def _dependencies(self, rows: list[dict[str, Any]], owners: set[str]) -> None:
         """Every crate that was built has to be the one that the lock file names."""
+        lock = self.result.build["lockfile"]
         locked = {
             (row["name"], row["version"], row["source"])
-            for row in self.static.document["dependencies"] if row["system"] == "cargo-lock"
+            for row in self.static.document["dependencies"]
+            if lock and row["system"] == "cargo-lock" and row["path"] == lock["path"]
         }
         for row in rows:
-            if row["package"] not in self.packages:
+            if row["package"] not in owners:
                 raise ContractError("dependency_conflict")
             if (row["name"], row["version"], row["source"]) not in locked:
                 raise ContractError("dependency_conflict")
         self.result.dependencies.extend(rows)
         built = {(row["package"], row["name"]) for row in self.result.dependencies}
         for row in self.static.document["dependencies"]:
-            if row["system"] == "cargo" and row["owner"] in self.packages and (
+            if row["system"] == "cargo" and row["owner"] in owners and (
                 row["owner"], row["name"]
             ) not in built:
                 self._gap("dependency_not_in_this_build", f"{row['owner']}:{row['name']}")

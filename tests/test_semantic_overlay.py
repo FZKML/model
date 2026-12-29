@@ -49,6 +49,19 @@ class OverlayTest(ContractTest):
 
 
 class Resolution(OverlayTest):
+    def test_reference_evidence_preserves_the_compiler_status(self) -> None:
+        record = self.made.record(self.source)
+        overlay = join(self.static, [record], self.made.expected, source=self.source)
+        [source] = overlay.index.find("calc::m0::of_any")
+        [target] = overlay.index.find("calc::m0::<Square as Area>::area")
+        match = overlay.reference_evidence(source["key"], target["key"])
+        self.assertEqual(match["compiler"], [{"record": record["envelope"]["digest"], "status": "ambiguous"}])
+        self.assertEqual(match["source"]["commit"], self.source.commit)
+        [made] = overlay.index.find("calc::m0::seven")
+        [macro] = overlay.index.find("calc::m0::make")
+        inferred = overlay.reference_evidence(made["key"], macro["key"])
+        self.assertEqual((inferred["compiler"], inferred["static"], inferred["joined"]), ([], None, "resolved"))
+
     def test_the_method_of_the_right_type(self) -> None:
         overlay = self.joined()
         trait = "calc::m0::Area::area"
@@ -170,6 +183,20 @@ class Guesses(OverlayTest):
 
 
 class Refusals(OverlayTest):
+    def test_generated_and_reference_spans_must_end_within_verified_source(self) -> None:
+        record = self.made.record(self.source)
+        later = MemorySource(REPO, {"src/lib.rs": "fn invented() {}"})
+        self.refused("source_mismatch", join, self.static, [record], self.made.expected, source=later)
+        for field in ("generated", "reference"):
+            payload = copy(record["payload"])
+            if field == "generated":
+                span = next(item["origin"]["place"] for item in payload["items"] if item["origin"]["type"] == "generated")
+            else:
+                span = copy(payload["items"][0]["origin"]["place"])
+                payload["references"][0]["place"] = span
+            span["span"] = [1000, 1000]
+            self.refused("source_mismatch", join, self.static, [sealed(payload)], self.made.expected, source=self.source)
+
     def test_another_commit(self) -> None:
         later = MemorySource(REPO, {p: "\n".join(t) + "\n" for p, t in self.made.files.items()} | {"notes.md": "x\n"})
         record = self.made.record(self.source)
@@ -315,6 +342,27 @@ class Packages(OverlayTest):
         self.records[1]["build"]["target"] = TARGETS["bare"]
         rows = [sealed(payload) for payload in self.records]
         self.refused("target_mismatch", join, self.static, rows, self.one.expected)
+
+    def test_record_cannot_add_references_for_another_package_in_the_same_build(self) -> None:
+        self.records[0]["references"].append(self.records[1]["references"][0])
+        self.refused("foreign_package", join, self.static, list(map(sealed, self.records)), self.one.expected)
+
+    def test_two_valid_lockfiles_still_require_the_same_selected_build(self) -> None:
+        text = {p: "\n".join(t) + "\n" for made in (self.one, self.two) for p, t in made.files.items()}
+        source = MemorySource(REPO, text | {"Cargo.lock": "version = 3\n", "b/Cargo.lock": "version = 4\n"})
+        chosen = self.static.document["selection"]
+        index = build(source, chosen)
+        payloads = [made.payload(source) for made in (self.one, self.two)]
+        for payload in payloads:
+            payload["build"]["selection"] = chosen
+        root = payloads[0]["build"]["lockfile"]
+        expected = Expected(self.one.expected.toolchain, self.one.expected.target, lockfile=(root["path"], root["blob"]))
+        self.assertEqual(join(index, list(map(sealed, payloads)), expected, source=source).packages, ["calc", "tax"])
+        second = next(entry for entry in source.entries if entry.path == "b/Cargo.lock")
+        payloads[1]["build"]["lockfile"] = {"path": second.path, "blob": second.oid}
+        rows = list(map(sealed, payloads))
+        self.refused("lockfile_mismatch", join, index, rows, expected)
+        self.refused("lockfile_selection_required", join, index, rows, self.one.expected)
 
 
 class Changes(OverlayTest):
