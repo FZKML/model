@@ -99,8 +99,11 @@ redeems anything. Run it at each start, and any time after. Running it twice cha
 | `GENERATING` | `INDETERMINATE` | Unknown, also if a reply had already arrived |
 | Any end | Unchanged | The broker and the budget are told if they had not been |
 
-An attempt before its deadline is returned as `waiting`, since its process may still run. If the process is known to
-have ended, `stopped=True` does not wait. If that was wrong, the late answer is refused, not used twice.
+An attempt before its deadline is returned as `waiting`. After a deadline, recovery can reject a future reply
+while the provider process still runs. In this case the attempt remains in `waiting` and the broker retains
+the executor's hold. Use `stopped=True` only with evidence that the earlier process exited. The original
+supervisor can also report that its own call returned. A recovered attempt with possible generation stays
+non-retryable until usage is reconciled, even when the previous provider has stopped.
 
 `reconcile(attempt, usage, evidence, now)` replaces an unknown usage, once. The same again changes nothing, and
 anything else is `conflicting_settlement`. **It does not check who says so**, like `Budget` itself: only the host
