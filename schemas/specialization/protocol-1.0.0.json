@@ -1,0 +1,576 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/protocol-1.0.0.json",
+  "title": "Specialization protocol, version 1.0.0",
+  "description": "Matched, preregistered synthetic study designs with no execution authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "training_authorization",
+    "study",
+    "dataset",
+    "split",
+    "until",
+    "design"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "training_authorization": {
+      "const": "NOT_OBTAINED"
+    },
+    "study": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "dataset": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "split": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "until": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pins",
+        "seeds",
+        "thresholds",
+        "candidates"
+      ],
+      "properties": {
+        "pins": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base",
+            "tokenizer",
+            "template",
+            "runtime",
+            "evaluation_protocol",
+            "prompt",
+            "retrieval",
+            "tools",
+            "exposure_snapshot"
+          ],
+          "properties": {
+            "base": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "tokenizer": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "template": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "runtime": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "evaluation_protocol": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "prompt": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "retrieval": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "tools": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            "exposure_snapshot": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        "seeds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "minItems": 3,
+          "uniqueItems": true,
+          "maxItems": 50
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimum_families_per_task",
+            "minimum_gain_ppm",
+            "maximum_regression_ppm",
+            "minimum_throughput_ratio_ppm",
+            "maximum_observed"
+          ],
+          "properties": {
+            "minimum_families_per_task": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "minimum_gain_ppm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "maximum_regression_ppm": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quality",
+                "retention",
+                "adversarial",
+                "citation",
+                "privacy",
+                "calibration"
+              ],
+              "properties": {
+                "quality": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "retention": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "adversarial": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "citation": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "privacy": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "calibration": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              }
+            },
+            "minimum_throughput_ratio_ppm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000000
+            },
+            "maximum_observed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "peak_memory_bytes",
+                "cost_per_verified_result_micros"
+              ],
+              "properties": {
+                "peak_memory_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cost_per_verified_result_micros": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "method",
+              "tasks",
+              "training_code",
+              "training_config",
+              "optimizer",
+              "budget",
+              "rank",
+              "target_modules",
+              "quantization",
+              "parents"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "method": {
+                "enum": [
+                  "sft",
+                  "lora",
+                  "qlora",
+                  "composition",
+                  "specialist",
+                  "continual"
+                ]
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "cryptography_explanations",
+                    "federated_architecture",
+                    "rust_generation_and_debugging",
+                    "os_and_kernel",
+                    "scientific_claims",
+                    "mathematics",
+                    "proof_obligations",
+                    "evidence_grounded_engineering"
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "training_code": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "training_config": {
+                "anyOf": [
+                  {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "optimizer": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "configuration"
+                    ],
+                    "properties": {
+                      "name": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                      },
+                      "configuration": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "budget": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "steps",
+                  "tokens",
+                  "device_seconds",
+                  "memory_bytes"
+                ],
+                "properties": {
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tokens": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "device_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "memory_bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "rank": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "target_modules": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+                },
+                "minItems": 0,
+                "uniqueItems": true,
+                "maxItems": 128
+              },
+              "quantization": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "format",
+                      "compute_dtype",
+                      "configuration"
+                    ],
+                    "properties": {
+                      "format": {
+                        "enum": [
+                          "nf4",
+                          "fp4"
+                        ]
+                      },
+                      "compute_dtype": {
+                        "enum": [
+                          "bfloat16",
+                          "float16",
+                          "float32"
+                        ]
+                      },
+                      "configuration": {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "parents": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "minItems": 0,
+                "uniqueItems": true,
+                "maxItems": 16
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "const": "composition"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "training_code": {
+                      "type": "null"
+                    },
+                    "training_config": {
+                      "type": "null"
+                    },
+                    "optimizer": {
+                      "type": "null"
+                    },
+                    "budget": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "steps",
+                        "tokens",
+                        "device_seconds",
+                        "memory_bytes"
+                      ],
+                      "properties": {
+                        "steps": {
+                          "const": 0
+                        },
+                        "tokens": {
+                          "const": 0
+                        },
+                        "device_seconds": {
+                          "const": 0
+                        },
+                        "memory_bytes": {
+                          "const": 0
+                        }
+                      }
+                    },
+                    "parents": {
+                      "minItems": 2
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "training_code": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    "training_config": {
+                      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                    },
+                    "optimizer": {
+                      "not": {
+                        "type": "null"
+                      }
+                    },
+                    "budget": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "steps",
+                        "tokens",
+                        "device_seconds",
+                        "memory_bytes"
+                      ],
+                      "properties": {
+                        "steps": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "tokens": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "device_seconds": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "memory_bytes": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "enum": [
+                        "sft",
+                        "composition"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "rank": {
+                      "type": "null"
+                    },
+                    "target_modules": {
+                      "maxItems": 0
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "rank": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1024
+                    },
+                    "target_modules": {
+                      "minItems": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "const": "qlora"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "quantization": {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "quantization": {
+                      "type": "null"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "const": "continual"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "parents": {
+                      "minItems": 1,
+                      "maxItems": 1
+                    }
+                  }
+                },
+                "else": {
+                  "if": {
+                    "properties": {
+                      "method": {
+                        "not": {
+                          "const": "composition"
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "parents": {
+                        "maxItems": 0
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 16
+        }
+      }
+    }
+  }
+}
