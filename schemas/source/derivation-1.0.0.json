@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/source/derivation-1.0.0.json",
+  "title": "Derived source provenance, version 1.0.0",
+  "description": "A digest and exact occurrence references. No content or permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "output", "artifact", "material", "transform_code", "transform_config"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "output": {"type": "string", "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"},
+    "artifact": {
+      "type": "object", "additionalProperties": false, "required": ["digest", "size"],
+      "properties": {
+        "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "size": {"$ref": "../common/defs-1.0.0.json#/$defs/count"}
+      }
+    },
+    "material": {"type": "integer", "minimum": 1, "maximum": 64},
+    "transform_code": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "transform_config": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+  }
+}
