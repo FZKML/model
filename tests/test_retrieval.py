@@ -3,6 +3,7 @@
 import json
 import math
 from contextlib import nullcontext
+from dataclasses import replace
 from typing import Any
 from unittest.mock import patch
 
@@ -75,6 +76,14 @@ class AnswerTest(DeskTest):
         self.desk.allow(OPEN)
         pack = self.desk.ask(self.desk.access(), "Who repaired the overflow valve of the harbour crane?")
         self.assertEqual((paths(pack), reason(pack)), ([], "no_permitted_answer"))
+
+    def test_a_longer_symbol_does_not_supply_the_requested_name(self) -> None:
+        desk = Desk({OPEN: {"src/lib.rs": "pub fn checked_sum_extended() { /* checked sum */ }\n"}})
+        self.addCleanup(desk.world.close)
+        desk.allow(OPEN)
+        access = desk.access()
+        self.assertEqual(paths(desk.ask(access, "Where is checked_sum defined?")), [])
+        self.assertTrue(paths(desk.ask(access, "Where is checked_sum_extended defined?")))
 
     def test_small_budget(self) -> None:
         self.desk.allow(OPEN)
@@ -255,6 +264,36 @@ class StaleTest(DeskTest):
         commit = self.desk.corpus.commits[OPEN]
         self.assertTrue(paths(self.desk.ask(self.access, RULE, revisions={OPEN: commit})))
         self.assertEqual(reason(self.desk.ask(self.access, RULE, revisions={OPEN: "e" * 40})), "revision_not_current")
+
+    def test_ref_move_during_ranking_prevents_context_assembly(self) -> None:
+        def move(boundary: str) -> None:
+            if boundary == "after_ranking":
+                self.desk.refs.observe(OPEN, "main", "f" * 40, set())
+
+        self.desk.service.watch = move
+        pack = self.desk.ask(self.access, RULE)
+        self.assertEqual((paths(pack), reason(pack)), ([], "revision_not_current"))
+
+    def test_context_is_bound_to_the_exact_audience(self) -> None:
+        pack = self.desk.ask(self.access, RULE)
+        narrow = replace(self.access, audience="named_principals")
+        self.assertTrue(paths(self.desk.ask(narrow, RULE)))
+        self.refused("audience_mismatch", self.desk.service.export, narrow, pack, "local_model", T1)
+
+    def test_ref_move_inside_the_final_export_hold_is_refused(self) -> None:
+        from contextlib import contextmanager
+
+        pack = self.desk.ask(self.access, RULE)
+        original = self.access.hold
+
+        @contextmanager
+        def move(*args):
+            with original(*args):
+                self.desk.refs.observe(OPEN, "main", "f" * 40, set())
+                yield
+
+        with patch.object(self.access, "hold", move):
+            self.refused("stale_context", self.desk.service.export, self.access, pack, "local_model", T1)
 
     def test_unknown_ref_and_project(self) -> None:
         self.assertEqual(reason(self.desk.ask(self.access, RULE, revisions={OPEN: "dev"})), "revision_not_current")
