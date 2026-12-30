@@ -4,6 +4,7 @@ from fzkml_common import canonical, sha256
 from gateway.provider import Identity, Reply
 from model_manifest import build_digest, component_digest, model_candidate, tokenizer_digest
 from model_manifest.pilot import EngineLock, Material
+from model_manifest.runtime_replay import End, Frame, Recording, Workload
 from model_support import BUILDER, ModelWorld, use
 from rights_support import READER
 from source_support import artifact, subject
@@ -84,3 +85,17 @@ def material_for(world: ModelWorld, route: str):
 
 def recorded(material: Material) -> Reply:
     return Reply(material.expected, "stop", "synthetic secret that should not enter the report", (), 31, 7)
+
+
+def runtime_recording(expected, *, warm=False, cancel=False):
+    request = digest("a")
+    workload = Workload(request, 8, 200, 30, warm=warm, cancel_after_chunks=1 if cancel else None)
+    chunks = (Frame(expected, 9, request, 2, "synthetic_private_chunk"),)
+    if not cancel:
+        chunks += (Frame(expected, 12, request, 3),)
+    script = Recording(
+        Frame(expected, 10), Frame(expected, 6, request, 31), chunks,
+        End(Frame(expected, 8, request), "cancelled" if cancel else "stop", 31, 2 if cancel else 5, 10),
+        Frame(expected, 5), Frame(expected, 7, request) if warm else None,
+    )
+    return workload, script

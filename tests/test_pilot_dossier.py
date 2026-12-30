@@ -17,9 +17,31 @@ from trust_support import T1
 ROOT = Path(__file__).resolve().parents[1]
 DOSSIER = ROOT / "docs/models/pilot"
 BUNDLE = runpy.run_path(str(DOSSIER / "build.py"))
+OPERATOR = runpy.run_path(str(DOSSIER / "rehearse.py"))
 
 
 class PilotDossier(ContractTest):
+    def test_operator_rehearsal_preserves_candidate_and_measurement_boundaries(self):
+        with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
+            report = OPERATOR["rehearse"]()
+            coding = OPERATOR["rehearse"]("coding")
+        network.assert_not_called()
+        bundle = load((DOSSIER / "bundle.json").read_bytes())
+        self.assertEqual(report["bundle_digest"], bundle["envelope"]["digest"])
+        self.assertEqual(report["pending_owner_decisions"], bundle["payload"]["owner_decisions"])
+        self.assertEqual(report["live_status"], "UNASSESSED")
+        self.assertFalse(report["authorizes_run"])
+        self.assertTrue(report["synthetic"])
+        self.assertEqual([result["route"] for result in report["routes"]], ["generalist", "coding"])
+        self.assertEqual(coding["routes"], report["routes"][1:])
+        for route in report["routes"]:
+            self.assertTrue(all(value is None for value in route["live_measurements"].values()))
+            self.assertEqual(route["recorded"]["cold"]["status"], "REHEARSED")
+            self.assertEqual(route["recorded"]["warm"]["durations_ms"]["warmup"], 7)
+            self.assertEqual(route["recorded"]["cancellation"]["status"], "CANCELLED")
+            self.assertTrue(all(run["teardown_verified"] for run in route["recorded"].values()))
+        self.assertNotIn(b"synthetic_private_chunk", canonical(report))
+
     def test_seal_rebuilds_and_pins_exact_inputs(self):
         bundled = load((DOSSIER / "bundle.json").read_bytes())
         self.assertEqual(canonical(BUNDLE["build"]()) + b"\n", (DOSSIER / "bundle.json").read_bytes())
