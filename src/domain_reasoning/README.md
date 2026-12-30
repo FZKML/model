@@ -81,7 +81,22 @@ With a retry that was never paid for, the same sentence is `refuted` and withhel
 needs its own lease. A recipe writes nothing, starts nothing and uses no network.
 
 The host can supply a live `Desk.is_revoked` lookup. Preflight and reasoning both reject withdrawn record,
-subject or producer identities. Evidence dated after the host's decision time is also refused.
+subject or producer identities. Claim assessment also checks revocation for nodes and their
+authors inside the graph, including assumptions and reproductions. Evidence dated after the host's
+decision time is refused.
+
+The predicate `reported_verification_agrees_on_named_cases` describes what a stored verifier receipt
+reports for the exact suite and implementation build. The conformance grader checks the receipt's
+revision, contract, relation, key, public inputs and expiry. The recipe checks whether its relation,
+key or verifier has been withdrawn. The recipe retains the grader's report by digest. It does not run
+a verifier or establish protocol security. A batch that names multiple build digests cannot support a
+claim about one implementation revision.
+
+An aggregation observer claim needs the observer case for the exact repository and commit
+named by the conformance build. When a build uses a different identifier, the host can register
+an `observer_source` binding of repository, commit, implementation ID, revision and build digest.
+An unrelated observer case leaves the view claim undecided. Independently checked arithmetic
+agreement remains available.
 
 ## Practice cases
 

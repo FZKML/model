@@ -31,7 +31,7 @@ RECIPES: dict[str, Recipe] = {
     "finite_field_arithmetic": Recipe(
         run=checkers.arithmetic, subject=checkers.implementation,
         roles={"suite": ("conformance.suite", 1, 1), "run": ("conformance.run", 1, 4)},
-        claims=("agrees_on_all_named_cases", "computed_value"),
+        claims=("agrees_on_all_named_cases", "reported_verification_agrees_on_named_cases", "computed_value"),
         never={
             "correct_for_all_inputs": "a_proof_over_the_whole_domain",
             "implementation_proved": "a_reviewed_correspondence",
