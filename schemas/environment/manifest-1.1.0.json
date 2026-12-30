@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/environment/manifest-1.1.0.json",
+  "title": "Experiment environment manifest payload, version 1.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repositories",
+    "dependencies",
+    "flags",
+    "target",
+    "runtime",
+    "image",
+    "hardware",
+    "randomness",
+    "inputs",
+    "command",
+    "experiment"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "repositories": {
+      "$ref": "manifest-1.0.0.json#/properties/repositories"
+    },
+    "dependencies": {
+      "$ref": "manifest-1.0.0.json#/properties/dependencies"
+    },
+    "flags": {
+      "$ref": "manifest-1.0.0.json#/properties/flags"
+    },
+    "target": {
+      "$ref": "manifest-1.0.0.json#/properties/target"
+    },
+    "runtime": {
+      "$ref": "manifest-1.0.0.json#/properties/runtime"
+    },
+    "image": {
+      "$ref": "manifest-1.0.0.json#/properties/image"
+    },
+    "hardware": {
+      "$ref": "manifest-1.0.0.json#/properties/hardware"
+    },
+    "randomness": {
+      "$ref": "manifest-1.0.0.json#/properties/randomness"
+    },
+    "inputs": {
+      "$ref": "manifest-1.0.0.json#/properties/inputs"
+    },
+    "command": {
+      "$ref": "manifest-1.0.0.json#/properties/command"
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "configuration",
+        "model",
+        "train",
+        "holdout",
+        "name",
+        "seeds",
+        "installed_dependencies"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "configuration": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "model": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "train": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "holdout": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "name": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "seeds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "installed_dependencies": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
