@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from domain_reasoning import Desk, reason
+from domain_reasoning.checkers import code_of
 from engineering_query import Workspace, declared_value
 from fzkml_common import ContractError, Record, canonical, sha256, verify
 
@@ -121,21 +122,42 @@ def _fact(item: dict[str, Any], predicate: str, workspace: Workspace,
     raise ContractError("fact_not_established")
 
 
+_FACT_ROLES = {
+    "indexed_definition": "definition",
+    "build_activation": "definition",
+    "dependency_alignment": "dependency",
+    "declared_parameter": "rule",
+    "declared_interval": "rule",
+}
+
+
 def _factual(statement: Statement, claim: Mapping[str, Any], evidence: Record, workspace: Workspace,
              pins: Mapping[str, str]) -> _Result:
-    subject = claim["subject"]
-    if subject["evidence_revision"] is not None:
+    subject, predicate = claim["subject"], claim["predicate"]
+    role = _FACT_ROLES.get(predicate)
+    if subject["evidence_revision"] is not None or role is None:
         return _unsupported()
     whole = {(quote.passage.source, canonical(dict(quote.passage.citation))) for quote in statement.quotes
              if quote.text == quote.passage.text}
     facts = set()
     for item in evidence["payload"]["items"]:
         cited = item["citation"]
-        if ((item["source"], canonical(cited)) not in whole or item["subject"] != subject["id"]
+        if (item["role"] != role or item["subject"] != subject["id"]
                 or (cited["repository"], cited["commit"]) != (subject["repository"], subject["revision"])):
             continue
+        if predicate == "dependency_alignment" and item["kind"] != "package":
+            continue
+        if predicate.startswith("declared_") and item["kind"] != predicate.removeprefix("declared_"):
+            continue
+        # The query has already authorized this metadata. It can veto a claim even
+        # when the provider omits its citation. Reading a value still requires a whole quote.
+        states = {item["status"], *item.get("notes", ())}
+        if states & CONFLICTS:
+            return _contradicted()
+        if states & STALE or (item["source"], canonical(cited)) not in whole:
+            continue
         try:
-            value, unit = _fact(item, claim["predicate"], workspace, pins)
+            value, unit = _fact(item, predicate, workspace, pins)
             facts.add(canonical([value, unit]))
         except ContractError:
             continue
@@ -163,6 +185,8 @@ def _recipe(statement: Statement, claim: Mapping[str, Any], binding: RecipeBindi
             or body["assumptions"]):
         return _unsupported()
     # A model cannot substitute a different quote for one of the checked source inputs.
+    if any(quote.text != quote.passage.text for quote in statement.quotes):
+        return _unsupported()
     pins = {quote_pin(quote) for quote in statement.quotes}
     inputs = {item["digest"] for item in body["evidence"]}
     if not inputs or inputs != binding.citations.keys() or pins != set(binding.citations.values()):
@@ -170,7 +194,7 @@ def _recipe(statement: Statement, claim: Mapping[str, Any], binding: RecipeBindi
     if not any((quote.passage.citation["repository"], quote.passage.citation["commit"]) ==
                (subject["repository"], subject["revision"]) for quote in statement.quotes):
         return _unsupported()
-    if revoked(envelope["digest"]) or revoked(envelope["subject"]["id"]):
+    if any(revoked(key) for key in (envelope["digest"], envelope["subject"]["id"], envelope["actor"]["id"])):
         return _unsupported()
     desk = replace(binding.desk, now=now, is_revoked=lambda key: revoked(key) or binding.desk.is_revoked(key))
     finding = reason(proposal, desk)
@@ -205,7 +229,10 @@ def check_statement(
         # The answer must not reveal unavailable records or the checker's input details.
         pass
     finding = outcome.finding
-    checkers = [[row["name"], row["code"]] for row in finding["payload"]["checkers"]] if finding else []
+    checkers = []
+    if finding:
+        checkers = [[row["name"], row["code"]] for row in finding["payload"]["checkers"]]
+        checkers.append(["domain_reasoning", code_of("domain_reasoning")])
     inputs = sorted(quote_pin(quote) for quote in statement.quotes)
     if finding:
         inputs.append(sha256(canonical(dict(bindings[claim["basis"]].citations))))
@@ -228,4 +255,6 @@ def check_statement(
         if claim["assumptions"]:
             text += f" (assumes {', '.join(sorted(claim['assumptions']))})"
         statement = replace(statement, text=text)
+    else:
+        statement = replace(statement, text="")
     return statement, trace

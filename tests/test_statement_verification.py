@@ -4,13 +4,14 @@ import json
 import unittest
 from dataclasses import replace
 
+from domain_reasoning.checkers import code_of
 from domain_support import FAMILIES
 from engineering_query.demo import CORE, OS, SUM, request
 from engineering_support import lines_of, put
 from fzkml_common import ContractError, canonical, sha256, verify
 from gateway.__main__ import lines
 from gateway.statements import Passage, Statement, locate, read_statements
-from gateway.verification import RecipeBinding, check_statement, quote_pin, recipe_offers
+from gateway.verification import RecipeBinding, _code, check_statement, quote_pin, recipe_offers
 from support import copy, reseal
 from test_gateway_answers import AnswerCase
 
@@ -60,7 +61,11 @@ class RecipeBoundaries(unittest.TestCase):
             with self.subTest(family=family, case="baseline"):
                 self.assertEqual(result["status"], "deterministic_conclusion")
                 self.assertIn(case.claim, checked.text)
-                self.assertEqual(result["finding"], case.finding()["envelope"]["digest"])
+                finding = case.finding()
+                self.assertEqual(result["finding"], finding["envelope"]["digest"])
+                checker_codes = [[row["name"], row["code"]] for row in finding["payload"]["checkers"]]
+                checker_codes.append(["domain_reasoning", code_of("domain_reasoning")])
+                self.assertEqual(result["checker"], sha256(canonical([_code(), sorted(checker_codes)])))
                 offered = recipe_offers({basis: binding}, [quote.passage])
                 self.assertEqual(offered, [{"claim": claim, "passages": ["p1"]}])
             attacks = {
@@ -230,3 +235,56 @@ class TypedAnswers(AnswerCase):
         answer = self.ask("definition", SUM, "r1", None, reply, fallback="retrieval_only")
         self.assertEqual((answer.mode, answer.reason, answer.passages, answer.statements),
                          ("abstained", "statement_insufficient", (), ()))
+
+
+class ScopedFacts(unittest.TestCase):
+    def test_selected_quote_cannot_hide_a_contradiction_in_the_checked_scope(self):
+        quote = synthetic_quote("A definition from the authorised revision.")
+        subject = {"id": CITATION["symbol"], "repository": CORE, "revision": REVISION,
+                   "evidence_revision": None}
+        claim = typed(subject, "indexed_definition", value=True)
+        statement = Statement("Untrusted prose.", (quote,), claim)
+        item = {"role": "definition", "kind": "function", "source": SOURCE, "subject": subject["id"],
+                "status": "active", "notes": [], "citation": dict(quote.passage.citation)}
+        conflict = item | {"source": SOURCE + "-second", "status": "contradicted"}
+        evidence = {"payload": {"items": [item, conflict]},
+                    "envelope": {"subject": {"digest": "sha256:" + "e" * 64}}}
+
+        def check(first, second):
+            evidence["payload"]["items"] = [first, second]
+            return check_statement(statement, evidence, None, {}, "2030-01-01T00:00:00Z", lambda _: False)
+
+        for flag in ("contradiction_recorded", "claim_contradicted", "pins_disagree", "contradicts"):
+            with self.subTest(flag=flag):
+                shown, trace = check(item, conflict | {"status": "active", "notes": [flag]})
+                self.assertEqual((shown.text, trace["status"]), ("", "contradicted"))
+        shown, trace = check(item, conflict)
+        self.assertEqual((shown.text, trace["status"]), ("", "contradicted"))
+        for unrelated in (
+            conflict | {"subject": "another_subject"},
+            conflict | {"role": "rule"},
+            conflict | {"citation": CITATION | {"commit": "f" * 40}},
+            conflict | {"citation": CITATION | {"repository": OS}},
+        ):
+            with self.subTest(unrelated=unrelated):
+                self.assertEqual(check(item, unrelated)[1]["status"], "verified_fact")
+        self.assertEqual(check(item | {"status": "stale"}, unrelated)[1]["status"], "insufficient_evidence")
+
+    def test_recipe_cannot_use_an_incomplete_passage_even_with_a_registered_pin(self):
+        case = next(row for row in FAMILIES["differential_privacy"]() if row.standing == "supported_in_scope")
+        whole = synthetic_quote("The budget is recorded for the complete synthetic run.")
+        part = locate(whole.passage, "The budget is recorded")
+        proposal, desk = case.proposal, case.desk
+        basis = proposal["envelope"]["digest"]
+        assumptions = tuple(row["code"] for row in case.finding()["payload"]["assumptions"]
+                            if row["source"] == "checker")
+        binding = RecipeBinding(CORE, REVISION, proposal, desk,
+                                dict.fromkeys(desk.records, quote_pin(part)), assumptions)
+        subject = {"id": case.subject[0], "evidence_revision": case.subject[1], "repository": CORE,
+                   "revision": REVISION}
+        evidence = {"payload": {"items": []}, "envelope": {"subject": {"digest": "sha256:" + "e" * 64}}}
+        statement = Statement("Untrusted prose.", (part,), typed(subject, case.claim, basis=basis,
+                                                                 assumptions=assumptions))
+        checked, trace = check_statement(statement, evidence, None, {basis: binding}, desk.now, lambda _: False)
+        self.assertEqual((checked.text, trace["status"]), ("", "insufficient_evidence"))
+        self.assertEqual(recipe_offers({basis: binding}, [whole.passage]), [])
