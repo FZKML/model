@@ -109,3 +109,18 @@ catalogue = walk(provider, {"core": CORE_ID, "os": OS_ID}, observed_at=now)
 - Nested archives are hashed as members and not opened.
 - Object identity across owners belongs to `source_identity` (#8). Register an asset there before
   anything relies on it.
+
+### Authorize provider calls and archive inspection
+
+A future authorized provider can supply `authorize=...` to `walk`. The walk asks
+it before metadata resolution, every listing page, byte reads, and archive
+inspection. The request names the scope, provider, object and revision where
+known. The connector must check its current read scope and rights at the
+provider boundary as well. A cached page or shortcut target does not supply
+permission. Existing callback-free examples are synthetic fixtures.
+
+A checksum mismatch prevents member inspection. A corrupt archive quarantines
+every observed copy whose inspection failed, while retaining one content
+identity for its observed bytes. If two native revisions both appear, the export
+is pending and the ambiguity remains visible. The public summary groups provider
+errors under bounded codes and keeps object details in the private catalogue.
