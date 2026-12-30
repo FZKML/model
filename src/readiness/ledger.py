@@ -16,6 +16,8 @@ from reviewer import DOMAINS, Assessment, Register
 from reviewer.statements import Statements
 from verifier import DECISION, Verifier, used, verdict_subject
 
+from .improvement import require_improvement
+
 CLAIM = "readiness.claim"
 EVENT = "readiness.event"
 OBSERVATION = "readiness.observation"
@@ -39,8 +41,9 @@ _ACTING = 2
 # Practice, plans and tasks whose answers are public. Such a record never shows a level, whatever it is called.
 _PRACTICE = (
     "eval_request.exposure", "eval_request.regression", "evaluation_planning.", "scorecard.practice", "scorecard.specialist_",
-    "specialization.", "trial_replay.",
+    "specialization.", "trial_replay.", "routing.evaluation", "routing.selection", "model.pilot_bundle", "model.pilot_preflight",
 )
+_EVIDENCE_LINKS = {"artifact", "evidence", "measurement", "observation", "result", "source"}
 
 
 def claim_subject(product: str, domain: str, level: int) -> str:
@@ -63,13 +66,21 @@ def _digest(record: Record) -> str:
 
 def _marked(value: Any) -> bool:
     """Whether any part of a record says that it was a mock or invented. One mock arm or stage is enough."""
-    if isinstance(value, Mapping):
-        return (
-            value.get("synthetic") is True or value.get("mock") is True or value.get("basis") in ("synthetic", "emulated")
-            or any(value.get(name) == "mock" for name in ("backend", "boundary", "hardware"))
-            or any(_marked(part) for part in value.values())
-        )
-    return isinstance(value, list) and any(_marked(part) for part in value)
+    remaining = [value]
+    while remaining:
+        part = remaining.pop()
+        if isinstance(part, Mapping):
+            if (
+                any(part.get(key) is True for key in ("synthetic", "mock", "simulated"))
+                or part.get("basis") in ("synthetic", "emulated", "practice", "simulated")
+                or part.get("status") in ("REHEARSAL_ONLY", "SIMULATED")
+                or any(part.get(name) == "mock" for name in ("backend", "boundary", "hardware"))
+            ):
+                return True
+            remaining.extend(part.values())
+        elif isinstance(part, list):
+            remaining.extend(part)
+    return False
 
 
 def invented(record: Record) -> bool:
@@ -132,6 +143,8 @@ class Readiness:
         view = self._view(now, payload.get("platform"))
         if self._open_events(product, domain, level, payload, view):
             raise ContractError("advancement_frozen")
+        if not set(payload["acknowledges"]) <= {_digest(item) for item in (*view.events, *view.rollbacks)}:
+            raise ContractError("unknown_acknowledgement")
         self._stands(record, payload["commits"], view, authenticated=True)
         below = self._levels(product, domain, payload["commits"], view, level)
         if any(item["state"] != "QUALIFIED" for item in below):
@@ -348,11 +361,19 @@ class Readiness:
     ) -> None:
         """One requirement holds: a verdict for it, on something real, that still fits what is in use."""
         self._verdict(digest, claim, item["id"], item["about"], now)
-        records = self._read(digest)
+        records, invalid = self._read(digest)
         self._scored(records, item.get("card"), claim["product"])
         if item.get("matrix"):
             self._controlled(records, claim["commits"][item["about"]])
-        self._bound(self._observed(records, claim, item)["platform"], item, platform)
+        if invalid:
+            raise ContractError("invalid_evidence_record")
+        observation = self._observed(records, claim, item)
+        self._bound(observation["platform"], item, platform)
+        if rounds := item.get("paired_rounds"):
+            require_improvement(
+                (records[name] for name in observation["sources"]), rounds, observation["platform"]["hardware"], now,
+                min_confidence=item["min_confidence_percent"],
+            )
 
     def _verdict(self, digest: str, claim: Mapping[str, Any], requirement: str, about: str, now: str) -> None:
         verdict = self.records.get(digest)
@@ -367,7 +388,7 @@ class Readiness:
             raise ContractError("verdict_out_of_scope")
         self.verifier.require_pass(verdict, current_commit=claim["commits"][about], now=now)
 
-    def _read(self, digest: str) -> dict[str, Record | None]:
+    def _read(self, digest: str) -> tuple[dict[str, Record | None], bool]:
         """The artifacts of a verdict, by digest. None is a file that is there but is not a record, such as a log.
 
         Only an artifact the verifier fetched and checked is read. One that cannot be fetched now is left out.
@@ -375,6 +396,7 @@ class Readiness:
         verdict = self.records.get(digest)
         assert verdict is not None  # Checked just before.
         found: dict[str, Record | None] = {}
+        invalid = False
         for item in verdict["envelope"]["inputs"]:
             data = self.artifacts(item["digest"]) if item["role"] == "artifact" else None
             if data is None or sha256(data) != item["digest"]:
@@ -382,8 +404,21 @@ class Readiness:
             try:
                 found[item["digest"]] = load(data)
             except ContractError:
+                # A JSON report may be an unsealed measurement log. A record envelope, however, must validate.
+                try:
+                    log = json.loads(data)
+                except (ValueError, RecursionError):
+                    if data.lstrip().startswith(b'{"envelope"'):
+                        invalid = True
+                        continue
+                else:
+                    if isinstance(log, Mapping) and "envelope" in log:
+                        invalid = True
+                        continue
+                    if _marked(log):
+                        raise ContractError("synthetic_evidence_only")
                 found[item["digest"]] = None
-        return found
+        return found, invalid
 
     @staticmethod
     def _one(records: Iterable[Record | None], kind: str, name: str) -> Record:
@@ -404,18 +439,39 @@ class Readiness:
             or body["commit"] != claim["commits"][item["about"]]
         ):
             raise ContractError("observation_out_of_scope")
-        if invented(record):
-            raise ContractError("synthetic_evidence_only")
         if _digest(record) in body["sources"] or not set(body["sources"]) <= records.keys():
             raise ContractError("observation_incomplete")
-        # One invented source spoils the claim that this was observed on the real system.
-        if any(source is not None and invented(source) for source in (records[name] for name in body["sources"])):
-            raise ContractError("synthetic_evidence_only")
+        self._operational_sources(record, body["sources"], records)
         # What decides the requirement has to be among the sources, or it was shown on something else.
         for name, source in records.items():
             if source is not None and source["envelope"]["kind"] in _DECIDING and name not in body["sources"]:
                 raise ContractError("observation_incomplete")
         return body
+
+    def _operational_sources(self, observation: Record, sources: list[str], records: Mapping[str, Record | None]) -> None:
+        """Check evidence-bearing links in the verdict's artifacts by raw and envelope digest."""
+        named = {**records, **{_digest(item): item for item in records.values() if item is not None}}
+        pending = [_digest(observation), *sources]
+        checked: set[str] = set()
+        while pending:
+            digest = pending.pop()
+            if digest not in named:
+                raise ContractError("observation_incomplete")
+            record = named[digest]
+            canonical_digest = _digest(record) if record is not None else digest
+            if canonical_digest in checked:
+                continue
+            checked.add(canonical_digest)
+            if record is None:
+                continue
+            if self.store.is_revoked(canonical_digest):
+                raise ContractError("evidence_withdrawn")
+            if invented(record):
+                raise ContractError("synthetic_evidence_only")
+            pending.extend(
+                item["digest"] for item in record["envelope"]["inputs"]
+                if item["role"] in _EVIDENCE_LINKS or item["digest"] in named and item["role"] != "supersedes"
+            )
 
     def _controlled(self, records: Mapping[str, Record | None], commit: str) -> None:
         """Every control passed, one by one, at this commit. Nothing is averaged."""
@@ -444,7 +500,12 @@ class Readiness:
         if found.outcome != "PASS":
             raise ContractError("review_missing")
         body = found.request["payload"]
-        if not evidence <= set(body["evidence"]):
+        reviewed = set(body["evidence"])
+        verdicts = {
+            digest for digest in reviewed
+            if (record := self.records.get(digest)) is not None and record["envelope"]["kind"] == DECISION
+        }
+        if not evidence <= reviewed or verdicts - evidence:
             raise ContractError("review_covers_other_evidence")
         if domain not in body["domains"]:
             raise ContractError("review_domain_missing")
