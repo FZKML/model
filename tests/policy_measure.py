@@ -3,15 +3,18 @@
   PYTHONPATH=src:tests python3 tests/policy_measure.py build FILE GRANTS
   PYTHONPATH=src:tests python3 tests/policy_measure.py run FILE [--scan | --old] [CHECKS SOURCES]
   PYTHONPATH=src:tests python3 tests/policy_measure.py write FILE
+  PYTHONPATH=src:tests python3 tests/policy_measure.py migrate FILE
 
 ``build`` writes sealed records in bulk, without the indexes. The first ``run`` or ``write`` adds them, so use a copy.
 ``run`` asks for CHECKS decisions about SOURCES files each. ``--scan`` uses the lookup from before the index on the same
 file, and ``--old`` also the evaluation from before #165. All give the same ``answers``. ``write`` times appends with the indexes and without them.
 """
 
+import hashlib
 import json
 import random
 import resource
+import sqlite3
 import statistics
 import sys
 import time
@@ -21,9 +24,9 @@ from unittest import mock
 
 from fzkml_common import Ledger, Record, canonical, reference
 from fzkml_common.canonical import envelope_digest, payload_digest
-from fzkml_common.ledger import _INDEXED, transaction
+from fzkml_common.ledger import _EQUAL, _INDEXED, transaction
 from policy import RightsEngine
-from rights_reference import Reference, reason, scan
+from rights_reference import OLD_FIND, Reference, reason, scan
 from rights_support import READER, RightsWorld
 from source_support import git, repository, subject
 from trust_support import T1
@@ -134,6 +137,48 @@ def write(path: Path, batch: int = 500, rounds: int = 10) -> dict[str, Any]:
     return found
 
 
+def _grant_bytes(db: sqlite3.Connection) -> tuple[int, str]:
+    counted, digest = 0, hashlib.sha256()
+    for (body,) in db.execute("SELECT body FROM records WHERE kind = 'rights.grant' ORDER BY seq"):
+        digest.update(body + b"\n")
+        counted += 1
+    return counted, "sha256:" + digest.hexdigest()
+
+
+def migrate(path: Path) -> dict[str, Any]:
+    """Measure creating the existing indexes and reopening a generated legacy store."""
+    size_before = path.stat().st_size
+    reader = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        before = _grant_bytes(reader)
+        old = [row[3] for row in reader.execute("EXPLAIN QUERY PLAN " + OLD_FIND, ("rights.grant", "identity", "absent"))]
+    finally:
+        reader.close()
+    start = time.perf_counter()
+    ledger = Ledger(path)
+    opened = time.perf_counter() - start
+    try:
+        plan = [row[3] for row in ledger.db.execute(
+            "EXPLAIN QUERY PLAN " + _EQUAL["identity"], ("rights.grant", "absent"))]
+        after = _grant_bytes(ledger.db)
+        missing = ledger.find("rights.grant", "identity", "absent")
+    finally:
+        ledger.close()
+    start = time.perf_counter()
+    reopened = Ledger(path)
+    warm = time.perf_counter() - start
+    try:
+        again = _grant_bytes(reopened.db)
+    finally:
+        reopened.close()
+    if before != after or before != again or missing:
+        raise ValueError("grant history changed during migration")
+    return {"grants": before[0], "ordered_grant_bytes": before[1], "scan_plan": old, "indexed_plan": plan,
+            "migration_ms": round(1000 * opened, 3), "reopen_ms": round(1000 * warm, 3),
+            "bytes_before": size_before, "bytes_after": path.stat().st_size,
+            "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)}
+
+
 def percentile(values: list[float], share: float) -> float:
     return sorted(values)[min(len(values) - 1, int(len(values) * share))]
 
@@ -213,6 +258,8 @@ if __name__ == "__main__":
         build(Path(file), int(rest[0]))
     elif command == "write":
         print(json.dumps(write(Path(file))))
+    elif command == "migrate":
+        print(json.dumps(migrate(Path(file))))
     else:
         mode = "old" if "--old" in rest else "scan" if "--scan" in rest else "new"
         numbers = [int(item) for item in rest if item.isdigit()] or [40, 1]
