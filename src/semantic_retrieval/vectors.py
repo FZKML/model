@@ -3,6 +3,7 @@
 from array import array
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from heapq import nsmallest
 from math import isqrt
 from typing import Any
 
@@ -64,11 +65,19 @@ class Partition:
     @property
     def size(self) -> int:
         """Estimated bytes."""
-        return 1000 + sum(400 + len(vector.parts) for vector in self.vectors.values())
+        return 1000 + sum(self.vector_size(len(vector.parts)) for vector in self.vectors.values())
+
+    @staticmethod
+    def vector_size(dimensions: int) -> int:
+        return 400 + dimensions
+
+    @classmethod
+    def estimate(cls, count: int, dimensions: int) -> int:
+        return 1000 + count * cls.vector_size(dimensions)
 
     def nearest(self, question: Vector, least: int, limit: int) -> list[tuple[str, int]]:
         """Best first. Ties go by passage id."""
-        near = [
+        near = (
             (key, value) for key, vector in self.vectors.items() if (value := similarity(question, vector)) >= least
-        ]
-        return sorted(near, key=lambda row: (-row[1], row[0]))[:limit]
+        )
+        return nsmallest(limit, near, key=lambda row: (-row[1], row[0]))

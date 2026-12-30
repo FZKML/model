@@ -40,13 +40,19 @@ class Bounded(Generic[K, V]):
     def put(self, key: K, value: V, size: int) -> bool:
         """Keep it if it can fit at all, and make room. False means it was not kept."""
         self.pop(key)
+        if not self.make_room(size):
+            return False
+        self._held[key] = value, size
+        self.used += size
+        return True
+
+    def make_room(self, size: int) -> bool:
+        """Evict before constructing an entry with this estimated size."""
         if size > self.size or not self.entries:
             return False
         while self._held and (len(self._held) >= self.entries or self.used + size > self.size):
             self.pop(next(iter(self._held)))
             self.evicted += 1
-        self._held[key] = value, size
-        self.used += size
         return True
 
     def pop(self, key: K) -> V | None:

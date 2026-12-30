@@ -139,6 +139,11 @@ class SemanticService(Service):
         except _Downgrade as error:
             self._start("lexical")
             self._about["downgraded"].append(error.code)
+            if enough and self.hints is not None:
+                keys = [key for key, _, _ in found]
+                self._hinted(access, query, keys, reach, now)
+                if not self._paired(keys):
+                    return [], False
             return found, enough
         how = {key: "semantic" for key, _ in near}
         rankings = [[key for key, _ in near]]
@@ -152,16 +157,7 @@ class SemanticService(Service):
             return [], False
         ranked = self._reranked(access, query, ranked, permitted, now)
         chunks = self.corpus.chunks
-        if self.hints is not None:
-            exportable = access.permitted("rag", {chunks[key].identity for key in reach}, now)
-            if any(key not in chunks for key in ranked):
-                raise Changed
-            permitted_keys = {key for key in reach if key in chunks and chunks[key].identity in exportable}
-            ranked, pairs = self.hints.order(query.text, ranked, chunks, permitted_keys)
-            self._counterevidence.set(tuple(pairs))
-            # Include pairs ahead of incidental neighbours. Selection still applies the normal budget.
-            priority = dict.fromkeys(key for pair in pairs for key in pair)
-            ranked = list(dict.fromkeys([*priority, *ranked]))
+        ranked = self._hinted(access, query, ranked, reach, now)
         extra = expand(
             ranked[:3], self.corpus, self.graph, reach, limit=self.settings.neighbours,
             least=self.settings.least_confidence, classes=self.settings.neighbour_classes,
@@ -177,10 +173,26 @@ class SemanticService(Service):
         if not self._paired(kept):
             return [], False
         if self.settings.lexical_anchor and (not names_match or set(kept) != {key for key, _, _ in found}):
+            if not self._paired({key for key, _, _ in found}):
+                return [], False
             self._start("lexical")
             self._about["downgraded"].append("evidence_set_changed")
             return found, enough
         return rows, names_match
+
+    def _hinted(self, access: Access, query: Query, ranked: list[str], reach: set[str], now: str) -> list[str]:
+        if self.hints is None:
+            return ranked
+        chunks = self.corpus.chunks
+        if any(key not in chunks for key in ranked) or not reach <= chunks.keys():
+            raise Changed
+        exportable = access.permitted("rag", {chunks[key].identity for key in reach}, now)
+        if not reach <= chunks.keys():
+            raise Changed
+        allowed = {key for key in reach if chunks[key].identity in exportable}
+        ordered, pairs = self.hints.order(query.text, ranked, chunks, allowed)
+        self._counterevidence.set(tuple(pairs))
+        return list(dict.fromkeys([*(key for pair in pairs for key in pair), *ordered]))
 
     def _paired(self, keys: Collection[str]) -> bool:
         return all(left in keys and right in keys for left, right in self._counterevidence.get())
@@ -211,6 +223,10 @@ class SemanticService(Service):
         wanted = {key for key in reach if key in chunks and chunks[key].identity in usable}
         # Taken out first: if anything below fails, this reader's vectors are gone.
         held = self._vectors.pop(reader) or Partition()
+        if not wanted:
+            raise _Downgrade("embedding_not_permitted")
+        if not self._vectors.make_room(Partition.estimate(len(wanted), model.dimensions)):
+            raise _Downgrade("vectors_too_large")
         held.epoch = access.epoch
         for key in held.vectors.keys() - wanted:
             del held.vectors[key]
