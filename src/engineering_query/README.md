@@ -82,6 +82,15 @@ An abstention is `NO_DECISION`. It may still list what was found, so a person ca
 - **Claims stay separate.** `stated`, `observed`, `reproduced` and `supported` are separate notes.
   A statement supports nothing, and `supported` is not accepted.
 
+## Rendering and replay
+
+Serving or replaying an answer verifies the backing Git bytes for each emitted
+citation while holding the current grant. Each cited file is read once in the
+final check, including when several spans cite it. Warm indexes and line caches
+can still help locate evidence. A missing or substituted backing blob produces
+a citation mismatch. A registered revision or ref change during validation
+causes the engine to rebuild the answer against the current workspace.
+
 ## Replay
 
 `python3 -m engineering_query demo` asks 15 questions over two revisions and then withdraws a right, a
