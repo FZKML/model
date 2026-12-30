@@ -1,0 +1,81 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "assumptions_revised",
+        "catalogue_changed",
+        "code_changed",
+        "replication_reported",
+        "source_withdrawn"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "review_missing"
+      ]
+    },
+    "digest": "sha256:3f710df5772056b7fdd7f7b11d36e750caeeb810ddc95f4aa484444269d0e7df",
+    "inputs": [
+      {
+        "digest": "sha256:965b18e49c3caa92b4f6a6fdbd948a809d2f1b9186b3df7c41e0b94648d6fa26",
+        "id": "synthetic:literature",
+        "revision": "1",
+        "role": "catalogue"
+      }
+    ],
+    "kind": "literature.transfer",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:42715a56a67c3ebea618d020ccdade5eccf0985898a26d470dd5d7406fee159e",
+      "id": "literature:transfer:4acb2a9f8aaa81ebb8c5f22f328c1609"
+    }
+  },
+  "payload": {
+    "field": "reproducible_experiments",
+    "implementation": {
+      "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "path": "src/noise.rs",
+      "repository": "example.invalid/synthetic/core",
+      "span": [
+        1,
+        3
+      ],
+      "symbol": null
+    },
+    "link": "link:noise",
+    "nature": "measurement",
+    "replication": {
+      "replication": "confirmed",
+      "reproduction": "none"
+    },
+    "result": "bound",
+    "rights": "NOT_VERIFIED",
+    "rows": [
+      {
+        "assumption": "one_query",
+        "status": "matched",
+        "text": "Each input is used once.",
+        "why": "Read the code."
+      },
+      {
+        "assumption": "real_noise",
+        "status": "matched",
+        "text": "Noise is a real-valued Gaussian.",
+        "why": "Read the code."
+      }
+    ],
+    "schema_version": "1.2.0",
+    "source_class": "preprint",
+    "transferable": true,
+    "version": "version:preprint",
+    "version_digest": "sha256:f79658701c402df1990f72e00fc669f4035b9429c5cf465d0aa9c0c09f99de5e"
+  }
+}

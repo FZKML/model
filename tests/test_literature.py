@@ -463,3 +463,99 @@ class RightsTest(ContractTest):
         self.refused("rights_unknown", use, allowed, "retrieval", Catalogue(payload()))
         world.withdraw(source, grant)
         self.refused("rights_withdrawn", use, allowed)
+
+
+class PinnedStudyEvidence(ContractTest):
+    def test_exact_study_and_failed_outcome_stay_visible(self) -> None:
+        body = lit.pinned_study()
+        self.assertEqual(replication(Catalogue(body), PRE, "bound")["replication"], "confirmed")
+        body["studies"][0]["outcome"] = "failed"
+        self.assertEqual(replication(Catalogue(body), PRE, "bound")["replication"], "failed")
+        self.assertEqual(standing(Catalogue(body), PRE, "bound"),
+                         ["measurement_not_repeated", "replication_failed"])
+
+    def test_ineligible_reports_are_retained_without_replication_credit(self) -> None:
+        edits = {
+            "changed_report": lambda b: b["versions"][1].update(artifact_digest=sha256(b"new report")),
+            "changed_original": lambda b: b["versions"][0].update(artifact_digest=sha256(b"new original")),
+            "same_artifact": lambda b: (
+                b["versions"][1].update(artifact_digest=b["versions"][0]["artifact_digest"]),
+                b["studies"][0].update(report_artifact=b["versions"][0]["artifact_digest"]),
+            ),
+            "generated": lambda b: b["versions"][1].update(source_class="generated_explanation"),
+            "technical_specification": lambda b: b["versions"][1].update(source_class="technical_specification"),
+            "vendor": lambda b: b["versions"][1].update(source_class="vendor_claim"),
+            "assertion": lambda b: b["versions"][1]["results"][0].update(nature="assertion"),
+            "earlier": lambda b: b["versions"][1].update(date="2028"),
+            "result_corrected": lambda b: b["notices"].append(
+                notice("correction", "version:rerun", results=("bound",))),
+            "result_withdrawn": lambda b: b["notices"].append(
+                notice("withdrawal", "version:rerun", results=("bound",))),
+            "different_conditions": lambda b: b["versions"][1]["assumptions"][0].update(
+                condition={"quantity": "sample_count", "relation": "at_least", "values": ["20"]}),
+        }
+        for label, change in edits.items():
+            body = lit.pinned_study()
+            change(body)
+            with self.subTest(label=label):
+                catalogue = Catalogue(body)
+                self.assertIn("study:1", catalogue.studies)
+                self.assertEqual(replication(catalogue, PRE, "bound")["replication"], "unavailable")
+                self.assertIn("measurement_not_repeated", standing(catalogue, PRE, "bound"))
+
+    def test_report_notice_on_another_result_does_not_remove_evidence(self) -> None:
+        body = lit.pinned_study()
+        other = body["versions"][1]["results"][0] | {"id": "other"}
+        body["versions"][1]["results"].append(other)
+        body["notices"] = [notice("correction", "version:rerun", results=("other",))]
+        self.assertEqual(replication(Catalogue(body), PRE, "bound")["replication"], "confirmed")
+
+    def test_report_result_must_exist(self) -> None:
+        body = lit.pinned_study()
+        body["studies"][0]["reported_result"] = "wrong"
+        self.refused("unknown_result", Catalogue, body)
+
+    def test_technical_specification_is_distinct_and_pinned(self) -> None:
+        body = lit.pinned_study()
+        body["studies"] = []
+        body["versions"][0]["source_class"] = "technical_specification"
+        body["versions"][0]["results"][0]["nature"] = "definition"
+        catalogue = Catalogue(body)
+        self.assertEqual(next(row for row in survey(catalogue)["results"] if row["version"] == PRE)["shown"],
+                         "defined")
+        decision = decide(catalogue, "link:noise", lit.read, record=sealed(body), now=T1, actor=ACTOR,
+                          policy_epoch=0)
+        self.assertEqual((decision["payload"]["source_class"], decision["envelope"]["decision"]["outcome"]),
+                         ("technical_specification", "NO_DECISION"))
+        body["versions"][0]["artifact_digest"] = None
+        self.refused("edition_not_pinned", Catalogue, body)
+
+    def test_generated_dispute_and_replication_have_no_evidential_standing(self) -> None:
+        body = lit.pinned_study()
+        report = body["versions"][1]
+        report["source_class"] = "generated_explanation"
+        report["cites"] = [{"version": PRE, "result": "bound", "use": "disputes"}]
+        book = Catalogue(body)
+        self.assertNotIn("result_disputed", standing(book, PRE, "bound"))
+        self.assertEqual(book.disputes(PRE, "bound"), [])
+        self.assertEqual(book.versions[report["id"]]["cites"], report["cites"])
+        self.assertEqual(replication(book, PRE, "bound")["replication"], "unavailable")
+
+    def test_structured_condition_change_is_an_edition_change(self) -> None:
+        body = lit.pinned_study()
+        original = body["versions"][0]
+        original["assumptions"][0]["condition"] = {
+            "quantity": "sample_count", "relation": "at_least", "values": ["10"],
+        }
+        later = copy(original)
+        later.update(id="version:second-edition", sequence=2, date="2029-11")
+        later["assumptions"][0]["condition"]["values"] = ["20"]
+        body["versions"].append(later)
+        self.assertIn("source_revised", standing(Catalogue(body), PRE, "bound"))
+
+    def test_transfer_refuses_a_tampered_catalogue_envelope(self) -> None:
+        body = lit.pinned_study()
+        record = sealed(body)
+        record["envelope"]["digest"] = sha256(b"changed")
+        self.refused("digest_mismatch", decide, Catalogue(body), "link:noise", lit.read, record=record, now=T1,
+                     actor=ACTOR, policy_epoch=0)

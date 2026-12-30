@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/literature/catalogue-1.3.0.json",
+  "title": "Literature catalogue payload, version 1.3.0",
+  "description": "Classifies technical specifications and binds replication to exact editions and a located result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "works",
+    "versions",
+    "notices",
+    "studies",
+    "links"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.3.0"
+    },
+    "works": {
+      "$ref": "catalogue-1.2.0.json#/properties/works"
+    },
+    "notices": {
+      "$ref": "catalogue-1.2.0.json#/properties/notices"
+    },
+    "links": {
+      "$ref": "catalogue-1.2.0.json#/properties/links"
+    },
+    "versions": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/version"
+      }
+    },
+    "studies": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/study"
+      }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "work",
+        "sequence",
+        "source_class",
+        "title",
+        "authors",
+        "venue",
+        "review_statement",
+        "date",
+        "doi",
+        "url",
+        "artifact_digest",
+        "identity",
+        "access",
+        "method",
+        "assumptions",
+        "assumptions_complete",
+        "limitations",
+        "results",
+        "cites"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/id"
+        },
+        "work": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/work"
+        },
+        "sequence": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/sequence"
+        },
+        "title": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/title"
+        },
+        "authors": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/authors"
+        },
+        "venue": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/venue"
+        },
+        "review_statement": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/review_statement"
+        },
+        "date": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/date"
+        },
+        "doi": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/doi"
+        },
+        "url": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/url"
+        },
+        "artifact_digest": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/artifact_digest"
+        },
+        "identity": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/identity"
+        },
+        "access": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/access"
+        },
+        "method": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/method"
+        },
+        "assumptions": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/assumptions"
+        },
+        "assumptions_complete": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/assumptions_complete"
+        },
+        "limitations": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/limitations"
+        },
+        "results": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/results"
+        },
+        "cites": {
+          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/cites"
+        },
+        "source_class": {
+          "enum": [
+            "preprint",
+            "peer_reviewed",
+            "vendor_claim",
+            "internal_experiment",
+            "independent_replication",
+            "generated_explanation",
+            "technical_specification"
+          ]
+        }
+      }
+    },
+    "study": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "result",
+        "reported_in",
+        "outcome",
+        "original_artifact",
+        "report_artifact",
+        "reported_result"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/id"
+        },
+        "kind": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/kind"
+        },
+        "version": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/version"
+        },
+        "result": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/result"
+        },
+        "reported_in": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/reported_in"
+        },
+        "outcome": {
+          "$ref": "catalogue-1.2.0.json#/properties/studies/items/properties/outcome"
+        },
+        "original_artifact": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "report_artifact": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "reported_result": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        }
+      }
+    }
+  }
+}

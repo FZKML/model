@@ -1,0 +1,241 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "test:producer",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:00:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NOT_APPLICABLE",
+      "reasons": [
+        "recorded"
+      ]
+    },
+    "digest": "sha256:965b18e49c3caa92b4f6a6fdbd948a809d2f1b9186b3df7c41e0b94648d6fa26",
+    "inputs": [],
+    "kind": "literature.catalogue",
+    "policy_epoch": 0,
+    "purpose": "evidence",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:d78a1255b5c3875400422b1c871c2fd6fc01f368f7fceb58dd831b889084fa1f",
+      "id": "synthetic:literature"
+    }
+  },
+  "payload": {
+    "links": [
+      {
+        "comparisons": [
+          {
+            "assumption": "real_noise",
+            "evidence": {
+              "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+              "commit": "cccccccccccccccccccccccccccccccccccccccc",
+              "path": "src/noise.rs",
+              "repository": "example.invalid/synthetic/core",
+              "span": [
+                1,
+                3
+              ],
+              "symbol": null
+            },
+            "note": "Read the code.",
+            "status": "matched"
+          },
+          {
+            "assumption": "one_query",
+            "evidence": {
+              "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+              "commit": "cccccccccccccccccccccccccccccccccccccccc",
+              "path": "src/noise.rs",
+              "repository": "example.invalid/synthetic/core",
+              "span": [
+                1,
+                3
+              ],
+              "symbol": null
+            },
+            "note": "Read the code.",
+            "status": "matched"
+          }
+        ],
+        "found_by": "code_reading",
+        "id": "link:noise",
+        "implementation": {
+          "blob": "7c8f82047a89e86f69079d1321b25f0836664ea8",
+          "commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "path": "src/noise.rs",
+          "repository": "example.invalid/synthetic/core",
+          "span": [
+            1,
+            3
+          ],
+          "symbol": null
+        },
+        "result": "bound",
+        "version": "version:preprint"
+      }
+    ],
+    "notices": [],
+    "schema_version": "1.3.0",
+    "studies": [
+      {
+        "id": "study:1",
+        "kind": "replication",
+        "original_artifact": "sha256:9f1a0443eb83ed3144ac137d226d734965bb5ce26c657f6b90422c5954652fc9",
+        "outcome": "confirmed",
+        "report_artifact": "sha256:e24571aba0c3bfddef19e05e5c8597b43d6138dc38c4cd93f040e9c0c37d8198",
+        "reported_in": "version:rerun",
+        "reported_result": "bound",
+        "result": "bound",
+        "version": "version:preprint"
+      }
+    ],
+    "versions": [
+      {
+        "access": "public",
+        "artifact_digest": "sha256:9f1a0443eb83ed3144ac137d226d734965bb5ce26c657f6b90422c5954652fc9",
+        "assumptions": [
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "id": "real_noise",
+            "text": "Noise is a real-valued Gaussian."
+          },
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "id": "one_query",
+            "text": "Each input is used once."
+          }
+        ],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab North",
+            "name": "Ada Example",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-03",
+        "doi": null,
+        "id": "version:preprint",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [
+              "one_query",
+              "real_noise"
+            ],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "reproducible_experiments",
+            "id": "bound",
+            "nature": "measurement",
+            "text": "The output leaks at most e."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "preprint",
+        "title": "Bounded Noise for Counting",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:noise"
+      },
+      {
+        "access": "public",
+        "artifact_digest": "sha256:e24571aba0c3bfddef19e05e5c8597b43d6138dc38c4cd93f040e9c0c37d8198",
+        "assumptions": [
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "id": "real_noise",
+            "text": "Noise is a real-valued Gaussian."
+          },
+          {
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "2"
+            },
+            "id": "one_query",
+            "text": "Each input is used once."
+          }
+        ],
+        "assumptions_complete": true,
+        "authors": [
+          {
+            "affiliation": "Lab South",
+            "name": "Bo Sample",
+            "person": null
+          }
+        ],
+        "cites": [],
+        "date": "2029-10",
+        "doi": null,
+        "id": "version:rerun",
+        "identity": null,
+        "limitations": [
+          "No finite-precision analysis."
+        ],
+        "method": "Proof on paper.",
+        "results": [
+          {
+            "assumptions": [
+              "one_query",
+              "real_noise"
+            ],
+            "at": {
+              "label": null,
+              "page": null,
+              "section": "3"
+            },
+            "field": "reproducible_experiments",
+            "id": "bound",
+            "nature": "measurement",
+            "text": "The output leaks at most e."
+          }
+        ],
+        "review_statement": null,
+        "sequence": 1,
+        "source_class": "independent_replication",
+        "title": "Counting Again",
+        "url": "https://papers.invalid/1",
+        "venue": null,
+        "work": "work:rerun"
+      }
+    ],
+    "works": [
+      {
+        "id": "work:noise",
+        "note": null
+      },
+      {
+        "id": "work:rerun",
+        "note": null
+      }
+    ]
+  }
+}
