@@ -10,7 +10,7 @@ places and digests, never source text or messages) to the static index and retur
 **No compiler runs here, and the format admits synthetic metadata only.**
 
 ```python
-overlay, reasons = choose(index, records, Expected(toolchain, target))
+overlay, reasons = choose(index, records, Expected(toolchain, target), source=source)
 index = overlay.index if overlay else index   # `reasons` says why there is no overlay
 ```
 
@@ -24,6 +24,7 @@ toolchain and target it means. A difference in any of them refuses the metadata 
 |---|---|
 | `repository_mismatch`, `stale_overlay` | Another repository, or another commit |
 | `lockfile_mismatch`, `selection_mismatch`, `toolchain_mismatch`, `target_mismatch` | Another build |
+| `lockfile_selection_required` | The tree has several lockfiles and the caller supplied no exact path and blob |
 | `incomplete_metadata` | A tool is missing, stopped or failed. Half a list looks like a whole one |
 | `source_mismatch` | A place in a file that this commit does not have |
 | `generated_without_origin` | A generated item that names no cause |
@@ -31,6 +32,12 @@ toolchain and target it means. A difference in any of them refuses the metadata 
 | `dependency_conflict` | A crate, version or source that the lock file does not name |
 | `standard_library_conflict` | `std` on a target that has only `core` or `alloc` |
 | `dangling_item`, `contradictory_reference` | The record contradicts itself |
+
+Each metadata shard may report references or dependencies for its own packages. Cross-package
+reference targets can still link. When several `Cargo.lock` files are present, set
+`Expected.lockfile` to the chosen `(path, blob)`; every shard and every dependency must use it.
+Passing `source` binds line bounds to rehashed bytes from the indexed revision. Older callers can
+still join with index-level blob and symbol checks. Their `source_spans_verified` flag is false.
 
 ## What joining does
 
@@ -44,6 +51,10 @@ toolchain and target it means. A difference in any of them refuses the metadata 
 - **An alternative the static index could not decide** is `active` if it was compiled, and `inactive` if it
   has a condition and was not. If the two disagree about anything else, that is a gap.
 - **Resolved edges of the static index are never removed.**
+
+`Overlay.reference_evidence(source_key, target_key)` reports the static and joined confidence
+alongside the exact metadata receipts and their direct reference status. Inferred relations, such
+as a macro origin edge, can be resolved in the joined index without a direct compiler observation.
 
 The joined index names the metadata digest in its `extractor` field. So it cannot be mistaken for the static
 one, and `compare`, `stale_keys` and `dependents` work as usual. New metadata for a new commit makes

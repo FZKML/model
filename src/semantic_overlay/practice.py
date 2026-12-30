@@ -267,7 +267,7 @@ def measure(
     start = time.perf_counter()
     static = made.static(source)
     middle = time.perf_counter()
-    overlay = join(static, [made.record(source)], made.expected)
+    overlay = join(static, [made.record(source)], made.expected, source=source)
     end = time.perf_counter()
     return {
         "modules": count, "target": target, "features": list(features), "hidden_every": hidden,
