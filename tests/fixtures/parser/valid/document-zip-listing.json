@@ -16,7 +16,7 @@
         "parsed"
       ]
     },
-    "digest": "sha256:da70905d29735e9d6dc2f93fdbebc4d9f978c15e1f78199898babe9e41647c4a",
+    "digest": "sha256:9f007f6af40985f95d20be6a0ac73b351d01391ca3a0cff2ea3c651cfccefd11",
     "inputs": [
       {
         "digest": "sha256:8c6abdd7347805cf0b5b04478348fb5524d6d1d1604e8c7d50fbfbae169764d0",
@@ -31,8 +31,8 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:4d43268323cb92286e72824c023ee8cfa37274819a12fe8999865e9a91b3f551",
-      "id": "parser:document:214ce8ebccb663ed78616ccb6028b6a924baf7497b05324457c5ed2b6a492026"
+      "digest": "sha256:082aa5ea28ddb52c207bb7ac851ff3238a0985f66be3117c0fea1dc09257962c",
+      "id": "parser:document:65b2221196eed926cb23d75bab7d77ada90d1ab9cf3ab37a8a405bc1c84a5248"
     }
   },
   "payload": {
@@ -69,7 +69,7 @@
       }
     ],
     "parser": {
-      "implementation": "sha256:ff8a7df23fd320f997970182b245240d73a8b7b3b0c9df0dcf843c29f7909ea4",
+      "implementation": "sha256:82b72f54340578e50dc94cd26c4c4cf13f46eaa58020d5d0fd75bed1a95aca1b",
       "name": "zip_listing",
       "version": "2.0.0"
     },

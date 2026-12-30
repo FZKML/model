@@ -7,7 +7,7 @@ from fzkml_common import ContractError, sha256, validate
 
 from .limits import Meter
 from .listing import read_listing
-from .parsers import blocks, decode, lines_of
+from .parsers import blocks, check_json, decode, lines_of
 
 # A fixed list, so that the count does not depend on Python's Unicode version.
 _HIDDEN = re.compile(
@@ -53,6 +53,8 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
     if members:
         raise ContractError("unexpected_output", "members")
     text = decode(data)
+    if request["format"] == "json":
+        check_json(text, len(data), limits, Meter(limits["seconds"]))
     lines = lines_of(text)
     position = 0
     for item in segments:
@@ -67,7 +69,6 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
     if any(line.strip() for line in lines[position:]):
         raise ContractError("output_incomplete")
     if request["format"] == "json":
-        # Reading it again would run the JSON parser here. One segment with all lines is enough.
         expected = [("data", 1, len(lines))]
     else:
         found = blocks(data, limits, Meter(limits["seconds"]), request["format"] == "markdown")

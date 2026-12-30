@@ -10,9 +10,8 @@ containment boundary exists.
 
 ## Through the worker
 
-`Parsing.parse(…, worker=Placement(runner, image, decision))` sends the same request to the runner of #21. No
-parser runs in the calling process then. **This does not open anything:** the runner accepts only a mock, and
-sources that are not synthetic are refused before that.
+`Parsing.parse(…, worker=Placement(runner, image, decision))` sends the request to the runner of #21.
+The runner accepts only a mock, and sources that are not synthetic are refused before dispatch.
 
 | Ending of the worker run | What happens to the source |
 |---|---|
@@ -22,9 +21,10 @@ sources that are not synthetic are refused before that.
 | Cancelled, timed out, refused at start, interrupted, backend or teardown failed | No document. May be tried again, because it says nothing about the source |
 | Refused before the run began | Nothing recorded. The error is raised |
 
-The calling process still compares the result with the source. For that it reads the bytes as text, line by
-line, and archives as described below. It never unpacks anything and never reads JSON from the source, so one thing
-rests on the worker alone: whether a JSON text is one unambiguous value.
+The caller compares the result with the source before issuing a document. It checks JSON grammar,
+duplicate keys, byte length, and nesting on the exact source bytes even if a worker reports success.
+JSON validation materializes at most one segment of data. Archive verification compares stored
+member spans without unpacking them.
 
 ## Checking a listing
 
@@ -86,6 +86,7 @@ request for it, with its own rights.
 | `segments` | 5,000 | Parts of a text |
 | `segment_bytes` | 65,536 | One part |
 | `seconds` | 10 | Parsing time |
+| JSON nesting | 128 | Container levels, ignoring delimiters inside strings |
 
 A document must also fit in one record of 1 MiB. Memory, processes and disk are limited by the
 `document_parsing` profile of #21. In the calling process they are not limited.
@@ -101,6 +102,7 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 | `nested_archive` | An archive in the archive, by name or by content |
 | `hidden_data` | Bytes that no member accounts for: before, between, inside or after members, or in a comment |
 | `encrypted`, `unsupported_format` | Cannot be read, or uses a feature that is refused |
+| `too_deep` | JSON container nesting exceeds its limit |
 | `expansion_exceeded`, `too_many_members`, `output_too_large` | Over a limit |
 | `time_exceeded` | Too slow. The only reason that may be tried again |
 | `listing_not_verifiable` | An archive whose listing nobody could compare with the source |
@@ -115,8 +117,8 @@ A document must also fit in one record of 1 MiB. Memory, processes and disk are 
 - Both readings share the rules for names and for nested archives. A mistake there is not found by comparing.
 - Tar must be plain `ustar`. Older and GNU headers are refused.
 - Python's own `zipfile`, `tarfile`, `zlib` and `json` read the input. A flaw there is not contained.
-- Time is checked between steps. One long step, such as reading a large JSON value, is not interrupted.
+- Time is checked between steps. A single standard-library call is not interrupted. The JSON call receives at
+  most one segment (64 KiB), with depth checked first.
 - Hidden characters are kept and counted. Whoever shows or uses the text must handle them.
 - Parsed text is data. An instruction in it has no effect here, and must have none later.
-- For JSON through a worker, a dishonest worker could accept a text that is not valid JSON.
 - A withdrawal after the receipt is written does not delete the document. That is #18.

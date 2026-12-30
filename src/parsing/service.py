@@ -102,7 +102,7 @@ class Parsing:
         """
         wanted = _check_request(request)
         source = self.engine.registry.require(wanted["source"]["identity"])
-        if (len(data), sha256(data)) != (wanted["source"]["size"], wanted["source"]["digest"]) or (
+        if len(data) != wanted["source"]["size"] or sha256(data) != wanted["source"]["digest"] or (
             source["payload"]["artifact"]
             != {"digest": wanted["source"]["digest"], "size": wanted["source"]["size"]}
         ):
