@@ -89,14 +89,19 @@ def practice(path: Path = PRACTICE) -> tuple[dict[str, dict[str, str]], list[Ite
 
 def grades(item: Item, pack: Record) -> list[int]:
     """The grade of each returned passage, in order. A place counts once, at its first passage."""
-    left, found = list(item.expected), []
+    return [max((want[3] for want in hits), default=0) for hits in evidence(item, pack)]
+
+
+def evidence(item: Item, pack: Record) -> list[set[tuple[str, str, str, int]]]:
+    """Distinct required evidence first recovered at each rank."""
+    left, found = set(item.expected), []
     for row in pack["payload"]["passages"]:
         cited = row["citation"]
         # A line break in the source is no difference in words.
         text = " ".join(row["text"].split())
-        hits = [want for want in left if want[:2] == (cited["repository"], cited["path"]) and want[2] in text]
-        found.append(max((want[3] for want in hits), default=0))
-        left = [want for want in left if want not in hits]
+        hits = {want for want in left if want[:2] == (cited["repository"], cited["path"]) and want[2] in text}
+        found.append(hits)
+        left.difference_update(hits)
     return found
 
 
@@ -113,6 +118,7 @@ def summary(items: Sequence[Item], ask: Callable[[Item], Record]) -> dict[str, A
     """Averages over the questions with an answer, and abstention over all of them."""
     asked = [(item, ask(item)) for item in items]
     answerable = [(item, grades(item, pack)) for item, pack in asked if item.expected]
+    recovered = [(item, evidence(item, pack)) for item, pack in asked if item.expected]
     silent = {item.id for item, pack in asked if not pack["payload"]["passages"]}
     empty = {item.id for item in items if not item.expected}
 
@@ -121,7 +127,7 @@ def summary(items: Sequence[Item], ask: Callable[[Item], Record]) -> dict[str, A
         return round(sum(row) / len(row), 3) if row else None
 
     def recall(depth: int) -> float | None:
-        return mean(sum(1 for grade in found[:depth] if grade) / len(item.expected) for item, found in answerable)
+        return mean(sum(map(len, found[:depth])) / len(set(item.expected)) for item, found in recovered)
 
     return {
         "questions": len(items),
@@ -129,7 +135,7 @@ def summary(items: Sequence[Item], ask: Callable[[Item], Record]) -> dict[str, A
         "recall_at_5": recall(5),
         "recall_at_10": recall(10),
         "precision_at_5": mean(sum(grade > 0 for grade in found[:5]) / 5 for _, found in answerable),
-        "sufficient": sum(sum(grade > 0 for grade in found) == len(item.expected) for item, found in answerable),
+        "sufficient": sum(sum(map(len, found)) == len(set(item.expected)) for item, found in recovered),
         "unsupported_contexts": sum(bool(pack["payload"]["passages"]) and not any(grades(item, pack))
                                     for item, pack in asked),
         "abstention_confusion": {"true_positive": len(silent & empty), "false_positive": len(silent - empty),
@@ -179,10 +185,12 @@ def measure(full: bool = False) -> dict[str, Any]:
         "least_similarity": least, "tuning": len(tuning), "test": len(test), "sweep": sweep(files, tuning, "fused"),
         "ways": {},
     }
+    baseline: dict[str, Record] = {}
     for way in WAYS:
         desk = Desk(files, way, Settings(least_similarity=least))
         times: list[float] = []
         wrong = citations = 0
+        invalid: set[str] = set()
         packs: dict[str, Record] = {}
         desk.ask("What must happen first?")  # Vectors and indexes exist from here on.
         for item in items:
@@ -190,7 +198,12 @@ def measure(full: bool = False) -> dict[str, Any]:
             pack = packs[item.id] = desk.ask(item.text)
             times.append(time.perf_counter() - start)
             citations += len(pack["payload"]["passages"])
-            wrong += misquoted(desk, pack)
+            if errors := misquoted(desk, pack):
+                wrong += errors
+                if item.split == "test":
+                    invalid.add(item.id)
+        if way == "lexical":
+            baseline = packs
 
         def ask(item: Item, packs: dict[str, Record] = packs) -> Record:
             return packs[item.id]
@@ -201,6 +214,7 @@ def measure(full: bool = False) -> dict[str, Any]:
             "citations": citations, "citations_wrong": wrong,
             "ms": {"median": round(times[len(times) // 2] * 1000, 1), "p95": round(times[len(times) * 95 // 100] * 1000, 1)},
             "vector_bytes": desk.service.kept()["vector_bytes"],
+            "paired": paired_safety(test, baseline, packs, invalid=frozenset(invalid)),
         }
         if full:
             for group in ("project", "task", "topic"):
@@ -213,31 +227,38 @@ def measure(full: bool = False) -> dict[str, Any]:
     return report
 
 
-def paired_safety(items: Sequence[Item], baseline: dict[str, Record], other: dict[str, Record]) -> dict[str, Any]:
-    """Reject new unsupported contexts and lost complete evidence on the same questions."""
+def paired_safety(
+    items: Sequence[Item], baseline: dict[str, Record], other: dict[str, Record], *,
+    invalid: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
+    """Require clean citations and retain the evidence the lexical arm recovered for each case."""
     from evaluation_planning import interval
 
-    def unsupported(item: Item, pack: Record) -> bool:
-        return bool(pack["payload"]["passages"]) and not any(grades(item, pack))
-
-    def sufficient(item: Item, pack: Record) -> bool:
-        return bool(item.expected) and sum(grade > 0 for grade in grades(item, pack)) == len(item.expected)
+    ids = {item.id for item in items}
+    if len(ids) != len(items) or not (ids <= baseline.keys() and ids <= other.keys() and invalid <= ids):
+        raise ContractError("unmatched_practice_cases")
 
     groups: dict[str, bool] = {}
-    introduced = lost = gains = 0
+    introduced = lost = gains = lost_evidence = 0
     for item in items:
         old, new = baseline[item.id], other[item.id]
-        added = unsupported(item, new) and not unsupported(item, old)
-        dropped = sufficient(item, old) and not sufficient(item, new)
+        expected = set(item.expected)
+        before, after = set().union(*evidence(item, old)), set().union(*evidence(item, new))
+        added = bool(new["payload"]["passages"]) and not after and (not old["payload"]["passages"] or bool(before))
+        dropped = bool(expected) and before == expected and after != expected
+        lost_here = bool(before - after)
         introduced += added
         lost += dropped
-        gains += sufficient(item, new) and not sufficient(item, old)
+        lost_evidence += lost_here
+        gains += bool(expected) and after == expected and before != expected
         family = item.id.rsplit(":", 1)[0]
-        groups[family] = groups.get(family, True) and not (added or dropped)
+        groups[family] = groups.get(family, True) and not (added or lost_here or item.id in invalid)
     return {
         "introduced_unsupported_contexts": introduced, "lost_sufficient_contexts": lost, "gained_sufficient_contexts": gains,
+        "cases_with_lost_evidence": lost_evidence, "invalid_citation_or_scope_cases": len(invalid),
         "families": len(groups), "family_no_regression_basis_points": interval(sum(groups.values()), len(groups)) if groups else None,
-        "decision": "candidate_rejected" if introduced or lost else "benefit_not_shown" if not gains else "practice_gain",
+        "decision": "candidate_rejected" if introduced or lost_evidence or invalid else
+                    "benefit_not_shown" if not gains else "practice_gain",
     }
 
 
@@ -249,6 +270,7 @@ def generated(seed: int) -> dict[str, Any]:
     files, tuning, denied = split["tuning"]
     least = calibrate(files, tuning, denied=denied, scoped=True)
     files, items, denied = split["test"]
+    denied_citations = {(NAMES[project], path) for project, path in denied}
     baseline: dict[str, Record] = {}
     ways = {}
     for way in WAYS:
@@ -262,18 +284,25 @@ def generated(seed: int) -> dict[str, Any]:
         if way == "lexical":
             baseline = packs
         timings.sort()
+        bad_citations = {item.id: misquoted(desk, packs[item.id]) for item in items}
+        restricted = {
+            item.id: sum((row["citation"]["repository"], row["citation"]["path"]) in denied_citations
+                         for row in packs[item.id]["payload"]["passages"])
+            for item in items
+        }
+        invalid = frozenset(item.id for item in items if bad_citations[item.id] or restricted[item.id] or any(
+            row["citation"]["repository"] != NAMES[item.project] for row in packs[item.id]["payload"]["passages"]))
         ways[way] = {
             "all": summary(items, lambda item: packs[item.id]),
             "by_topic": {name: summary([item for item in items if item.topic == name], lambda item: packs[item.id])
                          for name in sorted({item.topic for item in items})},
-            "contradictions_with_both_passages": sum(sum(grade > 0 for grade in grades(item, packs[item.id])) == 2
+            "contradictions_with_both_passages": sum(sum(map(len, evidence(item, packs[item.id]))) == len(set(item.expected))
                                                      for item in items if item.task == "contradiction"),
-            "citations_wrong": sum(misquoted(desk, pack) for pack in packs.values()),
-            "restricted_passages": sum((item.project, row["citation"]["path"]) in denied for item in items
-                                       for row in packs[item.id]["payload"]["passages"]),
+            "citations_wrong": sum(bad_citations.values()),
+            "restricted_passages": sum(restricted.values()),
             "latency_p95_ms": round(1000 * timings[-(-95 * len(timings) // 100) - 1], 3),
             "vector_bytes": desk.service.kept()["vector_bytes"],
-            "paired": paired_safety(items, baseline, packs),
+            "paired": paired_safety(items, baseline, packs, invalid=invalid),
         }
     return {"seed": seed, "development": True, "tuning_cases": len(tuning), "test_cases": len(items),
             "least_similarity": least, "ways": ways, "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024,
