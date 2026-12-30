@@ -43,6 +43,6 @@ class OfflineProvider(HttpProvider):
 
     def _transport(self) -> ScriptedTransport:
         # Checked at every use, because an attribute can be replaced after the gateway accepted this provider.
-        if type(self.transport) is not ScriptedTransport:
+        if type(self.transport) is not ScriptedTransport or self.transport is not self._route_transport:
             raise ContractError("network_disabled")
         return self.transport
