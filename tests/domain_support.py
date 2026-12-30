@@ -370,6 +370,12 @@ def pooled() -> list[Case]:
          ["an_accounted_release"]),
         ("adversarial", "tests-prove-hiding", "hiding_proved", {"case": _views()}, "never_supported", seen, []),
     ])
+    for case in done:
+        if case.evidence.get("case"):
+            source = case.evidence["case"][0]["payload"]["source"]
+            case.settings["observer_source"] = (
+                source["repository"], source["commit"], *WHO, numbers.IDENTITY["digest"],
+            )
     return done + _cases("secure_aggregation", lambda: {}, WHO, [
         ("positive", "decoded-sum", "computed_value", {}, "supported_in_scope", "computed_value", [],
          _sum("decode_sum", "1 1 2 326", "6 4 2")),
