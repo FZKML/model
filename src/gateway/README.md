@@ -149,7 +149,8 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `evidence_conflicts` | Something speaks for it and something against it. No fallback either |
 | `evidence_stale` | A rule, a dependency of a claim or its evidence is outdated, expired, replaced or withdrawn. No fallback either |
 | `evidence_state_unknown` | The evidence has a state that this pipeline does not know. No fallback either |
-| `evidence_too_large` | The passage it is about does not fit |
+| `evidence_too_large` | The required passages exceed the passage cap or the exact token budget |
+| `evidence_incomplete` | A required citation, comparison side, or proof of readable coverage is missing |
 | `nothing_to_quote` | No cited place has text |
 | `stale_answer` | The evidence is not the same when asked for again: a right, revision or claim has changed |
 | `citation_mismatch` | A blob no longer has the lines that were cited |
@@ -161,6 +162,13 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `unexpected_tool` | A tool was proposed. None is offered here, and none is run |
 
 Any other reason comes unchanged from `engineering_query`, the trust gate, the broker or the gateway.
+
+A gateway prompt holds at most 64 complete passages. The packer identifies required roles and pairs both sides of each
+change in the full authorized result. A rename uses reciprocal subject links at the requested base and head. A true
+addition or deletion needs readable indexed coverage on the opposite revision. A result marked as truncated upstream
+cannot establish a complete comparison. The gateway counts the exact template, including all retained qualifiers, with
+space reserved for the reply. The gateway refuses inference if the required context cannot fit. A caller that requests a
+retrieval-only fallback can see up to 64 freshly authorized passages, with incomplete mandatory evidence identified.
 
 ### Typed statement support (#233)
 
