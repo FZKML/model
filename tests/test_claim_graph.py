@@ -492,3 +492,84 @@ class PaperTest(ContractTest):
 
     def test_older_catalogue(self) -> None:
         self.refused("nature_not_recorded", self.graph, literature_support.payload())
+
+
+class ScopedFailures(ContractTest):
+    def test_failed_observation_needs_an_applicable_counterexample(self) -> None:
+        top, good = claim(), run()
+        scope = about()
+        samples = {
+            "in_range": (about(x=[1]), {}, True),
+            "different_subject": (scope | {"subject": "synthetic:other"}, {}, False),
+            "different_revision": (scope | {"revision": "r0"}, {}, False),
+            "different_predicate": (scope | {"predicate": "other_property"}, {}, False),
+            "different_property": (about("conformance"), {}, False),
+            "disjoint_inputs": (about(x=[9]), {}, False),
+            "failure_not_localized": (about(x=[1, 9]), {}, False),
+            "unknown_input_range": (about(x=None), {}, False),
+            "added_condition": (about(x=[1], mode=["other"]), {}, False),
+            "method_cannot_measure_it": (scope, {"method": "measurement"}, False),
+            "expired": (scope, {"expires_at": T1}, False),
+            "withdrawn": (scope, {"state": "withdrawn"}, False),
+        }
+        for label, (shown, extra, conflicts) in samples.items():
+            with self.subTest(label=label):
+                bad = run("bad", shown, outcome="FAIL", **extra)
+                graph = built([top, good, bad], ("supports", good, top), ("supports", bad, top))
+                found = assess(graph, TOP, T1)
+                self.assertEqual(found.supported, not conflicts)
+                self.assertEqual("conflicting_evidence" in found.reasons, conflicts)
+
+    def test_a_failure_under_an_extra_assumption_cannot_rebut_an_unconditional_claim(self) -> None:
+        top, good, bad = claim(), run(), run("bad", outcome="FAIL")
+        assumption = item("special_mode", "assumption")
+        links = (("supports", good, top), ("supports", bad, top), ("depends_on", bad, assumption))
+        nodes = [top, good, bad, assumption]
+        self.assertTrue(assess(built(nodes, *links), TOP, T1).supported)
+        both = built(nodes, *links, ("depends_on", top, assumption))
+        self.assertEqual(assess(both, TOP, T1).reasons, ["conflicting_evidence"])
+
+    def test_a_single_case_refutes_a_universal_claim_but_not_an_existence_claim(self) -> None:
+        failed = run("one", about(x=[1]), outcome="FAIL")
+        choices = [
+            ("forall", run("whole", about(quantifier="forall"), method="exhaustive_test"), True),
+            ("exists", run("witness", about(x=[2])), False),
+        ]
+        for quantifier, good, conflicts in choices:
+            with self.subTest(quantifier=quantifier):
+                top = claim(of=about(quantifier=quantifier))
+                found = assess(built([top, good, failed], ("supports", good, top), ("supports", failed, top)),
+                               TOP, T1)
+                self.assertEqual("conflicting_evidence" in found.reasons, conflicts)
+        top, good = claim(of=about(quantifier="exists")), run("witness", about(x=[2]))
+        exhaustive = run("whole", about(quantifier="forall"), method="exhaustive_test", outcome="FAIL")
+        found = assess(built([top, good, exhaustive], ("supports", good, top), ("supports", exhaustive, top)),
+                       TOP, T1)
+        self.assertEqual(found.reasons, ["conflicting_evidence"])
+
+    def test_failed_rerun_cannot_propagate_across_revision_or_checker(self) -> None:
+        top, good = claim(), run()
+        for scope, method, conflicts in (
+            (about(), "test", True),
+            (about(x=[7]), "test", False),
+            (about() | {"revision": "other"}, "test", False),
+            (about(), "formal_proof", False),
+        ):
+            with self.subTest(scope=scope, method=method):
+                rerun = item("rerun", "reproduction", method=method, scope=scope, outcome="FAIL")
+                graph = built([top, good, rerun], ("supports", good, top), ("reproduces", rerun, good))
+                self.assertEqual(assess(graph, TOP, T1).supported, not conflicts)
+
+    def test_an_out_of_scope_replacement_cannot_silence_a_failure(self) -> None:
+        top, good, bad = claim(), run(), run("bad", outcome="FAIL")
+        for shown, method, resolves in (
+            (about(), "test", True),
+            (about(x=[1]), "test", False),
+            (about() | {"revision": "new"}, "test", False),
+            (about(), "analysis", False),
+        ):
+            with self.subTest(shown=shown, method=method):
+                replacement = run("new", shown, method=method)
+                graph = built([top, good, bad, replacement], ("supports", good, top),
+                              ("supports", bad, top), ("supersedes", replacement, bad))
+                self.assertEqual(assess(graph, TOP, T1).supported, resolves)

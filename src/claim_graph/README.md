@@ -51,8 +51,12 @@ reviewer.
 
 - Support is a least fixed point starting from evidence, so a ring of claims supports nothing.
   Dependencies work the same way.
-- A failed rerun contests the first run and every claim that run supports.
-- A failed run, or an opposing claim that has its own source, contests a claim. The explanation gives
+- An implicit contradiction from a failed run must apply to the same subject, revision, predicate
+  and property, with inputs inside the stated range and no additional assumption. A failed rerun
+  also has to match the original method before it can affect the claims that depended on it.
+- A failed case can contradict a universal claim. Contradicting an existence claim requires
+  evidence covering its full range. An opposing claim with its own source can be recorded through
+  an explicit contradiction edge. The explanation gives
   one edge against and one for. Claims relying on a contested claim or assumption fall too.
 - Each edge pins both digests. An edited file is `stale_dependency` until someone looks again.
 - Withdrawn, expired, revoked and superseded nodes stop counting, with all that depends on them.
