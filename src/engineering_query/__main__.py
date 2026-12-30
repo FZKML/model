@@ -4,6 +4,7 @@ python3 -m engineering_query ask REQUEST.json [--world FILE] [--json]
 python3 -m engineering_query check REQUEST.json ANSWER.json [--world FILE]
 python3 -m engineering_query revisions [--world FILE]
 python3 -m engineering_query demo
+python3 -m engineering_query import-demo
 python3 -m engineering_query bench [SYMBOLS ...]
 
 Exit status: 0 answered, 3 abstained, 2 refused.
@@ -19,6 +20,7 @@ from fzkml_common import ContractError, canonical, load, loads
 
 from .bench import measure
 from .demo import WORLD, replay
+from .import_example import replay as replay_imports
 from .service import checked
 from .world import World
 
@@ -62,11 +64,13 @@ def main() -> int:
     commands.choices["ask"].add_argument("--json", action="store_true", help="the sealed record")
     commands.choices["check"].add_argument("answer", type=Path)
     commands.add_parser("demo")
+    commands.add_parser("import-demo")
     commands.add_parser("bench").add_argument("symbols", type=int, nargs="*", default=[100, 1000])
     options = parser.parse_args()
     try:
-        if options.command == "demo":
-            print(json.dumps(replay(), indent=2))
+        if options.command in {"demo", "import-demo"}:
+            demonstration = replay if options.command == "demo" else replay_imports
+            print(json.dumps(demonstration(), indent=2))
             return 0
         if options.command == "bench":
             print(json.dumps([measure(size) for size in options.symbols], indent=2))
