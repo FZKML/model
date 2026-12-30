@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from fzkml_common import reference
+
 from routing import MockProvider, Reply, plan, run
-from support import copy, digest
+from support import copy, digest, reseal
 from test_scorecard import item
 from trust_support import T0
 
@@ -43,6 +45,19 @@ def provider(record: Any, name: str, script: dict[str, Any] | None = None, **rep
 def trials(record: Any, scripts: dict[str, dict[str, Any]] | None = None, **options: Any) -> Any:
     names = [item["id"] for item in record["payload"]["arms"]]
     return run(record, {name: provider(record, name, (scripts or {}).get(name)) for name in names}, PROMPTS, **options)
+
+
+def invented_offer(record: Any, result: Any) -> tuple[Any, Any]:
+    """Produce sealed inputs to exercise eligibility without running an operational model."""
+    plan_copy = copy(record)
+    plan_copy["payload"]["hardware"] = digest("9")
+    for row in plan_copy["payload"]["arms"]:
+        row["mock"] = False
+    plan_copy = reseal(plan_copy)
+    outcome = copy(result)
+    outcome["payload"].update(mock=False, plan=plan_copy["envelope"]["digest"])
+    outcome["envelope"]["inputs"] = [reference("plan", plan_copy)]
+    return plan_copy, reseal(outcome)
 
 
 def grades(done: Any, right: dict[str, int], **changes: Any) -> Any:

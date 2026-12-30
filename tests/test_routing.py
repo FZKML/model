@@ -7,7 +7,7 @@ from typing import Any
 from fzkml_common import ContractError, verify
 from fzkml_common.schema import SCHEMAS
 from routing import ROLES, MockProvider, Offer, Reply, Unavailable, compare, components_digest, matrix, plan, route, run
-from routing_support import PROMPTS, TASKS, arm, grades, payload, provider, sealed, trials
+from routing_support import PROMPTS, TASKS, arm, grades, invented_offer, payload, provider, sealed, trials
 from support import ContractTest, copy, digest, reseal
 from test_scorecard import item
 from trust_support import LATER, T0
@@ -287,15 +287,13 @@ class Findings(ContractTest):
 
 
 class Routes(ContractTest):
-    """The mock flag is cleared by hand here, because no real trial exists."""
+    """Exercise routing with invented accepted inputs. No real trial is available."""
 
     def setUp(self) -> None:
-        self.plan = sealed(arm("base"), arm("cand"), arm("cloud", "hosted"))
-        done = trials(self.plan, exportable=frozenset(TASKS))
-        self.mocked = compare(self.plan, done, grades(done, {"base": 0, "cand": 8, "cloud": 8}), created_at=T0)
-        self.result = copy(self.mocked)
-        self.result["payload"]["mock"] = False
-        self.result = reseal(self.result)
+        self.mock_plan = sealed(arm("base"), arm("cand"), arm("cloud", "hosted"))
+        done = trials(self.mock_plan, exportable=frozenset(TASKS))
+        self.mocked = compare(self.mock_plan, done, grades(done, {"base": 0, "cand": 8, "cloud": 8}), created_at=T0)
+        self.plan, self.result = invented_offer(self.mock_plan, self.mocked)
         self.running = {item["id"]: components_digest(item) for item in self.plan["payload"]["arms"]}
         self.withdrawn: set[str] = set()
 
@@ -349,7 +347,10 @@ class Routes(ContractTest):
         self.assertEqual(self.choose(record, exportable=True), ("cloud", "primary"))
 
     def test_what_may_not_be_offered(self) -> None:
-        self.refused("mock_evidence", self.matrix, result=self.mocked)
+        self.refused("mock_evidence", self.matrix, plan=self.mock_plan, result=self.mocked)
+        mislabeled = copy(self.mocked)
+        mislabeled["payload"]["mock"] = False
+        self.refused("mock_evidence", self.matrix, plan=self.mock_plan, result=reseal(mislabeled))
         self.refused("route_expired", self.matrix, expires_at=T0)
         self.refused("plan_mismatch", self.matrix, role="reranking")
         self.refused("plan_mismatch", self.matrix, plan=sealed())

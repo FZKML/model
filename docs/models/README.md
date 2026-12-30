@@ -189,3 +189,30 @@ Settle these before asking for approval:
   ([runtimes](#runtimes)), but no release is recorded.
 
 Method: [`benchmarks/routing/`](../../benchmarks/routing/README.md).
+
+## Task-bound routing
+
+`routing.registry.registry()` links ten explicit request capabilities to the
+existing specialist book and candidate catalogue. Each entry supplies the
+proposed candidates, deterministic baseline, retrieval dependency, practice
+coverage and specialist review boundary. The BF16 Qwen3-4B and Qwen2.5-Coder-7B
+nominations remain the small generalist and coding baselines for the [local
+pilot](pilot/README.md). Their matched trial still needs a reviewed runtime,
+approved artifact provenance and protected evaluation.
+
+`routing.registry.decide()` recommends an option within the original request's
+allowed routes. Its constrained path checks the current matrix epoch, exact
+running components, host identity and expiry, usable RAM and accelerator
+memory, total input/output context, p95 latency, a hard cost ceiling, and the
+lower confidence bound from evaluation. The trusted caller checks the exact
+verdict and profile for every required capability at use time. Where several
+qualified local arms fit, the smaller measured weight footprint wins, with
+matrix order breaking ties. A synthetic profile cannot qualify an arm.
+
+The caller may admit an applicable deterministic tool or retrieval from
+permitted evidence as an explicit fallback. Multi-capability work that cannot
+be resolved within the allowed route can be handed to an already authorized
+specialist, or the policy abstains. Work requiring independent judgment never
+selects a local model through this path. Recommendations convey no access or
+execution permission. The gateway still has to recheck authorization, reserve
+resources and validate the approved provider before any live use.
