@@ -70,6 +70,8 @@ class Verifier:
         """Accept only a closed, consistent manifest attested by its named builder."""
         self._structure(record)
         self._attested(record, attestation, now)
+        for base in self._lineage(record, include_root=False):
+            self._structure(base)
         exposed = self._exposed(record)
         held_out = self._hashes(
             use for use in record["payload"]["datasets"] if use["use"] == "evaluation"
@@ -124,9 +126,10 @@ class Verifier:
                 pass
 
     def required_rights(self, record: Record) -> set[tuple[str, str]]:
-        needed = {(item["identity"], "storage") for item in record["payload"]["components"]}
-        # A base model's training data shaped this build too.
+        needed = set()
+        # A base's components and training data affect this build too.
         for item in self._lineage(record):
+            needed.update((part["identity"], "storage") for part in item["payload"]["components"])
             for use in item["payload"]["datasets"]:
                 for split in self._splits(use):
                     needed.add((split["identity"], _TRAINING_RIGHT[use["use"]]))
@@ -245,14 +248,13 @@ class Verifier:
 
     # Data separation
 
-    def _lineage(self, record: Record) -> Iterator[Record]:
-        """This manifest and every base model under it. Digests make a cycle impossible."""
-        while True:
+    def _lineage(self, record: Record, *, include_root: bool = True) -> Iterator[Record]:
+        """Walk the exact base references. Digests make a cycle impossible."""
+        if include_root:
             yield record
-            base = record["payload"]["base_model"]
-            if base is None:
-                return
+        while (base := record["payload"]["base_model"]) is not None:
             record = self.evidence.record(base, "model.manifest", "base_manifest_missing")
+            yield record
 
     def _splits(self, use: dict[str, Any]) -> list[dict[str, Any]]:
         dataset = self.evidence.record(use["dataset"], "model.dataset", "dataset_missing")
