@@ -532,6 +532,48 @@ class Citations(Case):
         self.assertEqual(outcome(answer), ("abstained", "citation_mismatch"))
         self.assertEqual(answer["payload"]["items"], [])
 
+    def test_warm_citation_verifies_original_bytes_while_serving_and_replaying(self) -> None:
+        desk = Quick()
+        world = desk.world
+        asked = request(world, "definition", SUM, "r1")
+        snapshot = world.engine.ask(desk.access, asked, world.now)
+        citation = snapshot["payload"]["items"][0]["citation"]
+        revision = world.workspace.get(CORE, citation["commit"])
+        assert revision is not None
+        source: Any = revision.source
+
+        for body in (b"secret-warm-citation-canary", None):
+            with self.subTest(missing=body is None):
+                if body is None:
+                    del source._blobs[citation["blob"]]
+                else:
+                    source._blobs[citation["blob"]] = body
+                answer = world.engine.ask(desk.access, asked, world.now)
+                self.assertEqual(outcome(answer), ("abstained", "citation_mismatch"))
+                self.assertEqual(answer["payload"]["items"], [])
+                self.assertNotIn(b"secret-warm-citation-canary", canonical(answer))
+                for full in (False, True):
+                    self.refused("stale_answer", world.engine.check, desk.access, asked, snapshot, world.now, full=full)
+
+    def test_revision_withdrawn_during_final_validation_cannot_reach_the_answer(self) -> None:
+        desk = Quick()
+        world = desk.world
+        asked = request(world, "definition", SUM, "r1")
+        revision = world.commits[CORE, "r1"]
+        original_hold = desk.access.hold
+
+        @contextmanager
+        def withdraw(operations, identities, now):
+            with original_hold(operations, identities, now):
+                if world.workspace.get(CORE, revision) is not None:
+                    world.workspace.withdraw(CORE, revision)
+                yield
+
+        with patch.object(desk.access, "hold", side_effect=withdraw):
+            answer = world.engine.ask(desk.access, asked, world.now)
+        self.assertEqual(outcome(answer), ("abstained", "no_readable_answer"))
+        self.assertEqual(answer["payload"]["items"], [])
+
     def test_long_text_is_left_out_whole(self) -> None:
         def grow(world: Any) -> None:
             body = [f"    // {'x' * 90} {n}" for n in range(100)]
