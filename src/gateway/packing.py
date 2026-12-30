@@ -113,16 +113,20 @@ def select(
     required = evidence.required or frozenset({passages[0].id})
     if len(required) > LIMIT:
         raise ContractError("evidence_too_large")
-    messages = []
-    for item in passages:
-        content = item.shown()
-        if notes := evidence.qualifiers.get(item.id):
-            content = json.dumps({**json.loads(content), "qualifiers": notes}, ensure_ascii=True)
-        messages.append(Message("user", content, label, item.source))
+    messages: dict[int, Message] = {}
     selected = {i for i, item in enumerate(passages) if item.id in required}
 
+    def message(i: int) -> Message:
+        if i not in messages:
+            item = passages[i]
+            content = item.shown()
+            if notes := evidence.qualifiers.get(item.id):
+                content = json.dumps({**json.loads(content), "qualifiers": notes}, ensure_ascii=True)
+            messages[i] = Message("user", content, label, item.source)
+        return messages[i]
+
     def prompt(indices: set[int]) -> tuple[Message, ...]:
-        return (*head, *(messages[i] for i in sorted(indices)))
+        return (*head, *(message(i) for i in sorted(indices)))
 
     optional = [i for i in range(len(passages)) if i not in selected]
     preferred = selected.union(optional[: LIMIT - len(selected)])
