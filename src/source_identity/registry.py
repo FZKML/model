@@ -107,7 +107,7 @@ class Registry:
                 raise ContractError("wrong_parent_type", role)
             if role == "container" and payload["revision"] != parent["payload"]["artifact"]["digest"]:
                 raise ContractError("container_mismatch")
-            if role == "repository" and parent["payload"]["owner"] != payload["owner"]:
+            if role in ("repository", "container") and parent["payload"]["owner"] != payload["owner"]:
                 raise ContractError("owner_mismatch")
             if role == "within" and parent["payload"]["locator"] != locator:
                 raise ContractError("container_mismatch")
