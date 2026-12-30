@@ -90,3 +90,37 @@ cannot supply them. That is a list of what a manifest still needs, not a defect 
   other runs in the tests are invented.
 - Peak memory is that of the largest child process so far, so a later smaller run shows the same figure.
 - The private research reference R5-04 was not available. Nothing here is based on it.
+
+## Exact synthetic federation reruns
+
+A version 1.1.0 experiment manifest pins code, initialized model, configuration,
+training and holdout digests and the ordered seed list. It records the installed
+package file fingerprint separately from the lock's distribution candidates.
+The fingerprint establishes what was read locally; it does not prove which wheel
+was installed or supply dependency approval. A workload change starts a new
+comparison even when the reported output bytes coincide.
+
+```bash
+PYTHONPATH=src python3 -m reproduction.federated prepare partial_participation > packet.json
+PYTHONPATH=src python3 -m reproduction.federated record packet.json first-1 --slot clean-1 --operator synthetic:operator-a
+PYTHONPATH=src python3 -m reproduction.federated record packet.json first-2 --slot clean-2 --operator synthetic:operator-a
+PYTHONPATH=src python3 -m reproduction.federated compare packet.json first-1 first-2
+```
+
+Run the commands from a clean checkout and keep the packet and attempt
+directories outside it. Give the second operator only the packet and the
+pinned environment. They record `--slot rerun --operator synthetic:operator-b`
+after independently recreating the environment, and return their own attempt
+folder. Compare only after preserving all three artifacts. The packet names no
+expected scores or prior outputs. The fixed runner uses a clean temporary
+directory and an empty environment. It starts only the repository's built-in
+synthetic workload and preserves failed attempts too.
+
+Each completed attempt must produce its own retained output bytes. The
+comparator checks those bytes against the run digest and checks any stated
+numeric values against the bytes. A missing copy cannot be supplied by another
+operator's matching digest. Clock time and child-resource figures are separate
+from the comparable report. The default packet leaves the image or wheel
+provenance and independent protocol approval unresolved. The producer's byte
+match is distinct from an independently approved rerun and from scientific
+replication.

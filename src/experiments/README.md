@@ -110,3 +110,67 @@ environment manifest (#31) and an approved isolated worker. None of these exists
   be seen here.
 - Predecessor #15 (literature) is not linked yet, because its branch is not in this stack.
 - The private research reference R3-03 was not available. Nothing here is based on it.
+
+## Opaque membership gate (#241)
+
+Registration 1.1.0 pins the membership revision, the commitment to the
+cross-site alias table, and the preprocessing revision. Compare synthetic
+cell snapshots with `problems(registration, membership=ledger, at=...)` or
+`analyse(..., membership=ledger)`. Each cell supplies every declared row and
+binds its site, split, time window and membership commitment. The validation
+split uses the registered holdout window. The same canonical person on two
+splits is shared membership even when the site IDs and whole-cell digests
+differ. A canonical source root follows a sample through preprocessing, so
+derivatives of one root cannot appear in different splits. Repeated rows or
+roots in the same split are reported separately.
+
+Unresolved alias or root, conflicting lineage, missing site coverage, or an
+expired or withdrawn snapshot yields `UNKNOWN`. Previously valid membership
+must be supplied again to `check_claim` with the assessment time. Pass the
+current ledger after any withdrawal and reanalyse when the registration is
+superseded. The sealed overlap record contains the registration digest,
+aggregate cell coverage, expiry and reason codes. The card pins its digest.
+Neither record contains rows, aliases, people, or source roots. The evidence
+says only what the declared synthetic inputs show and grants no use.
+
+Overlap or duplicate rows invalidate interpretation. Unknown membership
+withholds a positive finding while retaining estimates, null results and
+adverse results. Version 1.0.0 records and the original synthetic fixture
+summary remain readable. A historical positive card cannot support a newly
+checked positive claim without the versioned membership evidence.
+
+## Matched learning workloads (#32)
+
+```bash
+PYTHONPATH=src python3 -m experiments.federated --check
+PYTHONPATH=src python3 -m experiments.federated --scenario partial_participation
+```
+
+This second runner compares pooled centralized descent, local-only descent,
+row-weighted FedAvg and FedProx on an invented two-weight classifier. It
+pairs each run by seed, uses the same fixed number of rounds and steps, and
+visits the same available training rows under the same dropout and straggler
+schedule. The balanced, heterogeneous, partial-participation and blackout
+scenarios separate changes to available clients from changes to the chosen
+algorithm. Each registration pins the generator, train and holdout inputs,
+model initialization, learning rate, proximal penalty, subgroup thresholds,
+fixed stopping rule, membership evidence and analysis seed.
+
+Every pair has a versioned card. The report retains round accuracy, subgroup
+and site utility, squared loss, example visits, participation, bytes and all
+failed attempts. Byte accounting includes one centralized upload per site,
+local-only zero transmission, and an upload and download of two weights per
+participating federated client. Bytes cover modeled payloads and time is a
+round budget. The seeded regression report pins complete output digests and
+preserves null, adverse and unestimable findings.
+
+For a later approved PyTorch trial, freeze the device, runtime image and
+package lock, dataset rights and split receipts, model initialization,
+seeds, dtype, deterministic operator policy, learning rate, local and server
+steps, client schedule, retry and stopping rules, thresholds, and withheld
+subgroups before execution. Use the same gradient evaluations and available
+examples for matched modes. Record actual transferred bytes, wall time and
+failed attempts separately. The independent reviewer must approve the fresh
+holdout, privacy constraints and reproduction protocol. This project has no
+PyTorch dependency or authorization to run that trial. Scope any proposals
+using [#28](https://github.com/FZKML/model/issues/28) and [#171](https://github.com/FZKML/model/issues/171).
