@@ -106,8 +106,9 @@ so its counts give the same BM25 numbers as reading them all.
 | Which packs may be exported | 4,096 | Never by itself. An older pack is refused with `unknown_pack` |
 
 - Whatever was used longest ago goes first. Sizes are estimates that are equal on every machine.
-- Reaching a limit costs time and changes no answer. An index over the limit is not kept, and its passages
-  are read for each question as before.
+- During construction, the index checks each prospective posting against the estimated bytes available
+  after accounting for the retained reader partitions. If the complete partition cannot fit, scoring
+  uses the scan across the authorized passages. A partial postings index never scores the question.
 - `Corpus.drop` removes the words from every index before it returns. `Corpus.forget(repository)` makes
   room for the same repository at another commit. A change in one project leaves indexes of others alone.
 - After a withdrawal, the next question that gets past the first check removes the words, whoever asks it.
