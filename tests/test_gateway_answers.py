@@ -394,6 +394,22 @@ class CommandTest(AnswerCase):
             self.assertEqual(main(), 2)
         self.assertEqual(err.getvalue(), "refused: unreadable_file\n")
 
+    def test_typed_demo_pins_both_projects_and_keeps_withdrawn_evidence_out(self) -> None:
+        out = io.StringIO()
+        with mock.patch("sys.argv", ["gateway", "demo", "--typed"]), contextlib.redirect_stdout(out):
+            self.assertEqual(main(), 0)
+        result = json.loads(out.getvalue())
+        shown = "\n".join(line for answer in result["answers"] for line in answer["shown"])
+        self.assertIn("[verified fact]", shown)
+        self.assertIn("synthetic/core@", shown)
+        self.assertIn("synthetic/os@", shown)
+        self.assertNotIn(CANARY, shown)
+        after = result["something_happens_before_it_is_shown"]
+        lost = [row["shown"] for row in after if "withdrawn" in row["event"]]
+        self.assertTrue(lost)
+        self.assertTrue(all(len(item) == 1 and item[0].startswith("abstained:") for item in lost))
+        self.assertTrue(result["the_model_has_no_room_to_answer"][0].startswith("retrieval_only:"))
+
     def test_two_hosts_agree_on_everything_but_time(self) -> None:
         found = []
         for _ in range(2):

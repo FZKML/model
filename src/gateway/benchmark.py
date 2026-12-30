@@ -19,6 +19,7 @@ from engineering_query.world import World
 from fzkml_common import ContractError, canonical, sha256
 
 from .__main__ import fresh, lines
+from .context_facts import ContextFacts
 from .desk import Desk
 
 
@@ -28,7 +29,8 @@ def spread(samples: list[float]) -> dict[str, float]:
             for percent in (50, 95, 99)}
 
 
-def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0) -> dict[str, Any]:
+def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0, cold: bool = False,
+            reuse_facts: bool = True) -> dict[str, Any]:
     clock = time.perf_counter
     began = clock()
     if symbols:
@@ -39,6 +41,7 @@ def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0) -> d
         desk = fresh()
     if full:
         desk.answerer.full_recomputation = True
+    desk.answerer.reuse_facts = reuse_facts
     made = clock()
     session = desk.session()
     ready = clock()
@@ -65,6 +68,16 @@ def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0) -> d
 
     reader.load = load_measured
     time_in: dict[str, float] = defaultdict(float)
+    context_facts = None
+    facts_counts: Counter[str] = Counter()
+    context_plan = desk.answerer._context_plan
+
+    def capture_plan(payload: dict[str, Any], query: dict[str, Any], facts: ContextFacts | None) -> Any:
+        nonlocal context_facts
+        context_facts = facts
+        return context_plan(payload, query, facts)
+
+    desk.answerer._context_plan = capture_plan
 
     def timed(host: Any, method: str, stage: str) -> None:
         original = getattr(host, method)
@@ -84,23 +97,49 @@ def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0) -> d
     timed(desk.engine, "_answer", "dependency_traversal")
     timed(desk.engine, "check", "evidence_revalidation")
     timed(desk.answerer, "_retrieve", "evidence_retrieval")
-    timed(desk.answerer, "_text", "citation_reads")
+    timed(desk.answerer, "_context_plan", "context_assembly")
+    timed(desk.answerer, "_blob", "citation_reads")
     timed(desk.answerer, "_pack", "packing")
+    timed(desk.answerer, "_show", "final_output")
+    timed(session.counter, "count", "template_token_count")
+    timed(desk.provider, "count", "mock_provider_count")
     timed(desk.provider, "complete", "mock_provider")
+    stages = ("rights_filter", "rights_evaluation", "index_build", "dependency_traversal", "evidence_revalidation",
+              "evidence_retrieval", "context_assembly", "citation_reads", "packing", "final_output",
+              "template_token_count", "mock_provider_count", "mock_provider")
     try:
+        warming = clock()
+        if not cold:
+            built = set()
+            for number in kinds:
+                query = questions[number] | {"destination": "local_model"}
+                pins = canonical(query["repositories"])
+                if pins not in built:
+                    desk.engine.ask(session.access, query, desk.now)
+                    built.add(pins)
+        warm_ms = 1000 * (clock() - warming)
         for trial, number in enumerate(kinds):
             options = {"seed": randomizer.randrange(1 << 20), "fallback": "retrieval_only" if trial % 3 == 0 else "none"}
             asked = desk.question(questions[number], **options)
             workload.append([questions[number], options])
             time_in.clear()
+            context_facts = None
+            if cold:
+                desk.workspace.forget_views()
             start = clock()
             answer = desk.answerer.answer(session, asked)
             elapsed = clock() - start
+            provider = time_in["mock_provider_count"] + time_in["mock_provider"]
             samples["answer"].append(elapsed)
-            samples["cold_answer" if trial == 0 else "warm_answer"].append(elapsed)
-            for stage in ("rights_filter", "rights_evaluation", "index_build", "dependency_traversal",
-                          "evidence_revalidation", "evidence_retrieval", "citation_reads", "packing", "mock_provider"):
+            samples["orchestration"].append(max(0.0, elapsed - provider))
+            samples["cold_answer" if cold else "warm_answer"].append(elapsed)
+            for stage in stages:
                 samples[stage].append(time_in[stage])
+            if context_facts is not None:
+                facts_counts["hits"] += context_facts.hits
+                facts_counts["misses"] += context_facts.misses
+                facts_counts["peak_estimated_bytes"] = max(facts_counts["peak_estimated_bytes"], context_facts.size)
+                facts_counts["peak_entries"] = max(facts_counts["peak_entries"], context_facts.spans)
             outcomes[answer.mode] += 1
             shown.append(lines(answer))
         commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
@@ -109,18 +148,22 @@ def measure(count: int, seed: int, *, full: bool = False, symbols: int = 0) -> d
         return {
             "commit": commit.stdout.strip() if commit.returncode == 0 else None,
             "full_recomputation": full,
+            "reuse_context_facts": reuse_facts and not full,
+            "temperature": "cold_views" if cold else "warm_views",
             "python": platform.python_version(), "platform": platform.platform(), "seed": seed, "trials": count,
             "workload": sha256(canonical(workload)), "visible_results": sha256(canonical(shown)),
             "distinct_queries": len(set(kinds)), "symbols": symbols or None,
             "case_counts": dict(sorted(Counter(questions[index]["question"] for index in kinds).items())),
             "outcomes": dict(sorted(outcomes.items())),
-            "startup_ms": {"desk": round(1000 * (made - began), 3), "session": round(1000 * (ready - made), 3)},
+            "startup_ms": {"desk": round(1000 * (made - began), 3), "session": round(1000 * (ready - made), 3),
+                           "prewarm_views": round(warm_ms, 3)},
             "latency_ms": {stage: spread(values) for stage, values in sorted(samples.items()) if values},
             "index_builds": desk.workspace.built,
             "throughput_answers_per_s": round(count / sum(samples["answer"]), 3),
             "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
             "independently_accepted_results": 0,
             "cost_per_verified_result": None,
+            "context_facts": {name: facts_counts[name] for name in ("hits", "misses", "peak_estimated_bytes", "peak_entries")},
             "verified_record_cache": {
                 **cached_records, "hit_rate": round(hits / (hits + misses), 6) if hits + misses else None,
                 "entries": len(reader.seen), "bytes": reader.size,
@@ -235,19 +278,23 @@ def main() -> None:
     parser.add_argument("--symbols", type=int, default=0, help="generate a repository with this many symbols")
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--full-recomputation", action="store_true")
+    parser.add_argument("--cold-views", action="store_true", help="clear workspace views before every timed question")
+    parser.add_argument("--no-fact-reuse", action="store_true", help="use the existing stage-local citation reader")
     args = parser.parse_args()
     if args.symbols < 0:
         parser.error("--symbols must be non-negative")
     if args.queries < 1:
         parser.error("--queries must be positive")
+    options = {"full": args.full_recomputation, "symbols": args.symbols, "cold": args.cold_views,
+               "reuse_facts": not args.no_fact_reuse}
     if args.parity:
         result = parity(args.queries, args.seed)
     elif args.profile:
         profiler = cProfile.Profile()
-        result = profiler.runcall(measure, args.queries, args.seed, full=args.full_recomputation, symbols=args.symbols)
+        result = profiler.runcall(measure, args.queries, args.seed, **options)
         profiler.dump_stats(args.profile)
     else:
-        result = measure(args.queries, args.seed, full=args.full_recomputation, symbols=args.symbols)
+        result = measure(args.queries, args.seed, **options)
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

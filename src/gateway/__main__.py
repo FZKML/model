@@ -7,6 +7,8 @@
 import argparse
 import json
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -72,30 +74,41 @@ def comparable(answer: Answer) -> dict[str, Any]:
     return {key: value for key, value in answer.record["payload"].items() if key != "milliseconds"}
 
 
-def demo() -> dict[str, Any]:
+@contextmanager
+def _desk() -> Iterator[Desk]:
     desk = fresh()
-    session = desk.session()
+    try:
+        yield desk
+    finally:
+        desk.store.close()
+        desk.ledger.close()
+
+
+def demo(*, typed: bool = False) -> dict[str, Any]:
     answers = []
-    for text, question, symbol, core, base in (QUESTIONS[number] for number in SHOWN):
-        asked = desk.question(request(desk, question, symbol, core, base))
-        answers.append({"question": text, "shown": lines(desk.answerer.answer(session, asked))})
+    with _desk() as desk:
+        session = replace(desk.session(), typed_statements=typed)
+        for text, question, symbol, core, base in (QUESTIONS[number] for number in SHOWN):
+            asked = desk.question(request(desk, question, symbol, core, base))
+            answers.append({"question": text, "shown": lines(desk.answerer.answer(session, asked))})
     between = []
     for name, event in EVENTS:
-        desk = fresh()
-        session = desk.session()
+        with _desk() as desk:
+            session = replace(desk.session(), typed_statements=typed)
 
-        def watch(stage: str, event: Any = event, desk: Desk = desk) -> None:
-            if stage == "render":  # The model has answered, and nothing has been shown.
-                event(desk)
+            def watch(stage: str) -> None:
+                if stage == "render":  # The model has answered, and nothing has been shown.
+                    event(desk)
 
-        desk.answerer.watch = watch
-        answer = desk.answerer.answer(session, desk.question(request(desk, "definition", SUM, "r2")))
-        between.append({"event": name, "shown": lines(answer)})
-    desk = fresh()
-    small = desk.question(request(desk, "affected", SUM, "r1"), max_output_tokens=5, fallback="retrieval_only")
+            desk.answerer.watch = watch
+            answer = desk.answerer.answer(session, desk.question(request(desk, "definition", SUM, "r2", "r1")))
+            between.append({"event": name, "shown": lines(answer)})
+    with _desk() as desk:
+        small = desk.question(request(desk, "affected", SUM, "r1"), max_output_tokens=5, fallback="retrieval_only")
+        fallback = desk.answerer.answer(replace(desk.session(), typed_statements=typed), small)
     return {
         "answers": answers, "something_happens_before_it_is_shown": between,
-        "the_model_has_no_room_to_answer": lines(desk.answerer.answer(desk.session(), small)),
+        "the_model_has_no_room_to_answer": lines(fallback),
     }
 
 
@@ -106,15 +119,16 @@ def main() -> int:
     ask = commands.add_parser("ask")
     ask.add_argument("question", type=Path)
     ask.add_argument("--typed", action="store_true", help="show a typed indexed-definition example")
-    commands.add_parser("demo")
+    demo_parser = commands.add_parser("demo")
+    demo_parser.add_argument("--typed", action="store_true", help="exercise typed replies and legacy quotable evidence")
     options = parser.parse_args()
     if options.command == "demo":
-        print(json.dumps(demo(), indent=2))
+        print(json.dumps(demo(typed=options.typed), indent=2))
         return 0
     try:
         question = loads(options.question.read_bytes())
-        desk = fresh()
-        answer = desk.answerer.answer(replace(desk.session(), typed_statements=options.typed), question)
+        with _desk() as desk:
+            answer = desk.answerer.answer(replace(desk.session(), typed_statements=options.typed), question)
     except ContractError as error:
         print(f"refused: {error.code}", file=sys.stderr)
         return 2

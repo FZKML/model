@@ -17,7 +17,7 @@
         "budget_exceeded"
       ]
     },
-    "digest": "sha256:2be98409879ff0c59f2a8f4a9f271d3647267b43ffc913999a6395d21c1ae2c1",
+    "digest": "sha256:30829dd46b48a5bec042811a1daf08e65774dc37c4a50822a1ccdec27ebe7ec3",
     "inputs": [
       {
         "digest": "sha256:d172fdd38f498aa2fb3c6110fb9c1b84f40afb758000d2e489c4a2f132140cae",
@@ -32,7 +32,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:201701636551a1e9eecc1330daffb3515576c8ffb2e364b43f8c077f44a57675",
+      "digest": "sha256:19ff7858bddd0d63936f7fa090ed4faaf1e9ae6ee5153223a73a464d8e21c598",
       "id": "inference:answer:2"
     }
   },
@@ -65,16 +65,16 @@
     "passages_left_out": 0,
     "question": "sha256:a27dfa7fd8888b70b5b02784a91cfcee836f2c7f9330099395beecf3eb45d2d6",
     "reason": "budget_exceeded",
-    "receipt": "sha256:32d8e8f0fb948084801a9ea72b23d8c2c26083ea1f5f60fd714b7c469464676e",
+    "receipt": "sha256:18c16a109be6b335b6e8014235ebf53362aeabae0f1989c600a5e28572b4ec56",
     "response_digest": null,
     "schema_version": "1.0.0",
     "statements": [],
     "tokens": {
       "output_limit": 5,
-      "prompt_limit": 102,
+      "prompt_limit": 104,
       "used": {
         "cost_microunits": 0,
-        "input_tokens": 102,
+        "input_tokens": 104,
         "output_tokens": 26
       }
     }

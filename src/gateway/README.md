@@ -133,10 +133,16 @@ PYTHONPATH=src python3 -m gateway ask src/gateway/examples/question.json
 
 ```bash
 PYTHONPATH=src python3 -m gateway demo
+PYTHONPATH=src python3 -m gateway demo --typed
 ```
 
 Both use the invented Core and OS of `engineering_query` and a mock that copies lines from its prompt. `ask` exits
 with 0 for an answer, 3 without one, and 2 if the file cannot be read.
+
+The typed demo exercises verified facts, literal quotations, and interpretations against the same pinned synthetic
+revisions. To replay 100 typed requests on each of two fresh desks and resolve every displayed quote against the
+fixture files, run `PYTHONPATH=src:tests python3 tests/answers_measure.py 100 --typed`. The report records agreement,
+citation resolution, support labels and p50/p95 orchestration overhead. It is an offline pipeline measurement.
 
 | Mode | What is shown |
 |---|---|
@@ -149,7 +155,8 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `evidence_conflicts` | Something speaks for it and something against it. No fallback either |
 | `evidence_stale` | A rule, a dependency of a claim or its evidence is outdated, expired, replaced or withdrawn. No fallback either |
 | `evidence_state_unknown` | The evidence has a state that this pipeline does not know. No fallback either |
-| `evidence_too_large` | The passage it is about does not fit |
+| `evidence_too_large` | The required passages exceed the passage cap or the exact token budget |
+| `evidence_incomplete` | A required citation, comparison side, or proof of readable coverage is missing |
 | `nothing_to_quote` | No cited place has text |
 | `stale_answer` | The evidence is not the same when asked for again: a right, revision or claim has changed |
 | `citation_mismatch` | A blob no longer has the lines that were cited |
@@ -161,6 +168,13 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `unexpected_tool` | A tool was proposed. None is offered here, and none is run |
 
 Any other reason comes unchanged from `engineering_query`, the trust gate, the broker or the gateway.
+
+A gateway prompt holds at most 64 complete passages. The packer identifies required roles and pairs both sides of each
+change in the full authorized result. A rename uses reciprocal subject links at the requested base and head. A true
+addition or deletion needs readable indexed coverage on the opposite revision. A result marked as truncated upstream
+cannot establish a complete comparison. The gateway counts the exact template, including all retained qualifiers, with
+space reserved for the reply. The gateway refuses inference if the required context cannot fit. A caller that requests a
+retrieval-only fallback can see up to 64 freshly authorized passages, with incomplete mandatory evidence identified.
 
 ### Typed statement support (#233)
 
@@ -293,6 +307,14 @@ rights and evidence paths with the existing copying provider. Stable workload an
 visible-result digests allow comparison of runs. Stage timings overlap. RSS is
 Linux process peak and includes the synthetic desk.
 
+For matched 100-question trials, use `--queries 100 --symbols 100 --seed 234`.
+The default prewarms scoped workspace views. Use `--cold-views` to rebuild those
+views on every question while keeping the same initialized mock host and policy
+session. `--no-fact-reuse` selects the existing stage-local citation reader.
+Orchestration excludes the measured mock provider count and generation calls.
+The report includes template counting, context assembly, pipeline stages and
+the peak estimated footprint of the request-local citation cache.
+
 Run `PYTHONPATH=src python3 -m gateway.benchmark --parity --queries 1000` to
 compare evidence revalidation with full recomputation. The fast replay rebuilds
 the payload from the pinned query, current scoped views, citations, policy and
@@ -301,7 +323,10 @@ clock. When that payload matches, it reuses the already validated envelope.
 
 Before rendering, the gateway holds fresh permissions for the output and checks
 that neither the evidence workspace nor either policy connection changed after
-replay began. A change runs replay again with the live rights held. The small
-blob-line cache lasts for one packing or rendering phase. Rendering checks blob
-and line digests again with a fresh cache. There is no cross-question answer or
-authorization cache.
+replay began. A change runs replay again with the live rights held. A request can
+reuse a verified span only at the same clock, participant scope, policy epoch and
+registered workspace revision. Its sealed evidence binds the source and grant
+revisions. The rendering boundary reopens every used blob and requires exact
+byte equality before using a previously verified span. A changed scope starts
+fresh verification. The cache accepts at most eight blobs, 128 spans, and two
+MiB of estimated footprint. Authorization is checked live and never cached here.
