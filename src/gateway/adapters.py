@@ -146,28 +146,52 @@ class HttpProvider:
         self.adapter = ADAPTERS[identity.backend]
         self.transport = transport or DisabledTransport()
         self.counter = counter
+        self._identity = identity
+        self._adapter = self.adapter
+        self._route_transport = self.transport
 
     def describe(self) -> Identity:
-        return self.identity
+        if self.identity != self._identity or self.adapter != self._adapter:
+            raise ContractError("identity_mismatch")
+        return self._identity
+
+    def _checked_call(self, call: Call) -> Identity:
+        identity = self.describe()
+        if call.served_name != identity.served_name:
+            raise ContractError("identity_mismatch")
+        return identity
 
     def count(self, call: Call, step: Callable[[], None] = lambda: None) -> int:
-        if self.adapter.count_path is not None or self.counter is None:
-            return self.adapter.counted(self._send(self.adapter.counting(call), step))
+        identity, counter = self.describe(), self.counter
+        if self._adapter.count_path is not None or counter is None:
+            self._checked_call(call)
+            return self._adapter.counted(self._send(self._adapter.counting(call), step))
         # Another tokenizer or template gives another number, and the prompt could be cut unnoticed.
-        pinned = (self.identity.tokenizer_digest, self.identity.template_digest)
-        if None in pinned or (self.counter.tokenizer_digest, self.counter.template_digest) != pinned:
+        pinned = (identity.tokenizer_digest, identity.template_digest)
+        if None in pinned or (counter.tokenizer_digest, counter.template_digest) != pinned:
             raise ContractError("tokenizer_mismatch")
-        return self.counter.count(call)
+        self._checked_call(call)
+        total = counter.count(call)
+        self.describe()
+        if (counter.tokenizer_digest, counter.template_digest) != pinned:
+            raise ContractError("tokenizer_mismatch")
+        return total
 
     def complete(self, call: Call, step: Callable[[], None]) -> Reply:
-        return self.adapter.reply(self._send(self.adapter.completion(call), step), self.identity)
+        identity = self._checked_call(call)
+        return self._adapter.reply(self._send(self._adapter.completion(call), step), identity)
 
     def _transport(self) -> Transport:
-        return self.transport
+        if self.transport is not self._route_transport:
+            raise ContractError("transport_mismatch")
+        return self._route_transport
 
     def _send(self, request: HttpRequest, step: Callable[[], None]) -> bytes:
+        identity = self.describe()
         response = self._transport().send(request, step)
-        if response.destination != self.identity.destination:
+        self._transport()
+        self.describe()
+        if response.destination != identity.destination:
             raise ContractError("unexpected_destination")
         if 300 <= response.status < 400:
             raise ContractError("redirect_refused")
