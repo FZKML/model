@@ -7,6 +7,7 @@ generates are therefore absent, and method calls are recorded by name only.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import NamedTuple
 
 from fzkml_common import sha256
@@ -27,11 +28,29 @@ class RustError(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class Target:
+    crate: str
+    kind: str
+    root: str
+    blob: str
+    features: tuple[str, ...]
+    no_std: str
+
+
+@dataclass(frozen=True)
+class Declaration:
+    target: Target
+    visibility: str
+    enclosing_modules: tuple[tuple[str, str], ...]
+
+
 _IDENT = re.compile(r"(?:r#)?[^\W\d]\w*")
 _NUMBER = re.compile(r"\d[\w]*(?:\.\d[\w]*)?")
 _RAW = re.compile(r'(?:br|cr|r)(#*)"')
 _CHAR = re.compile(r"b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^\\'])'", re.S)
 _OPEN = {"(": ")", "[": "]", "{": "}"}
+_MAX_NESTING = 128
 KEYWORDS = frozenset(
     "as async await break const continue crate dyn else enum extern false fn for if impl in let "
     "loop match mod move mut pub ref return self Self static struct super trait true type union "
@@ -111,6 +130,7 @@ class _Scanner:
         self.mods: list[dict] = []
         self.file_cfg: list[str] = []
         self.exported = False
+        self.visibility = "private"
         self.starts = [0] + [m.end() for m in re.finditer("\n", text)]
         self.close = self._match()
 
@@ -119,6 +139,8 @@ class _Scanner:
         for i, t in enumerate(self.tokens):
             if t.kind == "punct" and t.text in _OPEN:
                 stack.append(i)
+                if len(stack) > _MAX_NESTING:
+                    raise RustError("nesting limit")
             elif t.kind == "punct" and t.text in ")]}":
                 if not stack or _OPEN[self.tokens[stack[-1]].text] != t.text:
                     raise RustError("unbalanced delimiters")
@@ -146,6 +168,29 @@ class _Scanner:
             out += f'"{t.text}"' if t.kind == "str" else t.text
             previous = word
         return out
+
+    def no_std(self) -> str:
+        conditional = False
+        at = 0
+        while self.at(at, "#") and self.at(at + 1, "!") and self.at(at + 2, "["):
+            end = self.close[at + 2]
+            if end == at + 4 and self.at(at + 3, "no_std"):
+                return "declared"
+            conditional |= self.conditional_no_std(at + 3, end)
+            at = end + 1
+        return "conditional" if conditional else "not_declared"
+
+    def conditional_no_std(self, start: int, end: int) -> bool:
+        if not (self.at(start, "cfg_attr") and self.at(start + 1, "(") and self.close[start + 1] == end - 1):
+            return False
+        last = end - 1
+        first = self.until(start + 2, last, ",") + 1  # skip the condition
+        while first < last:
+            next_attr = self.until(first, last, ",")
+            if (next_attr == first + 1 and self.at(first, "no_std")) or self.conditional_no_std(first, next_attr):
+                return True
+            first = next_attr + 1
+        return False
 
     def until(self, i: int, end: int, *stops: str) -> int:
         """Index of the first stop token outside nested delimiters, or `end`."""
@@ -180,9 +225,11 @@ class _Scanner:
         names = [self.joined(a, b) for a, b in attrs if not self.at(a, "doc")]
         public = self.at(i, "pub")
         self.exported = public and not self.at(i + 1, "(")  # not `pub(crate)`
+        self.visibility = "pub" if public else "private"
         if public:
             i += 1
             if self.at(i, "("):
+                self.visibility += self.joined(i, self.close[i] + 1)
                 i = self.close[i] + 1
         j = i
         while self.at(j, "const", "async", "unsafe", "extern", "default", "safe"):
@@ -191,6 +238,8 @@ class _Scanner:
                 j += 1
         if self.at(j, "fn"):
             stop = self.until(j, end, "{", ";")
+            if j + 1 >= stop or self.tokens[j + 1].kind != "ident" or stop == end:
+                raise RustError("incomplete function")
             stop = self.close.get(stop, stop)
             self.add("fn", self.tokens[j + 1].text, begin, stop, scope, cfg, names, public, owner)
             return stop + 1
@@ -199,6 +248,8 @@ class _Scanner:
             return self.close[j] + 1
         if self.at(j, "trait"):
             stop = self.until(j, end, "{", ";")
+            if j + 1 >= stop or self.tokens[j + 1].kind != "ident" or stop == end:
+                raise RustError("incomplete trait")
             name, last = self.tokens[j + 1].text, self.close.get(stop, stop)
             self.add("trait", name, begin, last, scope, cfg, names, public, owner, stop)
             if last > stop:
@@ -218,7 +269,8 @@ class _Scanner:
                 return last + 1
             path = next((n[6:-1] for n in names if n.startswith('path="')), None)
             self.mods.append(
-                {"scope": list(scope), "name": name, "cfg": cfg, "path": path, "public": public}
+                {"scope": list(scope), "name": name, "cfg": cfg, "path": path, "public": public,
+                 "visibility": self.visibility}
             )
             return i + 3
         if word in ("struct", "enum", "union") and follows:
@@ -399,6 +451,7 @@ class _Scanner:
                 "asserts": self.asserted(a, limit) if kind == "fn" else [],
                 "signature": self.signature(kind, a, limit),
                 "exported": self.exported,
+                "visibility": self.visibility,
                 "exports": self.pyo3_members(a, limit)
                 if any(n.split("(")[0].strip() == "pymodule" for n in attrs)
                 else [],
@@ -460,4 +513,5 @@ def extract(text: str) -> dict:
     scanner.scan(0, len(scanner.tokens), (), [])
     for row in (*scanner.items, *scanner.mods, *scanner.uses):
         row["cfg"] = scanner.file_cfg + row["cfg"]
-    return {"items": scanner.items, "uses": scanner.uses, "mods": scanner.mods}
+    return {"items": scanner.items, "uses": scanner.uses, "mods": scanner.mods,
+            "no_std": scanner.no_std()}

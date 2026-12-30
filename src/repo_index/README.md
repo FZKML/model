@@ -20,6 +20,15 @@ Four more questions it answers:
 Each chain in `impact` is made of edges in one of the two indexes, and is only as good as its worst
 step: `resolved`, `ambiguous` or `name-only`.
 
+`find NAME --rust-context` and `Index.rust_context(key)` add the declared visibility, enclosing
+module declarations, Cargo target, inferred features, `cfg`, test marker, and source-declared
+`no_std` state. Dependencies retain their static confidence and exact target citations. Visibility
+describes the lexical module path. Re-exports can expose another path, and conditional `no_std`
+attributes still need a compiler to confirm the build outcome. Context comes from a fresh `build` or
+`refresh` and is bound to the returned citation's complete index digest. The serialized index format
+is unchanged. An index loaded from that document alone can still serve the original queries. A
+compiler overlay uses its own reference evidence API for joined relationships.
+
 ## Keeping facts between runs
 
 Off unless you ask for it. Naming a file is what allows the storage:

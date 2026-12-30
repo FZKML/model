@@ -18,6 +18,7 @@ from urllib.parse import unquote
 from fzkml_common import canonical, sha256
 
 from .cfg import combine
+from .rust import Declaration, Target
 
 RESOLVED, AMBIGUOUS, NAME_ONLY = "resolved", "ambiguous", "name-only"
 MAX_PATH = 16  # mutually recursive imports could otherwise grow without end
@@ -47,6 +48,8 @@ class Linker:
         self.memo: dict[tuple, frozenset[str]] = {}
         self.py_memo: dict[tuple, frozenset[str]] = {}
         self.by_method: dict[str, set[str]] = defaultdict(set)
+        self.rust_declarations: dict[str, Declaration] = {}
+        self.rust_targets: dict[tuple[str, str], Target] = {}
 
     def run(self):
         for path, entry in self.entries.items():
@@ -324,8 +327,9 @@ class Linker:
                 crate = self.lib_ident[directory] if kind == "lib" else f"{package}[{kind} {name}]"
                 yield crate, path, kind
 
-    def load_module(self, crate, directory, module, path, cfg, reached, kind, root, public=True):
-        if (crate, module) in self.modules or path not in self.facts:
+    def load_module(self, crate, directory, module, path, cfg, reached, kind, root,
+                    visibility="crate_root", parents=()):
+        if (crate, module) in self.modules or self.facts.get(path, {}).get("class") != "rust":
             return
         first = path not in reached
         reached.add(path)
@@ -333,11 +337,22 @@ class Linker:
         features = self.features.get(directory, frozenset())
         flags = self.flags
         in_test = kind == "test"
+        if (crate, root) not in self.rust_targets:
+            self.rust_targets[crate, root] = Target(
+                crate, kind, root, self.entries[root].oid,
+                tuple(sorted(features)), facts["no_std"],
+            )
+        target = self.rust_targets[crate, root]
 
         def scope_of(parts):
             return "::".join(filter(None, [module, *parts]))
 
-        def new_scope(name, key, test):
+        def visibility_of(name):
+            while (crate, name) not in self.modules:
+                name = name.rpartition("::")[0]
+            return self.modules[crate, name]["visibility_path"]
+
+        def new_scope(name, key, test, visibility_path):
             self.modules[(crate, name)] = {
                 "key": key,
                 "names": defaultdict(list),
@@ -345,6 +360,7 @@ class Linker:
                 "globs": [],
                 "directory": directory,
                 "test": test,
+                "visibility_path": visibility_path,
             }
 
         qualified = f"{crate}::{module}" if module else crate
@@ -352,7 +368,7 @@ class Linker:
             [
                 [[i["kind"], i["name"], i["scope"]] for i in facts["items"]],
                 facts["uses"],
-                facts["mods"],
+                [{k: v for k, v in mod.items() if k != "visibility"} for mod in facts["mods"]],
             ]
         )
         key = self.symbol(
@@ -366,7 +382,8 @@ class Linker:
             active=combine(cfg, features, flags),
             test=in_test,
         )
-        new_scope(module, key, in_test)
+        new_scope(module, key, in_test, (*parents, (qualified, visibility)))
+        self.rust_declarations[key] = Declaration(target, visibility, parents)
         self.edge(self.file(path), key, "contains")
         rows = []
         for item in facts["items"]:
@@ -393,9 +410,12 @@ class Linker:
                 space={"mod": "module", "impl": "impl"}.get(item["kind"], "item"),
             )
             rows.append((item, item_key, inside))
+            visibility_path = visibility_of(inside)
+            self.rust_declarations[item_key] = Declaration(target, item["visibility"], visibility_path)
             owner = item["owner"] or {}
             if item["kind"] == "mod":
-                new_scope(scope_of([*item["scope"], item["name"]]), item_key, test)
+                new_scope(scope_of([*item["scope"], item["name"]]), item_key, test,
+                          (*visibility_path, (name, item["visibility"])))
             elif item["kind"] == "fn" and owner:
                 self.by_method[item["name"]].add(item_key)
             for name_ in re.findall(r'feature="([^"]+)"', " ".join(predicates)):
@@ -429,8 +449,10 @@ class Linker:
             for option in map(posixpath.normpath, options):
                 if option in self.facts:
                     child = scope_of([*mod["scope"], mod["name"]])
+                    parent = visibility_of(scope_of(mod["scope"]))
                     self.load_module(
-                        crate, directory, child, option, cfg + mod["cfg"], reached, kind, root
+                        crate, directory, child, option, cfg + mod["cfg"], reached, kind, root,
+                        mod["visibility"], parent,
                     )
                     break
 
