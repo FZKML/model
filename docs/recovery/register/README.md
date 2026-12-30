@@ -97,3 +97,27 @@ not come back by itself. `register.retraction` is private, and `register.retract
 - The provider side of compare-and-write is not atomic in a spreadsheet. A real import should hold an
   agreed edit freeze.
 - `register.plan` is private. Publish only `register.report`, which has counts.
+
+### Restore an interrupted rehearsal
+
+For a synthetic profile, `Rehearsal.checkpoint(...)` seals the exact profile, import plan, and intent
+prefix. It keeps the old values and owner metadata needed for rollback, so the
+checkpoint is private. Store it atomically under the custodian's approved
+storage policy before resuming the in-memory rehearsal. `Rehearsal.resume(...)`
+revalidates the policy epoch, staged batch, plan, layout, intent digests and
+register version. It retries only the final intent if the exact write had not
+arrived. A change after intent recording stops before the write. Rollback
+restores old values and ownership, including the absence of an owner annotation.
+`progress()` exposes counts without keys or values.
+
+### Future Drive reader
+
+The read-only `RegisterReader` boundary requests one owner-confirmed register,
+version and exact tab set. The caller supplies a separate live authorization
+check. `read_confirmed_register` rechecks confirmation and authorization at each
+page boundary, refuses another register or version, and returns only a complete
+snapshot. A future adapter must bind the remote request to those same revisions
+and authorized ranges, suppress evaluator-only content, and keep opaque IDs,
+credentials and the checkpoint out of this repository. The interface contains no
+provider write operation. The real identity and owner's confirmation remain
+`BLOCKED`; every run here uses an invented register.
