@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 from random import Random
 from unittest.mock import MagicMock, patch
@@ -93,6 +94,14 @@ class CacheTest(ContractTest):
 
 
 class SameIndex(CacheTest):
+    def test_batch_symbol_queries_match_scalar_priority_and_order(self):
+        index = build(MemorySource(CORE, FILES | {"src/x.py": "def bump(): pass\n"}))
+        queries = ["bump", "calc::bump", "", "x.bump", "bump", "part::add", "missing", "add", "tests.t.bumps"]
+        self.assertEqual(list(index.find_many(queries)), list(dict.fromkeys(queries)))
+        self.assertEqual(index.find_many(iter(queries)), {name: index.find(name) for name in queries})
+        self.assertEqual(index.find_many(["add"]), {"add": index.find("add")})
+        self.assertEqual(index.find_many([]), {})
+
     def test_every_kind_of_change_in_a_new_process(self):
         """The rows are what a fresh process reads. `extracted` is what the cache did not save."""
         changed = FILES | {"src/part.rs": FILES["src/part.rs"].replace("+ 1", "+ 2")}
@@ -204,7 +213,7 @@ class Permission(CacheTest):
         for access in ("team", "other"):
             self.build(access=access)
         # A process that read the file before the withdrawal must not bring it back.
-        with patch.object(reading, "_load", return_value=None):
+        with patch.object(reading, "_load", return_value=(None, True)):
             for entry in source.entries:
                 reading.get(source, entry)
         digest = build(source).digest
@@ -223,12 +232,16 @@ class Permission(CacheTest):
     def test_pending_fact_is_not_reused_after_another_connection_withdraws(self):
         source = MemorySource(CORE, FILES)
         entry = source.entries[0]
-        reader, reviewer = self.cache(), self.cache()
-        first = reader.get(source, entry)
-        self.assertEqual(len(reader._pending), 1)
-        reviewer.withdraw(CORE, [entry.oid])
-        self.assertEqual(reader.get(source, entry), first)
+        reader = self.cache()
+        expected = reader.get(source, entry)
+        key = reader._key(CORE, entry)
+        self.assertIn(key, reader._pending)
+        self.assertEqual(self.cache().withdraw(CORE, [entry.oid]), 0)
+        self.assertEqual(reader.get(source, entry), expected)
+        self.assertEqual((reader.stats.hits, reader._pending_bytes), (0, 0))
+        self.assertNotIn(key, reader._pending)
         reader.flush()
+        self.assertEqual(self.cache().size()["rows"], 0)
         self.assertEqual((reader.stats.hits, reader.stats.extracted, reader.stats.stored), (0, 2, 0))
 
     def test_withdrawn_bytes_are_overwritten(self):
@@ -289,13 +302,15 @@ class Damage(CacheTest):
     def test_well_digested_but_unreadable_fact_is_recomputed(self):
         self.build()
         with sqlite3.connect(self.path) as db:
-            [key] = db.execute("SELECT key FROM facts_1 ORDER BY key LIMIT 1").fetchone()
-        body = b"not a zlib stream"
-        self.change("UPDATE facts_1 SET body = ?, digest = ? WHERE key = ?",
-                    body, PersistentCache._digest(key, body), key)
-        counts = self.build()
-        self.assertEqual((counts["damaged"], counts["hits"], counts["extracted"]), (1, 5, 1))
-        self.assertEqual(self.build()["extracted"], 0)
+            key, = db.execute("SELECT key FROM facts_1 ORDER BY key LIMIT 1").fetchone()
+        for body in (b"truncated", zlib.compress(b"not JSON"), zlib.compress(b"[]"),
+                     zlib.compress(b"x" * 4097), zlib.compress(b"{}") + b"tail"):
+            with self.subTest(length=len(body)), patch.object(module, "_MAX_FACT_BYTES", 4096):
+                self.change("UPDATE facts_1 SET body = ?, digest = ? WHERE key = ?",
+                            body, PersistentCache._digest(key, body), key)
+                counts = self.build()
+                self.assertEqual((counts["damaged"], counts["hits"], counts["extracted"]), (1, 5, 1))
+                self.assertEqual(self.build()["extracted"], 0)
 
     def test_two_rows_that_changed_places(self):
         self.build()
