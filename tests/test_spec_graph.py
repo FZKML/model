@@ -342,3 +342,57 @@ class CoreRules(ContractTest):
             sum(reason == "not_found" for _, reason in view.uncovered()["unknowns"]), len(core.RULES)
         )
         self.assertEqual({state for _, state in view.uncovered()["obligations"]}, {"open"})
+
+
+class ObligationBindings(ContractTest):
+    def row(self, newer: Graph, obligation: Obligation = OBLIGATIONS[0]) -> dict:
+        return next(row for row in impact(graph(), newer)["obligations"] if row["id"] == obligation.id)
+
+    def test_discharge_change_and_movement(self) -> None:
+        for old, new in (("-2", "-1"), ("-3", "-5"), ("assert_eq!", "assert_ne!")):
+            with self.subTest(new=new):
+                edited = graph(test_rs=FILES["test.rs"].replace(old, new))
+                row = self.row(edited)
+                self.assertEqual((row["causes"], row["state"]), (["discharge_changed"], "stale"))
+        self.assertEqual(impact(graph(), graph(test_rs="\n\n" + FILES["test.rs"]))["obligations"], [])
+
+    def test_changing_only_the_discharge_method_requires_reconsideration(self) -> None:
+        original = OBLIGATIONS[0]
+        for method in ("exhaustive_test", "argument"):
+            with self.subTest(method=method):
+                changed = replace(original, discharged=(("toy:test/boundary", method),))
+                current = build(source(), [CONTRACT], rules(), [changed, OBLIGATIONS[1]])
+                report = impact(graph(), current)
+                self.assertEqual(report["rules"], [])
+                self.assertEqual([(row["causes"], row["state"]) for row in report["obligations"]],
+                                 [(["discharge_method_changed"], "stale")])
+
+    def test_unavailable_normative_input_cannot_leave_the_obligation_discharged(self) -> None:
+        for old, new in (("ties to even", "ties to unknown"), ('  "rounding": "ties to even",\n', ""),
+                         ("ties to even", "ties to even then up")):
+            with self.subTest(spec=new):
+                # The last form still contains the original regex match, but
+                # changes the normative contract bytes, so carried evidence is stale.
+                updated = graph(spec_json=FILES["spec.json"].replace(old, new))
+                found = self.row(updated)
+                self.assertEqual(found["state"], "stale")
+        missing = graph(spec_json=FILES["spec.json"].replace("ties to even", "ties to unknown"))
+        self.assertEqual(missing.obligation(OBLIGATIONS[0].id), "stale")
+
+    def test_unit_or_bound_change_invalidates_an_unchanged_obligation_statement(self) -> None:
+        for new_value in ({"unit": "milliseconds"}, {"low": -9}, {"stage": "output"}):
+            with self.subTest(value=new_value):
+                stated = [replace(rule, value=lambda match, read=rule.value: read(match) | new_value)
+                          if rule.id == RANGE else rule for rule in rules()]
+                row = self.row(build(source(), [CONTRACT], stated, OBLIGATIONS))
+                self.assertIn("dependency_changed", row["causes"])
+                self.assertEqual((row["before"], row["after"], row["state"]),
+                                 (OBLIGATIONS[0].statement, OBLIGATIONS[0].statement, "stale"))
+
+    def test_repurposing_an_identifier_does_not_keep_its_old_obligation(self) -> None:
+        rule = Rule("toy", "total", "obligation", "spec.json", r'"range": \[(-?\d+),',
+                    lambda found: {"type": "parameter", "value": int(found[1])})
+        replaced = build(source(), [CONTRACT], [*rules(), rule], OBLIGATIONS[1:])
+        self.assertEqual(self.row(replaced)["state"], "gone")
+        rows = impact(replaced, graph())["obligations"]
+        self.assertEqual(rows[0]["causes"], ["obligation_added"])

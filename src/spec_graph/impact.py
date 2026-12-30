@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Any
 
 from fzkml_common import ContractError
@@ -57,34 +58,50 @@ def _obligations(old: Graph, new: Graph, kept: Graph) -> list[dict[str, Any]]:
     listed even though its new form looks complete.
     """
 
-    def ends(graph: Graph, key: str, relation: str, near: str, far: str) -> set[str]:
-        return {
-            edge[far] for edge in graph.payload["edges"]
-            if edge["relation"] == relation and edge[near] == key
-        }
+    def bindings(graph: Graph) -> dict[tuple[str, str], dict[str, set[tuple[str | None, str]]]]:
+        found: dict[tuple[str, str], dict[str, set[tuple[str | None, str]]]] = defaultdict(
+            lambda: defaultdict(set))
+        for edge in graph.payload["edges"]:
+            if edge["relation"] == "depends_on":
+                found[edge["from"], "dependency"][edge["to"]].add((None, edge["to_digest"]))
+            elif edge["relation"] == "discharges":
+                found[edge["to"], "discharge"][edge["from"]].add((edge["method"], edge["from_digest"]))
+        return found
 
+    previous, current = bindings(old), bindings(new)
     rows = []
-    known = {
-        key for graph in (old, new) for key, node in graph.nodes.items()
-        if node["value"]["type"] == "obligation"
-    }
-    for key in sorted(known):
-        before, after = old.nodes.get(key), new.nodes.get(key)
+    before_nodes, after_nodes = (
+        {key: node for key, node in graph.nodes.items() if node["value"]["type"] == "obligation"}
+        for graph in (old, new)
+    )
+    for key in sorted(before_nodes.keys() | after_nodes.keys()):
+        before, after = before_nodes.get(key), after_nodes.get(key)
         causes = set()
         if before is None or after is None:
             causes.add("obligation_added" if before is None else "obligation_removed")
         else:
             if before["value"] != after["value"]:
                 causes.add("obligation_reworded")
-            for relation, near, far, name in (
-                ("depends_on", "from", "to", "dependency"), ("discharges", "to", "from", "discharge"),
-            ):
-                was, now = (ends(graph, key, relation, near, far) for graph in (old, new))
-                causes |= {f"{name}_dropped"} if was - now else set()
-                causes |= {f"{name}_added"} if now - was else set()
+            if old.contracts[before["contract"]]["digest"] != new.contracts[after["contract"]]["digest"]:
+                causes.add("obligation_contract_changed")
+            for name in ("dependency", "discharge"):
+                was, now = previous.get((key, name), {}), current.get((key, name), {})
+                if was.keys() - now.keys():
+                    causes.add(f"{name}_dropped")
+                if now.keys() - was.keys():
+                    causes.add(f"{name}_added")
+                for target in was.keys() & now.keys():
+                    if {digest for _, digest in was[target]} != {digest for _, digest in now[target]}:
+                        causes.add(f"{name}_changed")
+                    if {method for method, _ in was[target]} != {method for method, _ in now[target]}:
+                        causes.add("discharge_method_changed")
+            if not causes and old.obligation(key) != new.obligation(key):
+                causes.add("obligation_state_changed")
         if causes:
             state = kept.obligation(key) if after else "gone"
-            if state not in ("gone", "stale"):
+            if "discharge_method_changed" in causes:
+                state = "stale"
+            elif state not in ("gone", "stale"):
                 state = new.obligation(key)  # The kept mappings include what no longer meets it.
             rows.append({
                 "id": key,
@@ -136,7 +153,7 @@ def impact(old: Graph, new: Graph) -> dict[str, Any]:
             causes.add(f"{next(filter(None, known), 'statement')}_{state[place]}")
         if not causes:
             continue
-        traced = after is not None and after["standing"] == "normative"
+        traced = after is not None and after["standing"] == "normative" and required(after)
         obligations = sorted({
             edge["from"] for graph in (old, new) for edge in graph.payload["edges"]
             if edge["to"] == key and edge["relation"] == "depends_on"
@@ -152,7 +169,8 @@ def impact(old: Graph, new: Graph) -> dict[str, Any]:
                 for p in sorted(mapped)
             ],
             "obligations": [
-                {"id": item, "state": kept.obligation(item) if item in kept.nodes else "gone"}
+                {"id": item, "state": kept.obligation(item)
+                 if item in kept.nodes and kept.nodes[item]["value"]["type"] == "obligation" else "gone"}
                 for item in obligations
             ],
         })

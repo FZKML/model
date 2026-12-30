@@ -160,14 +160,18 @@ def build(
             if same or (node["value"]["type"] == "check" and norm["about"] in covers[node["id"]]):
                 pairs.append((RELATION[node["role"]], node["id"], norm["id"], None))
 
+    premises = [
+        nodes[rule.id] for rule in rules if rule.role is None and rule.standing == "normative"
+        and (nodes[rule.id]["value"]["type"] in REQUIRED or nodes[rule.id]["value"]["type"] == "unknown")
+    ]
     for item in obligations:
         nodes[item.id] = {
             "id": item.id, "contract": item.contract, "about": item.name, "standing": "normative",
             "role": None, "value": {"type": "obligation", "statement": item.statement}, "cite": None,
         }
-        for norm in norms:
-            if norm["contract"] == item.contract and norm["about"] in item.depends:
-                pairs.append(("depends_on", item.id, norm["id"], None))
+        for premise in premises:
+            if premise["contract"] == item.contract and premise["about"] in item.depends:
+                pairs.append(("depends_on", item.id, premise["id"], None))
         for source_id, method in item.discharged:
             # A test or argument that was not found discharges nothing.
             if nodes[source_id]["value"]["type"] != "unknown":

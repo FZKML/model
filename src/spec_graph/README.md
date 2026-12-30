@@ -10,8 +10,11 @@ PYTHONPATH=src python3 -m spec_graph trace rounding --git ../fzkml \
 `report` lists every gap. `--since OID` keeps the mappings made at an older commit.
 `impact --since OID` lists each rule touched between two commits: the cause, the old and new value,
 the places to read again, its obligations, and whether the contract kept its version. `obligations`
-lists every proof obligation that was added, removed or reworded, or that gained or lost a dependency or
-what met it, also when no rule changed. With
+lists obligations that were added, removed or reworded. It also reports changed dependency bytes,
+changed discharge evidence or method, and changes to either end of a mapping. A changed test can
+make the old obligation mapping stale even when the obligation and its normative rule kept their
+text. An unreadable normative premise leaves an obligation open when no discharge is present and
+stale when a discharge is still listed. With
 `--symbols` it also names the code symbols around those places and what refers to them (#13).
 
 ## How a fact gets in

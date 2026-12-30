@@ -151,11 +151,14 @@ class Graph:
             raise ContractError("not_an_obligation")
         done = [edge for edge in self._in[node_id] if edge["relation"] == "discharges"]
         needs = [edge for edge in self._out[node_id] if edge["relation"] == "depends_on"]
-        if (
-            self.edited(node_id)
-            or not all(self._pinned_now(edge) for edge in (*done, *needs))
-            or any(self.conflicts(edge["to"]) for edge in needs)
-        ):
+        if (self.edited(node_id) or not all(self._pinned_now(edge) for edge in (*done, *needs))
+                or any(self.edited(edge["to"]) or self.conflicts(edge["to"]) for edge in needs)
+                or any(self.edited(edge["from"]) for edge in done)):
+            return "stale"
+        if not done:
+            return "open"
+        if any(self.nodes[edge["to"]]["standing"] != "normative"
+               or self.nodes[edge["to"]]["value"]["type"] == "unknown" for edge in needs):
             return "stale"
         methods = {edge["method"] for edge in done}
         return next((f"{method}_present" for method in _METHODS if method in methods), "open")
