@@ -271,6 +271,11 @@ def generated(seed: int) -> dict[str, Any]:
     least = calibrate(files, tuning, denied=denied, scoped=True)
     files, items, denied = split["test"]
     denied_citations = {(NAMES[project], path) for project, path in denied}
+    groups: dict[str, dict[str, list[Item]]] = {name: {} for name in ("family", "project", "task", "topic")}
+    for item in items:
+        for group, value in (("family", item.id.rsplit(":", 1)[0]), ("project", item.project),
+                             ("task", item.task), ("topic", item.topic)):
+            groups[group].setdefault(value, []).append(item)
     baseline: dict[str, Record] = {}
     ways = {}
     for way in WAYS:
@@ -294,8 +299,8 @@ def generated(seed: int) -> dict[str, Any]:
             row["citation"]["repository"] != NAMES[item.project] for row in packs[item.id]["payload"]["passages"]))
         ways[way] = {
             "all": summary(items, lambda item: packs[item.id]),
-            "by_topic": {name: summary([item for item in items if item.topic == name], lambda item: packs[item.id])
-                         for name in sorted({item.topic for item in items})},
+            **{f"by_{group}": {name: summary(subset, lambda item: packs[item.id])
+                               for name, subset in sorted(values.items())} for group, values in groups.items()},
             "contradictions_with_both_passages": sum(sum(map(len, evidence(item, packs[item.id]))) == len(set(item.expected))
                                                      for item in items if item.task == "contradiction"),
             "citations_wrong": sum(bad_citations.values()),
