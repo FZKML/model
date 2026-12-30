@@ -9,6 +9,10 @@ from fzkml_common import ContractError, Ledger, Record, canonical, seal, validat
 ATTEMPT, REVIEW, CONFLICT, RESERVATION, SUMMARY = (
     f"metrics.{name}" for name in ("attempt", "review", "conflict", "reservation", "summary")
 )
+DISPOSITIONS = {
+    "successful": "COMPLETED", "refused": "FAILED", "failed": "FAILED", "cancelled": "CANCELLED",
+    "expired": "TIMED_OUT", "late": "TIMED_OUT", "limited": "LIMIT_EXCEEDED",
+}
 
 
 def run_key(secret: bytes, task: str) -> str:
@@ -19,8 +23,9 @@ def run_key(secret: bytes, task: str) -> str:
 
 
 def versioned(payload: dict[str, Any]) -> dict[str, Any]:
-    """Only a payload that says how a model served it needs 1.1.0. Older reports replay unchanged."""
-    return {"schema_version": "1.1.0" if "serving" in payload else "1.0.0", **payload}
+    """Detailed terminal outcomes use v1.2. Older reports replay unchanged."""
+    version = "1.2.0" if {"disposition", "dispositions"} & payload.keys() else "1.1.0" if "serving" in payload else "1.0.0"
+    return {"schema_version": version, **payload}
 
 
 def record(ledger: Ledger, kind: str, subject: str, payload: dict[str, Any], now: str,
@@ -55,8 +60,11 @@ class Metrics:
         if not isinstance(payload, dict):
             raise ContractError("schema_violation")
         stated = versioned(payload)
-        if kind == REVIEW and "serving" in payload:
+        if kind == REVIEW and {"serving", "disposition", "dispositions"} & payload.keys():
             raise ContractError("unknown_field")
+        disposition = payload.get("disposition")
+        if isinstance(disposition, str) and disposition in DISPOSITIONS and DISPOSITIONS[disposition] != payload.get("state"):
+            raise ContractError("contradictory_disposition")
         validate(stated, f"{kind.replace('.', '/')}-{stated['schema_version']}.json")
         subject = f"{payload['run']}/{payload['attempt' if kind == ATTEMPT else 'review']}"
         for cell in _cells(payload):
