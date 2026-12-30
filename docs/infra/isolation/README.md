@@ -127,3 +127,37 @@ Vendor pages, seen only as search summaries:
   [RTX PRO 6000](https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-family/)
 - Nested virtualization on Apple silicon: [Hypervisor updates](https://developer.apple.com/documentation/updates/hypervisor),
   [UTM issue 6700](https://github.com/utmapp/UTM/issues/6700)
+
+## Native inference evidence
+
+The optional [native inference packet](inference.py) supplements the existing
+isolation packet. It keeps both the earlier isolation judgement and the exact
+build, input set, runtime image, dependency lock, host kernel, execution kernel,
+and accelerator driver in scope. It records 30 cold/warm timing samples and
+peak host and device memory for one exact context, batch and concurrency cell.
+Declare deadlines, capacities and reserves before measurement. A cell cannot
+pass if it exhausts capacity, records any failed run, or uses another device.
+The reviewer must be independent of the measurer and review the exact log.
+
+| Profile | Native inference evidence considered | Current status |
+| --- | --- | --- |
+| Dedicated Linux machine | CPU, or an explicitly reviewed dedicated GPU with exact driver and device identity | `NO_DECISION` |
+| Bare-metal Linux KVM guest | CPU using its own execution kernel and approved image | `NO_DECISION` |
+| Linux guest on a separate Mac | CPU using the recorded guest image | `NO_DECISION` |
+
+GPU passthrough remains outside these reviewed guest profiles. A dedicated GPU
+packet does not admit a shared GPU server or authorize exposing a GPU to a worker.
+
+```bash
+python3 docs/infra/isolation/inference.py template > inference.json
+python3 docs/infra/isolation/inference.py inference.json isolation.json --at 2030-01-31T00:00:00Z
+python3 tools/run_tests.py test_isolation_inference test_isolation_qualification
+```
+
+The command reads two local files and starts no work. Keep raw logs with the
+reviewer. An eligible report can go to the owners of the original isolation
+decision and the [capacity plan](https://github.com/FZKML/model/issues/161).
+Synthetic input produces rehearsal evidence only. A change to the host,
+components, device, model, workload, or review invalidates the relevant result.
+If a future authorized trial exceeds a declared limit, stop admission and revert
+that route under the existing host rollback procedure above.
