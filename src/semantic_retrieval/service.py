@@ -118,33 +118,34 @@ class SemanticService(Service):
         mode = "lexical" if query.lexical_only else self.settings.mode
         self._start(mode)
         found, enough = by_words(query.limit)
+
+        def by_words_after(code: str) -> tuple[list[tuple[str, int, str]], bool]:
+            self._start("lexical")
+            self._about["downgraded"].append(code)
+            if enough and self.hints is not None:
+                keys = [key for key, _, _ in found]
+                reach = self._reach(reader[-1], frozenset(allowed), lapsed)
+                self._hinted(access, query, keys, reach, now)
+                if not self._paired(keys):
+                    return [], False
+            return found, enough
+
         if mode == "lexical":
             held = self._vectors.get(reader)
             if held is not None and held.epoch != access.epoch:
                 self._vectors.pop(reader)  # It may hold what was withdrawn, and this question will not look.
             return found, enough
         if self.settings.lexical_anchor and not enough:
-            self._start("lexical")
-            self._about["downgraded"].append("lexical_anchor_missing")
-            return found, enough
+            return by_words_after("lexical_anchor_missing")
         if self.settings.lexical_anchor and sum(len(self.corpus.chunks[key].text) for key, _, _ in found) > query.max_characters:
             # The downstream character packer is order-dependent if it has to drop anything.
-            self._start("lexical")
-            self._about["downgraded"].append("lexical_context_budget")
-            return found, enough
+            return by_words_after("lexical_context_budget")
         epoch = access.epoch
         reach = self._reach(reader[-1], frozenset(allowed), lapsed)
         try:
             near = self._near(access, query, reader, reach, permitted, now)
         except _Downgrade as error:
-            self._start("lexical")
-            self._about["downgraded"].append(error.code)
-            if enough and self.hints is not None:
-                keys = [key for key, _, _ in found]
-                self._hinted(access, query, keys, reach, now)
-                if not self._paired(keys):
-                    return [], False
-            return found, enough
+            return by_words_after(error.code)
         how = {key: "semantic" for key, _ in near}
         rankings = [[key for key, _ in near]]
         if mode == "fused":
@@ -175,9 +176,7 @@ class SemanticService(Service):
         if self.settings.lexical_anchor and (not names_match or set(kept) != {key for key, _, _ in found}):
             if not self._paired({key for key, _, _ in found}):
                 return [], False
-            self._start("lexical")
-            self._about["downgraded"].append("evidence_set_changed")
-            return found, enough
+            return by_words_after("evidence_set_changed")
         return rows, names_match
 
     def _hinted(self, access: Access, query: Query, ranked: list[str], reach: set[str], now: str) -> list[str]:

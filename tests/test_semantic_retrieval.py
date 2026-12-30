@@ -626,6 +626,22 @@ class CalibratedRouting(ContractTest):
 
 
 class PinnedRanking(ContractTest):
+    def test_guarded_character_fallback_keeps_the_counterevidence_requirement(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(settings=replace(LOW, lexical_anchor=True), files={CORE: {
+            "one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+            "opposite.md": "# Review\n\nThe crane report disputes lifts at the quay.\n",
+        }})
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        asked = "What does the crane lift at the quay?"
+        room = max(len(row.text) for row in world.corpus.chunks.values())
+        self.assertEqual(len(places(world.ask(asked, limit=2, max_characters=room, lexical_only=True))), 1)
+        guarded = world.ask(asked, limit=2, max_characters=room)
+        self.assertEqual((places(guarded), about(guarded)), ([], ("lexical", ["lexical_context_budget"])))
+        self.assertEqual(world.embedder.seen, [])
+
     def test_embedding_failure_does_not_drop_required_counterevidence(self) -> None:
         from semantic_retrieval import Hints, Pin
 

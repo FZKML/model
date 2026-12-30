@@ -66,6 +66,11 @@ against `vector_bytes` and makes room in the shared cache. Over-budget requests 
 search. Nearest-neighbor selection retains only the best `depth` candidates. When an embedding failure
 triggers fallback, opted-in pinned counterevidence must still fit in the lexical context.
 
+When a guarded search falls back because of the character budget, the lexical
+pack still has to hold both sides of any permitted pinned dispute. If they
+do not fit together, the service abstains before handing anything to the
+embedding provider.
+
 ## What a reader's vectors depend on
 
 One set per principal, purpose, audience and projects. Two readers never share a vector, not even of the same
