@@ -6,7 +6,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
 
-__all__ = ["CORE_ID", "OS_ID", "consumed", "edge", "graph", "impact", "node", "outdated", "trace"]
+__all__ = ["CORE_ID", "OS_ID", "consumed", "edge", "graph", "impact", "node", "outdated", "trace", "verify_graph"]
 
 # GitHub's numeric ids of FZKML/fzkml and FZKML/fzkml-os, which survive a rename. Read from metadata.
 CORE_ID = 1469330838
@@ -69,12 +69,16 @@ def _check(payload: Mapping[str, Any]) -> None:
             raise ContractError("feature_drift")
         out[item["source"]].append(item["target"])
     for item in nodes.values():
+        if item["status"] == "RELEASED" and item["repository_id"] is None:
+            raise ContractError("release_unbound")
         if item["status"] == "RELEASED" and item["kind"] != "release":
             release = nodes.get(item["release"] or "")
             if release is None or release["kind"] != "release" or release["status"] != "RELEASED" \
                     or release["repository_id"] != item["repository_id"] \
                     or release["revision"] != item["revision"]:
                 raise ContractError("release_unbound")
+            if release["id"] not in out[item["id"]]:
+                out[item["id"]].append(release["id"])
         elif item["release"] is not None:
             # Something that names a release but is not one of its assets.
             raise ContractError("unmerged_as_released")
@@ -116,7 +120,8 @@ def graph(
     _check(payload)
     unknown = any(item["status"] == "UNKNOWN" for item in payload["nodes"])
     unnamed = any(item["repository_id"] is None for item in payload["nodes"])
-    released = any(item["kind"] == "release" for item in payload["nodes"])
+    released = any(item["kind"] == "release" and item["status"] == "RELEASED"
+                   for item in payload["nodes"])
     return seal(
         kind="release_link.graph", subject_id=subject, payload=payload, purpose="evidence",
         actor={"id": "tool:traceability", "role": "producer"}, policy_epoch=0, created_at=created_at,
@@ -133,25 +138,47 @@ def consumed(record: Record, image: str) -> list[dict[str, Any]]:
     return [item for item in _closure(record, image)[0] if item["side"] == "core"]
 
 
-def _closure(record: Record, image: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """The artifact, everything below it, and the edges between them."""
+def verify_graph(record: Record) -> Mapping[str, Any]:
+    """Verify the envelope and graph invariants before using any graph contents."""
     verify(record)
     if record["envelope"]["kind"] != "release_link.graph":
         raise ContractError("unknown_kind")
     payload = record["payload"]
     _check(payload)
+    return payload
+
+
+def _links(payload: Mapping[str, Any]) -> dict[tuple[str, str], Any]:
+    """A bound release is an input even when the writer did not add an explicit edge."""
+    links = {(item["source"], item["target"]): item["features"] for item in payload["edges"]}
+    for item in payload["nodes"]:
+        if item["release"] is not None:
+            links.setdefault((item["id"], item["release"]), None)
+    return links
+
+
+def _closure(record: Record, image: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    return _reachable(verify_graph(record), image)
+
+
+def _reachable(payload: Mapping[str, Any], image: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     nodes = {item["id"]: item for item in payload["nodes"]}
     if image not in nodes:
         raise ContractError("unknown_node")
+    links = _links(payload)
+    targets: dict[str, list[str]] = {}
+    for source, target in links:
+        targets.setdefault(source, []).append(target)
     seen, queue = {image}, [image]
     while queue:
-        name = queue.pop()
-        for item in payload["edges"]:
-            if item["source"] == name and item["target"] not in seen:
-                seen.add(item["target"])
-                queue.append(item["target"])
-    # Whatever a member of the closure points at is in it too.
-    return [nodes[name] for name in sorted(seen)], [item for item in payload["edges"] if item["source"] in seen]
+        for target in targets.get(queue.pop(), ()):
+            if target not in seen:
+                seen.add(target)
+                queue.append(target)
+    return [nodes[name] for name in sorted(seen)], [
+        {"source": source, "target": target, "features": features}
+        for (source, target), features in sorted(links.items()) if source in seen
+    ]
 
 
 def trace(record: Record, artifact: str, *, created_at: str) -> Record:
@@ -194,10 +221,10 @@ def outdated(found: Record, record: Record) -> list[str]:
     if found["envelope"]["kind"] != "release_link.trace":
         raise ContractError("unknown_kind")
     name, old = found["payload"]["artifact"], {item["id"]: item for item in found["payload"]["inputs"]}
-    if name not in {item["id"] for item in record["payload"]["nodes"]}:
-        verify(record)
+    payload = verify_graph(record)
+    if name not in {item["id"] for item in payload["nodes"]}:
         return ["artifact_removed"]
-    inputs, edges = _closure(record, name)
+    inputs, edges = _reachable(payload, name)
     if payload_digest({"nodes": inputs, "edges": edges}) == found["payload"]["closure"]:
         return []
     new = {item["id"]: item for item in inputs}
@@ -213,7 +240,8 @@ def outdated(found: Record, record: Record) -> list[str]:
                 continue
         for item in (before, after):
             if item is not None:
-                reasons.add("artifact_changed" if key == name else _WANTED.get(item["kind"], "dependency_changed"))
+                reason = "artifact_changed" if key == name else _WANTED.get(item["kind"], "dependency_changed")
+                reasons.add("release_changed" if item["kind"] == "release" else reason)
     # The same things, connected in another way.
     return sorted(reasons or {"dependency_changed"})
 
@@ -225,13 +253,9 @@ def impact(before: Record, after: Record, *, created_at: str) -> Record:
     reviews, attestations and claims stay as history and are listed for
     requalification.
     """
-    for item in (before, after):
-        verify(item)
-        if item["envelope"]["kind"] != "release_link.graph":
-            raise ContractError("unknown_kind")
-        _check(item["payload"])
-    old = {item["id"]: item for item in before["payload"]["nodes"]}
-    new = {item["id"]: item for item in after["payload"]["nodes"]}
+    previous, current = verify_graph(before), verify_graph(after)
+    old = {item["id"]: item for item in previous["nodes"]}
+    new = {item["id"]: item for item in current["nodes"]}
     changed: dict[str, str] = {}
     for name in sorted(old.keys() | new.keys()):
         if name not in new:
@@ -241,10 +265,7 @@ def impact(before: Record, after: Record, *, created_at: str) -> Record:
         elif old[name] != new[name]:
             changed[name] = "modified"
 
-    def edges(record: Record) -> dict[tuple[str, str], Any]:
-        return {(item["source"], item["target"]): item["features"] for item in record["payload"]["edges"]}
-
-    links, relinked = edges(before), edges(after)
+    links, relinked = _links(previous), _links(current)
     # A consumer whose own dependencies changed is itself changed, with the same bytes or not.
     for pair in sorted(links.keys() | relinked.keys()):
         if (pair in links) != (pair in relinked) or links.get(pair) != relinked.get(pair):
