@@ -351,6 +351,20 @@ class DowngradeTest(ContractTest):
         world = World(settings=replace(LOW, vector_bytes=100))
         self.assertEqual(about(world.ask("How are seeds wiped?")), ("lexical", ["vectors_too_large"]))
         self.assertEqual(world.service.kept()["vector_bytes"], 0)
+        self.assertEqual(world.embedder.seen, [])
+
+    def test_partition_storage_is_bounded_before_the_provider_receives_text(self) -> None:
+        from semantic_retrieval.vectors import Partition
+
+        world = World()
+        world.ask("How are seeds wiped?")
+        [reader] = list(world.service._vectors)
+        partition = world.service._vectors.get(reader)
+        self.assertEqual(partition.size, Partition.estimate(len(partition.vectors), world.embedder.model.dimensions))
+        bounded = World(settings=replace(LOW, vector_bytes=partition.size - 1))
+        pack = bounded.ask("How are seeds wiped?")
+        self.assertEqual(about(pack), ("lexical", ["vectors_too_large"]))
+        self.assertEqual(bounded.embedder.seen, [])
 
 
 class RightsTest(ContractTest):
@@ -612,6 +626,17 @@ class CalibratedRouting(ContractTest):
 
 
 class PinnedRanking(ContractTest):
+    def test_embedding_failure_does_not_drop_required_counterevidence(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(files={CORE: {"one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+                                    "opposite.md": "# Review\n\nThe independent report disputes the lift.\n"}})
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        world.embedder.fail = Unavailable()
+        pack = world.ask("What does the crane lift at the quay?", limit=1)
+        self.assertEqual((places(pack), about(pack)), ([], ("lexical", ["embedding_unavailable"])))
+
     def test_exact_name_precedes_reviewed_neighbours_and_old_pins_are_ignored(self) -> None:
         from semantic_retrieval import Hints, Pin
 

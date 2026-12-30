@@ -61,6 +61,11 @@ reranker leaves the order as it was. No other model is tried.
 
 One bad vector discards the reader's whole set.
 
+Before asking an embedder for passage text, the service checks the complete projected reader partition
+against `vector_bytes` and makes room in the shared cache. Over-budget requests fall back to lexical
+search. Nearest-neighbor selection retains only the best `depth` candidates. When an embedding failure
+triggers fallback, opted-in pinned counterevidence must still fit in the lexical context.
+
 ## What a reader's vectors depend on
 
 One set per principal, purpose, audience and projects. Two readers never share a vector, not even of the same
