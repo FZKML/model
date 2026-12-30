@@ -46,6 +46,10 @@ runs product code.
 - A different contract digest, version or parameter, or an older suite: `not_comparable`.
 - A case without an answer is counted as `not_run`. A mandatory one keeps the axis `incomplete`.
 - Answers supplied by the implementation under test are excluded, as are disputed answers.
+  Supplier labels that name the same artifact count as one input in the mathematical assessment.
+  Unpinned hand calculations collectively count as one input of unknown provenance. Disagreement
+  remains visible even when the expected answers use aliases of the same artifact.
+- A sealed report uses only suite and run records dated at or before its decision time.
 - A receipt counts only if its revision, contract, relation and key equal the run's and it has not
   expired. Its public inputs must match in order, not just as a set.
 - Refusals are compared as refusals. Core's entry points use different codes on purpose.

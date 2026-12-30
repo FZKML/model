@@ -237,3 +237,50 @@ class Arithmetic(ContractTest):
             self.assertEqual(reading("decode", [data])["value"], [str(n) for n in numbers])
         for given in ([], ["zz"], [""], ["00"]):
             self.assertEqual(reading("decode", given)["state"], "rejected")
+
+
+class SupplierProvenance(ContractTest):
+    def test_artifact_aliases_do_not_supply_independent_expectations(self) -> None:
+        for first, second, expected in (
+            (digest("d"), digest("d"), "single_source"),
+            (None, None, "single_source"),
+            (None, digest("d"), "cross_checked"),
+            (digest("d"), digest("e"), "cross_checked"),
+        ):
+            with self.subTest(first=first, second=second):
+                suite = copy(SUITE)
+                suite["suppliers"][0]["digest"] = first
+                suite["suppliers"].append(
+                    {"id": "synthetic:alias", "kind": "hand_calculation", "revision": "2", "digest": second})
+                for case in suite["cases"]:
+                    case["expected"].append(case["expected"][0] | {"supplier": "synthetic:alias"})
+                report = grade(suite, run(suite), at=NOW)
+                self.assertEqual(report["assessments"][0]["status"], expected)
+                self.assertEqual(report["axes"][0]["status"], "agrees")
+                case = next(item for item in suite["cases"] if item["operation"] == "round")
+                case["expected"][1]["outcome"] = {"state": "value", "value": ["123"]}
+                conflict = grade(suite, run(suite), at=NOW)
+                self.assertEqual(conflict["assessments"][0]["status"], "contradicted")
+                self.assertIn("suppliers_disagree", {item["code"] for item in conflict["problems"]})
+
+    def test_supplier_alias_of_the_implementation_is_excluded(self) -> None:
+        suite = copy(SUITE)
+        self.assertNotEqual(suite["suppliers"][0]["id"], IDENTITY["id"])
+        suite["suppliers"][0]["digest"] = IDENTITY["digest"]
+        report = grade(suite, run(suite), at=NOW)
+        self.assertEqual(report["assessments"][0]["status"], "no_evidence")
+        self.assertEqual(report["axes"][0]["status"], "no_evidence")
+
+    def test_future_suite_or_run_cannot_support_a_current_report(self) -> None:
+        def record(kind: str, payload: dict, when: str) -> dict:
+            return seal(kind=kind, subject_id="synthetic:evidence", payload=payload, purpose="synthetic_test",
+                        actor=ACTOR, policy_epoch=0, created_at=when)
+
+        future = "2099-01-01T00:00:00Z"
+        for suite_time, run_time in ((future, NOW), (NOW, future)):
+            with self.subTest(suite=suite_time, run=run_time):
+                self.refused("evidence_from_future", seal_report, record("conformance.suite", SUITE, suite_time),
+                             record("conformance.run", proved(), run_time), actor=ACTOR, created_at=NOW)
+        equal = seal_report(record("conformance.suite", SUITE, NOW), record("conformance.run", proved(), NOW),
+                            actor=ACTOR, created_at=NOW)
+        self.assertEqual(equal["envelope"]["decision"]["outcome"], "NO_DECISION")

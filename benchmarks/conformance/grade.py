@@ -63,12 +63,16 @@ def _assess(
     suite: Payload, run: Payload, states: dict[str, str], tallies: dict[str, dict[str, int]], own: set[str]
 ) -> list[Payload]:
     """Four questions kept apart. None of the answers is built from another."""
+    artifacts = {item["id"]: item["digest"] for item in suite["suppliers"] if item["id"] not in own}
     given = [
-        [item["outcome"] for item in case["expected"] if item["supplier"] not in own]
+        [(artifacts[item["supplier"]], item["outcome"]) for item in case["expected"]
+         if item["supplier"] in artifacts]
         for case in suite["cases"]
     ]
-    several = sum(len(answers) > 1 for answers in given)
-    if any(item != answers[0] for answers in given for item in answers):
+    # Aliases of the same artifact supply one independent input. Unpinned
+    # hand calculations collectively contribute one input of unknown provenance.
+    several = sum(len({digest for digest, _ in answers}) > 1 for answers in given)
+    if any(value != answers[0][1] for answers in given for _, value in answers):
         correct = "contradicted"
     elif not all(given):
         correct = "no_evidence"
@@ -199,6 +203,9 @@ def seal_report(suite: Record, run: Record, *, actor: dict[str, str], created_at
     """FAIL on any disagreement, otherwise NO_DECISION. Agreement alone accepts nothing."""
     if (verify(suite)["envelope"]["kind"], verify(run)["envelope"]["kind"]) != ("conformance.suite", "conformance.run"):
         raise ContractError("wrong_kind")
+    now = parse_time(created_at)
+    if any(parse_time(item["envelope"]["created_at"]) > now for item in (suite, run)):
+        raise ContractError("evidence_from_future")
     payload = grade(suite["payload"], run["payload"], at=created_at)
     status = {item["axis"]: item["status"] for item in payload["axes"]}
     return seal(
