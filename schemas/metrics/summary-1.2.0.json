@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/summary-1.2.0.json",
+  "title": "Cohort summary, version 1.2.0",
+  "description": "Costs and times of a planned cohort. Says nothing about quality beyond the independent decisions it counts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "task_class",
+    "counts",
+    "states",
+    "stages",
+    "missing",
+    "review_seconds",
+    "cost",
+    "alerts",
+    "cohort",
+    "dispositions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.2.0"
+    },
+    "status": {
+      "$ref": "./summary-1.1.0.json#/properties/status"
+    },
+    "task_class": {
+      "$ref": "./summary-1.1.0.json#/properties/task_class"
+    },
+    "counts": {
+      "$ref": "./summary-1.1.0.json#/properties/counts"
+    },
+    "states": {
+      "$ref": "./summary-1.1.0.json#/properties/states"
+    },
+    "stages": {
+      "$ref": "./summary-1.1.0.json#/properties/stages"
+    },
+    "missing": {
+      "$ref": "./summary-1.1.0.json#/properties/missing"
+    },
+    "review_seconds": {
+      "$ref": "./summary-1.1.0.json#/properties/review_seconds"
+    },
+    "cost": {
+      "$ref": "./summary-1.1.0.json#/properties/cost"
+    },
+    "alerts": {
+      "$ref": "./summary-1.1.0.json#/properties/alerts"
+    },
+    "serving": {
+      "$ref": "./summary-1.1.0.json#/properties/serving"
+    },
+    "cohort": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "dispositions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "successful",
+        "refused",
+        "failed",
+        "cancelled",
+        "expired",
+        "late",
+        "limited",
+        "unknown"
+      ],
+      "properties": {
+        "successful": {
+          "$ref": "#/$defs/disposition"
+        },
+        "refused": {
+          "$ref": "#/$defs/disposition"
+        },
+        "failed": {
+          "$ref": "#/$defs/disposition"
+        },
+        "cancelled": {
+          "$ref": "#/$defs/disposition"
+        },
+        "expired": {
+          "$ref": "#/$defs/disposition"
+        },
+        "late": {
+          "$ref": "#/$defs/disposition"
+        },
+        "limited": {
+          "$ref": "#/$defs/disposition"
+        },
+        "unknown": {
+          "$ref": "#/$defs/disposition"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "disposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "known_cost_microunits",
+        "missing_costs"
+      ],
+      "properties": {
+        "attempts": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "known_cost_microunits": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "missing_costs": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    }
+  }
+}

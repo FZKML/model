@@ -176,3 +176,14 @@ uses `total_budget_ms` and `elapsed_ms` from the arrival clock. Throughput used
 for a non-synthetic host must be measured for exactly the multiset of prompt
 and output reservations in that batch. Missing, stale or incompatible evidence
 stays unassessed. The original memory sweep remains an offline estimate.
+
+### Detailed terminal costs
+
+A metrics producer can supply an exact disposition in a version 1.2 attempt.
+Successful, refused, expired, failed, cancelled, late and resource-limited
+attempts get distinct counts and known/missing costs. A legacy state that
+could describe more than one disposition stays unknown in a mixed cohort.
+The report binds the exact planned and retained inputs with a cohort digest.
+All attempt and review costs still count against independently accepted
+results, and an incomplete numerator or empty denominator leaves the unit
+cost unknown. Neither an early refusal nor a late reply establishes a result.

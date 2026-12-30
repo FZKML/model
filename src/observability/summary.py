@@ -3,9 +3,9 @@
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from fzkml_common import ContractError, Ledger, Record
+from fzkml_common import ContractError, Ledger, Record, canonical, sha256
 
-from .collect import ATTEMPT, CONFLICT, REVIEW, SUMMARY, record
+from .collect import ATTEMPT, CONFLICT, DISPOSITIONS, REVIEW, SUMMARY, record
 
 STAGES = ("queue", "context", "inference", "worker", "verify")
 UNITS = (
@@ -33,7 +33,8 @@ def summarize(
 
     ``configuration`` refuses the summary if any attempt ran on another model arm, or does not say.
     """
-    expected = sorted(set(planned))
+    expected_set = set(planned)
+    expected = sorted(expected_set)
     runs = sorted({run for run, _ in expected})
     if type(lost) is not int or lost < 0:
         raise ContractError("schema_violation", "lost")
@@ -41,7 +42,7 @@ def summarize(
     if len(expected) and any(attempt < 1 for _, attempt in expected):
         raise ContractError("schema_violation", "planned")
     disputed = {item["envelope"]["subject"]["id"] for item in ledger.history(CONFLICT)}
-    attempts, missing_attempts, conflicts = [], 0, 0
+    attempts, evidence, missing_attempts, conflicts = [], [], 0, 0
     for run, number in expected:
         subject = f"{run}/{number}"
         found = ledger.head(ATTEMPT, subject)
@@ -51,6 +52,7 @@ def summarize(
             missing_attempts += 1
         else:
             attempts.append(found["payload"])
+            evidence.append(found["envelope"]["digest"])
     if task_class is not None and any(item["task_class"] != task_class for item in attempts):
         raise ContractError("mixed_cohort")
     arms = {item.get("serving", {}).get("configuration") for item in attempts}
@@ -58,7 +60,7 @@ def summarize(
         raise ContractError("mixed_cohort")
     # A report nobody planned means that the plan is incomplete, and so is any cost based on it.
     unplanned = sum(
-        item["payload"]["run"] in runs and (item["payload"]["run"], item["payload"]["attempt"]) not in expected
+        item["payload"]["run"] in runs and (item["payload"]["run"], item["payload"]["attempt"]) not in expected_set
         for item in ledger.history(ATTEMPT)
     )
     reviews, reported = [], set()
@@ -73,6 +75,7 @@ def summarize(
             conflicts += 1
         else:
             reviews.append(item["payload"])
+            evidence.append(item["envelope"]["digest"])
     missing_reviews = len(reviews_due - reported)
 
     accepted = _accepted(runs, attempts, reviews, confirm)
@@ -110,8 +113,15 @@ def summarize(
     serving = {} if not any("serving" in item for item in attempts) else {
         "serving": _serving(attempts, len(runs), accepted, whole),
     }
+    details = {} if not any("disposition" in item for item in attempts) else {
+        "dispositions": _dispositions(attempts),
+        "cohort": sha256(canonical({"attempts": [list(pair) for pair in expected],
+                                    "reviews": [list(pair) for pair in sorted(reviews_due)],
+                                    "reports": sorted(evidence)})),
+    }
     return record(ledger, SUMMARY, f"metrics:summary:{name}", {
         **serving,
+        **details,
         "status": status, "task_class": task_class,
         "counts": {
             "runs": len(runs), "attempts": len(attempts), "retries": len(expected) - len(runs),
@@ -130,6 +140,19 @@ def summarize(
         },
         "alerts": sorted(name for name, raised in alerts.items() if raised),
     }, now, previous=ledger.head(SUMMARY, f"metrics:summary:{name}"))
+
+
+def _dispositions(attempts: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    buckets = {label: {"attempts": 0, "known_cost_microunits": 0, "missing_costs": 0}
+               for label in (*DISPOSITIONS, "unknown")}
+    legacy = {"COMPLETED": "successful", "CANCELLED": "cancelled", "LIMIT_EXCEEDED": "limited"}
+    for row in attempts:
+        bucket = buckets[row.get("disposition", legacy.get(row["state"], "unknown"))]
+        cost = row["usage"]["cost_microunits"]["value"]
+        bucket["attempts"] += 1
+        bucket["known_cost_microunits"] += cost or 0
+        bucket["missing_costs"] += int(cost is None)
+    return buckets
 
 
 def _serving(attempts: list[dict[str, Any]], runs: int, accepted: int, whole: bool) -> dict[str, Any]:

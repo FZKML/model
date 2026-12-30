@@ -105,3 +105,36 @@ manifest, attestation, profile and lease again. The time of a real model would c
 - A provider error reaches this module as `provider_failed`. What went wrong is not passed on.
 - The baseline has rules for two of the eight kinds of task. Its time and memory are not measured, so they are `missing`.
 - One process, one attempt at a time. Nothing here shows how a real server behaves under load.
+
+### Arrival-relative scheduling
+
+`deadline_service(plan, replay, layouts, host, load, now=..., run_secret=...)` produces a sealed
+synthetic companion to the original `service()` report. Use the same opaque-run secret
+as the original replay. Each run uses its retained
+attempt durations. An unknown duration ends that simulated task as unknown.
+Retries and admissions keep the original deadline, measured from arrival.
+The trace is identified by its digest and contains input ordinals only. A
+completed attempt at the exact deadline wins. Otherwise cancellation precedes
+deadline and lease expiry, and all releases precede admission. After a deadline,
+soft mode can record a late completion and hard mode stops service. Queue
+expiry, lease expiry, explicit cancellation, overload and missing work have
+separate reasons. A refusal before a deadline is counted as a refusal.
+
+`Schedule` supports FIFO, earliest deadline first and priority, with a stable
+arrival/ordinal tie-break. FIFO remains the default. Each dispatch reserves
+both cache bytes and batch tokens until release. A bounded collection window
+can gather a batch when the host is idle. A contention curve sets per-sequence
+service rates in integer thousandths, recalculated whenever occupancy changes.
+Fixed duration is the one-rate control.
+
+Run `PYTHONPATH=src python3 -m trial_replay.benchmark_deadlines --arrivals 10000 --seed 240`
+for both runs of each policy at 1, 2, 4 and 8 slots. The report includes simulated
+latency, peaks, throughput and deadline misses, plus Python CPU and process RSS.
+The scheduling rates are assumptions. This report grants no authorization.
+
+Use `cost_breakdown(replay, now=...)` or
+`python3 tests/trial_support.py bench --tasks 100 --detailed-costs` to retain
+precise terminal dispositions with the cost ledger. The original replay is
+still the default. `check_replay` verifies attempt sequence and totals, exact
+arm-summary references and reconciled review costs. The synthetic replay has
+no independent decisions, so cost per accepted result remains withheld.

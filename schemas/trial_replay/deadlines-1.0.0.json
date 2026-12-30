@@ -1,0 +1,458 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/trial_replay/deadlines-1.0.0.json",
+  "title": "Synthetic arrival-relative trial scheduling evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "eligible_for_promotion",
+    "measured",
+    "plan",
+    "report",
+    "host",
+    "arrivals",
+    "limits",
+    "schedule",
+    "arms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "eligible_for_promotion": {
+      "const": false
+    },
+    "measured": {
+      "type": "null"
+    },
+    "plan": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "report": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "host": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "arrivals": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequences",
+        "batch_tokens",
+        "most_waiting",
+        "gap_ms",
+        "deadline_ms",
+        "wait_ms",
+        "lease_ms"
+      ],
+      "properties": {
+        "sequences": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "batch_tokens": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "most_waiting": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "gap_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "deadline_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "wait_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "lease_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "schedule": {
+      "$ref": "#/$defs/schedule"
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/arm"
+      }
+    }
+  },
+  "$defs": {
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "hard_deadline",
+        "batch_window_ms",
+        "rates_per_mille"
+      ],
+      "properties": {
+        "order": {
+          "enum": [
+            "fifo",
+            "deadline",
+            "priority"
+          ]
+        },
+        "hard_deadline": {
+          "type": "boolean"
+        },
+        "batch_window_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "rates_per_mille": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "p50",
+        "p95",
+        "p99"
+      ],
+      "properties": {
+        "count": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "p50": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p95": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p99": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limits",
+        "schedule",
+        "requests",
+        "events",
+        "arrived",
+        "outcomes",
+        "deadline_misses",
+        "never_dispatched",
+        "mean_completed_per_1000_seconds",
+        "elapsed_ms",
+        "queue_ms",
+        "service_ms",
+        "end_to_end_ms",
+        "peak",
+        "head_of_line_ms",
+        "retries",
+        "reserved",
+        "released",
+        "outstanding_bytes"
+      ],
+      "properties": {
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reserved_bytes",
+            "sequences",
+            "waiting",
+            "batch_tokens"
+          ],
+          "properties": {
+            "reserved_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "sequences": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "waiting": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "batch_tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        "schedule": {
+          "$ref": "#/$defs/schedule"
+        },
+        "requests": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "events": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "arrived": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "outcomes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on_time",
+            "late",
+            "failed",
+            "cancelled",
+            "expired",
+            "refused",
+            "unknown",
+            "never_started"
+          ],
+          "properties": {
+            "on_time": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "late": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "failed": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "cancelled": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "expired": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "refused": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "unknown": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "never_started": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        "deadline_misses": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "never_dispatched": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "mean_completed_per_1000_seconds": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "queue_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "service_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "end_to_end_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "peak": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reserved_bytes",
+            "running",
+            "waiting",
+            "batch_tokens"
+          ],
+          "properties": {
+            "reserved_bytes": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "running": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "waiting": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "batch_tokens": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        "head_of_line_ms": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "retries": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "reserved": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "released": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "outstanding_bytes": {
+          "const": 0
+        }
+      }
+    },
+    "arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "layout",
+        "status",
+        "fits",
+        "unknown",
+        "simulation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ASSESSED",
+            "UNASSESSED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "fits": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "simulation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/simulation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ASSESSED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "layout": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "fits": {
+                "type": "boolean"
+              },
+              "unknown": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "fits": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fits": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "simulation": {
+                "$ref": "#/$defs/simulation"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "simulation": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

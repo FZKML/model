@@ -154,6 +154,17 @@ def check_report(report: Record, attempts: Sequence[Record]) -> None:
     stated = report["payload"]
     if (stated["attempts"], stated["attempts_root"]) != (len(attempts), _root(attempts)):
         raise ContractError("attempts_incomplete")
+    runs: dict[tuple[str, str], list[int]] = {}
+    for item in attempts:
+        row = item["payload"]
+        name, number = row["run"], row["attempt"]
+        if item["envelope"]["subject"]["id"] != f"trial_replay:{name}/{number}":
+            raise ContractError("attempts_incomplete")
+        runs.setdefault((row["arm"], name), []).append(number)
+    if any(sorted(numbers) != list(range(1, len(numbers) + 1)) for numbers in runs.values()):
+        raise ContractError("attempts_incomplete")
+    if len({arm["id"] for arm in stated["arms"]}) != len(stated["arms"]):
+        raise ContractError("totals_mismatch")
     for arm in stated["arms"]:
         found = totals([item["payload"] for item in attempts if item["payload"]["arm"] == arm["id"]])
         if any(arm[name] != value for name, value in found.items()):

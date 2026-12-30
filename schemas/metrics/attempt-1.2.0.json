@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/metrics/attempt-1.2.0.json",
+  "title": "Attempt metrics, version 1.2.0",
+  "description": "Numbers about one finished attempt. No task name, path, prompt, model input or error text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "attempt",
+    "task_class",
+    "state",
+    "stages",
+    "inference_calls",
+    "usage",
+    "disposition"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.2.0"
+    },
+    "run": {
+      "$ref": "./attempt-1.1.0.json#/properties/run"
+    },
+    "attempt": {
+      "$ref": "./attempt-1.1.0.json#/properties/attempt"
+    },
+    "task_class": {
+      "$ref": "./attempt-1.1.0.json#/properties/task_class"
+    },
+    "state": {
+      "$ref": "./attempt-1.1.0.json#/properties/state"
+    },
+    "stages": {
+      "$ref": "./attempt-1.1.0.json#/properties/stages"
+    },
+    "inference_calls": {
+      "$ref": "./attempt-1.1.0.json#/properties/inference_calls"
+    },
+    "usage": {
+      "$ref": "./attempt-1.1.0.json#/properties/usage"
+    },
+    "serving": {
+      "$ref": "./attempt-1.1.0.json#/properties/serving"
+    },
+    "disposition": {
+      "enum": [
+        "successful",
+        "refused",
+        "failed",
+        "cancelled",
+        "expired",
+        "late",
+        "limited"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "successful"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "COMPLETED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "refused"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "FAILED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "FAILED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "cancelled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "CANCELLED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "expired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "TIMED_OUT"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "late"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "TIMED_OUT"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "limited"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "LIMIT_EXCEEDED"
+          }
+        }
+      }
+    }
+  ]
+}
