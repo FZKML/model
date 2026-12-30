@@ -6,8 +6,8 @@ from fzkml_common import ContractError, canonical, load
 from routing import Offer, compare, components_digest, matrix
 from routing.portfolio import ROOT, candidates, proposal
 from routing.specialists import PARTS, SPECIALISTS, arms, check, dispatch, evaluation, selection, specialists
-from routing_support import TASKS, arm, grades, sealed, trials
-from support import ContractTest, copy, digest, reseal
+from routing_support import TASKS, arm, grades, invented_offer, sealed, trials
+from support import ContractTest, copy, digest
 from trust_support import LATER, T0
 
 WHEN = {"created_at": T0, "policy_epoch": 0}
@@ -89,12 +89,11 @@ class Dispatching(ContractTest):
             self.refused("unknown_work", dispatch, self.book, work, self.empty, **self.options)
 
     def test_an_accepted_arm_serves_its_role_only(self) -> None:
-        """The mock flag is cleared by hand here, because no real trial exists."""
         plan = sealed(arm("base"), arm("cand"))
         done = trials(plan, exportable=frozenset(TASKS))
-        result = copy(compare(plan, done, grades(done, {"base": 0, "cand": 8}), created_at=T0))
-        result["payload"]["mock"] = False
-        table = matrix({"coding": Offer(plan, reseal(result), [("cand", digest("a"))], LATER)}, **WHEN)
+        result = compare(plan, done, grades(done, {"base": 0, "cand": 8}), created_at=T0)
+        plan, result = invented_offer(plan, result)
+        table = matrix({"coding": Offer(plan, result, [("cand", digest("a"))], LATER)}, **WHEN)
         running = {item["id"]: components_digest(item) for item in plan["payload"]["arms"]}
         found = dispatch(self.book, "rust_patch", table, now=T0, running=running, accepted=lambda _: None)
         self.assertEqual((found.choice.arm, found.parts), ("cand", ("deterministic_tools", "retrieval", "foundation_model")))

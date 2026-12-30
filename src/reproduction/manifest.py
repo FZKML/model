@@ -16,7 +16,9 @@ def _unique(items: list[Any]) -> bool:
 
 
 def check(manifest: Payload) -> None:
-    validate(manifest, MANIFEST)
+    versioned = isinstance(manifest, dict) and manifest.get("schema_version") == "1.1.0"
+    schema = "environment/manifest-1.1.0.json" if versioned else MANIFEST
+    validate(manifest, schema)
     repositories = [item["repository"] for item in manifest["repositories"]]
     if not _unique(repositories):
         raise ContractError("duplicate_id")
@@ -47,6 +49,18 @@ def missing(manifest: Payload) -> list[str]:
         found.add("seed_missing")
     if any(item["split"] is None for item in manifest["inputs"] or ()):
         found.add("split_not_recorded")
+    if binding := manifest.get("experiment"):
+        seeds = {row["purpose"]: row["seed"] for row in manifest["randomness"] or ()}
+        if seeds != {f"seed_{index}": seed for index, seed in enumerate(binding["seeds"])}:
+            found.add("experiment_seeds_mismatch")
+        for split in ("train", "holdout"):
+            expected = binding[split]
+            split_name = "test" if split == "holdout" else split
+            if not any(row["digest"] == expected and row["split"] == {"name": split_name, "digest": expected}
+                       for row in manifest["inputs"] or ()):
+                found.add("experiment_split_mismatch")
+        if binding["installed_dependencies"] is None:
+            found.add("installed_dependencies_unrecorded")
     locked: dict[tuple[str, str], set[str]] = defaultdict(set)
     observed: dict[tuple[str, str], set[str]] = defaultdict(set)
     for item in manifest["dependencies"]:
@@ -80,6 +94,7 @@ def _view(manifest: Payload) -> dict[str, Any]:
         ],
         "randomness": ordered(manifest["randomness"], "purpose"),
         "inputs": ordered(manifest["inputs"], "id", "split"),
+        "experiment": manifest.get("experiment"),
         "target": manifest["target"]
         and {**manifest["target"], "features": sorted(manifest["target"]["features"])},
         # The order of flags and of command words can matter, so it is kept.

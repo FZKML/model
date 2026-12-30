@@ -144,3 +144,29 @@ withdrawn, and every affected level stays frozen.
 - A claim made with schema 1.0.0 names no platform and no criteria, and does not stand (`platform_not_stated`). None was ever made.
 - Commits are the ones in use, as the caller states them. The ledger does not look them up.
 - Rehearsals so far are synthetic tests, not a real rollback.
+
+### Evidence integrity and repeated improvement
+
+The ledger checks links from the observation through its artifacts, by both
+file and record digest. Every evidence-bearing link must be included in the
+same verdict. Typed evidence must have a valid envelope. Synthetic markers on
+nested records or structured logs disqualify the evidence. Revoking a linked
+record's envelope digest also ends its use. A claim-level review may include
+supporting material, but it must cover the exact qualification verdicts for
+that claim. A claim can acknowledge only events and rollbacks already recorded.
+
+For L5, a fresh-task improvement verdict needs at least one matched routing
+plan and result. The repeat verdict needs at least two comparable rounds on
+disjoint task identifiers, with the same candidate winning against the same
+baseline. Every arm must account for the planned tasks. The paired counts must
+agree with the per-arm results and meet the plan's sample size and exact sign
+test at its recorded confidence, with at least the scorecard protocol’s 95% confidence.
+Ungraded or unrun tasks, unauthorized actions or
+critical failures block the comparison. The protocol, host, per-arm settings
+and budgets must match. Independent evaluators still verify the task sets were
+protected and fresh. Neither a routing record nor an improvement verdict
+supplies the owner's approval or the separate rollback rehearsal.
+
+A formerly measured critical gate that becomes unassessed or undecided freezes
+from L1 when the authorized monitor reports the regression. A chronologically
+older scorecard cannot replace a newer operational baseline.

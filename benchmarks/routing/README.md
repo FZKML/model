@@ -78,3 +78,10 @@ and still needs everything above.
   from outside, by the gateway (#19) or broker (#20), not reported by the model.
 - The paired test treats tasks as independent.
 - `CANDIDATE_BETTER` compares with the baseline only. Use the scorecard (#38) for absolute thresholds.
+
+For bounded route selection, run `python3 tools/run_tests.py test_routing_eligibility`.
+The regression repeats the same selection and checks that no offered arm asks
+for more than one live qualification check per decision. Context, host capacity,
+spend, policy epoch, confidence, withdrawal, and the no-export boundary are
+exercised with synthetic route evidence. These inputs establish no live
+latency, eligibility, or model superiority.

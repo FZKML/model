@@ -4,9 +4,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from fzkml_common import ContractError, Record, reference, seal, verify
+from fzkml_common import ContractError, Record, parse_time, reference, seal, verify
 
 from .compare import RESULT
+from .eligibility import Eligibility, check, validate
 from .trial import PLAN, components_digest
 
 MATRIX = "routing.matrix"
@@ -42,7 +43,7 @@ def _routes(role: str, offer: Offer, now: str) -> list[dict[str, Any]]:
         raise ContractError("unknown_kind")
     if found["plan"] != offer.plan["envelope"]["digest"] or role != rules["role"]:
         raise ContractError("plan_mismatch")
-    if found["mock"]:
+    if found["mock"] or rules["hardware"] == "mock" or any(arm["mock"] for arm in rules["arms"]):
         raise ContractError("mock_evidence")
     if offer.expires_at <= now:
         raise ContractError("route_expired")
@@ -86,28 +87,45 @@ def matrix(offers: Mapping[str, Offer], *, created_at: str, policy_epoch: int) -
 
 def route(
     record: Record, role: str, *, now: str, running: Mapping[str, str], accepted: Callable[[str], object],
-    exportable: bool = False, reverted: Mapping[str, str] | None = None,
+    exportable: bool = False, reverted: Mapping[str, str] | None = None, eligibility: Eligibility | None = None,
 ) -> Choice:
     """Choose an arm for one request, or abstain.
 
     ``running`` maps each arm that is up to its measured components digest. ``accepted`` must raise
     ``ContractError`` unless that verdict stands now, as ``Verifier.require_pass`` does. ``reverted``
     names arms taken out of service, with a code from ``REVERT_WHEN``.
+    Task-bound selection adds a local-only filter and ranks fitting, currently qualified arms by weight size.
     """
     verify(record)
     if record["envelope"]["kind"] != MATRIX:
         raise ContractError("unknown_kind")
+    if not isinstance(now, str):
+        raise ContractError("malformed_timestamp")
+    if parse_time(now) < parse_time(record["envelope"]["created_at"]):
+        return Choice(None, "matrix_from_future")
+    if eligibility is not None:
+        validate(eligibility)
+        if record["envelope"]["policy_epoch"] != eligibility.policy_epoch:
+            return Choice(None, "stale_policy_epoch")
     row = next((item for item in record["payload"]["roles"] if item["role"] == role), None)
     if row is None:
         raise ContractError("unknown_role")
     if row["route"] is None:
         return Choice(None, row["reason"])
     first = None
-    for item in [row["route"], *row["fallbacks"]]:
-        reason = _refusal(item, now, running, accepted, exportable, reverted or {})
+    fitted = []
+    for order, item in enumerate([row["route"], *row["fallbacks"]]):
+        reason = _refusal(item, now, running, accepted, exportable and eligibility is None, reverted or {})
         if reason is None:
-            return Choice(item["arm"], "primary" if item is row["route"] else "allowed_fallback")
+            if eligibility is None:
+                return Choice(item["arm"], "primary" if order == 0 else "allowed_fallback")
+            reason, weight = check(item, eligibility, now)
+            if reason is None:
+                fitted.append((weight, order, item["arm"]))
         first = first or reason
+    if fitted:
+        _, order, arm = min(fitted)
+        return Choice(arm, "primary" if order == 0 else "allowed_fallback")
     return Choice(None, first or "not_evaluated")
 
 
@@ -126,7 +144,8 @@ def _refusal(
     if running[item["arm"]] != item["components"]:
         return "component_changed"
     try:
-        accepted(item["evidence"])
+        if accepted(item["evidence"]) is False:
+            return "not_accepted"
     except ContractError:
         return "not_accepted"
     return None

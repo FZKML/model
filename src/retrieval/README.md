@@ -28,7 +28,18 @@ Decisions are hints. The engine evaluates each again, so a withdrawal counts at 
 a pack to the execution plane also needs a `read_context` capability from `trust_boundary.Gate` (edge
 `e04`). The caller must obtain it.
 
+A ranking attempt restarts when the permission epoch or a requested corpus changes. The final live
+hold also checks that requested refs still point to the indexed commits. If the context filter or
+character budget removes the only passage supporting a requested code name, the answer abstains.
+Export requires the pack's original principal, purpose and audience, and checks its exact citations
+again inside the destination's rights hold.
+
 ## What a caller can learn
+
+At each permission boundary, the retrieval adapter selects only identities with an applicable
+decision hint. It verifies the current purpose and audience before sending those identities to the
+policy engine's bounded batches. The same engine authorizes every use. The synthetic timing tool
+`tests/retrieval_scope_measure.py` measures this path with generated histories from `tests/policy_measure.py`.
 
 - Each passage has repository, commit, tree, path, blob, lines, symbol, evidence class and at least one
   limitation.
@@ -100,8 +111,9 @@ so its counts give the same BM25 numbers as reading them all.
 | Which packs may be exported | 4,096 | Never by itself. An older pack is refused with `unknown_pack` |
 
 - Whatever was used longest ago goes first. Sizes are estimates that are equal on every machine.
-- Reaching a limit costs time and changes no answer. An index over the limit is not kept, and its passages
-  are read for each question as before.
+- During construction, the index checks each prospective posting against the estimated bytes available
+  after accounting for the retained reader partitions. If the complete partition cannot fit, scoring
+  uses the scan across the authorized passages. A partial postings index never scores the question.
 - `Corpus.drop` removes the words from every index before it returns. `Corpus.forget(repository)` makes
   room for the same repository at another commit. A change in one project leaves indexes of others alone.
 - After a withdrawal, the next question that gets past the first check removes the words, whoever asks it.

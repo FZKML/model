@@ -63,6 +63,8 @@ def check_lineage(catalogue: dict[str, Any]) -> list[dict[str, str]]:
         ):
             found.add(("export_mismatch", row["id"]))
         seen = native[row["provider"], source["object"]]
+        if len(seen) > 1 and ("ambiguous_export_source", row["place"]) not in gaps:
+            found.add(("export_gap_missing", row["id"]))
         code = "export_source_not_seen" if not seen else "stale_export"
         if source["revision"] not in seen and (code, row["place"]) not in gaps:
             found.add(("export_gap_missing", row["id"]))

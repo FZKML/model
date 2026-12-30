@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import FactCache, MemorySource, build, selection
+from . import FactCache, Index, MemorySource, build, selection
 from .cache import PersistentCache
 
 REPO = "example.invalid/synthetic/core"
@@ -59,6 +59,24 @@ class _TimedMemory(FactCache):
         self.read_at = time.perf_counter()
 
 
+def lookup(index: Index, count: int) -> dict[str, int | float]:
+    paths = [i * count // 60 for i in range(60)]
+    names = [f"item_{i}_0" for i in paths]
+    names += [f"synth::part{i}::item_{i}_1" for i in paths[:30]]
+    names += [f"absent_{i}" for i in range(30)]
+    names = list(dict.fromkeys(names))
+    start = time.perf_counter()
+    scalar = {name: index.find(name) for name in names}
+    batch_start = time.perf_counter()
+    batch = index.find_many(names)
+    end = time.perf_counter()
+    if batch != scalar:
+        raise ValueError("symbol batch differs from the reference queries")
+    return {"queries": len(names), "scalar_seconds": round(batch_start - start, 6),
+            "batch_seconds": round(end - batch_start, 6),
+            "matched_queries": sum(bool(rows) for rows in batch.values())}
+
+
 def step(name: str, count: int, path: str) -> dict[str, Any]:
     source = MemorySource(REPO, files(count, name == "one_percent"))
     chosen = selection({"synth": ["fast"]}) if name == "feature" else None
@@ -68,10 +86,12 @@ def step(name: str, count: int, path: str) -> dict[str, Any]:
         path, access="benchmark", allowed=lambda repository, entry: True)
     index = build(source, chosen, cache)
     end = time.perf_counter()
+    queries = lookup(index, count) if name == "warm" else None
     row = {
         "step": name, "files": count,
         "facts_seconds": round(cache.read_at - start, 2),
         "relink_seconds": round(end - cache.read_at, 2),
+        "build_seconds": round(end - start, 2),
         "extracted": len(cache.extracted),
         "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
         "rss_before_mb": round(before / 1024),
@@ -82,6 +102,8 @@ def step(name: str, count: int, path: str) -> dict[str, Any]:
         hits, misses = counts["hits"], counts["misses"]
         row.update(hits=hits, misses=misses, hit_rate=round(hits / (hits + misses), 6) if hits + misses else None)
         row["disk_mb"] = round(Path(path).stat().st_size / 1e6, 1)
+    if queries is not None:
+        row["lookup"] = queries
     return row
 
 

@@ -50,8 +50,8 @@ def find_register(
     """The register to compare with, and everything that forbids relying on it."""
     check_profile(profile)
     blockers: set[str] = set()
-    if owner is None or (owner.register_id, owner.layout) != (
-        profile["register_id"], layout_digest(profile)
+    if owner is None or (owner.register_id, owner.layout) != (profile["register_id"], layout_digest(profile)) or (
+        profile["owner_confirmation"] != {"confirmed": True, "statement": owner.statement}
     ):
         blockers.add("register_not_confirmed")
     named = [c for c in candidates if c.id == profile["register_id"]]
@@ -92,7 +92,7 @@ def plan(
     imported = imported or {}
     layout = {table["name"]: table for table in profile["tables"]}
     aliases = {(a["table"], a["legacy"]): a["canonical"] for a in profile["aliases"]}
-    excluded = sorted(name for name in tables if screen(name) == "restricted")
+    excluded = sorted(name for name in tables if screen(name) != "research")
     staged = {name: rows for name, rows in sorted(tables.items()) if name not in excluded}
     if expected is not None and expected != {name: len(rows) for name, rows in staged.items()}:
         blockers.add("partial_batch")

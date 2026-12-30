@@ -90,3 +90,18 @@ The order for all three modules, and what must be true before a first real impor
 7. Publish only a `recovery.reconciliation` and a `recovery.sources` record, and have someone other than its author accept it.
 
 The results of steps 2, 3 and 5 name files and rows. They are private.
+
+### Inventory expected submissions and corrections
+
+Pass `expected` revisions from a custodian's checklist to `reconcile_agents`.
+The private revision inventory now distinguishes observed, missing, contested,
+explicitly superseded, and unresolved revisions. A `Supersession` names two
+exact revision/digest pairs for the same submitter and project. A missing
+original, competing successor, conflicting digest, or cycle stays unresolved.
+File ordering and equal content do not resolve a historical claim.
+
+The synthetic acceptance scenario compares 18 invented checksums and nine
+pairs totaling 258 invented rows, then replays the batch without adding a row.
+The real C9, C10, O8 and S1 origins, Gemini correction and Perplexity namespace
+are still unresolved. The original, checksum sidecar, staging tables, and an
+independent coordinator decision remain required.

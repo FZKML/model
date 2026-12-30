@@ -6,7 +6,7 @@ namespace, and it stays a claim until one immutable original backs it.
 
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -28,14 +28,30 @@ class Submission:
     wave: str | None = None
 
 
+@dataclass(frozen=True, order=True)
+class Revision:
+    namespace: str
+    agent: str
+    revision: str
+
+
+@dataclass(frozen=True)
+class Supersession:
+    before: Revision
+    before_digest: str
+    after: Revision
+    after_digest: str
+
+
 def _family(label: str) -> str:
     """The same label in another spelling: "agent-2" and "Agent 02". Used to ask, never to merge."""
     words = re.findall(r"[a-z]+|[0-9]+", unicodedata.normalize("NFKC", label).casefold())
-    return " ".join(str(int(word)) if word.isdigit() else word for word in words)
+    return " ".join((word.lstrip("0") or "0") if word.isdigit() else word for word in words)
 
 
 def reconcile_agents(
-    submissions: Iterable[Submission], claimed_same: Iterable[tuple[str, str, str]] = ()
+    submissions: Iterable[Submission], claimed_same: Iterable[tuple[str, str, str]] = (), *,
+    expected: Iterable[Revision] | None = None, supersessions: Iterable[Supersession] = (),
 ) -> dict[str, Any]:
     """One entry for each (namespace, label), with every open question about it.
 
@@ -83,11 +99,85 @@ def reconcile_agents(
             continue
         code = "distinct_agents_claimed_same" if _named(one) != _named(other) else "claimed_same"
         questions.add((code, namespace, *sorted((one, other))))
-    return {
+    report: dict[str, Any] = {
         "agents": agents,
         "not_found": [name for name in DISTINCT if not any(_named(agent) == name for _, agent in keys)],
-        "questions": [{"code": code, "about": list(about)} for code, *about in sorted(questions)],
     }
+    proposed = set(supersessions)
+    if expected is not None or proposed:
+        revisions: dict[Revision, set[str]] = defaultdict(set)
+        for entries in found.values():
+            for entry in entries:
+                revisions[Revision(entry.namespace, entry.agent, entry.revision)].add(entry.digest)
+        report["revision_inventory"] = _revision_inventory(revisions, set(expected or ()), proposed, questions)
+    report["questions"] = [{"code": code, "about": list(about)} for code, *about in sorted(questions)]
+    return report
+
+
+def _parts(key: Revision) -> tuple[str, str, str]:
+    return key.namespace, key.agent, key.revision
+
+
+def _revision_inventory(
+    found: dict[Revision, set[str]], expected: set[Revision], proposed: set[Supersession], questions: set[tuple[str, ...]],
+) -> list[dict[str, Any]]:
+    mentioned = expected | {key for link in proposed for key in (link.before, link.after)}
+    if any(not all(part.strip() for part in _parts(key)) for key in mentioned):
+        raise ContractError("incomplete_submission")
+    related: dict[Revision, set[Revision]] = defaultdict(set)
+    accepted: list[tuple[Revision, Revision]] = []
+    unresolved: set[Revision] = set()
+    for link in proposed:
+        before, after = link.before, link.after
+        if _parts(before)[:2] != _parts(after)[:2]:
+            questions.add(("supersession_cross_agent", *_parts(before), *_parts(after)))
+            continue
+        related[before].add(after)
+        related[after].add(before)
+        digests = (link.before_digest, link.after_digest)
+        if (before == after or not all(re.fullmatch(r"sha256:[0-9a-f]{64}", digest) for digest in digests)
+                or found.get(before) != {link.before_digest} or found.get(after) != {link.after_digest}):
+            questions.add(("supersession_unresolved", *_parts(before), *_parts(after)))
+            unresolved.update((before, after))
+        else:
+            accepted.append((before, after))
+    counts = (Counter(before for before, _ in accepted), Counter(after for _, after in accepted))
+    for key in {key for count in counts for key in count if count[key] > 1}:
+        questions.add(("supersession_conflict", *_parts(key)))
+        unresolved.add(key)
+    successors = dict(accepted)
+    visited: set[Revision] = set()
+    for start in sorted(successors.keys() - unresolved):
+        path: set[Revision] = set()
+        current = start
+        while current in successors and current not in visited and current not in unresolved:
+            if current in path:
+                questions.add(("supersession_cycle", *_parts(start)))
+                unresolved.update(path)
+                break
+            path.add(current)
+            current = successors[current]
+        visited.update(path)
+    todo = list(unresolved)
+    while todo:
+        linked = related[todo.pop()] - unresolved
+        unresolved.update(linked)
+        todo.extend(linked)
+    inventory = []
+    for key in sorted(found.keys() | mentioned):
+        digests = sorted(found.get(key, ()))
+        taken = successors.get(key) if key not in unresolved else None
+        if not digests:
+            state = "missing"
+        elif len(digests) > 1:
+            state = "contested"
+        elif key in unresolved:
+            state = "unresolved"
+        else:
+            state = "superseded" if taken is not None else "present"
+        inventory.append({"namespace": key.namespace, "agent": key.agent, "revision": key.revision, "state": state,
+                          "digests": digests, "superseded_by": taken.revision if taken is not None else None})
+    return inventory
 
 
 def _content(items: set[Submission]) -> set[str]:

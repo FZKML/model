@@ -166,6 +166,17 @@ one whole. That deletion is not implemented.
 
 No hardware should be sized from this table until its second column says yes.
 
+#### Runtime-specific workload cells
+
+`plan_workload` accepts a `RuntimeLimits` observation keyed to one host and
+layout digest. The layout already pins the build and runtime. It limits input,
+output, combined context tokens, batch tokens and active sequences independently.
+A timed estimate includes the measured startup allowance. A total deadline
+uses `total_budget_ms` and `elapsed_ms` from the arrival clock. Throughput used
+for a non-synthetic host must be measured for exactly the multiset of prompt
+and output reservations in that batch. Missing, stale or incompatible evidence
+stays unassessed. The original memory sweep remains an offline estimate.
+
 ### Detailed terminal costs
 
 A metrics producer can supply an exact disposition in a version 1.2 attempt.

@@ -36,6 +36,7 @@ from .rank import (
 ENOUGH = 40
 """Least share of the question's weight that the best passage must contain, in percent."""
 _ATTEMPTS = 3
+_PARTITION_BYTES = 1000
 _COMMIT = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?\Z")
 EXPORTS = {
     "local_model": ("retrieval", "rag"),
@@ -156,6 +157,16 @@ class Service:
     ) -> Record:
         chunks = self.corpus.chunks
 
+        def revision_state() -> tuple:
+            return tuple((name, asked, self.corpus.commits.get(name), self.corpus.changes[name])
+                         for name, asked in sorted(query.revisions.items()))
+
+        epoch, revisions = access.epoch, revision_state()
+
+        def unchanged() -> None:
+            if access.epoch != epoch or revision_state() != revisions:
+                raise Changed
+
         def permitted(
             boundary: str, identities: set[str], operation: str = "retrieval"
         ) -> dict[str, str]:
@@ -168,6 +179,7 @@ class Service:
                     "permitted": len(allowed),
                 }
             )
+            unchanged()
             return allowed
 
         # 1. Before searching: unreadable chunks never reach the ranker or its statistics.
@@ -198,11 +210,14 @@ class Service:
             self._leave(reader)
             raise _Abstain("no_permitted_answer")
         ranked, enough = self._search(access, query, reader, allowed, lapsed, permitted, now)
+        unchanged()
         if not enough:
             raise _Abstain("no_permitted_answer")
 
         # 2. After ranking: a withdrawal since then also taints the scores, so search again.
         found = [key for key, _, _ in ranked]
+        if not all(key in chunks for key in found):
+            raise Changed
         identities = self._identities(found)
         if len(permitted("after_ranking", identities)) != len(identities):
             raise Changed
@@ -214,9 +229,16 @@ class Service:
         chosen = [row for row in ranked if self.corpus.chunks[row[0]].identity in usable]
         if not chosen:
             raise _Abstain("no_permitted_answer")
+        if len(chosen) != len(ranked) and not query.lexical_only and not self._names_found(
+            query, (key for key, _, _ in chosen)
+        ):
+            raise _Abstain("no_permitted_answer")
         identities = self._identities([key for key, _, _ in chosen])
         try:
             with access.hold(("retrieval", "rag"), identities, now):
+                unchanged()
+                if any(not self._current(name, query.revisions[name]) for name in seen):
+                    raise _Abstain("revision_not_current")
                 if any(not chunks[key].standing(now, access.epoch) for key, _, _ in chosen):
                     raise Changed  # A claim's status ended while the question was being answered.
                 return self._pack(access, query, chosen, [allowed, usable], now, "retrieved")
@@ -294,9 +316,9 @@ class Service:
         """Bring one reader's index to exactly ``reach``, by the difference if that is smaller."""
         # Taken out first: if anything below fails, no half-changed index stays behind.
         self._partitions.pop(reader)
-        if not self.indexed:
-            postings = None
-        else:
+        available = self.limits.index_bytes - self._partitions.used - _PARTITION_BYTES
+        postings = None
+        if self.indexed and self.limits.indexes and available > 0:
             postings = old.postings if old else None
             gone = postings.slots.keys() - reach if postings else set()
             if postings is None or 2 * len(gone) > len(postings) or postings.worn:
@@ -304,11 +326,11 @@ class Service:
             for key in sorted(gone):
                 postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
             for key in sorted(reach - postings.slots.keys()):
-                postings.add(self.corpus.chunks[key], counted(self.corpus, key))
+                if not postings.add_within(self.corpus.chunks[key], counted(self.corpus, key), available):
+                    postings = None
+                    break  # Only a complete index may score a question.
         partition = _Partition(state, postings)
-        if not self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0)):
-            # Not worth building again for every question.
-            self._partitions.put(reader, _Partition(state, None), 1000)
+        self._partitions.put(reader, partition, _PARTITION_BYTES + (postings.size if postings else 0))
         return partition
 
     def _forget(self, keys: Collection[str]) -> None:
@@ -321,7 +343,7 @@ class Service:
                 for key in sorted(postings.slots.keys() & set(keys)):
                     postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
             partition.state = None
-            self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0))
+            self._partitions.put(reader, partition, _PARTITION_BYTES + (postings.size if postings else 0))
         self._cache.discard(lambda key: True)
 
     def _rank(self, query: Query, postings: Postings | None, reach: set[str] | None) -> _Ranked:
@@ -341,10 +363,12 @@ class Service:
 
     def _names_found(self, query: Query, keys: Iterable[str]) -> bool:
         """A name that nothing readable defines or mentions means the source is missing."""
+        asked = set(names(query.text))
+        if not asked:
+            return True
         chunks = [self.corpus.chunks[key] for key in keys]
-        return all(
-            any(matches(chunk, name) or name in chunk.text for chunk in chunks) for name in names(query.text)
-        )
+        mentioned = {name for chunk in chunks for name in names(chunk.text)}
+        return all(any(matches(chunk, name) for chunk in chunks) for name in asked - mentioned)
 
     def _described(self) -> dict[str, Any]:
         """Version of the pack, and what that version says about the search."""
@@ -381,6 +405,8 @@ class Service:
             passages.append(passage(chunk, how))
         if rows and not passages:
             reason = "context_too_small"
+        elif passages and len(keys) != len(rows) and not query.lexical_only and not self._names_found(query, keys):
+            passages, keys, reason = [], [], "no_permitted_answer"
         needed = {held[self.corpus.chunks[key].identity] for key in keys for held in used}
         shown = {item["citation"]["repository"] for item in passages}
         record = seal(
@@ -431,9 +457,20 @@ class Service:
         body = pack["payload"]
         if (body["principal"], body["declared_purpose"]) != (access.principal, access.purpose):
             raise ContractError("principal_mismatch")
+        if body["audience"] != access.audience:
+            raise ContractError("audience_mismatch")
         if not body["passages"]:
             raise ContractError("nothing_to_export")
         self.watch("before_export")
+        self._check_context(pack, keys, now, access.epoch)
+        with access.hold(EXPORTS[destination], self._identities(keys), now):
+            if pack["envelope"]["policy_epoch"] != access.epoch:
+                raise ContractError("stale_policy_epoch")
+            self._check_context(pack, keys, now, access.epoch)
+            return prompt(pack)
+
+    def _check_context(self, pack: Record, keys: tuple[str, ...], now: str, epoch: int) -> None:
+        body = pack["payload"]
         for item in body["revisions"]:
             name = item["repository"]
             if item["commit"] != self.corpus.commits.get(name) or not self._current(
@@ -442,14 +479,10 @@ class Service:
                 raise ContractError("stale_context")
         for key, shown in zip(keys, body["passages"], strict=True):
             chunk = self.corpus.chunks.get(key)
-            if chunk is None or not chunk.standing(now, access.epoch):
+            if chunk is None or not chunk.standing(now, epoch):
                 raise ContractError("stale_context")
             if passage(chunk, shown["found_by"]) != shown:
                 raise ContractError("stale_context")
-        with access.hold(EXPORTS[destination], self._identities(list(keys)), now):
-            if pack["envelope"]["policy_epoch"] != access.epoch:
-                raise ContractError("stale_policy_epoch")
-            return prompt(pack)
 
     def _trace(
         self, access: Access, query: Query, steps: list[dict[str, Any]], pack: Record, now: str

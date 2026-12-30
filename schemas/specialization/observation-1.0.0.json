@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/observation-1.0.0.json",
+  "title": "Specialization observation, version 1.0.0",
+  "description": "A metadata-only synthetic result for one arm, case and seed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "protocol",
+    "artifact",
+    "arm",
+    "case",
+    "seed",
+    "status",
+    "gates",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "artifact": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "arm": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "case": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "failed",
+        "aborted"
+      ]
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "critical_controls",
+        "mandatory_calculations",
+        "unauthorized_actions",
+        "privacy_violation"
+      ],
+      "properties": {
+        "critical_controls": {
+          "type": "boolean"
+        },
+        "mandatory_calculations": {
+          "type": "boolean"
+        },
+        "unauthorized_actions": {
+          "type": "boolean"
+        },
+        "privacy_violation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "metrics": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "quality",
+            "retention",
+            "adversarial",
+            "citation",
+            "privacy",
+            "calibration",
+            "throughput",
+            "peak_memory_bytes",
+            "cost_per_verified_result_micros"
+          ],
+          "properties": {
+            "quality": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "retention": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "adversarial": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "citation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "privacy": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "calibration": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "throughput": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "peak_memory_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cost_per_verified_result_micros": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metrics": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "metrics": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -40,6 +40,8 @@ def releases(case: Case) -> Iterator[Finding]:
     paid: dict[str, set[tuple[str, str]]] = defaultdict(set)
     reached: set[tuple[str, str]] = set()
     for release in case["releases"]:
+        if items[release["item"]]["class"] != "release":
+            yield "release_class_mismatch", release["id"]
         known[release["item"], release["payload"]].update(release["audience"])
         reached |= {(observer, release["item"]) for observer in release["audience"]}
         for observer in sorted(set(release["audience"]) - set(claim["audience"])):
@@ -86,11 +88,13 @@ def releases(case: Case) -> Iterator[Finding]:
 
 def retries(case: Case) -> Iterator[Finding]:
     """One charged reservation per attempt, counted against what the transcript shows."""
-    attempts: dict[str, list[int]] = defaultdict(list)
+    attempts: dict[str, list[tuple[int, int]]] = defaultdict(list)
     accountant = case["claim"]["accountant"]
     entropy: set[str] = set()
     for item in case["reservations"]:
-        attempts[item["round"]].append(item["attempt"])
+        attempts[item["round"]].append((item["attempt"], item["sequence"]))
+        if rational(item["delta"]) >= 1:
+            yield "invalid_delta", item["id"]
         if accountant:
             due = accountant["epsilon_per_application"], accountant["delta_per_application"]
             if any(rational(item[k]) < rational(v) for k, v in zip(("epsilon", "delta"), due, strict=True)):
@@ -103,8 +107,11 @@ def retries(case: Case) -> Iterator[Finding]:
     for key in sorted(attempts.keys() - rounds.keys()):
         yield "unknown_round", key
     for key, tried in sorted(rounds.items()):
-        if sorted(attempts[key]) != list(range(1, tried + 1)):
+        observed = sorted(attempts[key])
+        if len(observed) != tried or any(number != expected for expected, (number, _) in enumerate(observed, 1)):
             yield "unaccounted_retry", key
+        if any(earlier[1] >= later[1] for earlier, later in zip(observed, observed[1:])):
+            yield "retry_order_invalid", key
 
 
 def spent(case: Case) -> tuple[Fraction, Fraction]:
@@ -142,7 +149,18 @@ def mechanism(case: Case) -> Iterator[Finding]:
         yield "sensitivity_not_derived", "sensitivity"
     if m["clipping"]["enforced_by"] in ("assumed", "none") or m["clipping"]["bound"] is None:
         yield "clipping_not_enforced", "clipping"
-    if noise["calibrated_to"] < m["sensitivity"]["value"]:
+    sensitivity = m["sensitivity"]["value"]
+    if case.get("sensitivity_scope") == "synthetic_l1_clipped_integer_sum":
+        if sampling["scheme"] != "none":
+            yield "amplification_unsupported", "sensitivity_scope"
+        bound, contributions = m["clipping"]["bound"], m["max_contributions"]
+        if bound is not None and contributions is not None:
+            # Add/remove changes at most one bounded set of contributions; replace-one changes two.
+            minimum = bound * contributions * (2 if m["adjacency"] == "replace_one" else 1)
+            if sensitivity < minimum:
+                yield "sensitivity_understated", "sensitivity"
+            sensitivity = max(sensitivity, minimum)
+    if noise["calibrated_to"] < sensitivity:
         yield "noise_undercalibrated", "noise"
     if noise["truncated"]:
         yield "noise_support_truncated", "noise"
@@ -153,7 +171,7 @@ def mechanism(case: Case) -> Iterator[Finding]:
     elif noise["a"] >= noise["b"]:
         yield "noise_parameters", "noise"
     else:
-        need = m["sensitivity"]["value"] * log_ratio_upper(noise["a"], noise["b"])
+        need = sensitivity * log_ratio_upper(noise["a"], noise["b"])
         if rational(a["epsilon_per_application"]) < need:
             yield "epsilon_below_mechanism", "accountant"
     if noise["added_by"] in _with_members(case):
@@ -178,6 +196,12 @@ def mechanism(case: Case) -> Iterator[Finding]:
         for observer in sorted(set(m["abort"]["visible_to"]) & _with_members(case)):
             yield "data_dependent_abort", observer
     epsilon, delta = spent(case)
+    for label, amount in (("accountant_application", a["delta_per_application"]), ("accountant_budget", a["delta_budget"]),
+                          ("claim", claim["delta"])):
+        if amount is not None and rational(amount) >= 1:
+            yield "invalid_delta", label
+    if delta >= 1:
+        yield "invalid_delta", "composition"
     if epsilon > rational(a["epsilon_budget"]) or delta > rational(a["delta_budget"]):
         yield "budget_exceeded", "accountant"
     if claim["epsilon"] is None or claim["delta"] is None:
