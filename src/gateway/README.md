@@ -301,6 +301,14 @@ rights and evidence paths with the existing copying provider. Stable workload an
 visible-result digests allow comparison of runs. Stage timings overlap. RSS is
 Linux process peak and includes the synthetic desk.
 
+For matched 100-question trials, use `--queries 100 --symbols 100 --seed 234`.
+The default prewarms scoped workspace views. Use `--cold-views` to rebuild those
+views on every question while keeping the same initialized mock host and policy
+session. `--no-fact-reuse` selects the existing stage-local citation reader.
+Orchestration excludes the measured mock provider count and generation calls.
+The report includes template counting, context assembly, pipeline stages and
+the peak estimated footprint of the request-local citation cache.
+
 Run `PYTHONPATH=src python3 -m gateway.benchmark --parity --queries 1000` to
 compare evidence revalidation with full recomputation. The fast replay rebuilds
 the payload from the pinned query, current scoped views, citations, policy and
@@ -309,7 +317,10 @@ clock. When that payload matches, it reuses the already validated envelope.
 
 Before rendering, the gateway holds fresh permissions for the output and checks
 that neither the evidence workspace nor either policy connection changed after
-replay began. A change runs replay again with the live rights held. The small
-blob-line cache lasts for one packing or rendering phase. Rendering checks blob
-and line digests again with a fresh cache. There is no cross-question answer or
-authorization cache.
+replay began. A change runs replay again with the live rights held. A request can
+reuse a verified span only at the same clock, participant scope, policy epoch and
+registered workspace revision. Its sealed evidence binds the source and grant
+revisions. The rendering boundary reopens every used blob and requires exact
+byte equality before using a previously verified span. A changed scope starts
+fresh verification. The cache accepts at most eight blobs, 128 spans, and two
+MiB of estimated footprint. Authorization is checked live and never cached here.
