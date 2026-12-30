@@ -4,10 +4,11 @@ An estimate never authorizes a run. A value that nobody knows leaves the build u
 """
 
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import datetime
 from typing import Any
 
-from fzkml_common import ContractError, Record, parse_time, reference, seal, verify
+from fzkml_common import ContractError, Record, canonical, parse_time, reference, seal, sha256, verify
 
 HOST, LAYOUT, CAPACITY = "metrics.host", "metrics.layout", "metrics.capacity"
 CONTEXTS, SEQUENCES, BATCHES = (2048, 8192, 32768), (1, 2, 4, 8), (512, 2048)
@@ -49,6 +50,26 @@ class Throughput:
     output_per_second: int
     observed_at: str
     expires_at: str
+    workload: tuple[TokenBudget, ...] | None = None
+    """The active and admitted token budgets that were measured together, in any order."""
+    measured: bool = False
+
+
+@dataclass(frozen=True)
+class RuntimeLimits:
+    """Limits of one exact runtime build on one host. None means unknown."""
+
+    host_digest: str
+    layout_digest: str
+    observed_at: str
+    expires_at: str
+    max_prompt_tokens: int | None
+    max_output_tokens: int | None
+    max_context_tokens: int | None
+    max_batch_tokens: int | None
+    max_sequences: int | None
+    startup_ms: int | None = None
+    measured: bool = False
 
 
 def describe(kind: str, name: str, payload: dict[str, Any], *, created_at: str, policy_epoch: int) -> Record:
@@ -104,6 +125,20 @@ def _unknown(payload: Mapping[str, Any]) -> list[str]:
 
 def _assumed(payload: Mapping[str, Any]) -> list[str]:
     return [path for path, cell in _cells(dict(payload)) if cell["basis"] in ("stated", "estimated")]
+
+
+def _host_gaps(host: Record, now: str, epoch: int, *, enforce_epoch: bool) -> list[str]:
+    body = host["payload"]
+    real = not body["synthetic"]
+    found = [f"host/{name}" for name in _unknown(body)]
+    if not parse_time(host["envelope"]["created_at"]) <= parse_time(now) < parse_time(body["expires_at"]):
+        found.append("host/stale")
+    if real:
+        found.extend(f"host/{field}/unmeasured" for field in ("ram_bytes", "accelerator_bytes")
+                     if body[field]["value"] is not None and body[field]["basis"] != "measured")
+    if (real or enforce_epoch) and host["envelope"]["policy_epoch"] != epoch:
+        found.append("stale_policy_epoch")
+    return found
 
 
 def cache_bytes(cache: Mapping[str, Any], tokens: int) -> int:
@@ -210,15 +245,16 @@ def plan_capacity(
     if len({item["envelope"]["digest"] for item in layouts}) != len(layouts):
         raise ContractError("invalid_sweep")
     machine = host["payload"]
-    missing = [f"host/{name}" for name in _unknown(machine)]
-    # A record from the future says as little about now as an old one.
-    if not host["envelope"]["created_at"] <= now < machine["expires_at"]:
-        missing.append("host/stale")
+    missing = _host_gaps(host, now, policy_epoch, enforce_epoch=False)
     room, unified = None if missing else usable(machine), machine["memory"] == "unified"
     rows = []
     for item in sorted(layouts, key=lambda record: str(record["envelope"]["digest"])):
         said = item["payload"]
         unknown = [*_unknown(said), *missing]
+        if not missing and parse_time(item["envelope"]["created_at"]) > parse_time(now):
+            unknown.append("layout/future")
+        if not missing and not machine["synthetic"] and (said["synthetic"] or item["envelope"]["policy_epoch"] != policy_epoch):
+            unknown.append("layout/stale_or_synthetic")
         ready = room is not None and not unknown
         if ready and cache_bytes(said["cache"], 1) == 0:
             raise ContractError("contradictory_layout")
@@ -260,12 +296,13 @@ def feasible(report: Record, layout: str, *, context_tokens: int, sequences: int
 def plan_workload(
     host: Record, layout: Record, limits: WorkloadLimits, request: TokenBudget, *,
     now: str, policy_epoch: int, active: Sequence[TokenBudget] = (), waiting: int = 0,
-    service_budget_ms: int | None = None, throughput: Throughput | None = None,
+    service_budget_ms: int | None = None, throughput: Throughput | None = None, runtime: RuntimeLimits | None = None,
+    total_budget_ms: int | None = None, elapsed_ms: int = 0,
 ) -> dict[str, Any]:
     """Plan a request against current reservations and FIFO queue limits. The result gives no authorization.
 
-    Active entries are full reservations. The optional time budget covers service, with queue time excluded.
-    A timed request cannot be queued here because its future concurrency and service rate are unknown.
+    Active entries are full reservations. An explicit total budget includes time already spent since arrival.
+    The legacy service-only limit is available separately. A timed request that would queue stays unassessed.
     """
     for record, kind in ((host, HOST), (layout, LAYOUT)):
         _check(record)
@@ -277,6 +314,10 @@ def plan_workload(
         or any(type(n) is not int or n < 0 for n in (limits.waiting, waiting))
         or limits.running > limits.batch_tokens or len(active) > limits.running or waiting > limits.waiting
         or (service_budget_ms is not None and (type(service_budget_ms) is not int or service_budget_ms < 1))
+        or (total_budget_ms is not None and (type(total_budget_ms) is not int or total_budget_ms < 1))
+        or type(elapsed_ms) is not int or elapsed_ms < 0
+        or (total_budget_ms is not None and service_budget_ms is not None)
+        or (elapsed_ms and total_budget_ms is None)
     ):
         raise ContractError("invalid_workload_limits")
     budgets = (*active, request)
@@ -289,6 +330,10 @@ def plan_workload(
         "host": host["envelope"]["digest"], "layout": layout["envelope"]["digest"],
         "authorizes_run": False, "synthetic": synthetic,
     }
+    if runtime is not None:
+        facts["runtime_limits"] = sha256(canonical(asdict(runtime)))
+    timed = total_budget_ms is not None or service_budget_ms is not None
+    available_ms = total_budget_ms - elapsed_ms if total_budget_ms is not None else service_budget_ms
 
     def result(status: str, reasons: list[str], need: Need | None = None, duration: int | None = None) -> dict[str, Any]:
         return {
@@ -297,14 +342,18 @@ def plan_workload(
             "estimated_service_ms": duration,
         }
 
-    unknown = [*(f"host/{path}" for path in _unknown(machine)), *(f"layout/{path}" for path in _unknown(model))]
-    if not parse_time(host["envelope"]["created_at"]) <= current < parse_time(machine["expires_at"]):
-        unknown.append("host/stale")
-    if any(record["envelope"]["policy_epoch"] != policy_epoch for record in (host, layout)):
+    unknown = _host_gaps(host, now, policy_epoch, enforce_epoch=True)
+    unknown.extend(f"layout/{path}" for path in _unknown(model))
+    if layout["envelope"]["policy_epoch"] != policy_epoch and "stale_policy_epoch" not in unknown:
         unknown.append("stale_policy_epoch")
-    if not machine["synthetic"]:
-        unknown.extend(f"host/{name}/unmeasured" for name in ("ram_bytes", "accelerator_bytes")
-                       if machine[name]["basis"] != "measured")
+    if parse_time(layout["envelope"]["created_at"]) > current:
+        unknown.append("layout/future")
+    if not machine["synthetic"] and model["synthetic"]:
+        unknown.append("layout/synthetic")
+    if runtime is None and not synthetic:
+        unknown.append("runtime_limits_missing")
+    if runtime is not None:
+        unknown.extend(_runtime_gaps(runtime, facts, current, timed=timed, synthetic=synthetic))
     if unknown:
         return result("UNASSESSED", unknown)
 
@@ -312,6 +361,19 @@ def plan_workload(
         raise ContractError("invalid_active_reservation")
     if request.prompt + request.output > model["context_tokens"]:
         return result("REJECTED", ["context_exceeded"])
+    if runtime is not None:
+        assert runtime.max_sequences is not None and runtime.max_batch_tokens is not None
+        if any(_runtime_token_limits(runtime, token) for token in active) or len(active) > runtime.max_sequences:
+            raise ContractError("invalid_active_reservation")
+        limits_hit = _runtime_token_limits(runtime, request)
+        if limits.batch_tokens > runtime.max_batch_tokens:
+            limits_hit.append("runtime_batch_exceeded")
+        if limits.running > runtime.max_sequences:
+            limits_hit.append("runtime_sequences_exceeded")
+        if limits_hit:
+            return result("REJECTED", limits_hit)
+    if available_ms is not None and available_ms <= 0:
+        return result("REJECTED", ["total_deadline_exhausted"])
 
     unified, room = machine["memory"] == "unified", usable(machine)
     fixed = fixed_bytes(model, limits.batch_tokens, unified)
@@ -329,12 +391,12 @@ def plan_workload(
     if waiting or len(active) == limits.running or any(left < 0 for _, left in _over(combined, room, unified)):
         if waiting == limits.waiting:
             return result("REJECTED", ["queue_full"], combined)
-        if service_budget_ms is not None:
+        if timed:
             return result("UNASSESSED", ["queued_service_time_unknown"], combined)
         return result("QUEUE", ["wait_for_capacity"], combined)
 
     duration = None
-    if service_budget_ms is not None:
+    if available_ms is not None:
         if throughput is None:
             return result("UNASSESSED", ["throughput_missing"], combined)
         if any(type(value) is not int or value < 1 for value in (throughput.prompt_per_second, throughput.output_per_second)):
@@ -343,12 +405,46 @@ def plan_workload(
             throughput.host_digest != facts["host"] or throughput.layout_digest != facts["layout"]
             or throughput.batch_tokens != limits.batch_tokens or throughput.running != len(budgets)
             or not parse_time(throughput.observed_at) <= current < parse_time(throughput.expires_at)
+            or not synthetic and (not throughput.measured or throughput.workload is None)
+            or throughput.workload is not None and _shape(throughput.workload) != _shape(budgets)
         ):
             return result("UNASSESSED", ["throughput_stale_or_incompatible"], combined)
         duration = (
             -(-1000 * sum(tokens.prompt for tokens in budgets) // throughput.prompt_per_second)
             -(-1000 * sum(tokens.output for tokens in budgets) // throughput.output_per_second)
+            + ((runtime.startup_ms or 0) if runtime is not None else 0)
         )
-        if duration > service_budget_ms:
-            return result("REJECTED", ["service_budget_exceeded"], combined, duration)
+        if duration > available_ms:
+            return result("REJECTED", ["total_deadline_exceeded" if total_budget_ms is not None else "service_budget_exceeded"], combined, duration)
     return result("FITS", [], combined, duration)
+
+
+def _shape(budgets: Sequence[TokenBudget]) -> list[tuple[int, int]]:
+    return sorted((entry.prompt, entry.output) for entry in budgets)
+
+
+def _runtime_gaps(runtime: RuntimeLimits, facts: Mapping[str, Any], current: datetime, *, timed: bool, synthetic: bool) -> list[str]:
+    found = []
+    if ((runtime.host_digest, runtime.layout_digest) != (facts["host"], facts["layout"])
+            or not parse_time(runtime.observed_at) <= current < parse_time(runtime.expires_at)
+            or not synthetic and not runtime.measured):
+        found.append("runtime_stale_or_incompatible")
+    for field in ("max_prompt_tokens", "max_output_tokens", "max_context_tokens", "max_batch_tokens", "max_sequences"):
+        limit = getattr(runtime, field)
+        if limit is None:
+            found.append(f"runtime/{field}")
+        elif type(limit) is not int or limit < 1:
+            raise ContractError("invalid_runtime_limits")
+    if timed and runtime.startup_ms is None:
+        found.append("runtime/startup_ms")
+    if runtime.startup_ms is not None and (type(runtime.startup_ms) is not int or runtime.startup_ms < 0):
+        raise ContractError("invalid_runtime_limits")
+    return found
+
+
+def _runtime_token_limits(runtime: RuntimeLimits, tokens: TokenBudget) -> list[str]:
+    return [reason for value, cap, reason in (
+        (tokens.prompt, runtime.max_prompt_tokens, "runtime_prompt_exceeded"),
+        (tokens.output, runtime.max_output_tokens, "runtime_output_exceeded"),
+        (tokens.prompt + tokens.output, runtime.max_context_tokens, "runtime_context_exceeded"),
+    ) if cap is not None and value > cap]
