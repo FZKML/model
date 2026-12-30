@@ -1,0 +1,79 @@
+"""A durable source tombstone and an operation-specific grant have different scopes."""
+
+from fzkml_common import ContractError, canonical
+from rights_support import READER, RightsWorld
+from source_support import git, repository, subject
+from support import ContractTest
+from trust_support import T1
+
+OPS = ("storage", "retrieval", "embedding", "rag", "training", "fine_tuning", "redistribution")
+
+
+class DurableRights(ContractTest):
+    def setUp(self):
+        self.world = RightsWorld()
+        self.addCleanup(self.world.close)
+        self.engine = self.world.engine
+
+    def decision(self, *sources, operation="retrieval", **changes):
+        return self.engine.decide(self.world.ask(*sources, operation=operation, **changes), T1)
+
+    def test_scoped_rights_recheck_training_export_and_audience(self):
+        source = self.world.source(b"invented protected marker")
+        self.world.grant(source, operations=["retrieval"])
+        decision = self.decision(source)
+        for operation in ("storage", "embedding", "rag", "training", "fine_tuning", "redistribution"):
+            self.assertFalse(self.decision(source, operation=operation)["payload"]["allowed"])
+            self.assertEqual(self.engine.refusals([(decision, subject(source))], principal=READER, operation=operation,
+                                                   now=T1), ["operation_mismatch"])
+        use = {"principal": READER, "operation": "retrieval", "now": T1}
+        key = subject(source)
+        for field, value, code in (("declared_purpose", "different_use", "purpose_mismatch"),
+                                   ("audience", "public", "audience_not_covered"),
+                                   ("audience", "unknown_audience", "audience_not_covered")):
+            self.assertEqual(self.engine.refusals([(decision, key)], **use, **{field: value}), [code])
+            with self.assertRaisesRegex(ContractError, code), self.engine.using(decision, identity=key, **use, **{field: value}):
+                self.fail("scope change allowed")
+        with self.engine.using(decision, identity=key, **use, audience="named_principals"):
+            pass
+        self.assertNotIn(b"invented protected marker", canonical(decision))
+
+    def test_global_withdrawal_denies_cached_and_new_decisions_for_every_operation(self):
+        fully_granted = self.world.source()
+        self.world.grant(fully_granted, operations=list(OPS))
+        decisions = {operation: self.decision(fully_granted, operation=operation) for operation in OPS}
+        self.assertTrue(all(decision["payload"]["allowed"] for decision in decisions.values()))
+        self.world.store.revoke(subject(fully_granted))
+        # The product epoch did not advance yet. The tombstone itself must fence reads.
+        self.assertEqual(self.world.store.epoch, self.world.ledger.epoch)
+        self.world.grant(fully_granted, "after-withdrawal", operations=list(OPS))
+        for operation, decision in decisions.items():
+            self.assertEqual(self.engine.refusals([(decision, subject(fully_granted))], principal=READER,
+                                                  operation=operation, now=T1), ["rights_withdrawn"])
+            self.assertEqual(self.decision(fully_granted, operation=operation)["payload"]["reason"], "rights_withdrawn")
+
+    def test_ancestor_and_mixed_source_withdrawal_preserve_unrelated_source(self):
+        parent = self.world.add(repository())
+        child = self.world.add(git("blob", b"invented child", parent))
+        independent = self.world.source(b"invented independent")
+        self.world.grant(child, "child")
+        self.world.grant(independent, "unrelated")
+        held = self.decision(child, independent)
+        unrelated = self.decision(independent)
+        self.assertTrue(held["payload"]["allowed"])
+        self.world.store.revoke(subject(parent))
+        self.assertTrue(self.engine.source_withdrawn(subject(child)))
+        self.assertFalse(self.engine.source_withdrawn(subject(independent)))
+        self.assertEqual(self.engine.refusals([(held, subject(child)), (held, subject(independent)),
+                                               (unrelated, subject(independent))], principal=READER, operation="retrieval",
+                                              now=T1), ["rights_withdrawn", "rights_withdrawn", None])
+
+    def test_operation_revocation_does_not_remove_other_grants(self):
+        source = self.world.source()
+        withdrawn = self.world.grant(source, "train", operations=["training"])
+        self.world.grant(source, "retrieval")
+        held = self.decision(source)
+        self.world.withdraw(source, withdrawn)
+        self.assertFalse(self.engine.source_withdrawn(subject(source)))
+        self.assertEqual(self.decision(source, operation="training")["payload"]["reason"], "rights_withdrawn")
+        self.assertEqual(self.engine.refusals([(held, subject(source))], principal=READER, operation="retrieval", now=T1), [None])
