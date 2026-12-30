@@ -18,7 +18,7 @@ from observability.collect import ATTEMPT
 from routing import Offer, compare, matrix
 from scorecard.practice import Reply, grade, make
 from support import ContractTest, copy, digest, reseal
-from trial_replay import BASELINE, Arm, Review, Step, check_report, drill_down, replay, routing_plan, solve
+from trial_replay import BASELINE, Arm, Review, Step, check_replay, check_report, cost_breakdown, drill_down, replay, routing_plan, solve
 from trial_support import ABSTAIN, CAPS, SECRET, Provider, Trials, invented, mixed
 from trust_support import LATER, T0, T1
 
@@ -354,6 +354,29 @@ class Matching(ReplayCase):
 
 
 class Checked(ReplayCase):
+    def test_detailed_costs_reconcile_receipts_and_preserve_no_decision(self) -> None:
+        scripts = {"alpha": {MEAN.id: [self.alpha.step(elapsed_ms=61_000), self.alpha.step()],
+                             TESTS.id: [self.alpha.step(answer=TimeoutError(), elapsed_ms=55_000),
+                                        self.alpha.step(elapsed_ms=55_000)]}}
+        done = self.trials.replay([MEAN, TESTS], scripts, caps=replace(CAPS, task_ms=100_000))
+        self.addCleanup(done.ledger.close)
+        check_replay(done)
+        arms = {arm["id"]: arm for arm in done.report["payload"]["arms"]}
+        details = cost_breakdown(done, now=T1)
+        alpha, beta = details["alpha"]["payload"], details["beta"]["payload"]
+        self.assertEqual(alpha["schema_version"], "1.2.0")
+        self.assertEqual([alpha["dispositions"][name]["attempts"] for name in ("expired", "successful", "late")], [1, 1, 1])
+        self.assertEqual(beta["dispositions"]["refused"]["attempts"], 4)
+        self.assertIsNone(alpha["cost"]["per_accepted_microunits"])
+        self.assertNotIn(MEAN.id.encode(), canonical(alpha))
+
+        changed = copy(done.report)
+        changed["payload"]["arms"][1]["reviews"]["cost_micros"]["known"] += 1
+        self.refused("cost_not_reconciled", check_replay, replace(done, report=reseal(changed)))
+        changed = copy(done.report)
+        changed["payload"]["arms"][1]["summary"] = arms["beta"]["summary"]
+        self.refused("summary_mismatch", check_replay, replace(done, report=reseal(changed)))
+
     def test_a_report_follows_from_its_attempts(self) -> None:
         done = self.one(self.alpha.step(answer=TimeoutError(), elapsed_ms=5), self.alpha.step())
         check_report(load(canonical(done.report)), [load(canonical(item)) for item in done.attempts][::-1])

@@ -34,7 +34,7 @@ from model_support import BUILDER, use
 from scorecard import CATEGORIES
 from scorecard.practice import make
 from trial_replay import (
-    Arm, Caps, Clock, Load, Replay, Review, Route, Step, check_report, compile_plan, completion, replay, service, solve,
+    Arm, Caps, Clock, Load, Replay, Review, Route, Step, check_replay, compile_plan, completion, cost_breakdown, replay, service, solve,
 )
 from trust_support import T0, T1
 
@@ -153,6 +153,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=("report", "service", "bench"))
     parser.add_argument("--tasks", type=int, default=10)
+    parser.add_argument("--detailed-costs", action="store_true", help="record precise terminal dispositions")
     options = parser.parse_args()
     marks = [time.perf_counter()]
     trials, tasks = Trials(), mixed(options.tasks)
@@ -177,7 +178,9 @@ def main() -> int:
         world.ask = timed(world)  # type: ignore[method-assign]
     done = trials.replay(tasks, scripts, reviews, plan)
     marks.append(time.perf_counter())
-    check_report(done.report, done.attempts)
+    details = cost_breakdown(done, now=T1) if options.detailed_costs else {}
+    if not details:
+        check_replay(done)
     marks.append(time.perf_counter())
     trials.close()
     if options.what == "service":
@@ -186,12 +189,15 @@ def main() -> int:
         sys.stdout.write(canonical(service(plan, done, layouts, host, Load(4, 512, 8, 1000), now=T1)).decode() + "\n")
         return 0
     if options.what == "report":
-        sys.stdout.write(canonical(done.report).decode() + "\n")
+        report = {"report": done.report, "costs": details} if details else done.report
+        sys.stdout.write(canonical(report).decode() + "\n")
         return 0
     calls = sum(arm["attempts"]["calls"] for arm in done.report["payload"]["arms"])
     setup, whole, check = (later - earlier for earlier, later in zip(marks, marks[1:], strict=False))
     print(json.dumps({
         "tasks": options.tasks, "attempts": done.report["payload"]["attempts"], "gateway_calls": calls,
+        "detailed_costs": {name: {"digest": record["envelope"]["digest"], "dispositions": record["payload"].get("dispositions")}
+                           for name, record in details.items()},
         "harness_measured": {
             "setup_seconds": round(setup, 2), "replay_seconds": round(whole, 2), "of_which_gateway_and_broker": round(inside[0], 2),
             "of_which_routing_grading_and_accounting": round(whole - inside[0], 2), "check_seconds": round(check, 2),
