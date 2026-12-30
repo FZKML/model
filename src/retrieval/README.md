@@ -36,6 +36,11 @@ again inside the destination's rights hold.
 
 ## What a caller can learn
 
+At each permission boundary, the retrieval adapter selects only identities with an applicable
+decision hint. It verifies the current purpose and audience before sending those identities to the
+policy engine's bounded batches. The same engine authorizes every use. The synthetic timing tool
+`tests/retrieval_scope_measure.py` measures this path with generated histories from `tests/policy_measure.py`.
+
 - Each passage has repository, commit, tree, path, blob, lines, symbol, evidence class and at least one
   limitation.
 - Every section of a document repeats the status that the document gives itself near its top, such as
