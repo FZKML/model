@@ -116,3 +116,31 @@ So the cache helps little in total. Skipping those checks would be faster and is
   something is hidden. It does not tell what or where.
 - The sessions and signatures use the shared-secret stand-in of #5.
 - Nobody independent has reviewed this.
+
+## Pinned files copied between repositories
+
+`dependencies`, `affected`, and `regression` can include an `imported_file` relation
+from an operator-registered #41 graph. All items with the same import subject belong
+to one relation. Its citations bind the PIN line, checksum entry, Core file, and OS
+copy at their exact Git objects. The query checks the repository and full commit in
+PIN and the graph's direct dependency edge. It requires readable snapshots
+for both sides, including the pinned Core commit when comparing to a candidate.
+
+`current_consumption` names matching pinned and imported bytes. `unknown` with
+`imported_bytes_differ` shows that the authorized copy does not match the pin.
+`hypothetical_upgrade` cites a requested candidate and distinguishes changed bytes
+from an unchanged blob at a new revision. A different revision can still require
+a new review. Projected impact follows only graph nodes with authorized byte
+evidence and labels prior reviews `historical_if_upgraded`. It grants no release or
+compatibility standing. Comparing two authorized OS inventories with a re-pin cites
+both confirmed edges and identifies which imported copies changed. Removing a
+checksum entry is a manifest change, not proof
+of physical deletion or a complete dependency inventory.
+
+```sh
+PYTHONPATH=src python3 -m engineering_query import-demo
+python3 tools/run_tests.py test_engineering_imports test_release_link
+```
+
+The example has 16 copied files, two byte differences at a hypothetical Core
+revision, and no dependency from its unrelated kernel to the imported fixtures.
