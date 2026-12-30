@@ -54,22 +54,27 @@ class Worker:
         self.copies: dict[str, bytes] = {}
 
     def fetch(self, key: str, *, principal: str, decision: Record, now: str) -> None:
-        self._reach()
-        self.copies[key] = self.memory.read(key, principal=principal, decision=decision, now=now)
+        with self.memory.store.transaction():
+            self._reach()
+            self.copies[key] = self.memory.read(key, principal=principal, decision=decision, now=now)
 
     def read(self, key: str, *, principal: str, decision: Record, now: str) -> bytes:
-        if key not in self.copies:
-            raise ContractError("unknown_item")
-        if not self.connected:
-            raise ContractError("authority_unreachable")
-        with self.memory.using(key, principal=principal, decision=decision, now=now):
-            return self.copies[key]
+        with self.memory.store.transaction():
+            if key not in self.copies:
+                raise ContractError("unknown_item")
+            if not self.connected:
+                raise ContractError("authority_unreachable")
+            with self.memory.using(key, principal=principal, decision=decision, now=now):
+                return self.memory._verified_content(key, self.copies[key])
 
     def reconnect(self) -> int:
         """Forget first, then serve."""
-        removed = self._drop(self.memory.dead)
-        self.connected = True
-        return removed
+        with self.memory.store.transaction():
+            if self.memory.store.stopped or self.memory.store.epoch != self.memory.ledger.epoch:
+                raise ContractError("authority_unreachable")
+            removed = self._drop(self.memory.dead)
+            self.connected = True
+            return removed
 
     def _reach(self) -> None:
         if not self.connected:
