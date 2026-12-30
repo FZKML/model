@@ -139,3 +139,27 @@ Declared hardware requirements describe the build. Host measurements,
 license and dependency approval, and authorization still require their
 respective owners. Converted models need separate manifests for their
 new weights and base provenance.
+
+### Recorded local runtime lifecycle (#162)
+
+`runtime_replay.run_recording` takes the existing sealed pilot preflight
+and engine lock, plus typed fixture replies for startup, warmup, count,
+stream chunks, termination, and teardown. It checks the same model,
+tokenizer, template, runtime and request during counting and generation.
+It records synthetic stage durations, token usage, cost and teardown
+evidence. The request input is an opaque digest. Reply text stays out of
+the result. There is no endpoint, executable path, provider callback or
+live transport in this interface.
+
+The capability table distinguishes llama.cpp GGUF and vLLM/PyTorch
+safetensors plans from an ONNX route, which still needs a supported
+manifest format, and a Rust GGUF candidate, which still needs an exact
+implementation lock. Platform entries describe candidate requirements.
+Pinning an engine and rehearsing its lifecycle grants no runtime approval.
+
+Preflight accepts an exact build profile pin and live intake evidence for
+the storage identities. It pins the resulting build profile and custody
+records and limits the preflight expiry to the earliest applicable decision.
+Supplying partial custody leaves the acquisition check unresolved, even for
+a synthetic fixture. Non-synthetic preflight requires a build profile and
+still requires the independent host and activation decisions.
