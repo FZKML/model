@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$id": "https://github.com/FZKML/model/schemas/observer/case-1.1.0.json",
+  "title": "Privacy case with declared sensitivity scope, version 1.1.0",
+  "description": "Binds a synthetic integer L1 sum sensitivity check to the existing mechanism and transcript.",
+  "required": [
+    "schema_version",
+    "source",
+    "observers",
+    "items",
+    "views",
+    "claim",
+    "rounds",
+    "reservations",
+    "releases",
+    "observations",
+    "limitations",
+    "sensitivity_scope"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "source": {
+      "$ref": "case-1.0.0.json#/properties/source"
+    },
+    "observers": {
+      "$ref": "case-1.0.0.json#/properties/observers"
+    },
+    "items": {
+      "$ref": "case-1.0.0.json#/properties/items"
+    },
+    "views": {
+      "$ref": "case-1.0.0.json#/properties/views"
+    },
+    "claim": {
+      "$ref": "case-1.0.0.json#/properties/claim"
+    },
+    "rounds": {
+      "$ref": "case-1.0.0.json#/properties/rounds"
+    },
+    "reservations": {
+      "$ref": "case-1.0.0.json#/properties/reservations"
+    },
+    "releases": {
+      "$ref": "case-1.0.0.json#/properties/releases"
+    },
+    "observations": {
+      "$ref": "case-1.0.0.json#/properties/observations"
+    },
+    "limitations": {
+      "$ref": "case-1.0.0.json#/properties/limitations"
+    },
+    "sensitivity_scope": {
+      "const": "synthetic_l1_clipped_integer_sum",
+      "description": "Each contribution lies in the L1 ball around zero. The mechanism releases a noisy sum without amplification or averaging."
+    }
+  }
+}
