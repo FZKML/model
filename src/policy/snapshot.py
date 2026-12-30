@@ -24,12 +24,15 @@ class VerifiedReader(Reader):
         self.inner = reader
         self.seen: OrderedDict[bytes, Record] = OrderedDict()
         self.size = 0
+        self.hits = self.misses = 0
 
     def load(self, data: bytes) -> Record:
         record = self.seen.get(data)
         if record is not None:
+            self.hits += 1
             self.seen.move_to_end(data)
             return record
+        self.misses += 1
         record = self.inner.load(data)
         self.seen[data] = record
         self.size += len(data)

@@ -33,12 +33,14 @@ python3 -m repo_index cache clear facts.db
 
 From code, `repo_index.cache.PersistentCache(path, access=…, allowed=…)` replaces `FactCache`. `allowed` is asked for each
 file before it is read from the cache and again before it is written, so a caller can connect it to #9.
+A hit still verifies the source blob. An authorized hit skips extraction and uses the same linker.
 
 - **What is stored:** facts per file, keyed by repository, access scope, path, blob, and a digest of the
   extractor's own code and Python version. A changed extractor finds nothing old.
 - **Build selection is not in the key.** Facts do not depend on features or `cfg`. Those are applied when
   the graph is linked, and it is linked again every time. So a feature switch extracts nothing.
-- **Damage:** each row has a digest over key and body. A wrong one is deleted and extracted again. If the
+- **Damage:** each row has a digest over key and body. A bad digest, unreadable compressed data or
+  invalid fact wrapper causes re-extraction. Very large fact representations are left out. If the
   file itself is broken, the build goes on without it and says `unavailable`. `clear` then removes it.
 - **Interrupted writes:** rows are published in whole transactions. A killed process loses its last batch.
 - **Size:** 256 MB unless set otherwise. The rows used longest ago go first. The journal can briefly need

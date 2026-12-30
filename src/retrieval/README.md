@@ -219,3 +219,7 @@ shown. The old code could still put it in that one pack, and only refused the ex
 - An edge between two readable passages may have been resolved with the help of an unreadable one.
 - Response time is not hidden.
 - Packs can be exported only by the service that made them, and not after a restart.
+
+`Limits.traces` caps the number of governance traces retained in memory. A cap of
+zero retains none. Pack and trace subject numbers continue to advance after eviction.
+`kept()` reports ranking hits, misses and retained trace count for local measurement.

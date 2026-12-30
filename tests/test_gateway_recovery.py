@@ -226,7 +226,7 @@ class KilledTest(RecoveryCase):
         # Too early: it could still be running.
         early = world.recovery().recover(T1)
         self.assertEqual((len(early.ended), len(early.waiting)), (0, int(reached in OPEN)))
-        first = world.recovery().recover(AFTER)
+        first = world.recovery().recover(AFTER, stopped=True)
         self.assertEqual((len(first.ended), first.waiting, first.failed), (int(reached in OPEN), (), {}))
         stored = world.dump()
         world.restart()
@@ -486,12 +486,31 @@ class ReconcileTest(RecoveryCase):
         result = world.go(request, decision)
         self.assertEqual((result.reason, world.contacts()), ("attempt_superseded", ["count"]))
 
+    def test_an_expired_call_holds_the_executor_until_a_confirmed_stop(self) -> None:
+        world = self.world
+        request, decision, name = self.cut_off()
+        contacts = world.contacts()
+        recovery = world.recovery()
+        overdue = recovery.recover(AFTER)
+        self.assertEqual(overdue.waiting, (name,))
+        self.assertEqual(overdue.ended[0]["payload"]["state"], "INDETERMINATE")
+        self.assertFalse(overdue.ended[0]["payload"]["provider_stopped"])
+        self.assertTrue(world.broker.unsettled(decision["envelope"]["digest"]))
+        self.assertEqual(recovery.recover(AFTER).waiting, (name,))
+        self.assertEqual(self.held()["state"], "OPEN")
+        self.assertEqual(world.go(request, world.permit(request)).reason, "unresolved_attempt")
+        self.assertEqual(recovery.recover(AFTER, stopped=True).waiting, ())
+        self.assertIsNone(self.settlement(decision)["used"])
+        self.assertEqual(self.held()["state"], "OPEN")
+        self.assertEqual(world.contacts(), contacts)
+        self.assertEqual(recovery.recover(AFTER).ended, ())
+
     def test_an_explicit_reconciliation(self) -> None:
         world = self.world
         request, _, name = self.cut_off()
         recovery = world.recovery()
         self.assertEqual(self.code(lambda: recovery.reconcile(name, self.USAGE, digest("e"), T1)), "unresolved_attempt")
-        recovery.recover(AFTER)
+        recovery.recover(AFTER, stopped=True)
         self.assertEqual((self.held()["state"], self.held()["charged"]), ("OPEN", 5000))
         head = recovery.reconcile(name, self.USAGE, digest("e"), AFTER)
         self.assertEqual((head["payload"]["state"], head["payload"]["settled_by"]), ("SETTLED", "reconciliation"))
@@ -517,7 +536,7 @@ class ReconcileTest(RecoveryCase):
     def test_a_hold_that_somebody_else_settled(self) -> None:
         world = self.world
         _, _, name = self.cut_off()
-        world.recovery().recover(AFTER)
+        world.recovery().recover(AFTER, stopped=True)
         run = self.held()["run"]
         world.budget.settle(run, 1, 7, AFTER)
         self.assertEqual(
@@ -527,7 +546,7 @@ class ReconcileTest(RecoveryCase):
     def test_without_the_budget_nothing_is_released(self) -> None:
         world = self.world
         _, _, name = self.cut_off()
-        world.recovery().recover(AFTER)
+        world.recovery().recover(AFTER, stopped=True)
         without = Recovery(world.gateway(provider=Watched(world)))
         self.assertEqual(self.code(lambda: without.reconcile(name, self.USAGE, digest("e"), AFTER)), "budget_unavailable")
         self.assertEqual(self.held()["state"], "OPEN")

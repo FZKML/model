@@ -11,7 +11,7 @@ from typing import Any
 from fzkml_common import ContractError, canonical, sha256
 
 from .manifests import adapter_problems, items_digest, study_digest
-from .split import Item, alike, invalidated
+from .split import Item, alike, compile_split, invalidated
 from .study import gaps
 
 BASELINE = "frozen_baseline"
@@ -55,8 +55,35 @@ class Lifecycle:
         self._items[items_digest(items)] = {item["id"]: item for item in items}
 
     def _add_split(self, split: Mapping[str, Any]) -> None:
-        self._standing(split["items_sha256"], self._items)
-        self._splits[split["items_sha256"]] = split
+        identifier = split["items_sha256"]
+        items = self._standing(identifier, self._items)
+        existing = self._splits.get(identifier)
+        if existing is not None:
+            if split != existing:
+                raise ContractError("split_already_pinned")
+            return
+        expected = compile_split(
+            items.values(), exposed=(), cutoff=split["cutoff"], now=split["decided_at"], until=split["until"], seed=split["seed"],
+        )
+        expected_exclusions = {row["id"]: set(row["reasons"]) for row in expected["excluded"]}
+        exclusions = {row["id"]: set(row["reasons"]) for row in split["excluded"]}
+        assigned = [name for part in ("train", "validation", "test") for name in split[part]]
+        unexplained_exclusion = any(
+            not reasons or reasons - expected_exclusions.get(name, set()) - {"exposed_task"}
+            for name, reasons in exclusions.items()
+        )
+        if (
+            split["custody_check"] != "NOT_OBTAINED"
+            or len(exclusions) != len(split["excluded"])
+            or len(set(assigned)) != len(assigned)
+            or set(assigned) & exclusions.keys()
+            or set(assigned) | exclusions.keys() != items.keys()
+            or any(set(split[part]) - set(expected[part]) for part in ("train", "validation", "test"))
+            or any(not reasons <= exclusions.get(name, set()) for name, reasons in expected_exclusions.items())
+            or unexplained_exclusion
+        ):
+            raise ContractError("split_assignment_invalid")
+        self._splits[identifier] = split
 
     def _add_study(self, study: Mapping[str, Any]) -> None:
         split = self._standing(study["split"], self._splits)

@@ -2,12 +2,14 @@
 
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from copy import copy, deepcopy
 from dataclasses import dataclass
 from datetime import timedelta
 from itertools import islice
 from typing import Any
 
-from fzkml_common import ContractError, Ledger, Record, parse_time, reference, seal, verify
+from fzkml_common import ContractError, Ledger, Record, canonical, parse_time, reference, seal, verify
+from fzkml_common.envelope import DEFAULT_READER
 from source_identity import Registry
 from trust_boundary import Authority, GovernanceStore
 
@@ -55,6 +57,7 @@ class RightsEngine:
         self.authority = authority
         self.registry = Registry(store.records, store)
         self._reader = VerifiedReader(store.records.reader)
+        self._decision_reader = VerifiedReader(ledger.reader)
 
     # Grants
 
@@ -158,14 +161,12 @@ class RightsEngine:
         for the body to finish, or is seen before it starts. Keep the body short.
         """
         parse_time(now)
-        if not self._well_formed(decision):
-            raise ContractError("unknown_decision")
         with self._locked():
             stored = self._stored(decision)
             if stored is None:
                 raise ContractError("unknown_decision")
             self._require_usable(self._snapshot(), stored, principal, operation, identity, now)
-            yield stored
+            yield deepcopy(stored)
 
     def refusals(
         self, uses: Iterable[tuple[Record, str]], *, principal: str, operation: str, now: str
@@ -181,10 +182,9 @@ class RightsEngine:
         if len(asked) > MAX_BATCH:
             raise ContractError("batch_too_large")
         given = {id(decision): decision for decision, _ in asked}
-        formed = {key: decision for key, decision in given.items() if self._well_formed(decision)}
         answers: list[str | None] = []
         with self._locked():
-            known = {key: self._stored(decision) for key, decision in formed.items()}
+            known = {key: self._stored(decision) for key, decision in given.items()}
             sources = {
                 item["envelope"]["digest"]: len(item["payload"]["sources"]) for item in known.values() if item
             }
@@ -202,18 +202,22 @@ class RightsEngine:
                     answers.append(error.code)
         return answers
 
-    @staticmethod
-    def _well_formed(decision: Record) -> bool:
-        try:
-            verify(decision)
-        except ContractError:
-            return False
-        return True
-
     def _stored(self, decision: Record) -> Record | None:
-        """The ledger's own copy, if it is exactly this decision."""
-        stored = self.ledger.get(decision["envelope"]["digest"])
-        if stored is None or stored != decision or stored["envelope"]["kind"] != DECISION:
+        """Use only the current ledger's verified bytes, with exact equality to the caller's input."""
+        try:
+            digest = decision["envelope"]["digest"]
+            if not isinstance(digest, str):
+                return None
+            given = canonical(decision)
+            if self.ledger.reader is not DEFAULT_READER:
+                verify(decision)
+        except (ContractError, KeyError, TypeError):
+            return None
+        ledger = copy(self.ledger)
+        if ledger.reader is self._decision_reader.inner:
+            ledger.reader = self._decision_reader
+        stored = ledger.get(digest)
+        if stored is None or stored["envelope"]["kind"] != DECISION or canonical(stored) != given:
             return None
         return stored
 

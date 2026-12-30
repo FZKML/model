@@ -208,10 +208,15 @@ def select(
     heap = [(-score, key) for key, (score, _) in scores.items()]
     heapq.heapify(heap)
     kept: list[Chunk] = []
+    occurrences: dict[tuple[str, str], list[Chunk]] = {}
     while heap and len(kept) < limit:
         chunk = corpus.chunks[heapq.heappop(heap)[1]]
-        if not any(overlap(chunk, other) for other in kept):
-            kept.append(chunk)
+        if chunk.evidence_class != "claim":
+            nearby = occurrences.setdefault((chunk.repository, chunk.path), [])
+            if any(overlap(chunk, other) for other in nearby):
+                continue
+            nearby.append(chunk)
+        kept.append(chunk)
     return [(chunk.id, *scores[chunk.id]) for chunk in kept]
 
 

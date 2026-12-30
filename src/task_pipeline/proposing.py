@@ -13,7 +13,7 @@ from patches import Change, pull_request
 from patches.repairs import still_in
 from patches.tests_changed import touched
 
-from .pipeline import TASK, Pipeline, apply_edit, edit_digest
+from .pipeline import Pipeline, apply_edit, edit_digest
 
 PROPOSING = "pipeline.proposal"
 _OPEN = ("STARTED", "CAPTURED", "SUBMITTED")
@@ -119,22 +119,19 @@ class Proposing:
 
     def _start(self, work: Work, subject: str) -> Record:
         now = self.pipeline.runner.clock()
-        self.records.require_current(work.plan)
-        plan = work.plan["payload"]
-        lease = self.broker.require_live(work.lease, now)
-        if work.plan["envelope"]["kind"] != "repair.plan":
-            raise ContractError("wrong_record_kind")
-        if lease["mode"] != "write" or "propose_patch" not in lease["operations"]:
-            raise ContractError("operation_not_allowed")
-        if any(plan[name] != lease[name] for name in ("task", "repository", "base_sha")):
-            raise ContractError("plan_mismatch")
-        if self.records.find(PROPOSING, "lease", work.lease) or self.records.find(TASK, "lease", work.lease):
-            raise ContractError("lease_in_use")
-        return self._write(None, "STARTED", "started", now, subject=subject, **{
-            "plan": work.plan["envelope"]["digest"], "kind": plan["kind"], "edit": edit_digest(work.edit),
-            "lease": work.lease, "repository": lease["repository"], "base_sha": lease["base_sha"],
-            "expires_at": lease["expires_at"],
-        })
+        with self.records.transaction():
+            self.records.require_current(work.plan)
+            plan = work.plan["payload"]
+            lease = self.pipeline.claim_lease(work.lease, now, {"propose_patch"})
+            if work.plan["envelope"]["kind"] != "repair.plan":
+                raise ContractError("wrong_record_kind")
+            if any(plan[name] != lease[name] for name in ("task", "repository", "base_sha")):
+                raise ContractError("plan_mismatch")
+            return self._write(None, "STARTED", "started", now, subject=subject, **{
+                "plan": work.plan["envelope"]["digest"], "kind": plan["kind"], "edit": edit_digest(work.edit),
+                "lease": work.lease, "repository": lease["repository"], "base_sha": lease["base_sha"],
+                "expires_at": lease["expires_at"],
+            })
 
     def _propose(
         self, head: Record, work: Work, show: Callable[[Captured], Shown]

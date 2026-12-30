@@ -179,6 +179,8 @@ class Identity(CacheTest):
 
         self.refused("object_mismatch", build, Lying(CORE, FILES), None, self.cache())
         self.assertEqual(self.build()["hits"], 0)
+        self.refused("object_mismatch", build, Lying(CORE, FILES), None, self.cache())
+        self.assertEqual(self.build()["hits"], 6)
 
 
 class Permission(CacheTest):
@@ -217,6 +219,17 @@ class Permission(CacheTest):
         self.assertEqual((cache.stats.extracted, cache.stats.stored), (1, 0))
         cache.reinstate(CORE, [secret])
         self.assertEqual(self.build()["stored"], 1)
+
+    def test_pending_fact_is_not_reused_after_another_connection_withdraws(self):
+        source = MemorySource(CORE, FILES)
+        entry = source.entries[0]
+        reader, reviewer = self.cache(), self.cache()
+        first = reader.get(source, entry)
+        self.assertEqual(len(reader._pending), 1)
+        reviewer.withdraw(CORE, [entry.oid])
+        self.assertEqual(reader.get(source, entry), first)
+        reader.flush()
+        self.assertEqual((reader.stats.hits, reader.stats.extracted, reader.stats.stored), (0, 2, 0))
 
     def test_withdrawn_bytes_are_overwritten(self):
         body = b"canary-" + os.urandom(3000)
@@ -272,6 +285,17 @@ class Damage(CacheTest):
                 self.assertEqual(counts["extracted"], 1 if name == "key" else 6)
                 self.assertEqual(counts["damaged"], 0 if name == "key" else 6)
                 self.assertEqual(self.build()["extracted"], 0)
+
+    def test_well_digested_but_unreadable_fact_is_recomputed(self):
+        self.build()
+        with sqlite3.connect(self.path) as db:
+            [key] = db.execute("SELECT key FROM facts_1 ORDER BY key LIMIT 1").fetchone()
+        body = b"not a zlib stream"
+        self.change("UPDATE facts_1 SET body = ?, digest = ? WHERE key = ?",
+                    body, PersistentCache._digest(key, body), key)
+        counts = self.build()
+        self.assertEqual((counts["damaged"], counts["hits"], counts["extracted"]), (1, 5, 1))
+        self.assertEqual(self.build()["extracted"], 0)
 
     def test_two_rows_that_changed_places(self):
         self.build()

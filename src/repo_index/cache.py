@@ -27,6 +27,7 @@ APPLICATION = 0x465A5243  # "FZRC", in the file header. Says that the file is ou
 MAX_BYTES = 256 * 1024 * 1024
 MIN_BYTES = 1024 * 1024
 _BATCH = 256
+_MAX_FACT_BYTES = 16 * 1024 * 1024
 # What a row costs beyond its body: keys, digests, the indexes and page ends.
 _OVERHEAD = 500
 _EVERYTHING = "*"
@@ -205,40 +206,64 @@ class PersistentCache(FactCache):
     def get(self, source: Source, entry: Entry) -> dict:
         may = self.allowed(source.repo_id, entry)
         self.stats.not_allowed += not may
-        key = self._key(source.repo_id, entry)
-        if may and (body := self._load(key)) is not None:
-            self.stats.hits += 1
-            return json.loads(zlib.decompress(body))
-        self.stats.misses += 1
         content = source.blob(entry.oid)
         if object_id("blob", content) != entry.oid:
             raise ContractError("object_mismatch", "blob")
+        key = self._key(source.repo_id, entry)
+        if may and (row := self._load(key)) is not None:
+            self.stats.hits += 1
+            return row
+        self.stats.misses += 1
         row = facts.extract(entry.path, content)
         self.stats.extracted += 1
         self.extracted.append(entry.path)
         # An extractor error can come from this process, such as its stack depth. It is no fact.
         if may and self._db and not str(row["skipped"]).startswith("extractor-error"):
-            text = json.dumps(row, separators=(",", ":"))
-            self._pending[key] = source.repo_id, entry, zlib.compress(text.encode(), 1)
-            if len(self._pending) >= _BATCH:
-                self.flush()
+            data = json.dumps(row, separators=(",", ":")).encode()
+            if len(data) <= _MAX_FACT_BYTES:
+                self._pending[key] = source.repo_id, entry, zlib.compress(data, 1)
+                if len(self._pending) >= _BATCH:
+                    self.flush()
         return row
 
-    def _load(self, key: str) -> bytes | None:
-        if key in self._pending:
-            return self._pending[key][2]
+    @staticmethod
+    def _decode(body: bytes) -> dict | None:
+        try:
+            stream = zlib.decompressobj()
+            decoded = stream.decompress(body, _MAX_FACT_BYTES + 1)
+            if len(decoded) > _MAX_FACT_BYTES or not stream.eof or stream.unused_data:
+                return None
+            row = json.loads(decoded)
+        except (zlib.error, ValueError, RecursionError):
+            return None
+        if (isinstance(row, dict) and row.keys() == {"class", "skipped", "data"}
+                and isinstance(row["class"], str)
+                and (row["skipped"] is None or isinstance(row["skipped"], str))
+                and (row["data"] is None or isinstance(row["data"], dict))):
+            return row
+        return None
+
+    def _load(self, key: str) -> dict | None:
         if self._db is None:
             return None
         try:
-            found = self._db.execute(
-                "SELECT body, digest FROM facts_1 WHERE key = ?", (key,)).fetchone()
+            if pending := self._pending.get(key):
+                repository, entry, body = pending
+                gone = self._db.execute(
+                    "SELECT 1 FROM withdrawn_1 WHERE repository = ? AND oid IN (?, ?)",
+                    (repository, entry.oid, _EVERYTHING),
+                ).fetchone()
+                if gone:
+                    self._pending.pop(key, None)
+                    return None
+                return self._decode(body)
+            found = self._db.execute("SELECT body, digest FROM facts_1 WHERE key = ?", (key,)).fetchone()
             if found is None:
                 return None
             body, digest = found
-            # Damage can also turn the bytes into text or a number.
-            if isinstance(body, bytes) and digest == self._digest(key, body):
+            if isinstance(body, bytes) and digest == self._digest(key, body) and (row := self._decode(body)) is not None:
                 self._used.add(key)
-                return bytes(body)
+                return row
             self.stats.damaged += 1
             self._db.execute("DELETE FROM facts_1 WHERE key = ? AND digest = ?", (key, digest))
         except STORAGE:

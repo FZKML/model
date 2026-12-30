@@ -64,24 +64,21 @@ class Pipeline:
         image = self.runner.check_image(task.image, now)
         job = worker_job(task.request, image["digest"])
         subject = self._subject(task)
-        known = self.records.head(TASK, subject)
-        if known:
-            return known, job
-        lease = self.broker.require_live(task.lease, now)
-        if lease["mode"] != "write" or not set(lease["operations"]) >= _NEEDS:
-            raise ContractError("operation_not_allowed")
-        if any(self.records.find(kind, "lease", task.lease) for kind in (TASK, "pipeline.proposal")):
-            raise ContractError("lease_in_use")
-        source = task.request["payload"]["source"]
-        # The plan asks for a real boundary. What the worker will report is the one this runner has.
-        settings = {**plan(job, image), "boundary": self.runner.backend.boundary}
-        record = self._write(None, "REQUESTED", "requested", now, subject=subject, **{
-            "request": task.request["envelope"]["digest"], "edit": edit_digest(task.edit),
-            "source": {"identity": source["identity"], "digest": source["digest"]},
-            "job": job["envelope"]["digest"], "image": image["digest"], "settings": settings_digest(settings),
-            "lease": task.lease, "repository": lease["repository"], "base_sha": lease["base_sha"],
-            "expires_at": lease["expires_at"],
-        })
+        with self.records.transaction():
+            known = self.records.head(TASK, subject)
+            if known:
+                return known, job
+            lease = self.claim_lease(task.lease, now, _NEEDS)
+            source = task.request["payload"]["source"]
+            # The plan asks for a real boundary. What the worker will report is the one this runner has.
+            settings = {**plan(job, image), "boundary": self.runner.backend.boundary}
+            record = self._write(None, "REQUESTED", "requested", now, subject=subject, **{
+                "request": task.request["envelope"]["digest"], "edit": edit_digest(task.edit),
+                "source": {"identity": source["identity"], "digest": source["digest"]},
+                "job": job["envelope"]["digest"], "image": image["digest"], "settings": settings_digest(settings),
+                "lease": task.lease, "repository": lease["repository"], "base_sha": lease["base_sha"],
+                "expires_at": lease["expires_at"],
+            })
         return record, job
 
     def grant(self, task: Task, decision: Record) -> Record:
@@ -215,6 +212,17 @@ class Pipeline:
     def only_mock(self) -> None:
         if self.runner.backend.boundary != "mock":
             raise ContractError("execution_disabled")
+
+    def claim_lease(self, lease_id: str, now: str, operations: set[str]) -> dict[str, Any]:
+        """Check eligibility and exclusivity inside the transaction that records the task's claim."""
+        if not self.records.db.in_transaction:
+            raise ContractError("writer_transaction_required")
+        lease = self.broker.require_live(lease_id, now)
+        if lease["mode"] != "write" or not set(lease["operations"]) >= operations:
+            raise ContractError("operation_not_allowed")
+        if any(self.records.find(kind, "lease", lease_id) for kind in (TASK, "pipeline.proposal")):
+            raise ContractError("lease_in_use")
+        return lease
 
     def clean_up(self) -> None:
         """Destroy workers and copies that an interruption left behind."""

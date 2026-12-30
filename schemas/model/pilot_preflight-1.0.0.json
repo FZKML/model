@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/pilot_preflight-1.0.0.json",
+  "title": "Offline local model pilot preflight, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "route", "status", "synthetic", "authorizes_run", "checks", "identity_digest", "engine_digest", "expires_at"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "route": {"enum": ["generalist", "coding"]},
+    "status": {"enum": ["UNASSESSED", "DENIED", "REHEARSAL_ONLY"]},
+    "synthetic": {"type": "boolean"},
+    "authorizes_run": {"const": false},
+    "checks": {
+      "type": "object",
+      "required": ["acquisition", "capacity", "host", "license", "manifest", "qualification", "rights", "runtime"],
+      "additionalProperties": false,
+      "properties": {
+        "acquisition": {"$ref": "#/$defs/check"},
+        "capacity": {"$ref": "#/$defs/check"},
+        "host": {"$ref": "#/$defs/check"},
+        "license": {"$ref": "#/$defs/check"},
+        "lifetime": {"$ref": "#/$defs/check"},
+        "manifest": {"$ref": "#/$defs/check"},
+        "qualification": {"$ref": "#/$defs/check"},
+        "rights": {"$ref": "#/$defs/check"},
+        "runtime": {"$ref": "#/$defs/check"}
+      }
+    },
+    "identity_digest": {"anyOf": [{"type": "null"}, {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}]},
+    "engine_digest": {"anyOf": [{"type": "null"}, {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}]},
+    "expires_at": {"anyOf": [{"type": "null"}, {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"}]}
+  },
+  "if": {"properties": {"status": {"const": "REHEARSAL_ONLY"}}},
+  "then": {
+    "properties": {
+      "synthetic": {"const": true},
+      "identity_digest": {"type": "string"},
+      "engine_digest": {"type": "string"},
+      "expires_at": {"type": "string"}
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason"],
+      "properties": {
+        "status": {"enum": ["CHECKED", "UNASSESSED", "DENIED"]},
+        "reason": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}
+      }
+    }
+  }
+}

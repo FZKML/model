@@ -83,6 +83,18 @@ class Lookup(ContractTest):
         # Fields without an index still work.
         self.assertEqual(self.ledger.find(GRANT, "status", "withdrawn"), [withdrawn])
 
+    def test_a_live_reader_rechecks_grant_history_after_another_connection_writes(self) -> None:
+        file = self.world.source()
+        identity = subject(file)
+        permit = self.world.grant(file)
+        reader = Ledger(self.path)
+        self.addCleanup(reader.close)
+        self.assertEqual(reader.find(GRANT, "identity", identity), [permit])
+        withdrawn = self.world.withdraw(file, permit)
+        later = self.world.grant(file, "unrelated-history")
+        self.assertEqual(reader.find(GRANT, "identity", identity), [permit, withdrawn, later])
+        self.assertEqual(reader.find(GRANT, "identity", identity), scan(reader, GRANT, "identity", identity))
+
     def test_plans(self) -> None:
         self.fill()
         for field, (name, _) in _INDEXED.items():

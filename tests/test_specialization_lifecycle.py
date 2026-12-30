@@ -1,9 +1,10 @@
 """Items, splits, studies and adapters through a withdrawal, on invented records (#171)."""
 
+from fzkml_common import seal, verify
 from specialization_support import CUTOFF, LATE, NOW, UNTIL, arm, digest, item, study, text
-from support import ContractTest
+from support import ACTOR, NOW as SEALED, ContractTest
 
-from specialization_plan import Lifecycle, adapter_manifest, adapter_problems, compile_split, lineage
+from specialization_plan import Lifecycle, adapter_manifest, adapter_problems, assignment_digest, compile_split, gaps, lineage
 from specialization_plan.split import sketch
 
 USED = {"device_hours": 1, "memory_bytes": 1, "storage_bytes": 1, "cost_micros": 1}
@@ -239,3 +240,63 @@ class Order(ContractTest):
 
     def test_a_sketch_alone_recognizes_a_copy(self):
         self.assertEqual(sketch(text("early-0")), item("early-0")["sketch"])
+
+
+class MatchedComparison(ContractTest):
+    def setUp(self):
+        self.items = many()
+        self.parts = split(self.items)
+        self.plan = plan(self.parts, schema_version="1.1.0", split_assignment=assignment_digest(self.parts))
+        self.ledger = Lifecycle.replay([event("items", self.items)])
+
+    def test_exact_split_binds_the_study_and_adapter(self):
+        changed = {**self.parts, "seed": 2}
+        self.assertIn("split_assignment_mismatch", gaps(self.plan, changed))
+        made = adapter("adapter:bound", self.items, self.parts, self.plan)
+        self.assertEqual(adapter_problems(made, self.plan, changed, self.items), ["split_assignment_mismatch"])
+        self.assertEqual(adapter_problems(made, self.plan, self.parts, self.items), [])
+
+    def test_versioned_plan_seals_and_requires_a_pin_to_replay(self):
+        record = seal(
+            kind="specialization.study", subject_id="synthetic:matched-study", purpose="evidence",
+            actor=ACTOR, policy_epoch=0, created_at=SEALED, payload={**self.plan, "gaps": gaps(self.plan, self.parts)},
+        )
+        verify(record)
+        missing = {key: value for key, value in self.plan.items() if key != "split_assignment"}
+        self.assertIn("split_assignment_missing", gaps(missing, self.parts))
+        historical = {**missing, "schema_version": "1.0.0"}
+        self.assertNotIn("split_assignment_missing", gaps(historical, self.parts))
+
+    def test_existing_split_cannot_be_substituted(self):
+        self.ledger.apply(event("split", self.parts))
+        self.ledger.apply(event("study", self.plan))
+        another = compile_split(self.items, exposed=[], cutoff=CUTOFF, now=NOW, until=UNTIL, seed=2)
+        head = self.ledger.head
+        self.refused("split_already_pinned", self.ledger.apply, event("split", another))
+        self.assertEqual(self.ledger.head, head)
+        self.ledger.apply(event("adapter", adapter("adapter:bound", self.items, self.parts, self.plan)))
+
+    def test_tampered_held_out_assignment_cannot_be_registered(self):
+        held = self.parts["test"][0]
+        changed = {**self.parts, "train": [*self.parts["train"], held], "test": self.parts["test"][1:]}
+        self.refused("split_assignment_invalid", self.ledger.apply, event("split", changed))
+
+    def test_external_exposure_can_exclude_an_item_but_never_move_it(self):
+        exposed = self.parts["train"][0]
+        private = next(row["sketch"] for row in self.items if row["id"] == exposed)
+        another = compile_split(self.items, exposed=[private], cutoff=CUTOFF, now=NOW, until=UNTIL, seed=1)
+        self.assertIn({"id": exposed, "reasons": ["exposed_task"]}, another["excluded"])
+        self.ledger.apply(event("split", another))
+
+    def test_matched_dependencies_and_unique_settings(self):
+        duplicate = [{"name": "learning_rate", "value": "0.001"}, {"name": "learning_rate", "value": "0.002"}]
+        changed = {
+            **self.plan, "arms": [
+                arm("baseline"), arm("retrieval", tokenizer=digest("other tokenizer")),
+                arm("lora", runtime=digest("other runtime"), hyperparameters=duplicate),
+            ],
+            "metrics": [*self.plan["metrics"], {**self.plan["metrics"][0], "margin": "0.10"}],
+        }
+        self.assertTrue({
+            "arms_differ_in_tokenizer", "arms_differ_in_runtime", "hyperparameter_repeated:lora", "metric_repeated",
+        } <= set(gaps(changed, self.parts)))

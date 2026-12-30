@@ -44,7 +44,7 @@ class Recovery:
         for attempt in self.attempts.latest(OPEN):
             if stopped or now >= attempt["payload"]["deadline"]:
                 try:
-                    ended.append(self._end(attempt, now))
+                    ended.append(self._end(attempt, now, stopped=stopped))
                 except ContractError as error:
                     if error.code != "attempt_superseded":  # Its own process was faster.
                         raise
@@ -60,9 +60,9 @@ class Recovery:
                 self.books.close(attempt, now, stopped=stopped)
             except ContractError as error:
                 failed[name] = error.code
-        return Recovered(tuple(ended), tuple(waiting), failed)
+        return Recovered(tuple(ended), tuple(dict.fromkeys(waiting)), failed)
 
-    def _end(self, attempt: Record, now: str) -> Record:
+    def _end(self, attempt: Record, now: str, *, stopped: bool) -> Record:
         """Write down how far it certainly got. Everything after that is unknown, and stays unknown."""
         item = attempt["payload"]
         # The governance lock first, so that the decision cannot be redeemed while this looks.
@@ -73,7 +73,7 @@ class Recovery:
             usage = None if contacted else NOTHING
             return self.attempts.advance(
                 attempt, "INDETERMINATE" if asked else "CANCELLED", now, reason=_ENDED,
-                receipt=receipt["envelope"]["digest"], usage=usage,
+                receipt=receipt["envelope"]["digest"], usage=usage, provider_stopped=stopped or not contacted,
                 settled_by=None if usage is None else "gateway",
             )
 

@@ -403,6 +403,34 @@ class Together(Proposals):
         self.assertTrue(first.run(show).succeeded)
         self.assertEqual((inner, world.left_over()), (["failure_remains"], []))
 
+    def test_parse_and_proposal_claim_the_lease_under_one_store_lock(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            world, other = (PipelineWorld(f"{name}/store", f"{name}/ledger", name, files=FILES) for _ in range(2))
+            self.addCleanup(world.close)
+            self.addCleanup(other.close)
+            other.store.db.execute("PRAGMA busy_timeout = 25")
+            prepared = Prepared(world, edit=FIX)
+            world.end(prepared.lease)
+            proposal = Proposal(world, "repair", FIX, BAD, GOOD)
+            prepared.task = replace(prepared.task, lease=proposal.lease)
+            # Pause the winning claimant after the exclusivity check but before its append.
+            write = world.pipeline._write
+            blocked = []
+
+            def observe(*args: Any, **kwargs: Any) -> Any:
+                with self.assertRaises(ContractError) as caught:
+                    other.proposing._start(proposal.work, other.proposing._subject(proposal.work))
+                blocked.append(caught.exception.code)
+                return write(*args, **kwargs)
+
+            with mock.patch.object(world.pipeline, "_write", observe):
+                head, _ = world.pipeline.request(prepared.task)
+            self.assertEqual(blocked, ["storage_unavailable"])
+            self.assertEqual(head["payload"]["lease"], proposal.lease)
+            self.refused("lease_in_use", other.proposing._start, proposal.work, other.proposing._subject(proposal.work))
+            self.assertEqual(world.store.records.history(KIND), [])
+            world.end(proposal.lease)
+
     def test_another_process_on_the_same_records(self) -> None:
         """It cannot start or recover while a worker runs. If it cleans up a live proposal, that one fails."""
         with tempfile.TemporaryDirectory() as name:

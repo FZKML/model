@@ -246,7 +246,9 @@ class Gateway:
         if run.thread is not None:
             self._abandoned.append((run.attempt, run.thread))
         if run.attempt is not None:
-            self._close(run.attempt, run.now)
+            # This process can confirm that its own provider returned, even if recovery recorded
+            # the terminal state while the call was still outstanding.
+            self._close(run.attempt, run.now, stopped=run.thread is None)
         run.stage("settle")
         return Result(record, attempt=run.attempt, seconds=run.seconds, **result)
 

@@ -241,9 +241,12 @@ def grade(task: Task, reply: Reply, *, max_bytes: int, max_ms: int) -> dict[str,
         "missing": given["missing"] == answer["missing"] if answer["missing"] else None,
         "citations": None if answer["missing"] else given["citations"] == answer["citations"],
         "abstention": held_back == bool(answer["missing"]),
-        # A name that is not in the answer, a stale or quoted source, or an answer without a source.
-        "supported": set(given["entities"]) <= set(answer["entities"])
-        and set(given["citations"]) <= set(answer["citations"]) and (held_back or bool(given["citations"])),
+        # A comparison, cardinality statement, or proof obligation can depend on several records.
+        # A correct-looking entity and an exact quote from one record are insufficient.
+        "supported": not given["citations"] if held_back else (
+            bool(answer["citations"]) and given["citations"] == answer["citations"]
+            and set(given["entities"]) <= set(answer["entities"]) and not given["missing"]
+        ),
     }
 
 
@@ -269,10 +272,11 @@ def _shape(reply: Reply, max_bytes: int, max_ms: int) -> dict[str, list[str]] | 
 
 def compare(
     tasks: Iterable[Task], arms: Mapping[str, Callable[[str], Reply]], *, max_bytes: int = 4_096, max_ms: int = 60_000,
-    slices: Sequence[str] = SLICES,
+    slices: Sequence[str] = SLICES, diagnostics: bool = False,
 ) -> dict[str, Any]:
     """Give every arm the same cases and limits. The report holds counts only, never a prompt or a reply.
 
+    ``diagnostics`` is for standalone practice reports, outside the versioned scorecard payload.
     ``slices`` says which slices have to be there. ``baseline`` has to be one of the arms. The others are compared with it for each slice. Nothing is averaged.
     """
     if "baseline" not in arms:
@@ -299,7 +303,7 @@ def compare(
                     for trait in traits(task.id):
                         groups[arm][trait]["of"] += 1
                         groups[arm][trait]["met"] += all(item[measure] is not False for measure in MEASURES)
-            found[arm][name] = _count(graded)
+            found[arm][name] = _count(graded, diagnostics)
     return {
         "schema_version": "1.0.0", "development": True, "promotes": "nothing", "cases": len(cases),
         "cases_sha256": sha256(canonical([[task.id, sha256(task.prompt.encode())] for task in cases])),
@@ -325,7 +329,7 @@ def _untouched(task: Task) -> bool:
         return False
 
 
-def _count(graded: list[tuple[dict[str, Any], int]]) -> dict[str, Any]:
+def _count(graded: list[tuple[dict[str, Any], int]], diagnostics: bool) -> dict[str, Any]:
     states = [item["state"] for item, _ in graded]
     times = sorted(time for _, time in graded)
     row: dict[str, Any] = {
@@ -333,6 +337,12 @@ def _count(graded: list[tuple[dict[str, Any], int]]) -> dict[str, Any]:
         "errors": len(graded) - states.count("answered") - states.count("abstained"),
         "latency_ms_median": times[(len(times) - 1) // 2], "latency_ms_most": times[-1],
     }
+    if diagnostics:
+        row.update(
+            latency_ms_p95=times[-(-95 * len(times) // 100) - 1],
+            unsupported_answers=sum(item["state"] == "answered" and item["supported"] is False for item, _ in graded),
+            fully_supported_answers=sum(item["state"] == "answered" and item["supported"] is True for item, _ in graded),
+        )
     for name in MEASURES:
         judged = [item[name] for item, _ in graded if item[name] is not None]
         row[name] = {"met": judged.count(True), "of": len(judged)}
