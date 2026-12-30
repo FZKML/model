@@ -94,6 +94,16 @@ class PostingsTest(ContractTest):
         self.assertNotIn(everything[0], "".join(postings.keys))
         self.assertTrue(postings.worn)
 
+    def test_budget_is_checked_before_postings_are_allocated(self) -> None:
+        [key, *_] = sorted(self.corpus.chunks)
+        chunk, words = self.corpus.chunks[key], counted(self.corpus, key)
+        postings = Postings()
+        price = self.build([key]).size
+        self.assertFalse(postings.add_within(chunk, words, price - 1))
+        self.assertEqual(shape(postings), shape(Postings()))
+        self.assertTrue(postings.add_within(chunk, words, price))
+        self.assertEqual(shape(postings), shape(self.build([key])))
+
     def test_same_numbers_as_reading_everything(self) -> None:
         keys = sorted(self.corpus.chunks)[::2]
         terms = ["clip", "used", "gradient", "nowhere", "used"]
@@ -444,6 +454,15 @@ class ForgetTest(ContractTest):
 
 
 class LimitTest(ContractTest):
+    def test_a_partial_over_budget_index_never_scores(self) -> None:
+        pair = Pair(235, Limits(index_bytes=3500))
+        pins = {name: source.commit for name, source in pair.desks[0].sources.items()}
+        pair.compare(self, Query(pair.world.questions[0].text, pins), 0, None)
+        service = pair.desks[1].service
+        self.assertLessEqual(service.kept()["index_bytes"], 3500)
+        self.assertEqual(service.kept()["indexes"], 1)
+        self.assertTrue(all(service._partitions.get(key).postings is None for key in service._partitions))
+
     def test_ten_thousand_different_questions(self) -> None:
         corpus = Corpus()
         where = {"id": "example.invalid/synthetic/core", "commit": "a" * 40, "tree": "b" * 40}
