@@ -70,21 +70,33 @@ class _View:
             if item["relation"] == "contradicts" and self._speaks(item)
         }
         for item in graph.edges:  # A failed run of the same check is a contradiction too.
-            if item["relation"] == "supports" and self._failed(item):
+            if item["relation"] == "supports" and self._failed(item, item["to"]):
                 contested.setdefault(item["to"], item)
         for item in graph.edges:  # So is a failed rerun, for all that rests on the first run.
-            if item["relation"] == "reproduces" and self._failed(item):
-                contested.setdefault(item["to"], item)
-                for rest in graph.out("supports", item["to"]):
-                    if item["to"] in self.heard and self.pinned(rest):
-                        contested.setdefault(rest["to"], item)
+            if item["relation"] != "reproduces" or item["to"] not in self.heard:
+                continue
+            original, rerun = graph.nodes[item["to"]], graph.nodes[item["from"]]
+            if original["method"] != rerun["method"] or not self._failed(item, item["to"]):
+                continue
+            contested.setdefault(item["to"], item)
+            for rest in graph.out("supports", item["to"]):
+                if self.pinned(rest) and self._failed(item, rest["to"]):
+                    contested.setdefault(rest["to"], item)
         if contested:
             self.contested = contested
             self._solve()
 
-    def _failed(self, item: Edge) -> bool:
+    def _failed(self, item: Edge, target: str) -> bool:
         source = self.graph.nodes[item["from"]]
-        return source["outcome"] == "FAIL" and item["from"] in self.heard and self.pinned(item)
+        if source["outcome"] != "FAIL" or item["from"] not in self.heard or not self.pinned(item):
+            return False
+        if not self.assumptions(source["id"]) <= self.assumptions(target):
+            return False
+        claimed = self.graph.nodes[target]["scope"]
+        # A counterexample within the stated range refutes an all-cases claim.
+        # An existence claim instead needs a failure that covers the entire range.
+        needed = "forall" if claimed["quantifier"] == "exists" else "exists"
+        return gap(source["method"], source["scope"], claimed | {"quantifier": needed}) is None
 
     def pinned(self, item: Edge) -> bool:
         nodes = self.graph.nodes
@@ -125,10 +137,12 @@ class _View:
         seen, todo = {start}, [start]
         while todo:
             current = todo.pop()
+            keep = self.graph.nodes[current]
             newer = [
                 self.graph.nodes[item["from"]]
                 for item in self.graph.into("supersedes", current)
                 if self.pinned(item) and self._gone(self.graph.nodes[item["from"]]) is None
+                and self._covers_replacement(self.graph.nodes[item["from"]], keep)
             ]
             if not newer and current != start:
                 return True
@@ -139,6 +153,15 @@ class _View:
                     seen.add(item["id"])
                     todo.append(item["id"])
         return False
+
+    def _covers_replacement(self, newer: Node, older: Node) -> bool:
+        if older["kind"] not in ("observation", "reproduction"):
+            return True
+        return (
+            newer["method"] == older["method"]
+            and gap(newer["method"], newer["scope"], older["scope"]) is None
+            and self.assumptions(newer["id"]) <= self.assumptions(older["id"])
+        )
 
     def fault(self, item: Node) -> str | None:
         gone = self._gone(item)
@@ -197,13 +220,15 @@ class _View:
             return "stale_dependency"
         if source["id"] not in self.live:
             return "dependency_not_live"
-        if source["kind"] in ("observation", "reproduction") and source["outcome"] != "PASS":
-            return "not_executed" if source["outcome"] is None else "conflicting_evidence"
+        if source["kind"] in ("observation", "reproduction") and source["outcome"] is None:
+            return "not_executed"
         short = gap(source["method"], source["scope"], target["scope"])
         if short:
             return short
         if not self.assumptions(source["id"]) <= self.assumptions(target["id"]):
             return "assumption_dropped"
+        if source["outcome"] == "FAIL":
+            return "conflicting_evidence"
         if source["kind"] == "proposition" and source["id"] not in self.held:
             return "support_not_grounded"
         return None

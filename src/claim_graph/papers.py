@@ -102,6 +102,6 @@ def load_papers(catalogue: Catalogue, read: Read, *, recorded_by: str) -> tuple[
                 f"comparison:{name}", "observation", place["commit"], digest, author=recorded_by,
                 method="analysis", outcome="FAIL", scope=of,
             ))
-            edges.append(edge("supports", seen, claim))
+            edges.append(edge("contradicts", seen, claim))
     Graph(nodes.values(), edges)  # Refuses what does not fit, before anyone adds to it.
     return list(nodes.values()), edges
