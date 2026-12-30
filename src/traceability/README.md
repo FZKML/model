@@ -53,7 +53,9 @@ digest. What the graph does not name is listed in `missing`.
 - `outdated(trace, graph)` says why a trace is no longer current: `specification_changed`,
   `fixture_changed`, `dependency_changed`, `configuration_changed`, `toolchain_changed`,
   `build_target_changed`, `verification_scope_changed`, `revision_changed`, `release_changed`.
-  Evidence for a trace counts only while the list is empty.
+  Evidence for a trace counts only while the list is empty. A bound release is part of the closure
+  even when the graph writer recorded it only as a node property. A change to that release invalidates
+  evidence about the artifact and its consumers.
 
 ### On the real repositories
 

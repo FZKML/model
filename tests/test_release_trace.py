@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from gen.machine import tampered
 from gen.release_link import NEW, OLD, OS_COMMIT, build_graph, complete, core, os_node, parts, released
 from support import NOW, ContractTest, digest, note
 from traceability import edge, impact, outdated, trace
@@ -116,6 +117,35 @@ class Outdated(ContractTest):
         self.nodes["core:crate"]["features"] = ["verify"]
         self.edges = [*kept, edge("os:image", "core:spec")]  # Nothing new, connected in another way.
         self.assertEqual(self.now(), ["dependency_changed"])
+
+    def test_release_evidence_changes_without_an_explicit_edge(self) -> None:
+        nodes, edges = released()
+        before = build_graph(nodes, edges)
+        found = trace(before, "os:image", created_at=NOW)
+        self.assertIn("os:v1", {item["id"] for item in found["payload"]["inputs"]})
+        nodes["os:v1"] = os_node("os:v1", "release", "a", status="RELEASED")
+        after = build_graph(nodes, edges)
+        self.assertEqual(outdated(found, after), ["release_changed"])
+        invalidated = impact(before, after, created_at=NOW)["payload"]["invalidated"]
+        self.assertIn("os:image", invalidated)
+        self.refused("dependency_cycle", build_graph, nodes, [*edges, edge("os:v1", "os:image")])
+
+    def test_unidentified_repository_cannot_claim_a_release(self) -> None:
+        nodes, edges = released()
+        for row in nodes.values():
+            if row["side"] == "os":
+                row["repository_id"] = None
+        self.refused("release_unbound", build_graph, nodes, edges)
+
+    def test_removed_artifact_still_checks_the_replacement_graph(self) -> None:
+        self.refused("unknown_kind", outdated, self.found, note())
+        nodes, edges = parts()
+        del nodes["os:image"]
+        edges = [item for item in edges if "os:image" not in (item["source"], item["target"])]
+        after = build_graph(nodes, edges)
+        self.assertEqual(outdated(self.found, after), ["artifact_removed"])
+        bad = tampered(after, edges=[edge("core:spec", "os:toolchain")])
+        self.refused("reverse_dependency", outdated, self.found, bad)
 
     def test_added_and_removed(self) -> None:
         self.nodes["os:config-2"] = os_node("os:config-2", "configuration", "0")

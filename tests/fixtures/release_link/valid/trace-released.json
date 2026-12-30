@@ -23,7 +23,7 @@
         "trace_only"
       ]
     },
-    "digest": "sha256:a34b1a2ff6f2c76d68f26089a02fff9a5321f6c743873817ba95927f630b34c8",
+    "digest": "sha256:3bc5b121fbd9e89e7cc80cd65ee218f9baf7194a5a6f174af672854de1aafc87",
     "inputs": [
       {
         "digest": "sha256:b0d9cefdea513d9292451d4e09094076b023038c5de1b296e6d65dcb434f1806",
@@ -38,13 +38,13 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:a46bb4b8970ddeb75d3eafeceba5674e3e8b45f94f0e84fee2d8dac485a6cb4f",
+      "digest": "sha256:10c0af9bb13aad40ac359666f3122ccbe416206ab1fcaad6476950bf31f531f3",
       "id": "trace:os:image"
     }
   },
   "payload": {
     "artifact": "os:image",
-    "closure": "sha256:306eb498a1ffd266c7180d31bdd5afe2faed289b0518918356ff46b01e09c4ac",
+    "closure": "sha256:5bd1216bacf68978d02c39c3279f61640664809096fe5bbbe77c80d4b49be0e5",
     "core_revisions": [
       "1111111111111111111111111111111111111111"
     ],
@@ -161,6 +161,17 @@
         "revision": "3333333333333333333333333333333333333333",
         "side": "os",
         "status": "MERGED"
+      },
+      {
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "features": null,
+        "id": "os:v1",
+        "kind": "release",
+        "release": null,
+        "repository_id": 2,
+        "revision": "3333333333333333333333333333333333333333",
+        "side": "os",
+        "status": "RELEASED"
       }
     ],
     "missing": [],
