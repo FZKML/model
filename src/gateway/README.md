@@ -133,10 +133,16 @@ PYTHONPATH=src python3 -m gateway ask src/gateway/examples/question.json
 
 ```bash
 PYTHONPATH=src python3 -m gateway demo
+PYTHONPATH=src python3 -m gateway demo --typed
 ```
 
 Both use the invented Core and OS of `engineering_query` and a mock that copies lines from its prompt. `ask` exits
 with 0 for an answer, 3 without one, and 2 if the file cannot be read.
+
+The typed demo exercises verified facts, literal quotations, and interpretations against the same pinned synthetic
+revisions. To replay 100 typed requests on each of two fresh desks and resolve every displayed quote against the
+fixture files, run `PYTHONPATH=src:tests python3 tests/answers_measure.py 100 --typed`. The report records agreement,
+citation resolution, support labels and p50/p95 orchestration overhead. It is an offline pipeline measurement.
 
 | Mode | What is shown |
 |---|---|
