@@ -131,3 +131,10 @@ Run `PYTHONPATH=src python3 -m trial_replay.benchmark_deadlines --arrivals 10000
 for both runs of each policy at 1, 2, 4 and 8 slots. The report includes simulated
 latency, peaks, throughput and deadline misses, plus Python CPU and process RSS.
 The scheduling rates are assumptions. This report grants no authorization.
+
+Use `cost_breakdown(replay, now=...)` or
+`python3 tests/trial_support.py bench --tasks 100 --detailed-costs` to retain
+precise terminal dispositions with the cost ledger. The original replay is
+still the default. `check_replay` verifies attempt sequence and totals, exact
+arm-summary references and reconciled review costs. The synthetic replay has
+no independent decisions, so cost per accepted result remains withheld.
