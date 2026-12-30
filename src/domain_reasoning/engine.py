@@ -112,7 +112,8 @@ def preflight(proposal: Record, desk: Desk) -> list[str]:
 
 
 def _gather(recipe: Recipe, body: dict[str, Any], evidence: dict[str, list[Record]], desk: Desk) -> list[Checked]:
-    inputs = Inputs(evidence, dict(desk.settings.get(body["family"], {})), body["target"], _ACTOR, desk.now)
+    inputs = Inputs(evidence, dict(desk.settings.get(body["family"], {})), body["target"],
+                    _ACTOR, desk.now, is_revoked=desk.is_revoked, claim=body["claim"])
     subject, revision = recipe.subject(inputs)
     if revision is None:
         raise ContractError("revision_not_stated")
