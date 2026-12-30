@@ -4,10 +4,12 @@ Records in the governance store are the only source of state. A file counts for 
 record, so a crash can leave a stray file but never an extra permission.
 """
 
+import errno
 import hashlib
 import math
 import os
 import shutil
+import stat
 import tempfile
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -16,7 +18,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import ContractError, Record, parse_time, reference, seal, sha256, verify
+from fzkml_common import ContractError, Record, parse_time, reference, seal, verify
 from policy import RightsEngine
 from trust_boundary import Gate, verify_review
 
@@ -44,6 +46,8 @@ class Acquisitions:
         self, engine: RightsEngine, gate: Gate, directory: Path,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
+        if engine.store is not gate.store or engine.ledger is not gate.ledger:
+            raise ContractError("different_store")
         self.engine = engine
         self.gate = gate
         self.ledger = engine.ledger
@@ -198,7 +202,7 @@ class Acquisitions:
         try:
             with self._rights(acquisition, ("storage",), decisions, now):
                 if self.state(acquisition) == "QUARANTINED":
-                    self._read(acquisition)
+                    self._checked_contents(acquisition, collect=False)
                 links = [reference("rights", item) for item in decisions]
                 return self._advance(acquisition, "VERIFIED", "bytes_verified", now, links)
         except ContractError as error:
@@ -212,7 +216,7 @@ class Acquisitions:
         """Record an index built elsewhere from the verified bytes."""
         with self._rights(acquisition, ("indexing",), decisions, now):
             if self.state(acquisition) == "VERIFIED":
-                self._read(acquisition)
+                self._checked_contents(acquisition, collect=False)
             links = [reference("rights", item) for item in decisions]
             return self._advance(
                 acquisition, "INDEXED", "index_recorded", now, links, index_digest=index_digest
@@ -223,7 +227,7 @@ class Acquisitions:
     ) -> Record:
         with self._rights(acquisition, ("retrieval",), decisions, now):
             if self.state(acquisition) == "INDEXED":
-                self._read(acquisition)
+                self._checked_contents(acquisition, collect=False)
             return self._reviewed(acquisition, "PUBLISHED", "publish", review, now, decisions)
 
     @contextmanager
@@ -237,7 +241,37 @@ class Acquisitions:
                 raise ContractError("not_verified")
             if state != "PUBLISHED" and operation not in ("indexing", "embedding"):
                 raise ContractError("not_published")
-            yield self._read(acquisition)
+            yield self._checked_contents(acquisition, collect=True)
+
+    def verify_custody(
+        self, acquisition: str, decision: Record, *, identity: str, artifact_digest: str, now: str,
+    ) -> Record:
+        """Return point-in-time evidence for exact verified bytes without releasing them."""
+        with self._rights(acquisition, ("storage",), [decision], now):
+            plan, head = self.plan(acquisition), self.head(acquisition)
+            data = plan["payload"]
+            if (data["identity"], data["artifact_digest"]) != (identity, artifact_digest):
+                raise ContractError("artifact_mismatch")
+            if head["payload"]["state"] not in WITH_BYTES[1:]:
+                raise ContractError("not_verified")
+            if now < head["envelope"]["created_at"]:
+                raise ContractError("time_went_backwards")
+            self._require_live(acquisition, now)
+            if any(self.store.is_revoked(item["envelope"]["digest"]) for item in (plan, head)):
+                raise ContractError("revoked")
+            self._checked_contents(acquisition, collect=False)
+            return seal(
+                kind="acquisition.custody", subject_id=acquisition, purpose="evidence",
+                actor={"id": "acquisition:lifecycle", "role": "producer"}, policy_epoch=self.store.epoch,
+                created_at=now, inputs=[reference("plan", plan), reference("transition", head), reference("storage", decision)],
+                outcome="NO_DECISION", reasons=["verified_bytes_present"],
+                invalidated_by=["bytes_changed", "rights_changed", "acquisition_changed", "expired"],
+                payload={
+                    "schema_version": "1.0.0", "authorizes_use": False, "identity": identity,
+                    "artifact_digest": artifact_digest, "size": data["size"], "state": head["payload"]["state"],
+                    "requester": data["requester"], "expires_at": min(data["expires_at"], decision["payload"]["expires_at"]),
+                },
+            )
 
     # Moving back or ending. These work while the system is stopped.
 
@@ -328,7 +362,7 @@ class Acquisitions:
             if head["payload"]["state"] not in WITH_BYTES:
                 return None
             try:
-                self._read(acquisition)
+                self._checked_contents(acquisition, collect=False)
                 return None
             except ContractError as error:
                 if error.code not in _DAMAGE:
@@ -454,16 +488,33 @@ class Acquisitions:
         self.records.append(record)
         return record
 
-    def _read(self, acquisition: str) -> bytes:
+    def _checked_contents(self, acquisition: str, *, collect: bool) -> bytes:
         plan = self.plan(acquisition)["payload"]
+        remaining = plan["size"]
+        digest = hashlib.sha256()
+        content = bytearray() if collect else None
         try:
-            with self._path(acquisition).open("rb") as stored:
-                content = stored.read(plan["size"] + 1)
-        except (FileNotFoundError, IsADirectoryError):
-            raise ContractError("bytes_missing") from None
-        if len(content) != plan["size"] or sha256(content) != plan["artifact_digest"]:
-            raise ContractError("artifact_mismatch")
-        return content
+            fd = os.open(self._path(acquisition), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as stored:
+                mode = os.fstat(stored.fileno())
+                if not stat.S_ISREG(mode.st_mode) or mode.st_nlink != 1:
+                    raise ContractError("bytes_missing")
+                if mode.st_size != remaining:
+                    raise ContractError("artifact_mismatch")
+                while remaining:
+                    chunk = stored.read(min(remaining, 1 << 20))
+                    if not chunk:
+                        raise ContractError("artifact_mismatch")
+                    digest.update(chunk)
+                    remaining -= len(chunk)
+                    if content is not None:
+                        content.extend(chunk)
+                if stored.read(1) or "sha256:" + digest.hexdigest() != plan["artifact_digest"]:
+                    raise ContractError("artifact_mismatch")
+        except OSError as error:
+            code = "bytes_missing" if error.errno in (errno.ENOENT, errno.ELOOP, errno.EISDIR) else "bytes_unavailable"
+            raise ContractError(code) from None
+        return bytes(content) if content is not None else b""
 
     def _discard(self, acquisition: str) -> None:
         """Remove bytes once the records say there should be none."""
