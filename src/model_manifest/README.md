@@ -169,7 +169,8 @@ a synthetic fixture. Non-synthetic preflight requires a build profile and
 still requires the independent host and activation decisions.
 
 The rehearsal lock binds explicit maximum cost, wall time and output tokens.
-Preflight records missing ceilings as `UNASSESSED`. The scripted runner
+Material-backed preflight uses schema 1.1.0 and records missing ceilings as
+`UNASSESSED`. Nomination-only reports keep schema 1.0.0. The scripted runner
 accepts narrower workload requests and refuses higher limits before startup.
 Older records remain readable. The lock and ceilings convey no runtime
 authorization.

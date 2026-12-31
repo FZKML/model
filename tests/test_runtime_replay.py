@@ -134,6 +134,7 @@ class RuntimeReplay(ContractTest):
         missing = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=cleared)["payload"]
         self.assertEqual(missing["checks"]["budget"], {"status": "UNASSESSED", "reason": "budget_unassessed"})
         self.assertEqual(missing["status"], "UNASSESSED")
+        self.assertEqual(missing["schema_version"], "1.1.0")
         caps = self.engine.budget
         invalid = replace(self.material, engine=replace(self.engine, budget=replace(caps, max_cost_micros=True)))
         check = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=invalid)["payload"]

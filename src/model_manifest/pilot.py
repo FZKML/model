@@ -316,7 +316,7 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
         inputs=pins, outcome="NO_DECISION", reasons=["offline_preflight"],
         invalidated_by=["candidate_changed", "runtime_changed", "host_changed", "rights_changed", "expired"],
         payload={
-            "schema_version": "1.0.0", "route": route, "status": state, "synthetic": synthetic,
+            "schema_version": "1.1.0" if material is not None else "1.0.0", "route": route, "status": state, "synthetic": synthetic,
             "authorizes_run": False, "checks": checks, "identity_digest": identity_digest,
             "engine_digest": lock_digest, "expires_at": expires_at,
         },

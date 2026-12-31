@@ -17,7 +17,6 @@
       "additionalProperties": false,
       "properties": {
         "acquisition": {"$ref": "#/$defs/check"},
-        "budget": {"$ref": "#/$defs/check"},
         "capacity": {"$ref": "#/$defs/check"},
         "host": {"$ref": "#/$defs/check"},
         "license": {"$ref": "#/$defs/check"},
