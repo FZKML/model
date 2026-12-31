@@ -124,13 +124,13 @@ class PostingsTest(ContractTest):
 
 
 class Pair:
-    """The same world twice. One is searched as before, the other with the index."""
+    """Run the same live boundaries with a scan and with the permission-scoped index."""
 
     def __init__(self, seed: int, limits: Limits) -> None:
         self.world = World(40, seed)
         self.desks = [Desk(self.world, "r1"), Desk(self.world, "r1")]
         old, new = self.desks
-        old.service = oracle.OldService(old.corpus, old.service.refs, ACTOR)
+        old.service = Service(old.corpus, old.service.refs, ACTOR, limits=limits, indexed=False)
         new.service = Service(new.corpus, new.service.refs, ACTOR, limits=limits)
         known = sorted(old.access.allowed)
         self.readers = [[desk.access, Grants(known[::2]), Grants(known[1::3])] for desk in self.desks]

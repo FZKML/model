@@ -28,6 +28,12 @@ Decisions are hints. The engine evaluates each again, so a withdrawal counts at 
 a pack to the execution plane also needs a `read_context` capability from `trust_boundary.Gate` (edge
 `e04`). The caller must obtain it.
 
+A ranking attempt restarts when the permission epoch or a requested corpus changes. The final live
+hold also checks that requested refs still point to the indexed commits. If the context filter or
+character budget removes the only passage supporting a requested code name, the answer abstains.
+Export requires the pack's original principal, purpose and audience, and checks its exact citations
+again inside the destination's rights hold.
+
 ## What a caller can learn
 
 - Each passage has repository, commit, tree, path, blob, lines, symbol, evidence class and at least one
