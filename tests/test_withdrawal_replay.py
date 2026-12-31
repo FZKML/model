@@ -3,6 +3,7 @@
 from tempfile import TemporaryDirectory
 
 from fzkml_common import canonical, verify
+from source_support import subject
 from support import ContractTest
 from trust_support import T1
 from withdrawal_replay_support import HOLDERS, MARKER, OTHER, TARGET, Drill, contains, permitted, rehearse
@@ -30,6 +31,11 @@ class WithdrawalReplay(ContractTest):
             self.assertEqual(phase["envelope"]["decision"]["outcome"], "NO_DECISION")
         unavailable = next(holder for holder in disconnected["payload"]["holders"] if holder["name"] == "memory_replica")
         self.assertEqual((unavailable["state"], unavailable["observed_bytes"]), ("unknown", None))
+        graph = rehearsal["dependency_graph"]
+        self.assertTrue(HOLDERS <= graph.keys())
+        self.assertEqual(graph["answer_cache"]["parents"], ["memory"])
+        self.assertEqual(graph["adapter_root"]["parents"], ["source", "training_sibling"])
+        self.assertEqual(graph["source"]["record"], terminal["payload"]["source"])
         self.assertNotIn(MARKER.encode(), canonical(rehearsal))
         self.assertEqual(terminal, rehearse()["terminal"])
 
@@ -122,3 +128,28 @@ class WithdrawalReplay(ContractTest):
                     world.assert_unrelated(world.access())
                 finally:
                     world.close()
+
+    def test_training_withdrawal_after_planning_fences_adapters_and_keeps_retrieval(self):
+        world = self.drill()
+        planned = world.access()
+        self.assertTrue(world.adapter_eligible(planned))
+        world.lib.withdraw(world.sibling, world.sibling_grant)
+        self.assertFalse(world.adapter_eligible(planned))
+        self.assertFalse(world.adapter_eligible())
+        self.assertFalse(world.lib.engine.source_withdrawn(subject(world.sibling)))
+        self.assertTrue(contains(world.lexical.retrieve(planned, world.query(TARGET), T1), world.target))
+        world.restart()
+        self.assertFalse(world.adapter_eligible(planned))
+        self.assertFalse(world.adapter_eligible())
+
+    def test_repository_withdrawal_fences_both_related_training_sources(self):
+        world = self.drill()
+        planned = world.access()
+        self.assertTrue(world.adapter_eligible(planned))
+        world.global_event(world.signed(subject(world.target_repo)))
+        self.assertFalse(world.adapter_eligible(planned))
+        self.assertTrue(world.lib.engine.source_withdrawn(world.target))
+        self.assertTrue(world.lib.engine.source_withdrawn(subject(world.sibling)))
+        world.retire_adapter()
+        self.assertEqual(world.adapters.standing()["adapters"]["adapter:withdrawal-child"], "invalidated")
+        world.assert_unrelated(world.access())

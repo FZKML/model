@@ -26,7 +26,7 @@ MARKER = "invented-withdrawal-finch"
 UNRELATED = "invented-unrelated-wren"
 CONTENTS = {TARGET: f"# Valve routing\n\n## Rule\n\nThe valve routes the sample under the {MARKER} sign.\n",
             OTHER: f"# Valve routing\n\n## Rule\n\nThe valve routes the sample under the {UNRELATED} sign.\n"}
-OPS = ("embedding", "rag", "redistribution", "retrieval", "storage")
+OPS = ("embedding", "rag", "redistribution", "retrieval", "storage", "training")
 ACTOR = {"id": "worker:retriever", "role": "retriever"}
 HOLDERS = frozenset({"lexical", "semantic_vectors", "context_handles", "memory", "memory_replica",
                      "exported_references", "adapter_lineage"})
@@ -51,9 +51,14 @@ class Drill:
         for number, (project, content) in enumerate(CONTENTS.items(), 1):
             repo = self.lib.add(repository(number=str(9000 + number)))
             self.sources[project] = self.lib.add(git("blob", content.encode(), repo))
+            if project == TARGET:
+                self.target_repo = repo
+
             for operation in OPS:
                 self.grants[project, operation] = self.lib.grant(self.sources[project], f"{number}-{operation}",
                     operations=[operation], principals=[AUTHOR, SECOND, KEEPER, READER, "worker:other"])
+        self.sibling = self.lib.add(git("blob", b"invented complementary training item", self.target_repo))
+        self.sibling_grant = self.lib.grant(self.sibling, "training-sibling", operations=["training"], principals=[READER])
         self.target = subject(self.sources[TARGET])
         self.independent = subject(self.sources[OTHER])
         self.key = self.lib.lesson(self.sources[TARGET])
@@ -97,8 +102,11 @@ class Drill:
         source = split(items)["train"][0]
         items = [{**one, "source": self.target} if one["id"] == source else one for one in items]
         parts = split(items)
+        sibling_item = next(item["id"] for item in items if item["id"] in parts["train"] and item["id"] != source)
+        items = [{**item, "source": subject(self.sibling)} if item["id"] == sibling_item else item for item in items]
+        parts = split(items)
         study = plan(parts)
-        first = adapter("adapter:withdrawal-root", items, parts, study, chosen=[source])
+        first = adapter("adapter:withdrawal-root", items, parts, study, chosen=[source, sibling_item])
         child = adapter("adapter:withdrawal-child", items, parts, study, parent=first["name"])
         return [event("items", items), event("split", parts), event("study", study), event("adapter", first), event("adapter", child)]
 
@@ -111,14 +119,21 @@ class Drill:
     def access(self, *, by: str = "reader", now: str = T1) -> Access:
         decisions = [self.lib.engine.decide(self.lib.ask(source, by=by, operation=operation), now)
                      for operation in OPS for source in self.sources.values()]
+        if by == "reader":
+            request = self.lib.ask(self.sibling, by=by, operation="training")
+            decisions.append(self.lib.engine.decide(request, now))
         return Access(self.lib.engine, READER if by == "reader" else "worker:other", "internal_research", "organization", decisions)
 
     def memory_use(self) -> dict[str, Any]:
         return {"principal": READER, "decision": self.lib.rights("retrieval", "reader", self.sources[TARGET]), "now": T1}
 
-    def adapter_eligible(self) -> bool:
-        with self.lib.store.transaction():
-            return not self.lib.engine.source_withdrawn(self.target) and self.adapters.standing()["adapters"]["adapter:withdrawal-child"] == "planned"
+    def adapter_eligible(self, access: Access | None = None, *, now: str = T1) -> bool:
+        live = access if access is not None else self.access(now=now)
+        try:
+            with live.hold(("training",), (self.target, subject(self.sibling)), now):
+                return self.adapters.standing()["adapters"]["adapter:withdrawal-child"] == "planned"
+        except ContractError:
+            return False
 
     def probe(self, access: Access, *, now: str = T1) -> dict[str, bool]:
         lexical = self.lexical.retrieve(access, self.query(TARGET), now)
@@ -128,9 +143,10 @@ class Drill:
             "semantic_vectors": contains(vectors, self.target) and self.semantic.kept()["vector_bytes"] > 0,
             "context_handles": permitted(lambda: self.lexical.export(access, self.pack, "local_model", now)),
             "exported_references": permitted(lambda: self.lexical.export(access, self.pack, "publication", now)),
-            "memory": permitted(lambda: self.lib.memory.read(self.derived, **self.memory_use())),
+            "memory": all(permitted(lambda: self.lib.memory.read(key, **self.memory_use()))
+                          for key in (self.key, self.derived)),
             "memory_replica": permitted(lambda: self.replica.read(self.derived, **self.memory_use())),
-            "adapter_lineage": self.adapter_eligible(),
+            "adapter_lineage": self.adapter_eligible(access, now=now),
         }
 
     def assert_unrelated(self, access: Access) -> None:
@@ -152,8 +168,9 @@ class Drill:
         return record
 
     def retire_adapter(self) -> None:
-        if self.lib.engine.source_withdrawn(self.target) and self.adapters.standing()["adapters"]["adapter:withdrawal-root"] == "planned":
-            self.adapters.apply(event("withdraw", {"sources": [self.target]}))
+        sources = [identity for identity in (self.target, subject(self.sibling)) if self.lib.engine.source_withdrawn(identity)]
+        if sources and self.adapters.standing()["adapters"]["adapter:withdrawal-root"] == "planned":
+            self.adapters.apply(event("withdraw", {"sources": sources}))
 
     def restart(self) -> None:
         copied = dict(self.replica.copies)
@@ -163,6 +180,24 @@ class Drill:
         self.adapters = Lifecycle.replay(self._adapter_events)
         self._open_services(copied)
         self.lib.memory.restore(self.path / "stale-memory.db")
+
+    def dependencies(self) -> dict[str, Any]:
+        """The known dependency edges exercised by the synthetic holder probes."""
+        nodes = {
+            "repository": {"record": subject(self.target_repo), "parents": []},
+            "source": {"record": self.target, "parents": ["repository"]},
+            "training_sibling": {"record": subject(self.sibling), "parents": ["repository"]},
+            "lexical": {"record": None, "parents": ["source"]},
+            "semantic_vectors": {"record": None, "parents": ["source"]},
+            "context_handles": {"record": self.pack["envelope"]["digest"], "parents": ["lexical"]},
+            "exported_references": {"record": None, "parents": ["context_handles"]},
+            "memory": {"record": self.key, "parents": ["source"]},
+            "answer_cache": {"record": self.derived, "parents": ["memory"]},
+            "memory_replica": {"record": None, "parents": ["answer_cache"]},
+            "adapter_root": {"record": "adapter:withdrawal-root", "parents": ["source", "training_sibling"]},
+            "adapter_lineage": {"record": "adapter:withdrawal-child", "parents": ["adapter_root", "source"]},
+        }
+        return {name: nodes[name] for name in sorted(nodes)}
 
     def retained(self) -> dict[str, int | None]:
         return {"lexical": sum(len(chunk.text.encode()) for chunk in self.corpus.chunks.values() if chunk.identity == self.target),
@@ -245,7 +280,8 @@ def rehearse() -> dict[str, Any]:
             if terminal != again:
                 raise ContractError("replay_changed_terminal_state")
             return {"synthetic": True, "operation": scoped, "immediate": immediate, "disconnected": disconnected,
-                    "terminal": terminal, "observed_purge_microseconds": [first_us, recovery_us]}
+                    "terminal": terminal, "dependency_graph": drill.dependencies(),
+                    "observed_purge_microseconds": [first_us, recovery_us]}
         finally:
             drill.close()
 

@@ -36,3 +36,15 @@ Already delivered text and externally held copies remain unknown. Synthetic
 adapter invalidation withdraws eligibility and preserves the frozen baseline route.
 The report grants no independent acceptance or physical erasure claim for an
 unavailable holder.
+
+The synthetic training plan names two exact source identities from the same
+repository. Before the plan can be considered eligible, the drill holds live
+`training` permission for both identities and checks the adapter lineage. A
+withdrawal after planning fences the old plan and survives restart. A repository
+tombstone reaches both descendants, while an operation-only withdrawal leaves
+permitted retrieval available. The drill exercises eligibility only.
+
+The CLI also emits the known dependency graph for the synthetic scenario. It
+links the source and related training identity to opaque context, lesson,
+cache, replica and adapter records. The graph describes the exercised holders.
+The sealed receipts carry the observed read and purge states.
