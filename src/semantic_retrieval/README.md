@@ -5,7 +5,7 @@ no model here.** Both providers are stand-ins, and any real one is refused until
 
 ```python
 service = SemanticService(corpus, refs, actor, embedder=WordEmbedder(), reranker=OverlapReranker(),
-                          settings=Settings(least_similarity=5_500))
+                          settings=Settings(mode="fused", lexical_anchor=True, least_similarity=5_500))
 pack = service.retrieve(access, Query(text, {repository: "main"}), now)
 ```
 
@@ -60,6 +60,16 @@ reranker leaves the order as it was. No other model is tried.
 | `reranking_…` | The same, and `score_count_mismatch`, `score_not_a_whole_number` |
 
 One bad vector discards the reader's whole set.
+
+Before asking an embedder for passage text, the service checks the complete projected reader partition
+against `vector_bytes` and makes room in the shared cache. Over-budget requests fall back to lexical
+search. Nearest-neighbor selection retains only the best `depth` candidates. When an embedding failure
+triggers fallback, opted-in pinned counterevidence must still fit in the lexical context.
+
+When a guarded search falls back because of the character budget, the lexical
+pack still has to hold both sides of any permitted pinned dispute. If they
+do not fit together, the service abstains before handing anything to the
+embedding provider.
 
 ## What a reader's vectors depend on
 
@@ -143,3 +153,10 @@ practice repositories for tuning and test. Each split has ten independently auth
 and 50 queries. The test corpus is unavailable to tuning. The report compares lexical, semantic,
 RRF, reranked and guarded arms, counts newly unsupported contexts on matched queries, and
 reports exact family-level bounds. These are development results with synthetic adapters.
+
+A host can attach `Hints` to an experimental semantic service. Authority and counterevidence
+refer to exact `Pin` values, including repository, commit, tree, source identity, blob, path,
+symbol and lines. Old pins or records outside the retrieval and context rights do not influence
+ranking. Exact code names precede authority, and ties keep the existing rank order. When a
+registered contradiction enters the context, both sides must fit or the context is withheld.
+A hint points to evidence for review and does not decide which claim is correct.

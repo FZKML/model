@@ -351,6 +351,20 @@ class DowngradeTest(ContractTest):
         world = World(settings=replace(LOW, vector_bytes=100))
         self.assertEqual(about(world.ask("How are seeds wiped?")), ("lexical", ["vectors_too_large"]))
         self.assertEqual(world.service.kept()["vector_bytes"], 0)
+        self.assertEqual(world.embedder.seen, [])
+
+    def test_partition_storage_is_bounded_before_the_provider_receives_text(self) -> None:
+        from semantic_retrieval.vectors import Partition
+
+        world = World()
+        world.ask("How are seeds wiped?")
+        [reader] = list(world.service._vectors)
+        partition = world.service._vectors.get(reader)
+        self.assertEqual(partition.size, Partition.estimate(len(partition.vectors), world.embedder.model.dimensions))
+        bounded = World(settings=replace(LOW, vector_bytes=partition.size - 1))
+        pack = bounded.ask("How are seeds wiped?")
+        self.assertEqual(about(pack), ("lexical", ["vectors_too_large"]))
+        self.assertEqual(bounded.embedder.seen, [])
 
 
 class RightsTest(ContractTest):
@@ -567,10 +581,6 @@ class QualityTest(ContractTest):
         self.refused("unknown_way", Desk, files, "hosted")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CalibratedRouting(ContractTest):
     def test_default_and_guarded_route_keep_lexical_eligibility(self) -> None:
         from semantic_retrieval import Settings
@@ -613,3 +623,67 @@ class CalibratedRouting(ContractTest):
         result = paired_safety([allowed], old, new)
         self.assertEqual(result["decision"], "candidate_rejected")
         self.assertEqual(result["introduced_unsupported_contexts"], 1)
+
+
+class PinnedRanking(ContractTest):
+    def test_guarded_character_fallback_keeps_the_counterevidence_requirement(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(settings=replace(LOW, lexical_anchor=True), files={CORE: {
+            "one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+            "opposite.md": "# Review\n\nThe crane report disputes lifts at the quay.\n",
+        }})
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        asked = "What does the crane lift at the quay?"
+        room = max(len(row.text) for row in world.corpus.chunks.values())
+        self.assertEqual(len(places(world.ask(asked, limit=2, max_characters=room, lexical_only=True))), 1)
+        guarded = world.ask(asked, limit=2, max_characters=room)
+        self.assertEqual((places(guarded), about(guarded)), ([], ("lexical", ["lexical_context_budget"])))
+        self.assertEqual(world.embedder.seen, [])
+
+    def test_embedding_failure_does_not_drop_required_counterevidence(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(files={CORE: {"one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+                                    "opposite.md": "# Review\n\nThe independent report disputes the lift.\n"}})
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        world.embedder.fail = Unavailable()
+        pack = world.ask("What does the crane lift at the quay?", limit=1)
+        self.assertEqual((places(pack), about(pack)), ([], ("lexical", ["embedding_unavailable"])))
+
+    def test_exact_name_precedes_reviewed_neighbours_and_old_pins_are_ignored(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        world = World(files={CORE: {"src/lib.rs": "pub fn checked_total() {}\npub fn proposed_total() {}\n"}})
+        chunks = world.corpus.chunks
+        exact, other = (next(key for key, row in chunks.items() if row.name.endswith("::" + symbol))
+                        for symbol in ("checked_total", "proposed_total"))
+        review = Pin.of(chunks[other])
+        order, _ = Hints({review: "reviewed"}).order("Find checked_total", [other, exact], chunks, set(chunks))
+        self.assertEqual(order, [exact, other])
+        old = replace(review, commit="f" * 40)
+        order, _ = Hints({old: "reviewed"}).order("Find it", [exact, other], chunks, set(chunks))
+        self.assertEqual(order, [exact, other])
+
+    def test_a_pinned_counterpart_is_exported_only_with_rights_and_room(self) -> None:
+        from semantic_retrieval import Hints, Pin
+
+        files = {CORE: {"one.md": "# Crane\n\nThe crane lifts loads at the quay.\n",
+                        "opposite.md": "# Review\n\nThe independent report disputes the lift.\n"}}
+        world = World(files=files)
+        selected = {row.path: Pin.of(row) for row in world.corpus.chunks.values()}
+        world.service.hints = Hints(counterevidence=((selected["one.md"], selected["opposite.md"]),))
+        question = "What does the crane lift at the quay?"
+        self.assertEqual(set(places(world.ask(question, limit=2))), set(selected))
+        self.assertEqual(places(world.ask(question, limit=1)), [])
+        self.assertEqual(places(world.ask(question, limit=2, max_characters=35)), [])
+        world.reader.refuse("retrieval", selected["opposite.md"].source)
+        world.embedder.seen.clear()
+        self.assertEqual(places(world.ask(question, limit=2)), ["one.md"])
+        self.assertFalse(any("independent report" in text for text in world.embedder.seen))
+
+
+if __name__ == "__main__":
+    unittest.main()
