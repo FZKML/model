@@ -139,3 +139,7 @@ Declared hardware requirements describe the build. Host measurements,
 license and dependency approval, and authorization still require their
 respective owners. Converted models need separate manifests for their
 new weights and base provenance.
+
+Original-build profiles also check the exact config for quantization or
+compression metadata. An explicitly converted build needs its own verified
+conversion lineage and profile, even if the published container is safetensors.

@@ -117,4 +117,7 @@ def _architecture(data: bytes) -> tuple[str, int]:
         raise ContractError("config_invalid")
     if config.get("auto_map"):
         raise ContractError("repository_code_refused")
+    # An original-build profile cannot describe publisher-side quantization as BF16.
+    if any(config.get(field) is not None for field in ("quantization_config", "compression_config")):
+        raise ContractError("converted_build")
     return architecture, context

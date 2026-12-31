@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from fzkml_common import canonical, sha256
 from model_manifest import model_candidate
-from model_manifest.build_profile import RuntimePin, describe_build
+from model_manifest.build_profile import RuntimePin, _architecture, describe_build
 from model_support import BUILDER, ModelWorld, ref
 from source_support import artifact, subject
 from support import ContractTest, copy, digest
@@ -100,6 +100,13 @@ class BuildProfile(ContractTest):
             stored = source["payload"]["artifact"]
             row.update(identity=subject(source), artifact_digest=stored["digest"], size=stored["size"])
             self.refused("not_the_candidate", self.profile, self.world.bind(edited))
+
+    def test_config_cannot_relabel_quantized_weights_as_an_original_build(self):
+        config = {"model_type": "synthetic_arch", "max_position_embeddings": 4096}
+        for key in ("quantization_config", "compression_config"):
+            with self.subTest(key=key):
+                self.refused("converted_build", _architecture, canonical({**config, key: {"bits": 4}}))
+                self.assertEqual(_architecture(canonical({**config, key: None})), ("synthetic_arch", 4096))
 
     def test_base_artifacts_need_live_identity_and_storage_rights(self):
         base_facts = self.world.payload()
