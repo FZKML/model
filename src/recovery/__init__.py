@@ -1,6 +1,6 @@
 """Historical research reconciliation without assigning new work (#3)."""
 
-from .agents import DISTINCT, Submission, reconcile_agents
+from .agents import DISTINCT, Revision, Submission, Supersession, reconcile_agents
 from .baseline import assess, resolve_label
 from .batches import Batch, History, Row, batch_digest, read_batch, screen
 from .lineage import source_report, standing, withdraw
@@ -10,8 +10,10 @@ __all__ = [
     "DISTINCT",
     "Batch",
     "History",
+    "Revision",
     "Row",
     "Submission",
+    "Supersession",
     "assess",
     "batch_digest",
     "compare_files",

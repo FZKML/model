@@ -1,17 +1,15 @@
 """Which source each recovered row rests on, and what is left when a source is withdrawn or lost."""
 
-import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from fzkml_common import ContractError
 
-from .batches import BATCH_REASONS, History
+from .batches import BATCH_REASONS, DIGEST, History
 
-_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 STANDINGS = ("supported", "contested", "unsupported", "not_recorded")
-AVAILABLE = ("present", "changed", "unreadable", "missing")
+AVAILABLE = ("present", "changed", "unreadable", "missing", "not_checked")
 
 
 def standing(history: History) -> dict[tuple[str, str, str], str]:
@@ -75,7 +73,7 @@ def source_report(
     """
     seen = dict(seen or {})
     packages = set(listed) | {package for source in history.sources.values() for package in source["packages"]}
-    if not all(_DIGEST.fullmatch(digest) for digest in packages | set(seen)):
+    if not all(DIGEST.fullmatch(digest) for digest in packages | set(seen)):
         raise ContractError("invalid_digest")
     if any(state not in AVAILABLE for state in seen.values()):
         raise ContractError("unknown_state")
@@ -115,7 +113,7 @@ def source_report(
     return {
         "schema_version": "1.0.0",
         "status": "gaps" if any(problems.values()) else "complete",
-        "packages": {name: package_states[name] for name in (*AVAILABLE, "not_checked")},
+        "packages": {name: package_states[name] for name in AVAILABLE},
         "rows": {name: counts[name] for name in STANDINGS} | {"checkable_now": checkable},
         "expected_rows": sum(expected.values()),
         "gaps": [{"code": code, "count": count} for code, count in sorted(problems.items()) if count],
