@@ -19,6 +19,21 @@ _DOCUMENTS = {"adr", "document", "section", "specification", "json-document", "j
 _WORKFLOWS = {"workflow", "workflow-job"}
 
 
+def direct_relationships(index: Index, key: str) -> dict[str, list[dict[str, Any]]]:
+    """Cite both endpoints of each direct non-containment edge in one index."""
+    if key not in index.symbols:
+        raise ContractError("symbol_not_found")
+    return {
+        direction: [
+            {"source": index.citation(edge["source"]), "target": index.citation(edge["target"]),
+             "kind": edge["kind"], "confidence": edge["confidence"]}
+            for edge in sorted(edges, key=lambda row: (row["source"], row["target"], row["kind"]))
+            if edge["kind"] not in _STRUCTURAL
+        ]
+        for direction, edges in (("incoming", index.incoming(key)), ("outgoing", index.outgoing(key)))
+    }
+
+
 def _group(symbol: dict[str, Any]) -> str:
     if symbol["kind"] in _WORKFLOWS:
         return "workflows"

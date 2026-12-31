@@ -1,7 +1,7 @@
 """Build or query an index from a local clone. Reads Git objects only.
 
 python -m repo_index build   --repo github.com/fzkml/fzkml --git DIR --commit OID --out FILE
-python -m repo_index find    --repo … --git DIR --commit OID NAME [--dependents] [--rust-context]
+python -m repo_index find    --repo … --git DIR --commit OID NAME [--dependents] [--rust-context] [--relationships]
 python -m repo_index impact  --repo … --git DIR --since OID --commit OID [NAME] [--json]
 python -m repo_index drift   --repo … --git DIR --commit OID [--since OID]
 python -m repo_index history --repo … --git DIR --commit OID NAME [--limit N]
@@ -33,6 +33,7 @@ from . import (
     history,
 )
 from .cache import PersistentCache, clear
+from .impact import direct_relationships
 
 
 def _short(key: str) -> str:
@@ -102,6 +103,7 @@ def main() -> None:
     commands.choices["find"].add_argument("name")
     commands.choices["find"].add_argument("--dependents", action="store_true")
     commands.choices["find"].add_argument("--rust-context", action="store_true")
+    commands.choices["find"].add_argument("--relationships", action="store_true")
     commands.choices["impact"].add_argument("name", nargs="?")
     commands.choices["impact"].add_argument("--since", required=True)
     commands.choices["impact"].add_argument("--json", action="store_true")
@@ -165,6 +167,8 @@ def _run(arguments: argparse.Namespace, cache: FactCache) -> None:
             row["dependents"] = sorted(dependents(index, {symbol["key"]}))
         if arguments.rust_context:
             row["rust_context"] = index.rust_context(symbol["key"])
+        if arguments.relationships:
+            row["relationships"] = direct_relationships(index, symbol["key"])
         rows.append(row)
     print(json.dumps(rows, indent=2))
 

@@ -1,8 +1,10 @@
 """Repository index: identity, linking, invalidation and rebuild equality (#13)."""
 
+import json
 import os
 import random
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -34,6 +36,7 @@ from repo_index import (
 from repo_index import python as python_items
 from repo_index import rust as rust_items
 from repo_index.cfg import evaluate
+from repo_index.impact import direct_relationships
 from repo_index.text import split_lines
 
 REPO = "example.invalid/synthetic/core"
@@ -147,8 +150,15 @@ class Identity(ContractTest):
             commit = git("rev-parse", "HEAD")
             real = GitSource(REPO, folder, commit)
             self.assertEqual((real.tree, real.entries), (source().tree, source().entries))
-            a, b = build(real).document, build(source()).document
+            index = build(real)
+            a, b = index.document, build(source()).document
             self.assertEqual({**a, "repository": 0}, {**b, "repository": 0})
+            find = [sys.executable, "-m", "repo_index", "find",
+                    "--repo", REPO, "--git", folder, "--commit", commit, "calc::bump"]
+            env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+            [row] = json.loads(subprocess.check_output([*find, "--relationships"], env=env))
+            self.assertEqual(row.pop("relationships"), direct_relationships(index, BUMP))
+            self.assertEqual(json.loads(subprocess.check_output(find, env=env)), [row])
             self.refused("moving_reference", GitSource, REPO, folder, "main")
             self.refused("missing_object", GitSource, REPO, folder, "0" * 40)
 
@@ -195,6 +205,38 @@ class Identity(ContractTest):
 class Linking(ContractTest):
     def setUp(self):
         self.index = build(source())
+
+    def test_direct_relationships_cite_both_ends(self):
+        half = f"{REPO}#item:calc::round::half_even"
+        report = direct_relationships(self.index, BUMP)
+        edge = {"source": self.index.citation(BUMP), "target": self.index.citation(half),
+                "kind": "references", "confidence": "resolved"}
+        self.assertIn(edge, report["outgoing"])
+        self.assertIn(edge, direct_relationships(self.index, half)["incoming"])
+        self.assertTrue(all(row["kind"] != "contains" for rows in report.values() for row in rows))
+
+    def test_direct_relationships_bound_to_revision_selection_and_repository(self):
+        quick = f"{REPO}#item:calc::quick"
+        fast = build(source(), selection({"calc": ["fast"]}))
+        [reference] = [row for row in direct_relationships(fast, BUMP)["incoming"]
+                       if row["source"]["symbol"] == quick]
+        self.assertEqual(reference["source"]["active"], "active")
+        self.assertEqual(reference["target"]["index"], fast.digest)
+        self.assertNotEqual(reference["target"]["index"], self.index.digest)
+        renamed = build(source(swap("crates/calc/src/lib.rs", "fn bump(", "fn advance("),
+                               drop=("crates/calc/src/round.rs",)))
+        self.refused("symbol_not_found", direct_relationships, renamed, BUMP)
+        [new] = renamed.find("advance")
+        self.assertNotIn("crates/calc/src/round.rs", {
+            row["target"]["path"] for row in direct_relationships(renamed, new["key"])["outgoing"]
+        })
+        other = build(source(repo="example.invalid/synthetic/other"))
+        self.refused("symbol_not_found", direct_relationships, other, BUMP)
+        [same_name] = other.find("calc::bump")
+        report = direct_relationships(other, same_name["key"])
+        self.assertTrue(report["outgoing"])
+        for row in report["outgoing"]:
+            self.assertEqual(row["target"]["repo"], "example.invalid/synthetic/other")
 
     def test_rust_paths_reexports_and_traits(self):
         half = f"{REPO}#item:calc::round::half_even"
@@ -465,6 +507,10 @@ class Impact(ContractTest):
         found = explain(old, build(source(edits)))
         rows = {row["symbol"]: row for row in found["affected"]["tests"]}
         self.assertEqual(rows[OTHER]["confidence"], "name-only")
+        guesses = [row for row in direct_relationships(old, OTHER)["outgoing"]
+                   if row["target"]["symbol"].endswith("::apply")]
+        self.assertTrue(guesses)
+        self.assertEqual({row["confidence"] for row in guesses}, {"name-only"})
 
     def test_reaches_exactly_what_the_comparison_invalidates(self):
         choose, files = random.Random(7), dict(FILES)
