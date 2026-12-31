@@ -84,3 +84,44 @@ class ArchiveValidation(ContractTest):
         provider.read = unreadable
         value = catalogue(provider)
         self.assertEqual(summary(value)["gaps"], [{"code": "provider_error", "count": 1}])
+
+    def test_revocation_during_provider_call_discards_unreturned_data(self):
+        for operation, method in (("listing", "page"), ("read", "read")):
+            with self.subTest(operation=operation):
+                provider = Memory({ROOT: [Item("file", "one.zip", "file", media_type=ZIP)]}, {"file": PACK})
+                original = getattr(provider, method)
+                active = True
+
+                def revoke(*args):
+                    nonlocal active
+                    result = original(*args)
+                    active = False
+                    return result
+
+                with patch.object(provider, method, side_effect=revoke):
+                    record = catalogue(provider, authorize=lambda use: use.operation != operation or active)
+                self.assertEqual(record["assets"], [])
+                self.assertEqual(record["gaps"][0]["code"], "access_denied")
+                if operation == "listing":
+                    self.assertEqual(provider.reads, [])
+
+    def test_drive_exports_require_exact_native_revision_in_the_same_scope(self):
+        for media, name, revision in (
+            ("application/vnd.google-apps.document", "research notes", "r1"),
+            ("application/vnd.google-apps.spreadsheet", "research matrix", "r2"),
+            ("application/vnd.google-apps.document", "technical report", "r3"),
+            ("application/json", "research manifest", "r4"),
+        ):
+            with self.subTest(name=name):
+                native = Item("native", name, "native", media_type=media, revision=revision)
+                exported = Item("export", "rendition.pdf", "file", export_of=("native", revision), media_type="application/pdf")
+                provider = Memory({ROOT: [exported], "other": [native]}, {"export": b"invented export"})
+                scopes = {**SCOPES, "synthetic_secondary": "other"}
+                separate = walk(provider, scopes, observed_at=NOW)
+                row = next(item for item in separate["occurrences"] if item["object"] == "export")
+                self.assertEqual(row["disposition"], "pending")
+                self.assertEqual(separate["gaps"][0]["code"], "export_source_not_seen")
+                provider.folders[ROOT].append(native)
+                pinned = catalogue(provider)
+                self.assertEqual(pinned["gaps"], [])
+                self.assertEqual({row["disposition"] for row in pinned["occurrences"]}, {"catalogued"})

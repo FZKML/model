@@ -111,6 +111,8 @@ class _Walk:
         if not self.allowed(scope, object, "metadata"):
             raise ContractError("access_denied")
         item = self.provider.item(object)
+        if not self.allowed(scope, object, "metadata"):
+            raise ContractError("access_denied")
         if item.object != object:
             raise ContractError("provider_item_mismatch")
         return item
@@ -130,6 +132,9 @@ class _Walk:
                 return
             try:
                 page = self.provider.page(container, token)
+                if not self.allowed(scope, container, "listing"):
+                    self.gap("access_denied", scope, container)
+                    return
             except ContractError as error:
                 code = error.code if error.code in PROVIDER_ERRORS else "provider_error"
                 self.gap("page_unreadable" if token else code, scope, container)
@@ -240,6 +245,8 @@ class _Walk:
             if not self.allowed(scope, item.object, "read", item.revision):
                 raise ContractError("access_denied")
             content = self.provider.read(item.object, item.revision)
+            if not self.allowed(scope, item.object, "read", item.revision):
+                raise ContractError("access_denied")
         except ContractError as error:
             row |= {"access": "denied", "disposition": "pending"}
             self.gap(error.code if error.code in PROVIDER_ERRORS else "provider_error", scope, place)
@@ -282,23 +289,25 @@ class _Walk:
         return key
 
     def stale_exports(self) -> None:
-        revisions: dict[str, set[str]] = defaultdict(set)
+        revisions: dict[tuple[str, str], set[str]] = defaultdict(set)
         for row in self.occurrences.values():
             if row["asset"] and self.assets[row["asset"]]["kind"] == "native":
-                revisions[row["object"]].add(row["revision"])
+                revisions[row["scope"], row["object"]].add(row["revision"])
         for row in self.occurrences.values():
             source = row["export_of"]
             if source is None:
                 continue
-            current = revisions[source["object"]]
+            current = revisions[row["scope"], source["object"]]
+            if current == {source["revision"]}:
+                continue
             if not current:
                 self.gap("export_source_not_seen", row["scope"], row["place"])
             elif len(current) > 1:
                 self.gap("ambiguous_export_source", row["scope"], row["place"])
-                if row["disposition"] == "catalogued":
-                    row["disposition"] = "pending"
             if current and source["revision"] not in current:
                 self.gap("stale_export", row["scope"], row["place"])
+            if row["disposition"] == "catalogued":
+                row["disposition"] = "pending"
 
 
 def walk(
