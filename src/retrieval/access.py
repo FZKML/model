@@ -24,17 +24,24 @@ class Access:
     held: dict[tuple[str, str], list[Record]] = field(init=False)
 
     def __post_init__(self) -> None:
+        if self.audience not in _AUDIENCES:
+            raise ContractError("invalid_audience")
+        self.decisions = tuple(self.decisions)
         self.held = {}
         for record in self.decisions:
             payload = record["payload"]
             # The engine binds purpose and audience to the request. Match them to this use.
-            if payload["declared_purpose"] != self.purpose or (
-                _AUDIENCES.index(payload["audience"]) < _AUDIENCES.index(self.audience)
-            ):
+            if not self._in_scope(record):
                 continue
             for source in payload["sources"]:
                 key = (payload["operation"], source["identity"])
                 self.held.setdefault(key, []).append(record)
+
+    def _in_scope(self, record: Record) -> bool:
+        payload = record["payload"]
+        audience = payload.get("audience")
+        return (payload.get("declared_purpose") == self.purpose and self.audience in _AUDIENCES
+                and audience in _AUDIENCES and _AUDIENCES.index(audience) >= _AUDIENCES.index(self.audience))
 
     @property
     def epoch(self) -> int:
@@ -45,9 +52,9 @@ class Access:
         return self._permitted(operation, identities, now)
 
     def _permitted(self, operation: str, identities: Iterable[str], now: str) -> dict[str, str]:
+        matched = {identity for identity in identities if (operation, identity) in self.held}
         remaining = {
-            identity: iter(self.held[operation, identity])
-            for identity in sorted(set(identities)) if (operation, identity) in self.held
+            identity: filter(self._in_scope, self.held[operation, identity]) for identity in sorted(matched)
         }
         found = {}
         while remaining:
@@ -89,11 +96,11 @@ class Access:
 
         A withdrawal waits for the body to finish. Keep the body short.
         """
-        wanted = sorted(set(identities))
+        wanted = frozenset(identities)
         # Match the rights engine's lock order. Batch results are consumed only while both
         # locks are still held, and the next boundary always performs its own checks.
         with self.engine.store.transaction(), self.engine.ledger.transaction():
-            for operation in operations:
-                if set(self._permitted(operation, wanted, now)) != set(wanted):
+            for operation in dict.fromkeys(operations):
+                if self._permitted(operation, wanted, now).keys() != wanted:
                     raise ContractError("context_not_permitted")
             yield
