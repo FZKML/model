@@ -25,6 +25,7 @@ TRANSPORT = re.compile(
 
 ROW_DOMAIN = b"fzkml.recovery.row.v1\n"
 BATCH_DOMAIN = b"fzkml.recovery.batch.v1\n"
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 BATCH_REASONS = ("source_withdrawn", "rights_withdrawn", "superseded", "wrong_source")
 
 
@@ -81,7 +82,7 @@ def read_batch(
     Restricted and transport tables are excluded before their rows are iterated.
     `expected` row counts turn a partial package into an error, not a small one.
     """
-    if not namespace:
+    if not namespace.strip():
         raise ContractError("missing_namespace")
     kept: dict[str, tuple[Row, ...]] = {}
     excluded: dict[str, str] = {}
@@ -121,8 +122,13 @@ class History:
         `package` is the digest of the exact bytes the batch was read from. The same batch in another package that
         still stands is a second source for it. Withdrawn sources are refused.
         """
-        if any(screen(table) != "research" for table in batch.tables) or batch.digest != batch_digest(batch.namespace, batch.tables):
+        if (not batch.namespace.strip() or any(screen(table) != "research" for table in batch.tables)
+                or any(not row.key.strip() or not DIGEST.fullmatch(row.digest)
+                       for rows in batch.tables.values() for row in rows)
+                or batch.digest != batch_digest(batch.namespace, batch.tables)):
             raise ContractError("batch_mismatch")
+        if package is not None and not DIGEST.fullmatch(package):
+            raise ContractError("invalid_digest")
         source = self.sources.get(batch.digest, {"packages": [], "withdrawn": None})
         packages = sorted({*source["packages"], *([package] if package else [])})
         if package in self.refused or not self._stands({**source, "packages": packages}):

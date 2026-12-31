@@ -5,6 +5,7 @@ from dataclasses import replace
 from fzkml_common import canonical, sha256
 from recovery import (History, Revision, Submission, Supersession, compare_files, compare_tables,
                       read_batch, read_sidecar, reconcile_agents, source_report)
+from recovery.batches import Row, batch_digest
 from support import ContractTest
 
 NS = "synthetic-research"
@@ -83,3 +84,14 @@ class RevisionInventory(ContractTest):
         self.assertEqual(history.save(), before)
         unavailable = source_report(history, counts, [package], {package: "not_checked"})
         self.assertEqual((unavailable["status"], unavailable["rows"]["checkable_now"]), ("gaps", 0))
+
+    def test_self_consistent_batch_cannot_insert_invalid_provenance(self):
+        batch = read_batch(NS, {"notes": ("key", [{"key": "first"}])})
+        history = History()
+        for namespace, rows in ((NS, (Row("first", "unverified"),)), (" ", batch.tables["notes"])):
+            with self.subTest(namespace=namespace):
+                forged = {"notes": rows}
+                candidate = replace(batch, namespace=namespace, tables=forged, digest=batch_digest(namespace, forged))
+                self.refused("batch_mismatch", history.absorb, candidate, package=ONE)
+        self.refused("invalid_digest", history.absorb, batch, package="unknown source")
+        self.assertEqual(history.save(), History().save())

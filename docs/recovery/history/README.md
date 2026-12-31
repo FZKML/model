@@ -105,3 +105,6 @@ pairs totaling 258 invented rows, then replays the batch without adding a row.
 The real C9, C10, O8 and S1 origins, Gemini correction and Perplexity namespace
 are still unresolved. The original, checksum sidecar, staging tables, and an
 independent coordinator decision remain required.
+
+Replay validates batch routes, the batch digest and the row and package digest
+formats before recording any history. Retain the exact source bytes for verification.

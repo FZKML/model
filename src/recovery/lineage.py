@@ -1,15 +1,13 @@
 """Which source each recovered row rests on, and what is left when a source is withdrawn or lost."""
 
-import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from fzkml_common import ContractError
 
-from .batches import BATCH_REASONS, History
+from .batches import BATCH_REASONS, DIGEST, History
 
-_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 STANDINGS = ("supported", "contested", "unsupported", "not_recorded")
 AVAILABLE = ("present", "changed", "unreadable", "missing", "not_checked")
 
@@ -75,7 +73,7 @@ def source_report(
     """
     seen = dict(seen or {})
     packages = set(listed) | {package for source in history.sources.values() for package in source["packages"]}
-    if not all(_DIGEST.fullmatch(digest) for digest in packages | set(seen)):
+    if not all(DIGEST.fullmatch(digest) for digest in packages | set(seen)):
         raise ContractError("invalid_digest")
     if any(state not in AVAILABLE for state in seen.values()):
         raise ContractError("unknown_state")
