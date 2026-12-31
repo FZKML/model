@@ -96,6 +96,9 @@ def consistency(case: Case) -> Iterator[Finding]:
                 continue
             if own["treatment"] == "accounted_release" and item["class"] != "release":
                 yield "release_class_mismatch", f"{observer['id']}/{item['id']}"
+            if own["treatment"] == "post_processing" and item["class"] == "clean":
+                # The clean aggregate exists before noise. Post-processing covers a downstream view.
+                yield "view_contradicts_itself", f"{observer['id']}/{item['id']}"
             pooled = [views[m, item["id"]] for m in members if (m, item["id"]) in views]
             worst = max(_EXPOSURE.index(view["treatment"]) for view in (*pooled, own))
             if _EXPOSURE.index(own["treatment"]) < worst:

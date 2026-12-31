@@ -50,7 +50,8 @@ def _basis(case: Case) -> list[Finding]:
 
 
 def findings(case: Case) -> list[Finding]:
-    validate(case, "observer/case-1.1.0.json" if case.get("schema_version") == "1.1.0" else CASE)
+    version = case.get("schema_version") if isinstance(case, dict) else None
+    validate(case, "observer/case-1.1.0.json" if version == "1.1.0" else CASE)
     broken = sorted(set(views.structure(case)))
     if broken:
         return broken

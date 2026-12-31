@@ -16,6 +16,23 @@ def reasons(value):
 
 
 class AccountingScope(ContractTest):
+    def test_verifier_cannot_treat_the_clean_aggregate_as_post_processing(self):
+        value = scoped()
+        value["observers"].append({"id": "verifier", "role": "reviewer", "members": []})
+        value["claim"]["observers"].append("verifier")
+        for item in value["items"]:
+            value["views"].append({"observer": "verifier", "item": item["id"],
+                                   "treatment": "not_visible", "shares": []})
+        self.assertEqual(reasons(value), set())
+        view(value, "verifier", "clean-sum")["treatment"] = "post_processing"
+        report = assess(value)
+        self.assertEqual(report["status"], "refused")
+        self.assertIn({"code": "view_contradicts_itself", "subject": "verifier/clean-sum"}, report["findings"])
+
+    def test_non_object_case_fails_schema_validation(self):
+        for value in (None, [], "synthetic"):
+            self.refused("schema_violation", assess, value)
+
     def test_exact_scoped_case_is_reproducible_without_assuring_privacy(self):
         value = scoped()
         record = seal(kind="observer.case", subject_id="synthetic:sum", payload=value, purpose="evaluation",

@@ -14,6 +14,10 @@ ledger of rounds, reservations, releases and deliveries. The assessment (`observ
 
 ## What is checked
 
+A verifier that sees a different transcript can have its own observer ID with
+the existing reviewer role. A clean aggregate is an upstream value. Labelling
+the verifier's view of it as post-processing leaves the case refused.
+
 | Area | Refused when |
 |---|---|
 | Observers | A class is absent: client, coordinator, coalition, recipient, operator, network, logging or reviewer |
