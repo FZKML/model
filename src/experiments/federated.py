@@ -112,6 +112,15 @@ def _fit(weights: Vector, rows: list[Row], *, proximal: bool = False) -> Vector:
     return w0, w1
 
 
+def _weighted_mean(updates: list[Vector], weights: list[int]) -> Vector:
+    if not weights or len(updates) != len(weights) or any(weight <= 0 for weight in weights):
+        raise ContractError("invalid_update_weights")
+    totals = [sum(update[index] * weight for update, weight in zip(updates, weights, strict=True))
+              for index in range(2)]
+    total_weight = sum(weights)
+    return round(Fraction(totals[0], total_weight)), round(Fraction(totals[1], total_weight))
+
+
 def _active(name: str, seed: int, step: int) -> tuple[list[str], int, int]:
     scenario = SCENARIOS[name]
     rng = _sample("attendance", seed, step)
@@ -152,8 +161,9 @@ def execute(name: str, seed: int, mode: str) -> Payload:
     uploaded: set[str] = set()
     trained_sites: set[str] = set()
     bytes_sent = examples = 0
-    history, participation = [], []
+    history, participation, update_batches = [], [], []
     for step in range(ROUNDS):
+        batch_digest = None
         active, dropped, late = _active(name, seed, step)
         participation.append((len(active), dropped, late))
         trained_sites.update(active)
@@ -169,16 +179,19 @@ def execute(name: str, seed: int, mode: str) -> Payload:
             uploaded.update(active)
         elif active:
             updates = [_fit(shared, training[site], proximal=mode == "fedprox") for site in active]
-            weight = len(rows)
-            totals = [sum(update[index] * len(training[site]) for update, site in zip(updates, active, strict=True))
-                      for index in range(2)]
-            shared = round(Fraction(totals[0], weight)), round(Fraction(totals[1], weight))
+            weights = [len(training[site]) for site in active]
+            batch_digest = payload_digest({
+                "scenario": name, "seed": seed, "round": step, "mode": mode, "parent": list(shared),
+                "updates": [[site, weight, list(update)] for site, weight, update in zip(active, weights, updates, strict=True)],
+            })
+            shared = _weighted_mean(updates, weights)
             # Two 64-bit weights sent each way. Dropout and stragglers miss the simulated exchange.
             bytes_sent += len(active) * 32
+        update_batches.append(batch_digest)
         weights = local if mode == "local_only" else dict.fromkeys(SITES, shared)
         history.append(_evaluate(data, weights))
     return {"history": history, "participation": participation, "bytes": bytes_sent, "examples": examples,
-            "trained_sites": sorted(trained_sites),
+            "trained_sites": sorted(trained_sites), "update_batches": update_batches,
             "completed": sum(count for count, _, _ in participation),
             "finished": any(count for count, _, _ in participation)}
 
@@ -285,6 +298,7 @@ def report(name: str) -> Payload:
     for (mode, seed), done in outcomes.items():
         traces.append({"mode": mode, "seed": seed, "finished": done["finished"], "examples": done["examples"], "bytes": done["bytes"],
                        "participation": [list(item) for item in done["participation"]], "trained_sites": done["trained_sites"],
+                       "update_batches": done["update_batches"],
                        "accuracy_curve": [round(Fraction(sum(row[2] for row in cells)*SCALE, len(cells)*TEST)) for cells in done["history"]]})
     return {"schema_version": "1.0.0", "synthetic": True, "independent_acceptance": "NOT_OBTAINED", "scenario": name,
             "identities": pins, "workload": configuration(name), "comparisons": comparisons, "traces": traces}

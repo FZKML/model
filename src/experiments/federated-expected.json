@@ -6,7 +6,7 @@
       "fedavg/fedprox": "not_shown",
       "local_only/fedavg": "not_shown"
     },
-    "report": "sha256:b927e4cc2be2481bf3ee353c9d24f1e25082cb071db87b08f3ab6dfa59f90aee"
+    "report": "sha256:1e373fc20585baedca3cb1c75d849c43f4f9fac06382e74ee56d9b51ef7d0816"
   },
   "heterogeneous": {
     "findings": {
@@ -15,7 +15,7 @@
       "fedavg/fedprox": "not_shown",
       "local_only/fedavg": "worse"
     },
-    "report": "sha256:11c4be407d6914c7769951d28506cca33c9b887318c7ddbe140419eefb7d8523"
+    "report": "sha256:a019933948d63d495d2e143508ad27d095ce7f8acfdb4daf13da609bfd78d4ec"
   },
   "no_participation": {
     "findings": {
@@ -24,7 +24,7 @@
       "fedavg/fedprox": "not_estimable",
       "local_only/fedavg": "not_estimable"
     },
-    "report": "sha256:70eb3166007740d886f4d36404a933ad34c240ffe8d76c39402ab70fe78d95b1"
+    "report": "sha256:052dee8770fa9e41b1e49f0ca07f04feea411dfca6db8cadeed351759023a412"
   },
   "partial_participation": {
     "findings": {
@@ -33,6 +33,6 @@
       "fedavg/fedprox": "not_shown",
       "local_only/fedavg": "worse"
     },
-    "report": "sha256:b1ffbc95cd22f21add8058029c35e4e6266ff5e55ffd8a5438d40a5fac23e8d6"
+    "report": "sha256:f3e122f616eda3e00ba6b4be6948997b544bbeedb1786c174fbe9c1df6fb11f8"
   }
 }

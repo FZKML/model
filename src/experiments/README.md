@@ -164,6 +164,11 @@ participating federated client. Bytes cover modeled payloads and time is a
 round budget. The seeded regression report pins complete output digests and
 preserves null, adverse and unestimable findings.
 
+Each nonempty FedAvg or FedProx batch digest commits the scenario, seed, round,
+algorithm, parent weights and ordered synthetic site updates with their integer
+weights. Empty rounds and non-aggregation arms retain null entries. The digest
+covers fixture identity and grants no validation or release authority.
+
 For a later approved PyTorch trial, freeze the device, runtime image and
 package lock, dataset rights and split receipts, model initialization,
 seeds, dtype, deterministic operator policy, learning rate, local and server

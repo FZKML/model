@@ -2,12 +2,33 @@
 
 from experiments import analyse, problems
 from experiments.federated import (CONTRASTS, EXPECTED, MODES, ROUNDS, SCENARIOS, SEEDS, STEPS, TRAIN,
-                                  _run, execute, identities, registration, regression_report, report)
+                                  _fit, _run, _weighted_mean, execute, identities, registration, regression_report, report)
 from fzkml_common import canonical, loads, payload_digest
 from support import ContractTest
 
 
 class Federation(ContractTest):
+    def test_exact_weighted_reference_and_fixed_point_ties(self):
+        # (1 + 3*5)/4 = 4 and (-2 + 3*4)/4 = 5/2, rounded to the even integer.
+        self.assertEqual(_weighted_mean([(1, -2), (5, 4)], [1, 3]), (4, 2))
+        self.assertEqual(_weighted_mean([(-1, 2), (-5, -4)], [1, 3]), (-4, -2))
+        self.refused("invalid_update_weights", _weighted_mean, [(1, 1)], [0])
+        self.refused("invalid_update_weights", _weighted_mean, [(1, 1)], [1, 2])
+        # With one (x=1, y=0, label=1) row, two grid steps contribute 4 each.
+        self.assertEqual(_fit((0, 0), [(1, 0, 1)]), (8, 0))
+
+    def test_update_batches_commit_round_and_mode(self):
+        avg = execute("partial_participation", 0, "fedavg")
+        prox = execute("partial_participation", 0, "fedprox")
+        self.assertEqual(avg, execute("partial_participation", 0, "fedavg"))
+        committed = [identity for identity, (active, _, _) in zip(avg["update_batches"], avg["participation"], strict=True)
+                     if active]
+        self.assertTrue(committed)
+        self.assertEqual(len(set(committed)), len(committed))
+        self.assertTrue(all(identity and identity.startswith("sha256:") for identity in committed))
+        self.assertTrue(set(committed).isdisjoint(prox["update_batches"]))
+        self.assertEqual(execute("no_participation", 0, "fedavg")["update_batches"], [None] * ROUNDS)
+
     def test_fixed_attendance_and_work_budgets_are_matched(self):
         for name in SCENARIOS:
             for seed in SEEDS:
