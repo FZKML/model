@@ -423,6 +423,19 @@ class KindTest(ContractTest):
         [found] = find_results(sealed(body), "formal_verification", versions=frozenset({key}))
         self.assertEqual(found["standing"], ["edition_not_pinned", "location_not_given", "proof_artifact_missing"])
 
+    def test_new_research_fields_are_distinct_and_survive_transfer(self) -> None:
+        for field in ("multiparty_computation", "commitments", "machine_learning"):
+            with self.subTest(field=field):
+                body = lit.pinned_study()
+                body["versions"][0]["results"][0]["field"] = field
+                record = sealed(body)
+                [found] = find_results(record, field, versions=frozenset({PRE}))
+                self.assertEqual(found["version"], PRE)
+                transfer = decide(Catalogue(body), "link:noise", lit.read, record=record, now=T1, actor=ACTOR,
+                                  policy_epoch=0)
+                self.assertEqual(transfer["payload"]["field"], field)
+                self.assertEqual(transfer["envelope"]["decision"]["outcome"], "NO_DECISION")
+
     def test_generated_explanation_proves_nothing(self) -> None:
         """Not even when somebody recorded its result as a checked theorem."""
         body = self.one("zero_knowledge_proofs", landscape(), source_class="generated_explanation",

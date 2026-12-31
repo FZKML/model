@@ -42,3 +42,7 @@ edition and result IDs, artifact digest and locator. Missing pins, withdrawals
 and disputes remain visible in `standing`. The source's reported nature and
 study status are metadata. Use `reading` with a current rights decision to open
 artifact bytes.
+
+Catalogue version 1.3 also gives multiparty computation, commitments, and
+general machine learning their own fields. A transfer keeps the exact field
+from the selected result.

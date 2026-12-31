@@ -49,7 +49,7 @@
       "$ref": "transfer-1.1.0.json#/properties/nature"
     },
     "field": {
-      "$ref": "transfer-1.1.0.json#/properties/field"
+      "$ref": "catalogue-1.3.0.json#/$defs/field"
     },
     "schema_version": {
       "const": "1.2.0"

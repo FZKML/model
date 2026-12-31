@@ -42,6 +42,12 @@
     }
   },
   "$defs": {
+    "field": {
+      "anyOf": [
+        {"$ref": "catalogue-1.2.0.json#/$defs/field"},
+        {"enum": ["multiparty_computation", "commitments", "machine_learning"]}
+      ]
+    },
     "version": {
       "type": "object",
       "additionalProperties": false,
@@ -120,7 +126,23 @@
           "$ref": "catalogue-1.2.0.json#/$defs/version/properties/limitations"
         },
         "results": {
-          "$ref": "catalogue-1.2.0.json#/$defs/version/properties/results"
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text", "at", "assumptions", "nature", "field"],
+            "properties": {
+              "id": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+              "text": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+              "at": {"$ref": "catalogue-1.2.0.json#/$defs/source"},
+              "assumptions": {
+                "$ref": "catalogue-1.2.0.json#/$defs/version/properties/results/items/properties/assumptions"
+              },
+              "nature": {"$ref": "catalogue-1.2.0.json#/$defs/nature"},
+              "field": {"$ref": "#/$defs/field"}
+            }
+          }
         },
         "cites": {
           "$ref": "catalogue-1.2.0.json#/$defs/version/properties/cites"
