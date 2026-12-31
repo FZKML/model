@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from fzkml_common import ContractError, Record, canonical, parse_time, sha256, verify
 from gateway.provider import Identity
 
-from .pilot import PREFLIGHT, EngineLock
+from .pilot import PREFLIGHT, EngineLock, engine_digest, require_budget
 
 _MAX_FRAMES = 256
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
@@ -131,7 +131,7 @@ def run_recording(
             raise ContractError("preflight_expired")
         if payload["identity_digest"] != sha256(canonical(asdict(identity))) or identity.destination != "offline":
             raise ContractError("identity_changed")
-        if payload["engine_digest"] != sha256(canonical(asdict(engine))):
+        if payload["engine_digest"] != engine_digest(engine):
             raise ContractError("engine_lock_changed")
         supported = compatibility(engine.backend, target)
         if supported != "recorded_profile_supported":
@@ -150,6 +150,13 @@ def run_recording(
             raise ContractError("budget_unassessed")
         if type(workload.cost_limit_micros) is not int or workload.cost_limit_micros < 0:
             raise ContractError("invalid_budget")
+        limits = require_budget(engine)
+        if workload.cost_limit_micros > limits.max_cost_micros:
+            raise ContractError("budget_exceeded")
+        if workload.deadline_ms > limits.max_wall_ms:
+            raise ContractError("deadline_limit_exceeded")
+        if workload.output_limit > limits.max_output_tokens:
+            raise ContractError("output_limit_exceeded")
         if len(recording.chunks) > _MAX_FRAMES:
             raise ContractError("recording_too_large")
 

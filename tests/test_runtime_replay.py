@@ -129,6 +129,26 @@ class RuntimeReplay(ContractTest):
         self.assertEqual(report["status"], "DENIED")
         self.assertEqual(report["checks"]["acquisition"]["reason"], "different_store")
 
+    def test_preflight_and_workload_cannot_widen_rehearsal_budget(self):
+        cleared = replace(self.material, engine=replace(self.engine, budget=None))
+        missing = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=cleared)["payload"]
+        self.assertEqual(missing["checks"]["budget"], {"status": "UNASSESSED", "reason": "budget_unassessed"})
+        self.assertEqual(missing["status"], "UNASSESSED")
+        caps = self.engine.budget
+        invalid = replace(self.material, engine=replace(self.engine, budget=replace(caps, max_cost_micros=True)))
+        check = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=invalid)["payload"]
+        self.assertEqual(check["checks"]["budget"], {"status": "DENIED", "reason": "invalid_budget"})
+        for options, reason in (
+            ({"cost_limit_micros": 31}, "budget_exceeded"),
+            ({"deadline_ms": 201}, "deadline_limit_exceeded"),
+            ({"output_limit": 2049}, "output_limit_exceeded"),
+        ):
+            with self.subTest(reason=reason):
+                reply = self.run_script(workload=replace(self.workload, **options))
+                self.assertEqual((reply["status"], reply["reason"], reply["teardown_verified"]), ("REFUSED", reason, False))
+        changed = replace(self.engine, budget=replace(caps, max_cost_micros=31))
+        self.assertEqual(self.run_script(engine=changed)["reason"], "engine_lock_changed")
+
     def test_build_profile_pin_cannot_replace_the_engine_lock(self):
         pin = RuntimePin("vllm", self.engine.revision, digest("a"), "linux", "cuda", 1024, 1024)
         material = replace(self.material, runtime_pin=pin)

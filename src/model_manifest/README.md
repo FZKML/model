@@ -167,3 +167,9 @@ records and limits the preflight expiry to the earliest applicable decision.
 Supplying partial custody leaves the acquisition check unresolved, even for
 a synthetic fixture. Non-synthetic preflight requires a build profile and
 still requires the independent host and activation decisions.
+
+The rehearsal lock binds explicit maximum cost, wall time and output tokens.
+Preflight records missing ceilings as `UNASSESSED`. The scripted runner
+accepts narrower workload requests and refuses higher limits before startup.
+Older records remain readable. The lock and ceilings convey no runtime
+authorization.

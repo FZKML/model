@@ -17,10 +17,17 @@ from .verify import Verifier
 
 PREFLIGHT = "model.pilot_preflight"
 _UNASSESSED = {
-    "acquisition_review_missing", "capacity_unassessed", "candidate_bytes_missing", "dependency_lock_missing",
+    "acquisition_review_missing", "budget_unassessed", "capacity_unassessed", "candidate_bytes_missing", "dependency_lock_missing",
     "config_missing", "evaluation_missing", "host_review_missing", "license_unstated", "review_missing",
     "rights_missing", "runtime_profile_missing", "training_data_unknown",
 }
+
+
+@dataclass(frozen=True)
+class ReplayBudget:
+    max_cost_micros: int
+    max_wall_ms: int
+    max_output_tokens: int
 
 
 @dataclass(frozen=True)
@@ -33,6 +40,26 @@ class EngineLock:
     batch_tokens: int
     sequences: int
     precision: str
+    budget: ReplayBudget | None = None
+
+
+def engine_digest(lock: EngineLock) -> str:
+    pins = asdict(lock)
+    if lock.budget is None:
+        del pins["budget"]  # Preserve the fingerprint of older recorded locks.
+    return sha256(canonical(pins))
+
+
+def require_budget(lock: EngineLock) -> ReplayBudget:
+    budget = lock.budget
+    if budget is None:
+        raise ContractError("budget_unassessed")
+    if (
+        type(budget.max_cost_micros) is not int or budget.max_cost_micros < 0
+        or any(type(limit) is not int or limit < 1 for limit in (budget.max_wall_ms, budget.max_output_tokens))
+    ):
+        raise ContractError("invalid_budget")
+    return budget
 
 
 @dataclass(frozen=True)
@@ -178,7 +205,7 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
     parse_time(now)
     pins = [reference("candidate", nomination)]
     checks: dict[str, dict[str, str]] = {}
-    identity_digest = engine_digest = None
+    identity_digest = lock_digest = None
     expires_at = None
     synthetic = False
 
@@ -216,6 +243,7 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
                 raise ContractError("stale_policy_epoch")
 
         inspect("lifetime", lifetime)
+        inspect("budget", lambda: require_budget(material.engine))
         manifest_ok = inspect("manifest", lambda: material.verifier.manifest(material.manifest, material.attestation, now))
         inspect("license", lambda: _pin_candidate(nomination, material))
         if manifest_ok:
@@ -253,7 +281,7 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
 
             if inspect("runtime", runtime):
                 identity_digest = sha256(canonical(asdict(material.expected)))
-                engine_digest = sha256(canonical(asdict(material.engine)))
+                lock_digest = engine_digest(material.engine)
             if material.custody is not None and may_use:
                 def acquisition() -> None:
                     nonlocal expires_at
@@ -290,7 +318,7 @@ def preflight(nomination: Record, *, route: str, now: str, policy_epoch: int, ma
         payload={
             "schema_version": "1.0.0", "route": route, "status": state, "synthetic": synthetic,
             "authorizes_run": False, "checks": checks, "identity_digest": identity_digest,
-            "engine_digest": engine_digest, "expires_at": expires_at,
+            "engine_digest": lock_digest, "expires_at": expires_at,
         },
     )
 
