@@ -148,6 +148,11 @@ class RuntimeReplay(ContractTest):
                 self.assertEqual((reply["status"], reply["reason"], reply["teardown_verified"]), ("REFUSED", reason, False))
         changed = replace(self.engine, budget=replace(caps, max_cost_micros=31))
         self.assertEqual(self.run_script(engine=changed)["reason"], "engine_lock_changed")
+        tight = replace(self.engine, budget=replace(caps, max_wall_ms=49))
+        assessment = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0,
+                               material=replace(self.material, engine=tight))
+        result = self.run_script(assessment=assessment, engine=tight, workload=replace(self.workload, deadline_ms=49))
+        self.assertEqual((result["reason"], result["teardown_verified"]), ("deadline_limit_exceeded", True))
 
     def test_build_profile_pin_cannot_replace_the_engine_lock(self):
         pin = RuntimePin("vllm", self.engine.revision, digest("a"), "linux", "cuda", 1024, 1024)

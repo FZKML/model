@@ -120,6 +120,8 @@ def run_recording(
         elapsed += frame.elapsed_ms
         if elapsed > workload.deadline_ms:
             raise ContractError("recorded_timeout")
+        if elapsed + durations["teardown"] > limits.max_wall_ms:
+            raise ContractError("deadline_limit_exceeded")
         durations[stage] = durations.get(stage, 0) + frame.elapsed_ms
 
     try:
