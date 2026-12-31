@@ -109,15 +109,17 @@ class _View:
         source = self.graph.nodes[item["from"]]
         if item["from"] not in self.heard or not self.pinned(item):
             return False
-        # A bare opposing sentence is not evidence, but one that a live source makes is heard.
-        return (
-            source["kind"] != "proposition"
-            or item["from"] in self.held
-            or any(
-                other["from"] in self.heard and self.pinned(other)
-                for other in self.graph.into("supports", item["from"])
-            )
-        )
+        if source["kind"] != "proposition" or item["from"] in self.held:
+            return True
+        # A direct literature statement can record a dispute in its own scope.
+        # A sideways support edge or an ungrounded proposition cannot confer that role.
+        for support in self.graph.into("supports", item["from"]):
+            cited = self.graph.nodes[support["from"]]
+            if (cited["kind"] == "research_source" and cited["method"] == "statement"
+                    and cited["scope"] == source["scope"] and cited["id"] in self.heard and self.pinned(support)
+                    and self.assumptions(cited["id"]) <= self.assumptions(source["id"])):
+                return True
+        return False
 
     def _gone(self, item: Node) -> str | None:
         """Why the node itself no longer counts, whatever else the graph says."""

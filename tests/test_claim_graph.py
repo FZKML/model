@@ -164,6 +164,22 @@ class AssessTest(ContractTest):
         spoken = built([top, seen, bare, paper], *links, ("supports", paper, bare))
         self.assertEqual(assess(spoken, TOP, T1).reasons, ["conflicting_evidence"])
 
+    def test_irrelevant_support_cannot_ground_an_objection(self) -> None:
+        top, seen, bare, other = claim(), run(), claim("bare"), claim("other")
+        for cited in (
+            run("older", of=about() | {"revision": "r2"}),
+            run("failed", of=about(x=[3]), outcome="FAIL"),
+            item("paper", "research_source", method="statement", scope=about(x=[3])),
+            other,
+        ):
+            links = [("supports", seen, top), ("contradicts", bare, top), ("supports", cited, bare)]
+            if cited is other:
+                links.append(("supports", bare, other))
+            with self.subTest(cited=cited["id"]):
+                result = assess(built([top, seen, bare, cited], *links), TOP, T1)
+                self.assertTrue(result.supported)
+                self.assertNotIn("conflicting_evidence", result.reasons)
+
     def test_violated_assumption(self) -> None:
         graph = chain()
         found = run("overflow", outcome="FAIL")
