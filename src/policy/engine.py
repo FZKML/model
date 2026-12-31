@@ -351,6 +351,8 @@ class RightsEngine:
             if self.store.is_revoked(current):
                 break
             record = snapshot.records.head("source.identity", current)
+            if record and self.store.is_revoked(record["envelope"]["digest"]):
+                break
             locator = record["payload"]["locator"] if record else {}
             current = locator.get("container") or locator.get("repository")
         withdrawn = current is not None and (current in walked or snapshot.withdrawals[current])

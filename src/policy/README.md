@@ -116,3 +116,7 @@ old as soon as they arrive, so the action itself still needs `using`.
 - Accepting a condition is a promise by the requester. Checking that attribution happened, for example,
   is the calling module's job.
 - The time is supplied by the caller.
+
+A source tombstone can identify an immutable source subject or its exact registry
+record digest. Both reach dependent sources and existing decisions on the next
+live check, even before an epoch has advanced.

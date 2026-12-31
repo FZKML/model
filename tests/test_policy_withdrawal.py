@@ -77,3 +77,19 @@ class DurableRights(ContractTest):
         self.assertFalse(self.engine.source_withdrawn(subject(source)))
         self.assertEqual(self.decision(source, operation="training")["payload"]["reason"], "rights_withdrawn")
         self.assertEqual(self.engine.refusals([(held, subject(source))], principal=READER, operation="retrieval", now=T1), [None])
+
+    def test_revoked_source_record_digest_fences_children_and_existing_hints(self):
+        parent = self.world.add(repository(number="42"))
+        child = self.world.add(git("blob", b"invented input", parent))
+        independent = self.world.source(b"another input")
+        for name, source in (("child", child), ("other", independent)):
+            self.world.grant(source, name)
+        earlier = self.decision(child)
+        other = self.decision(independent)
+        with self.engine.using(earlier, principal=READER, operation="retrieval", identity=subject(child), now=T1):
+            pass
+        self.world.store.revoke(parent["envelope"]["digest"])
+        self.assertTrue(self.engine.source_withdrawn(subject(child)))
+        self.assertEqual(self.decision(child)["payload"]["reason"], "rights_withdrawn")
+        self.assertEqual(self.engine.refusals([(earlier, subject(child)), (other, subject(independent))],
+                                              principal=READER, operation="retrieval", now=T1), ["rights_withdrawn", None])
