@@ -153,7 +153,8 @@ class RightsEngine:
 
     @contextmanager
     def using(
-        self, decision: Record, *, principal: str, operation: str, identity: str, now: str
+        self, decision: Record, *, principal: str, operation: str, identity: str, now: str,
+        declared_purpose: str | None = None, audience: str | None = None,
     ) -> Iterator[Record]:
         """Hold rights steady while the body runs, or refuse.
 
@@ -165,11 +166,12 @@ class RightsEngine:
             stored = self._stored(decision)
             if stored is None:
                 raise ContractError("unknown_decision")
-            self._require_usable(self._snapshot(), stored, principal, operation, identity, now)
+            self._require_usable(self._snapshot(), stored, principal, operation, identity, now, declared_purpose, audience)
             yield deepcopy(stored)
 
     def refusals(
-        self, uses: Iterable[tuple[Record, str]], *, principal: str, operation: str, now: str
+        self, uses: Iterable[tuple[Record, str]], *, principal: str, operation: str, now: str,
+        declared_purpose: str | None = None, audience: str | None = None,
     ) -> list[str | None]:
         """For each decision and identity: None if ``using`` would accept it now, else its code.
 
@@ -196,7 +198,7 @@ class RightsEngine:
                 try:
                     if stored is None:
                         raise ContractError("unknown_decision")
-                    self._require_usable(snapshot, stored, principal, operation, identity, now)
+                    self._require_usable(snapshot, stored, principal, operation, identity, now, declared_purpose, audience)
                     answers.append(None)
                 except ContractError as error:
                     answers.append(error.code)
@@ -222,7 +224,8 @@ class RightsEngine:
         return stored
 
     def _require_usable(
-        self, snapshot: Snapshot, stored: Record, principal: str, operation: str, identity: str, now: str
+        self, snapshot: Snapshot, stored: Record, principal: str, operation: str, identity: str, now: str,
+        declared_purpose: str | None, audience: str | None,
     ) -> None:
         payload = stored["payload"]
         if not payload["allowed"]:
@@ -231,6 +234,10 @@ class RightsEngine:
             raise ContractError("principal_mismatch")
         if payload["operation"] != operation:
             raise ContractError("operation_mismatch")
+        if declared_purpose is not None and payload["declared_purpose"] != declared_purpose:
+            raise ContractError("purpose_mismatch")
+        if audience is not None and (audience not in _AUDIENCES or _AUDIENCES.index(audience) > _AUDIENCES.index(payload["audience"])):
+            raise ContractError("audience_not_covered")
         if identity not in {source["identity"] for source in payload["sources"]}:
             raise ContractError("source_mismatch")
         if not stored["envelope"]["created_at"] <= now < payload["expires_at"]:
@@ -310,6 +317,8 @@ class RightsEngine:
     def _source(
         self, snapshot: Snapshot, source: dict[str, Any], principal: str, request: dict[str, Any], now: str
     ) -> list[_Permission]:
+        if self._source_withdrawn(snapshot, source["identity"]):
+            raise ContractError("rights_withdrawn")
         payload = self._known(snapshot, source["identity"])
         if payload["artifact"] is None or (source["revision"], source["artifact_digest"]) != (
             payload["revision"], payload["artifact"]["digest"]
@@ -326,6 +335,29 @@ class RightsEngine:
         if repository:
             self._restrictions(self._grants(snapshot, repository, principal, request)[1])
         return permissions
+
+    def source_withdrawn(self, identity: str) -> bool:
+        """Whether an exact source or an ancestor has a durable governance tombstone."""
+        with self.store.transaction():
+            return self._source_withdrawn(self._snapshot(), identity)
+
+    def _source_withdrawn(self, snapshot: Snapshot, identity: str) -> bool:
+        walked: set[str] = set()
+        current: str | None = identity
+        while current is not None and current not in snapshot.withdrawals:
+            if current in walked:
+                raise ContractError("rights_conflicting")
+            walked.add(current)
+            if self.store.is_revoked(current):
+                break
+            record = snapshot.records.head("source.identity", current)
+            if record and self.store.is_revoked(record["envelope"]["digest"]):
+                break
+            locator = record["payload"]["locator"] if record else {}
+            current = locator.get("container") or locator.get("repository")
+        withdrawn = current is not None and (current in walked or snapshot.withdrawals[current])
+        snapshot.withdrawals.update(dict.fromkeys(walked, withdrawn))
+        return withdrawn
 
     @staticmethod
     def _known(snapshot: Snapshot, identity: str) -> dict[str, Any]:

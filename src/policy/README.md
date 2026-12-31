@@ -77,6 +77,11 @@ with engine.using(decision, principal=…, operation="retrieval", identity=…, 
 `using` checks the requester's key again and evaluates everything again, so a cached decision never outlives a change. A withdrawal either
 lands first and stops the use, or waits until the body ends.
 
+Callers with a use-site purpose or destination can pass `declared_purpose` and `audience` to both `using` and
+`refusals`. The purpose must match the request, and the destination must fit its audience. Legacy callers continue
+to use the scope in the authenticated request. A durable source or ancestor tombstone denies all operations even
+before the product ledger synchronizes its epoch. Changing a grant affects its own operations and cannot clear that tombstone.
+
 To ask about many decisions at once, for example before ranking:
 
 ```python
@@ -111,3 +116,7 @@ old as soon as they arrive, so the action itself still needs `using`.
 - Accepting a condition is a promise by the requester. Checking that attribution happened, for example,
   is the calling module's job.
 - The time is supplied by the caller.
+
+A source tombstone can identify an immutable source subject or its exact registry
+record digest. Both reach dependent sources and existing decisions on the next
+live check, even before an epoch has advanced.
