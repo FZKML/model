@@ -3,6 +3,7 @@
 from tempfile import TemporaryDirectory
 
 from fzkml_common import canonical, verify
+from retrieval import Access
 from source_support import subject
 from support import ContractTest
 from trust_support import T1
@@ -139,7 +140,8 @@ class WithdrawalReplay(ContractTest):
         self.assertFalse(world.lib.engine.source_withdrawn(subject(world.sibling)))
         self.assertTrue(contains(world.lexical.retrieve(planned, world.query(TARGET), T1), world.target))
         world.restart()
-        self.assertFalse(world.adapter_eligible(planned))
+        replayed = Access(world.lib.engine, planned.principal, planned.purpose, planned.audience, planned.decisions)
+        self.assertFalse(world.adapter_eligible(replayed))
         self.assertFalse(world.adapter_eligible())
 
     def test_repository_withdrawal_fences_both_related_training_sources(self):
