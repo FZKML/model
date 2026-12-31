@@ -15,16 +15,16 @@
         "recorded"
       ]
     },
-    "digest": "sha256:fa4132f9996b516f6e311cbbbbf2c1cf30e25e0d0ee3b710344bfbff7d8b106b",
+    "digest": "sha256:2d5e64e31d3b9792d7c67a18ba2d7f4eae33a04d890e05ac66c856b8ac1e9f19",
     "inputs": [
       {
-        "digest": "sha256:688d28f0a41073d0a8512aa1c615031b5fee352848dda592787052638a909970",
+        "digest": "sha256:831bbfd429964c80dc7faf4443925917d49aacc12b201b56604b3a412c2aebef",
         "id": "synthetic:archive.catalogue",
         "revision": "1",
         "role": "catalogue"
       },
       {
-        "digest": "sha256:c50edd3e78702e7988a9c4e0ef6d5f8dda56ab288714951939259ffd1b8a031a",
+        "digest": "sha256:753d1b89f291bff392dccff3956067a06293a37cf94679bd999ac31b125bacb9",
         "id": "archive:inventory:archive",
         "revision": "1",
         "role": "supersedes"
@@ -36,12 +36,12 @@
     "revision": 2,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:79279eaeaa6500f12f0283998b4437627037921086679af0f2ba6b8520c4bb4f",
+      "digest": "sha256:bed14822a65f92733e3eee6e16ebbb943043a04b4cd24e86d362604f6af40901",
       "id": "archive:inventory:archive"
     }
   },
   "payload": {
-    "catalogue": "sha256:688d28f0a41073d0a8512aa1c615031b5fee352848dda592787052638a909970",
+    "catalogue": "sha256:831bbfd429964c80dc7faf4443925917d49aacc12b201b56604b3a412c2aebef",
     "changes": [
       {
         "code": "approved",
@@ -96,7 +96,7 @@
       },
       {
         "asset": "bytes:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
-        "disposition": "catalogued",
+        "disposition": "pending",
         "id": "place:d54d10625a509ba09271fe4ac0c4da7d960073eb41b42d14b0b87e3641ae18e3",
         "last_seen": "2030-02-01T00:00:00Z",
         "object": "pdf-1",

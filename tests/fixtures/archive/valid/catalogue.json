@@ -15,7 +15,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:c0aba4bc0b5360d45c8c3cc394f022e0699fe76a4a9c1c657f1d66c4ca05e2d4",
+    "digest": "sha256:1be9640fcb4d8f72a9ecda39f5c92df75af23312335364d6f46d2e4a3ecea911",
     "inputs": [],
     "kind": "archive.catalogue",
     "policy_epoch": 0,
@@ -23,7 +23,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:2eae11a7444a3d8d85b154b57f1276378042cc997cb71296e6dcf54b802aa006",
+      "digest": "sha256:772f7f01c8cc658ec2ecc6e20e353f6100121fc06489df9e13b41e6414177c52",
       "id": "synthetic:archive.catalogue"
     }
   },
@@ -101,7 +101,7 @@
       {
         "access": "readable",
         "asset": "bytes:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3",
-        "disposition": "catalogued",
+        "disposition": "pending",
         "export_of": {
           "asset": "native:27694b44d640612d4a60a754fef65eb9490e10d66d85c721c64a1b041e0cb3ba",
           "object": "doc-1",
