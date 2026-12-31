@@ -47,7 +47,7 @@ apart from the others:
 | `boot_milestones` | All eleven milestones in an emulator, with tests passed and none failed |
 | `firmware_configuration` | Emulator runs on the pinned firmware. A path nobody ran is named |
 | `hardware_identity` | A measured board with provenance |
-| `native_workload` | A native run (#36) inside a machine run that counts |
+| `native_workload` | A native run (#36) inside a completed kernel run with matching environment and target. Physical evidence also needs a measured board and provenance |
 | `physical_observation` | The kernel's banner on such a board |
 
 States: `ABSENT`, `STALE` (there are records, about another build), `FAILED`, `CONFLICTING`, `OBSERVED`,
@@ -82,6 +82,11 @@ records in Git, for commit `7abffc7c655089c39215db20e7afbeebf614d540`. All seven
 The dossier for that commit has `emulator_boot`, `boot_milestones` and `firmware_configuration` `OBSERVED`
 on both firmware paths, and everything else `ABSENT`. **For current main all three are `STALE`**, because
 kernel source changed after the runs. The OS says the same of gate G1: prepared, not signed.
+
+On the current read-only OS pin, the G1 emulator-evidence PR and the G1.1 lab
+checklist PR have both merged to `main`. Those states describe changes to the
+repository. Physical readiness still requires a current named-board observation.
+[OS pin](https://github.com/FZKML/fzkml-os/tree/cf529ba4f9c3a0a245903584c3d9241c66344af0) · [G1 evidence](https://github.com/FZKML/fzkml-os/pull/170) · [Lab checklist](https://github.com/FZKML/fzkml-os/pull/171)
 
 - The reference board has arrived and is not measured, so no physical claim is possible today.
 
