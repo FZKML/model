@@ -95,3 +95,28 @@ class PilotDossier(ContractTest):
         self.assertEqual({row["queue"]["status"] for row in measured["payload"]["arms"]}, {"SIMULATED", "NOT_APPLICABLE"})
         for row in observed.report["payload"]["arms"]:
             self.assertIsNone(row["cost_per_accepted"]["value"])
+
+    def test_single_checkpoint_comparison_runs_every_domain_on_each_arm(self):
+        with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
+            compare = runpy.run_path(str(DOSSIER / "compare.py"))["comparison"]
+            report = compare()
+            self.assertEqual(canonical(report), canonical(compare()))
+        network.assert_not_called()
+        self.assertEqual((report["status"], report["selected"], report["authorizes_run"]), ("UNASSESSED", None, False))
+        self.assertEqual(report["protocol"]["context_tokens"], 8192)
+        self.assertEqual(set(report["domains"]), {"engineering", "mathematics", "cryptographic_conformance"})
+        candidates = {candidate["route"]: candidate for candidate in report["candidates"]}
+        self.assertLess(candidates["generalist"]["stated_weight_bytes"], candidates["coding"]["stated_weight_bytes"])
+        self.assertGreater(candidates["generalist"]["estimated_kv_bytes_at_matched_context"],
+                           candidates["coding"]["estimated_kv_bytes_at_matched_context"])
+        self.assertEqual({candidate["host_fit"] for candidate in candidates.values()}, {"UNASSESSED"})
+        for pair in report["domains"].values():
+            plan = pair["plan"]["payload"]
+            self.assertEqual(plan["protocol"], sha256(canonical(report["protocol"])))
+            self.assertEqual(plan["baseline"], "retrieval_only")
+            self.assertEqual([arm["id"] for arm in plan["arms"]], ["retrieval_only", "generalist", "coding"])
+            self.assertEqual(len({canonical(arm["settings"]) for arm in plan["arms"]}), 1)
+            self.assertTrue(all(arm["mock"] for arm in plan["arms"]))
+            result = pair["result"]["payload"]
+            self.assertEqual(result["independent_acceptance"], "NOT_OBTAINED")
+            self.assertEqual({item["finding"] for item in result["pairs"]}, {"UNASSESSED"})

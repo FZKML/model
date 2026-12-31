@@ -47,6 +47,37 @@ and attempt accounting. The dossier pins the #223 attempt contract and the
 #22 host judge. A blank host measurement remains undecided. Synthetic cost
 per independently verified result remains unavailable.
 
+## Compare one checkpoint across domains
+
+```bash
+python3 docs/models/pilot/compare.py > /tmp/fzkml-pilot-comparison.json
+```
+
+This offline rehearsal binds the same retrieval-only reference, generalist and
+coding routes to each task set, prompt protocol, budget and sampling seed. Use
+one candidate checkpoint across the engineering, mathematics and cryptographic
+conformance sets. An engineering result needs independent regression and citation
+review. A mathematical result needs exact recomputation. A cryptographic result
+needs a published known-answer test and review of the implementation contract.
+The script uses invented replies and keeps all quality findings `UNASSESSED`.
+
+| Published build | Stated BF16 weight bytes | Estimated KV bytes for one 8,192-token sequence |
+| --- | ---: | ---: |
+| Qwen3-4B | 8,044,982,000 | 1,207,959,552 |
+| Qwen2.5-Coder-7B-Instruct | 15,231,271,864 | 469,762,048 |
+
+Both rows come from the dossier's exact catalogue layouts. The smaller
+checkpoint has a larger cache at the matched context. The table excludes
+runtime and temporary buffers, reservation, activations and other concurrent
+sequences. Fit and throughput require a measured host.
+
+Before a real trial, freeze independent per-domain thresholds and the
+same evaluator-only split, prompt protocol, runtime, context and spend caps.
+Apply the same evidence, critical failure and cost rules to every arm. Consider
+a single checkpoint first if it meets every required domain threshold and
+fits the approved resource envelope. A routed combination or quantized build
+needs a separate matched comparison when the single-checkpoint results justify it.
+
 ## Decisions for an authorized local trial
 
 1. The intake and rights reviewers approve exact files, derivatives and
