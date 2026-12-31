@@ -183,8 +183,9 @@ def compare_attempts(packet: dict[str, Any], attempts: Sequence[tuple[dict[str, 
     result = compare(packet["protocol"], [packet["manifest"]], runs, at=at, artifacts=artifacts)
     complete = [run for run in runs if run["status"] == "completed"]
     digests = {output["digest"] for run in complete for output in run["outputs"]}
+    completed_slots = {run["slot"] for run in complete}
     manifest_digest, protocol_digest = payload_digest(packet["manifest"]), payload_digest(packet["protocol"])
-    exact = (len(complete) >= 2 and len(digests) == 1 and all(
+    exact = (len(complete) == len(completed_slots) >= 2 and len(digests) == 1 and all(
         (data := artifacts.get((payload_digest(run), OUTPUT))) is not None
         and run["clean_start"] and run["manifest"] == manifest_digest and run["protocol"] == protocol_digest
         and run["outputs"] == [{"name": OUTPUT, "digest": sha256(data), "values": None}] for run in complete

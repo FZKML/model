@@ -34,6 +34,15 @@ def stored():
 
 
 class FederationReruns(ContractTest):
+    def test_two_successes_in_one_slot_cannot_establish_byte_replay(self):
+        manifest, plan, runs, artifact = stored()
+        repeated_slot = copy(runs[0])
+        repeated_slot["attempt"] = 2
+        packet = {"scenario": "balanced", "manifest": manifest, "protocol": plan}
+        report = compare_attempts(packet, [(runs[0], artifact), (repeated_slot, artifact)], at=NOW)
+        self.assertFalse(report["same_verified_bytes"])
+        self.assertEqual(report["independent_acceptance"], "NOT_OBTAINED")
+
     def test_artifacts_are_required_for_each_attempt_separately(self):
         manifest, plan, runs, artifact = stored()
         report = compare_attempts({"scenario": "balanced", "manifest": manifest, "protocol": plan},

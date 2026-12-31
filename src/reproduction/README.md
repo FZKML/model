@@ -34,6 +34,9 @@ A sealed delta is `FAIL` on any disagreement, otherwise `NO_DECISION`.
 
 ## What yields no qualification
 
+Federated byte replay requires agreeing verified artifacts from distinct completed
+slots. Another success in a slot that has already completed cannot establish replay.
+
 - A changed compiler, target or other environment field starts a new comparison. Changed source,
   inputs, seeds, command or dependencies can never be allowed as a difference.
 - First-operator runs outside the registered environment.
