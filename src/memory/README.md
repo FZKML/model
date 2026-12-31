@@ -129,7 +129,8 @@ so the reviewer must look for one.
 
 | Event | Read | Purge |
 |---|---|---|
-| A source, permission, person, review, claim, run or **test receipt** is withdrawn | Refused | Deleted |
+| A source, storage permission, person, review, claim, run or **test receipt** is withdrawn | Refused | Deleted |
+| Retrieval permission is withdrawn while storage permission stands | Refused | Retained under the storage permission |
 | The claim is decided again, for example after contradicting evidence | Refused | Deleted, with a tombstone |
 | The claim expires | Refused | Kept |
 
@@ -199,3 +200,24 @@ it, so a wide one is slow to read.
   wrong; do not rely on a newer decision alone.
 - A model trained on an item is not covered: `training` is a separate right and unlearning is not
   attempted.
+
+### Durable withdrawal and recovery
+
+An authenticated policy-owner withdrawal writes the tombstone, event reference and
+new governance epoch in one transaction. Duplicate delivery of the exact signed
+record returns its original epoch. New records from old epochs are rejected. The
+product ledger synchronizes after commit. If interrupted there, source reads
+already fail and replay synchronizes the ledger with the committed event.
+
+A source tombstone covers all operations, including descendants of a withdrawn
+container. Withdrawing a retrieval grant denies reads without removing bytes
+that still have storage permission. Embedding, RAG, training, fine-tuning and
+redistribution grants do not determine memory retention. Old backups are
+swept against current governance before replacement. Reconnected workers must
+reach current governance, and every served copy must match its lineage digest.
+A purge receipt reports observable copies and unavailable holders separately.
+
+Recreating a cached copy rechecks its deterministic key and the original
+derivation record. A tombstone on either prevents a new write after purge.
+A cache record is usable through its admitted parents and live retrieval rights.
+It cannot serve as an independently admitted parent for a new engineering lesson.

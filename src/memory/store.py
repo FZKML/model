@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
 ADMIT = "admit_memory"
 WITHDRAWAL, PURGE = "admission.withdrawal", "admission.purge"
+WITHDRAWAL_EVENT = "admission.withdrawal_event"
 STATE, DISPUTE = "admission.repository_state", "admission.dispute"
 OBSERVED_FOR = timedelta(days=1)
 """How long one look at a repository counts. After that its lessons wait for the next look."""
@@ -108,8 +109,9 @@ class Memory:
         self.watch: Callable[[str], None] = lambda step: None
         """Called between steps of a purge or restore. Tests use it to crash there."""
         # A restore that died half way leaves a copy that nobody checked. Never open it.
-        self._pending.unlink(missing_ok=True)
-        self.db = self._open(self.path)
+        with self.store.transaction():
+            self._pending.unlink(missing_ok=True)
+            self.db = self._open(self.path)
 
     @property
     def _pending(self) -> Path:
@@ -141,14 +143,20 @@ class Memory:
     def note(self, owner: str, text: str, sources: Iterable[str] = ()) -> str:
         screen(text, self.held_out)
         key = f"memory:scratch:{sha256(canonical([owner, text]))[7:]}"
-        self._put(key, "scratch", owner, sorted(set(sources)), text)
+        named = sorted(set(sources))
+        with self.store.transaction():
+            look = _Look(self)
+            if any(look(source) for source in named):
+                raise ContractError("withdrawn")
+            self._put(key, "scratch", owner, named, text)
         return key
 
     def scratch(self, key: str, owner: str) -> str:
-        row = self._row(key)
-        if row is None or row["state"] != "scratch" or row["owner"] != owner or self.dead(key):
-            raise ContractError("unknown_item")
-        return str(row["content"].decode())
+        with self.store.transaction():
+            row = self._row(key)
+            if row is None or row["state"] != "scratch" or row["owner"] != owner or self.dead(key):
+                raise ContractError("unknown_item")
+            return str(row["content"].decode())
 
     # Candidate
 
@@ -623,7 +631,10 @@ class Memory:
                 "content_digest": sha256(content),
             }
             key = f"memory:derived:{sha256(canonical(payload))[7:]}"
-            if self.ledger.head(DERIVATION, key) is None:
+            earlier = self.ledger.head(DERIVATION, key)
+            if self.store.is_revoked(key) or (earlier is not None and self.store.is_revoked(earlier["envelope"]["digest"])):
+                raise ContractError("withdrawn")
+            if earlier is None:
                 self.ledger.append(
                     seal(
                         kind=DERIVATION,
@@ -647,9 +658,12 @@ class Memory:
             row = self._row(key)
             if row is None:
                 raise ContractError("unknown_item")
-            if sha256(row["content"]) != lineage.head(self.ledger, key)["payload"]["content_digest"]:
-                raise ContractError("content_mismatch")
-            return bytes(row["content"])
+            return self._verified_content(key, bytes(row["content"]))
+
+    def _verified_content(self, key: str, content: bytes) -> bytes:
+        if sha256(content) != lineage.head(self.ledger, key)["payload"]["content_digest"]:
+            raise ContractError("content_mismatch")
+        return content
 
     @contextmanager
     def using(self, key: str, *, principal: str, decision: Record, now: str) -> Iterator[None]:
@@ -718,14 +732,14 @@ class Memory:
         return any(self.store.is_revoked(item) for item in behind)
 
     def _permit_withdrawn(self, identity: str) -> bool:
-        """The rights engine refuses these too. Checked here so that copies are deleted."""
+        """Stored bytes depend on storage permission. Serving them checks retrieval separately."""
         records = self.engine.registry.ledger  # Where the engine keeps its grants.
         subjects = {
             record["envelope"]["subject"]["id"]
             for record in records.find("rights.grant", "identity", identity)
         }
         heads = [records.head("rights.grant", subject)["payload"] for subject in subjects]
-        return any(head["effect"] == "permit" and head["status"] == "withdrawn" for head in heads)
+        return any(head["effect"] == "permit" and head["status"] == "withdrawn" and "storage" in head["operations"] for head in heads)
 
     # Removal
 
@@ -734,12 +748,30 @@ class Memory:
 
         The target is a source, an item, a claim, a review or a person. There is no undo.
         """
-        self.authority.verify(statement, kind=WITHDRAWAL, role="policy_owner", now=now)
-        record = statement["record"]
-        self.store.revoke(record["payload"]["target"])
+        self.store.refuse_nested()
+        with self.store.transaction():
+            reviewer = self.authority.verify(statement, kind=WITHDRAWAL, role="policy_owner", now=now)
+            record = statement["record"]
+            subject = f"admission:withdrawal-event:{record['envelope']['digest'][7:]}"
+            event = self.store.records.head(WITHDRAWAL_EVENT, subject)
+            if event is None:
+                if record["envelope"]["policy_epoch"] != self.store.epoch:
+                    raise ContractError("stale_policy_epoch")
+                target = record["payload"]["target"]
+                self.store.mark_revoked(target)
+                epoch = self.store.raise_epoch(self.ledger, "memory_withdrawal")
+                event = seal(
+                    kind=WITHDRAWAL_EVENT, subject_id=subject, purpose="incident_response",
+                    actor={"id": reviewer.id, "role": "policy_owner"}, policy_epoch=epoch, created_at=now,
+                    inputs=[reference("withdrawal", record)], outcome="NOT_APPLICABLE", reasons=["tombstone_committed"],
+                    payload={"schema_version": "1.0.0", "target": target, "reason": record["payload"]["reason"],
+                             "scope": "source" if target.startswith("source:") else "dependency"},
+                )
+                self.store.records.append(event)
         self.watch("revoked")
-        epoch: int = self.store.advance_epoch(self.ledger, "memory_withdrawal")
-        return epoch
+        with self.store.transaction():
+            self.store.synchronize(self.ledger, "memory_withdrawal")
+        return int(event["envelope"]["policy_epoch"])
 
     def purge(self, now: str) -> Record:
         """Delete every copy that no longer stands. Safe to repeat after a crash."""
@@ -847,18 +879,19 @@ class Memory:
 
     def restore(self, backup: str | Path) -> list[str]:
         """Replay every withdrawal on the copy before anyone can read from it."""
-        shutil.copyfile(backup, self._pending)
-        _whole(self._pending)
-        copy = self._open(self._pending)
-        try:
-            self.watch("restoring")
-            removed = self._sweep(copy, _Look(self))
-        finally:
-            copy.close()
-        self.db.close()
-        os.replace(self._pending, self.path)
-        self.db = self._open(self.path)
-        return removed
+        with self.store.transaction(), self.ledger.transaction():
+            shutil.copyfile(backup, self._pending)
+            _whole(self._pending)
+            copy = self._open(self._pending)
+            try:
+                self.watch("restoring")
+                removed = self._sweep(copy, _Look(self))
+            finally:
+                copy.close()
+            os.replace(self._pending, self.path)
+            self.db.close()
+            self.db = self._open(self.path)
+            return removed
 
     # Rows
 
@@ -904,7 +937,7 @@ class _Look:
     def __call__(self, ref: str) -> bool:
         memory = self.memory
         if ref.startswith("source:"):
-            return self._once(ref, lambda: self.revoked(ref) or memory._permit_withdrawn(ref))
+            return self._once(ref, lambda: memory.engine.source_withdrawn(ref) or memory._permit_withdrawn(ref))
         if ref.startswith("memory:scratch:"):
             row = memory._row(ref)
             return row is None or any(self(item) for item in json.loads(row["sources"]))
