@@ -183,6 +183,34 @@ class Guesses(OverlayTest):
 
 
 class Refusals(OverlayTest):
+    def test_reference_place_belongs_to_the_originating_item(self) -> None:
+        payload = copy(self.made.payload(self.source))
+        items = {item["id"]: item for item in payload["items"]}
+        row = next(r for r in payload["references"] if r["status"] == "resolved" and r["targets"]
+                   and items[r["source"]]["origin"]["type"] == "source")
+        own = items[row["source"]]["origin"]["place"]
+        row["place"] = own
+        joined = join(self.static, [sealed(payload)], self.made.expected, source=self.source)
+        self.assertTrue(joined.source_spans_verified)
+        [start] = joined.index.find(items[row["source"]]["name"])
+        [end] = joined.index.find(items[row["targets"][0]]["name"])
+        evidence = joined.reference_evidence(start["key"], end["key"])
+        assert evidence is not None
+        self.assertEqual(evidence["compiler"][0]["status"], "resolved")
+
+        # Both places are real, pinned spans of the current commit.
+        wrong_line = next(item["origin"]["place"] for item in items.values()
+                          if item["origin"]["place"]["path"] == own["path"]
+                          and item["origin"]["place"]["span"][0] > own["span"][1])
+        wrong_file = next(item["origin"]["place"] for item in items.values()
+                          if item["origin"]["place"]["path"] != own["path"])
+        for place in (wrong_line, wrong_file):
+            row["place"] = place
+            for source in (None, self.source):
+                with self.subTest(place=place, verified=source is not None):
+                    self.refused("source_mismatch", join, self.static, [sealed(payload)],
+                                 self.made.expected, source=source)
+
     def test_generated_and_reference_spans_must_end_within_verified_source(self) -> None:
         record = self.made.record(self.source)
         later = MemorySource(REPO, {"src/lib.rs": "fn invented() {}"})
