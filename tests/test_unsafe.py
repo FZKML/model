@@ -25,7 +25,7 @@ from os_assurance.unsafe_review import (
     standing,
 )
 from reviewer_support import EXPIRES, IDS, ReviewWorld
-from support import NOW, ContractTest, note
+from support import NOW, ContractTest, note, reseal
 from trust_support import T0
 
 
@@ -278,7 +278,8 @@ class Assess(ContractTest):
         self.assertIn("independent_review_incomplete", reasons)
         self.head = index("b", {"src/lib.rs": BASE + ADDED, "src/x.rs": "fn f( {"})
         _, outcome, reasons = self.assess(review(self.base, self.head))
-        self.assertEqual((outcome, reasons), ("NO_DECISION", {"inventory_incomplete"}))
+        self.assertEqual((outcome, reasons),
+                         ("NO_DECISION", {"inventory_incomplete", "context_incomplete", "independent_review_missing"}))
 
     def test_the_author_comes_from_the_caller(self) -> None:
         sites = change(self.base, self.head)["added"]
@@ -343,6 +344,27 @@ class Assess(ContractTest):
         # Two people may share the questions between them.
         self.assertEqual(self.assess(about("interrupts"), about("ordering"))[1], "PASS")
         self.assertEqual(self.assess(about("interrupts"), about("interrupts", "abi"))[1], "NO_DECISION")
+
+    def test_exact_review_of_an_unresolved_build_cannot_clear_it(self) -> None:
+        build = built(self.head, features={})
+        self.assertTrue(build["payload"]["unresolved"])
+        approval = review(self.base, self.head, context=build["envelope"]["digest"])
+        found, outcome, reasons = self.assess(approval, context=build)
+        self.assertEqual(outcome, "NO_DECISION")
+        self.assertFalse(found["facts"]["independent_review"])
+        self.assertEqual(found["reviews"][0]["reasons"], ["context_incomplete"])
+        self.assertIn("context_incomplete", reasons)
+        self.assertEqual(self.assess(review(self.base, self.head, verdict="REJECT",
+                                           context=build["envelope"]["digest"]), context=build)[1], "FAIL")
+
+    def test_inventory_reference_alone_cannot_bind_another_build(self) -> None:
+        for field, value in (("commit", "c" * 40), ("tree", "d" * 40), ("repository", "synthetic:other")):
+            build = built(self.head)
+            build["payload"][field] = value
+            self.refused("context_mismatch", self.assess, context=reseal(build))
+        build = built(self.head)
+        build["payload"]["build"]["triple"] = "aarch64-unknown-none"
+        self.refused("context_mismatch", self.assess, context=reseal(build))
 
 
 ASM = 'mod boot { core::arch::global_asm!(include_str!("boot.s"), options(raw)); }\n'
