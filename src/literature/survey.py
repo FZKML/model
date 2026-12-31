@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fzkml_common import ContractError
+from fzkml_common import ContractError, Record, verify
 
 from .catalogue import Catalogue, replication, standing
 
@@ -53,3 +53,38 @@ def survey(catalogue: Catalogue) -> dict[str, Any]:
                 })
     rows.sort(key=lambda row: (row["field"], row["version"], row["result"]))
     return {"results": rows, "bridges": bridges}
+
+
+def find_results(record: Record, field: str, *, versions: frozenset[str]) -> list[dict[str, Any]]:
+    """Return exact edition pins from a caller-authorized catalogue, without excerpt text."""
+    checked = verify(record)
+    if checked["envelope"]["kind"] != "literature.catalogue":
+        raise ContractError("wrong_kind")
+    catalogue = Catalogue(checked["payload"])
+    found = []
+    for row in survey(catalogue)["results"]:
+        edition = row["version"]
+        if row["field"] != field or edition not in versions:
+            continue
+        version = catalogue.versions[edition]
+        result = catalogue.result(edition, row["result"])
+        assert result is not None
+        location = dict(result["at"])
+        problems = set(row["standing"])
+        if not any(value is not None for value in location.values()):
+            problems.add("location_not_given")
+        artifact = version["artifact_digest"]
+        if artifact is None:
+            problems.add("edition_not_pinned")
+        found.append({
+            "catalogue": checked["envelope"]["digest"],
+            "version": edition,
+            "result": row["result"],
+            "source_class": row["source_class"],
+            "reported_nature": result["nature"],
+            "artifact": artifact,
+            "at": location,
+            "standing": sorted(problems),
+            "repeated": row["repeated"],
+        })
+    return found

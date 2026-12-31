@@ -14,7 +14,7 @@ from trust_support import T1
 
 from fzkml_common import sha256
 from literature import (
-    Catalogue, check_citations, checklist, compare, decide, reading, replication, standing, survey,
+    Catalogue, check_citations, checklist, compare, decide, find_results, reading, replication, standing, survey,
 )
 
 PRE = "version:preprint"
@@ -395,6 +395,33 @@ class KindTest(ContractTest):
             (["privacy_accounting"], "secure_aggregation", ["relies_on_unshown"]),
             (["secure_aggregation"], "cryptographic_assumptions", ["result_only_conjectured"]),
         ])
+
+    def test_pinned_lookup_keeps_reported_evidence_and_withdrawal_separate(self) -> None:
+        body = lit.pinned_study()
+        version = body["versions"][0]
+        field = version["results"][0]["field"]
+        body["notices"] = [notice("withdrawal", version["id"])]
+        record = sealed(body)
+        allowed = frozenset({version["id"]})
+        [found] = find_results(record, field, versions=allowed)
+        self.assertEqual((found["catalogue"], found["artifact"], found["at"]),
+                         (record["envelope"]["digest"], version["artifact_digest"], version["results"][0]["at"]))
+        self.assertEqual(found["reported_nature"], version["results"][0]["nature"])
+        self.assertIn("source_withdrawn", found["standing"])
+        self.assertNotIn(version["results"][0]["text"], str(found))
+        self.assertEqual(find_results(record, field, versions=frozenset()), [])
+        self.assertEqual(find_results(record, "other", versions=allowed), [])
+        changed = copy(record)
+        changed["payload"]["versions"][0]["artifact_digest"] = None
+        self.refused("digest_mismatch", find_results, changed, field, versions=allowed)
+
+    def test_lookup_reports_missing_pin_and_location(self) -> None:
+        body = landscape()
+        key = "version:formal_verification"
+        version = next(item for item in body["versions"] if item["id"] == key)
+        version["results"][0]["at"] = {"section": None, "page": None, "label": None}
+        [found] = find_results(sealed(body), "formal_verification", versions=frozenset({key}))
+        self.assertEqual(found["standing"], ["edition_not_pinned", "location_not_given", "proof_artifact_missing"])
 
     def test_generated_explanation_proves_nothing(self) -> None:
         """Not even when somebody recorded its result as a checked theorem."""

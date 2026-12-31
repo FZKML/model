@@ -32,3 +32,13 @@ here supports recorded conformance and source correspondence only within their
 stated scope. Cryptographic assumptions remain attributed to their exact source
 and edition. Broader security and implementation conclusions require separate
 evidence and independent review.
+
+## Pinned result lookup
+
+`find_results(record, field, versions=…)` verifies a catalogue record and selects
+an exact field from the caller's allowed edition IDs. The caller must be allowed
+to use the catalogue metadata. The response carries the catalogue digest, exact
+edition and result IDs, artifact digest and locator. Missing pins, withdrawals
+and disputes remain visible in `standing`. The source's reported nature and
+study status are metadata. Use `reading` with a current rights decision to open
+artifact bytes.
