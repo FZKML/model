@@ -631,7 +631,10 @@ class Memory:
                 "content_digest": sha256(content),
             }
             key = f"memory:derived:{sha256(canonical(payload))[7:]}"
-            if self.ledger.head(DERIVATION, key) is None:
+            earlier = self.ledger.head(DERIVATION, key)
+            if self.store.is_revoked(key) or (earlier is not None and self.store.is_revoked(earlier["envelope"]["digest"])):
+                raise ContractError("withdrawn")
+            if earlier is None:
                 self.ledger.append(
                     seal(
                         kind=DERIVATION,

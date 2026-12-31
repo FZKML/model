@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from fzkml_common import canonical, verify
+from memory import Proposal
 from memory.holders import Worker
 from memory_support import AUTHOR, Library
 from rights_support import READER
@@ -103,3 +104,24 @@ class WithdrawalEvent(ContractTest):
         self.refused("authority_unreachable", worker.read, self.key, **held)
         self.assertEqual(worker.reconnect(), 1)
         self.refused("unknown_item", worker.read, self.key, **held)
+
+    def test_purged_derivation_cannot_return_under_its_original_key(self):
+        for by_digest in (False, True):
+            with self.subTest(by_digest=by_digest):
+                content = b"invented cached answer by exact revocation" if by_digest else b"invented cached answer"
+                key = self.memory.derive("cache", [self.key], content, T1)
+                stored = self.library.ledger.head("admission.derivation", key)
+                target = stored["envelope"]["digest"] if by_digest else key
+                self.memory.withdraw(self.signed(target), T1)
+                self.assertIn(key, self.memory.purge(T1)["payload"]["removed"])
+                for _ in range(2):
+                    self.refused("withdrawn", self.memory.derive, "cache", [self.key], content, T1)
+                self.assertIsNone(self.memory._row(key))
+                self.assertTrue(self.memory.read(self.key, **self.read_options()))
+
+    def test_cached_model_output_cannot_serve_as_admitted_parent(self):
+        key = self.memory.derive("cache", [self.key], b"invented unsupported output", T1)
+        self.refused("parent_not_admitted", self.library.summarize, "A proposed summary.", (key,), self.source)
+        proposal = Proposal("A generated assertion.", "arithmetic", (self.source,))
+        self.refused("change_missing", self.memory.propose, proposal, author=AUTHOR,
+                     decision=self.library.rights("storage", "author", self.source), now=T1)

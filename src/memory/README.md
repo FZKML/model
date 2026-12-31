@@ -216,3 +216,8 @@ redistribution grants do not determine memory retention. Old backups are
 swept against current governance before replacement. Reconnected workers must
 reach current governance, and every served copy must match its lineage digest.
 A purge receipt reports observable copies and unavailable holders separately.
+
+Recreating a cached copy rechecks its deterministic key and the original
+derivation record. A tombstone on either prevents a new write after purge.
+A cache record is usable through its admitted parents and live retrieval rights.
+It cannot serve as an independently admitted parent for a new engineering lesson.
