@@ -76,7 +76,10 @@ Planning the same batch again then gives only duplicates, even if the import led
 ## When a source is withdrawn
 
 `retraction(profile, rows, candidates, imported, owner)` is a dry run too. It takes the rows that lost all support in the
-history (#3) and says what would leave the register. The register must pass the same checks as for an import.
+history (#3) and says what would leave the register. Pass the `History` instance to
+keep namespace information through the handoff. The planner selects unsupported
+rows in the confirmed layout's namespace. Rows with another live source and rows
+from other projects are excluded. The register must pass the same checks as for an import.
 
 | Outcome | When |
 |---|---|
@@ -97,3 +100,31 @@ not come back by itself. `register.retraction` is private, and `register.retract
 - The provider side of compare-and-write is not atomic in a spreadsheet. A real import should hold an
   agreed edit freeze.
 - `register.plan` is private. Publish only `register.report`, which has counts.
+
+### Restore an interrupted rehearsal
+
+For a synthetic profile, `Rehearsal.checkpoint(...)` seals the exact profile, import plan, and intent
+prefix. It keeps the old values and owner metadata needed for rollback, so the
+checkpoint is private. For a synthetic replay on Linux, pass a `before_write` callback that calls
+`save_checkpoint(path, ...)` for negative indices. Negative indices mark
+recorded intents immediately before their writes. The method uses a private
+temporary file in the existing checkpoint directory and atomically replaces
+the checkpoint. Read it with `fzkml_common.load(path.read_bytes())` on restart.
+Keep the checkpoint and synthetic register snapshot in approved private storage. `Rehearsal.resume(...)`
+revalidates the policy epoch, staged batch, plan, layout, intent digests and
+register version. It retries only the final intent if the exact write had not
+arrived. A change after intent recording stops before the write. Rollback
+restores old values and ownership, including the absence of an owner annotation.
+`progress()` exposes counts without keys or values.
+
+### Future Drive reader
+
+The read-only `RegisterReader` boundary requests one owner-confirmed register,
+version and exact tab set. The caller supplies a separate live authorization
+check. `read_confirmed_register` rechecks confirmation and authorization at each
+page boundary, refuses another register or version, and returns only a complete
+snapshot. A future adapter must bind the remote request to those same revisions
+and authorized ranges, suppress evaluator-only content, and keep opaque IDs,
+credentials and the checkpoint out of this repository. The interface contains no
+provider write operation. The real identity and owner's confirmation remain
+`BLOCKED`; every run here uses an invented register.

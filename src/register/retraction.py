@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import Any
 
+from recovery import History, standing
 from recovery.batches import row_digest
 
 from .confirmation import Confirmed
@@ -15,17 +16,23 @@ RETRACTIONS = ("retract", "gone", "conflicting", "pending", "rejected")
 
 def retraction(
     profile: dict[str, Any],
-    withdrawn: Iterable[tuple[str, str]],
+    withdrawn: Iterable[tuple[str, str]] | History,
     candidates: list[Register],
     imported: dict[tuple[str, str], str],
     owner: Confirmed | None = None,
 ) -> dict[str, Any]:
-    """Classify every withdrawn row, given as (table, key). ``imported`` is the same as for ``plan``.
+    """Classify withdrawn rows from a history or an explicit sequence of (table, key) pairs.
+
+    History contributes only unsupported rows in the register's own namespace.
+    ``imported`` is the same as for ``plan``.
 
     Only a row that we wrote and nobody edited since can go. Evidence that would lose its resource is listed as
     well, although its own source still stands: a person decides about it.
     """
     register, blockers = find_register(profile, candidates, owner)
+    if isinstance(withdrawn, History):
+        withdrawn = ((table, key) for (namespace, table, key), state in standing(withdrawn).items()
+                     if namespace == profile["namespace"] and state == "unsupported")
     layout = {table["name"]: table for table in profile["tables"]}
     aliases = {(a["table"], a["legacy"]): a["canonical"] for a in profile["aliases"]}
     wanted = {(table, aliases.get((table, key), key)) for table, key in withdrawn}
