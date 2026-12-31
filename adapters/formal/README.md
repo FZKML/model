@@ -19,6 +19,10 @@ decide. Sealed conclusions are `FAIL` for a usable counterexample, otherwise `NO
 
 ## What invalidates what
 
+Sealing checks evidence chronology as well as payload integrity. A formal
+conclusion cannot predate its statement, receipt, specification graph or
+correspondence. A portfolio cannot predate its graph or any conclusion in it.
+
 - **The level is lost** on: an admitted lemma, even if its name is allowed; an assumption outside the
   statement's list; an unchecked dependency; a timeout or `unknown`; a changed statement, proof or
   library lock; an unapproved checker version; an incomplete trusted base; a rejected recheck.

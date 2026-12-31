@@ -249,6 +249,37 @@ class Transfer(ContractTest):
 
 
 class Sealing(ContractTest):
+    def test_future_evidence_cannot_backdate_a_conclusion_or_portfolio(self) -> None:
+        future = "2099-01-01T00:00:00Z"
+
+        def record(kind, payload, time=NOW):
+            return seal(kind=kind, subject_id="synthetic:formal", payload=payload, purpose="synthetic_test",
+                        actor=ACTOR, policy_epoch=0, created_at=time)
+
+        graph = toy.graph()
+        item, transcript = toy.exact("lean")
+        inputs = [
+            ("formal.statement", item),
+            ("formal.receipt", transcript),
+            ("spec_graph.graph", graph.payload),
+            ("formal.correspondence", toy.correspondence(item, reviewer="synthetic:reviewer")),
+        ]
+        options = {**toy.CURRENT, "target": toy.target(graph), "actor": ACTOR, "created_at": NOW}
+        for index, (kind, _) in enumerate(inputs):
+            with self.subTest(kind=kind):
+                dated = [record(name, body, future if pos == index else NOW)
+                         for pos, (name, body) in enumerate(inputs)]
+                self.refused("evidence_from_future", seal_conclusion, *dated[:3], correspondence=dated[3], **options)
+
+        statement, receipt, base, correspondence = [record(kind, body) for kind, body in inputs]
+        done = seal_conclusion(statement, receipt, base, correspondence=correspondence,
+                               **(options | {"created_at": future}))
+        self.refused("evidence_from_future", seal_portfolio, [done], base, actor=ACTOR, created_at=NOW)
+        later = record("spec_graph.graph", graph.payload, future)
+        self.refused("evidence_from_future", seal_portfolio, [], later, actor=ACTOR, created_at=NOW)
+        self.assertEqual(seal_portfolio([done], base, actor=ACTOR, created_at=future)
+                         ["envelope"]["decision"]["outcome"], "NO_DECISION")
+
     def test_outcomes(self) -> None:
         def record(kind, payload):  # type: ignore[no-untyped-def]
             return seal(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify
 from spec_graph import Graph
 
 from .obligations import unresolved
@@ -303,17 +303,22 @@ def seal_conclusion(
     **current: Any,
 ) -> Record:
     """FAIL if the statement was refuted, otherwise NO_DECISION. Nothing here accepts anything."""
-    kinds = [verify(item)["envelope"]["kind"] for item in (statement, receipt, graph)]
-    if kinds != ["formal.statement", "formal.receipt", "spec_graph.graph"] or (
-        correspondence and verify(correspondence)["envelope"]["kind"] != "formal.correspondence"
-    ):
+    records = [statement, receipt, graph]
+    required = ["formal.statement", "formal.receipt", "spec_graph.graph"]
+    if correspondence is not None:
+        records.append(correspondence)
+        required.append("formal.correspondence")
+    if [verify(item)["envelope"]["kind"] for item in records] != required:
         raise ContractError("wrong_kind")
+    now = parse_time(created_at)
+    if any(parse_time(item["envelope"]["created_at"]) > now for item in records):
+        raise ContractError("evidence_from_future")
     payload = judge(
         statement["payload"], receipt["payload"], Graph(graph["payload"]),
-        correspondence=correspondence["payload"] if correspondence else None, **current,
+        correspondence=correspondence["payload"] if correspondence is not None else None, **current,
     )
     inputs = [reference("statement", statement), reference("receipt", receipt), reference("graph", graph)]
-    if correspondence:
+    if correspondence is not None:
         inputs.append(reference("correspondence", correspondence))
     return seal(
         kind="formal.conclusion",

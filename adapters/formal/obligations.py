@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, verify
 from spec_graph import Graph
 
 Payload = dict[str, Any]
@@ -100,6 +100,9 @@ def seal_portfolio(conclusions: list[Record], graph: Record, *, actor: dict[str,
         verify(item)["envelope"]["kind"] != "formal.conclusion" for item in conclusions
     ):
         raise ContractError("wrong_kind")
+    now = parse_time(created_at)
+    if any(parse_time(item["envelope"]["created_at"]) > now for item in (graph, *conclusions)):
+        raise ContractError("evidence_from_future")
     graph_ref = reference("graph", graph)
     for item in conclusions:
         if graph_ref not in item["envelope"]["inputs"]:
