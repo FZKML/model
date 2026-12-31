@@ -2,6 +2,9 @@
 
 import json
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fzkml_common import canonical, load, seal, sha256
 from recovery.batches import row_digest
@@ -38,6 +41,32 @@ class Checkpoints(ContractTest):
         self.assertEqual(len(follow.run()), 258)
         self.assertEqual(final, (json.dumps(self.store.rows, sort_keys=True), self.store.version, dict(self.store.owners)))
         self.assertEqual(expected.progress(), {"planned": 258, "applied": 258, "pending_intents": 0, "unstarted": 0})
+
+    def test_disk_checkpoint_keeps_previous_write_when_replacement_is_interrupted(self):
+        run = self.run_for()
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "checkpoint.json"
+
+            def save(at=NOW):
+                run.save_checkpoint(path, actor=ACTOR, at=at, policy_epoch=0)
+
+            def interrupt_after_intent(step):
+                if step == -2:
+                    save()
+                    raise Interrupted()
+
+            with self.assertRaises(Interrupted):
+                run.run(interrupt_after_intent)
+            old = path.read_bytes()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            with patch("register.rehearsal.os.replace", side_effect=OSError("synthetic interruption")):
+                self.refused("checkpoint_write_failed", save, T1)
+            self.assertEqual(path.read_bytes(), old)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+            resumed = self.resume(load(old))
+            self.assertEqual(resumed.progress()["pending_intents"], 1)
+            self.assertEqual(len(resumed.run()), 258)
+            self.assertEqual(self.store.version, 263)
 
     def test_checkpoint_rejects_stale_policy_changed_batch_and_changed_plan(self):
         run = self.run_for()

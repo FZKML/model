@@ -102,8 +102,12 @@ not come back by itself. `register.retraction` is private, and `register.retract
 
 For a synthetic profile, `Rehearsal.checkpoint(...)` seals the exact profile, import plan, and intent
 prefix. It keeps the old values and owner metadata needed for rollback, so the
-checkpoint is private. Store it atomically under the custodian's approved
-storage policy before resuming the in-memory rehearsal. `Rehearsal.resume(...)`
+checkpoint is private. For a synthetic replay on Linux, pass a `before_write` callback that calls
+`save_checkpoint(path, ...)` for negative indices. Negative indices mark
+recorded intents immediately before their writes. The method uses a private
+temporary file in the existing checkpoint directory and atomically replaces
+the checkpoint. Read it with `fzkml_common.load(path.read_bytes())` on restart.
+Keep the checkpoint and synthetic register snapshot in approved private storage. `Rehearsal.resume(...)`
 revalidates the policy epoch, staged batch, plan, layout, intent digests and
 register version. It retries only the final intent if the exact write had not
 arrived. A change after intent recording stops before the write. Rollback

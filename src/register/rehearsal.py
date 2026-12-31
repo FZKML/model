@@ -1,7 +1,11 @@
 """Rehearse exact imports and rollback against an in-memory register."""
 
 import copy
+import os
+import tempfile
 from collections.abc import Callable
+from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 from fzkml_common import ContractError, Record, canonical, seal, sha256, validate, verify
@@ -188,6 +192,29 @@ class Rehearsal:
         return seal(kind=CHECKPOINT, subject_id=subject, payload=body, purpose="synthetic_test", actor=actor,
                     policy_epoch=policy_epoch, created_at=at, outcome="NO_DECISION", reasons=["rehearsal_only"],
                     invalidated_by=["policy_epoch_advanced", "plan_changed", "register_changed"])
+
+    def save_checkpoint(self, path: Path, *, actor: dict[str, str], at: str, policy_epoch: int) -> None:
+        """Replace a synthetic checkpoint atomically in an existing private directory."""
+        data = canonical(self.checkpoint(actor=actor, at=at, policy_epoch=policy_epoch))
+        part = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".register-", delete=False) as stream:
+                part = Path(stream.name)
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(part, path)
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        except OSError:
+            raise ContractError("checkpoint_write_failed") from None
+        finally:
+            if part is not None:
+                with suppress(OSError):
+                    part.unlink(missing_ok=True)
 
     def progress(self) -> dict[str, int]:
         """Report validation counts without exposing rows, keys or checkpoint data."""
