@@ -3,6 +3,7 @@
 import os
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from fzkml_common import verify
 from intake_support import CONTENT, FETCHER, IntakeWorld
@@ -75,3 +76,19 @@ class Custody(ContractTest):
                 link(elsewhere, self.path)
                 self.refused("bytes_missing", self.verify_current)
                 self.assertEqual(elsewhere.read_bytes(), CONTENT)
+
+    def test_custody_refuses_a_path_replaced_during_one_verification(self):
+        self.world.advance(self.acquisition, "verify")
+        substitute = self.path.with_name("synthetic-replacement")
+        substitute.write_bytes(CONTENT)
+        original_stat = os.stat
+
+        def observe(path, *args, **kwargs):
+            if path == self.path and kwargs.get("follow_symlinks") is False:
+                substitute.replace(self.path)
+            return original_stat(path, *args, **kwargs)
+
+        with patch("intake.lifecycle.os.stat", side_effect=observe):
+            self.refused("artifact_mismatch", self.verify_current)
+        self.assertEqual(self.world.intake.state(self.acquisition), "VERIFIED")
+        self.assertFalse(self.verify_current()["payload"]["authorizes_use"])

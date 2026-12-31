@@ -493,13 +493,14 @@ class Acquisitions:
         remaining = plan["size"]
         digest = hashlib.sha256()
         content = bytearray() if collect else None
+        path = self._path(acquisition)
         try:
-            fd = os.open(self._path(acquisition), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stored:
-                mode = os.fstat(stored.fileno())
-                if not stat.S_ISREG(mode.st_mode) or mode.st_nlink != 1:
+                initial = os.fstat(stored.fileno())
+                if not stat.S_ISREG(initial.st_mode) or initial.st_nlink != 1:
                     raise ContractError("bytes_missing")
-                if mode.st_size != remaining:
+                if initial.st_size != remaining:
                     raise ContractError("artifact_mismatch")
                 while remaining:
                     chunk = stored.read(min(remaining, 1 << 20))
@@ -511,6 +512,9 @@ class Acquisitions:
                         content.extend(chunk)
                 if stored.read(1) or "sha256:" + digest.hexdigest() != plan["artifact_digest"]:
                     raise ContractError("artifact_mismatch")
+                current = os.stat(path, follow_symlinks=False)
+                if _file_stamp(current) != _file_stamp(initial):
+                    raise ContractError("artifact_mismatch")
         except OSError as error:
             code = "bytes_missing" if error.errno in (errno.ENOENT, errno.ELOOP, errno.EISDIR) else "bytes_unavailable"
             raise ContractError(code) from None
@@ -521,6 +525,11 @@ class Acquisitions:
         with self.store.transaction():
             if self.state(acquisition) not in WITH_BYTES:
                 _remove(self._path(acquisition))
+
+
+def _file_stamp(record: os.stat_result) -> tuple[int, ...]:
+    return (record.st_dev, record.st_ino, record.st_mode, record.st_nlink, record.st_size,
+            record.st_mtime_ns, record.st_ctime_ns)
 
 
 def _remove(path: Path) -> None:

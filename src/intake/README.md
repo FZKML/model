@@ -98,3 +98,8 @@ because revocation, rollback or replacement can invalidate an observation.
 Custody and state transitions stream integrity checks in one-MiB chunks.
 A symlink, hard link or non-regular file cannot stand in for quarantined
 bytes, even if a linked target has the expected digest.
+
+Custody hashing checks that the directory entry still describes the same
+regular file with unchanged metadata at the end of the read. A replacement
+during verification requires a fresh check. The receipt describes custody at
+verification time and conveys no durable permission to use the file.
