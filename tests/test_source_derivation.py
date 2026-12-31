@@ -1,6 +1,6 @@
 """Synthetic observations and live provenance receipts (#8)."""
 
-from fzkml_common import canonical, sha256
+from fzkml_common import canonical, load, sha256
 from source_identity import Registry, record_derivation, verify_derivation
 from source_support import OBSERVER, T0, artifact, identity, subject
 from support import ContractTest
@@ -66,3 +66,24 @@ class DerivedProvenance(ContractTest):
         result = self.derive([subject(observed)], output=subject(self.other), content=b"same evidence")
         self.store.revoke(container)
         self.refused("source_withdrawn", verify_derivation, self.registry, result, now=T0)
+
+    def test_scientific_research_domains_pin_receipts_without_implying_validation(self):
+        materials = [subject(self.first)]
+        original = self.derive(materials)
+        self.assertEqual(original["payload"]["schema_version"], "1.0.0")
+        domains = ("cryptography", "zero_knowledge", "federated_learning", "distributed_protocols", "native_systems")
+        receipts = [self.derive(materials, research_domain=domain) for domain in domains]
+        for domain, receipt in zip(domains, receipts):
+            with self.subTest(domain=domain):
+                decoded = load(canonical(receipt))
+                self.assertEqual(verify_derivation(self.registry, decoded, now=T0), receipt)
+                self.assertEqual(receipt["payload"]["research_domain"], domain)
+                self.assertEqual(receipt["payload"]["schema_version"], "1.1.0")
+                self.assertEqual(receipt["envelope"]["inputs"], original["envelope"]["inputs"])
+                self.assertEqual(receipt["envelope"]["decision"]["outcome"], "NO_DECISION")
+        self.assertEqual(len({subject(record) for record in [original, *receipts]}), 6)
+        self.refused("schema_violation", self.derive, materials, research_domain="invented domain")
+        self.assertEqual(self.derive(materials), original)
+        self.store.revoke(subject(self.first))
+        for receipt in [original, *receipts]:
+            self.refused("source_withdrawn", verify_derivation, self.registry, receipt, now=T0)

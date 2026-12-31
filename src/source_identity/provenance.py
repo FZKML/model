@@ -57,7 +57,7 @@ def _observed(registry: Registry, occurrence_id: str, at: str) -> Record:
 
 def record_derivation(
     registry: Registry, *, output: str, material: Iterable[str], transform_code: str, transform_config: str,
-    content: bytes, actor: dict[str, str], at: str,
+    content: bytes, actor: dict[str, str], at: str, research_domain: str | None = None,
 ) -> Record:
     """Record provenance of caller-provided bytes. No transformation or rights decision runs here."""
     names = list(islice(material, MAX_MATERIALS + 1))
@@ -76,6 +76,8 @@ def record_derivation(
             "schema_version": "1.0.0", "output": produced, "artifact": exact["payload"]["artifact"],
             "material": len(used), "transform_code": transform_code, "transform_config": transform_config,
         }
+        if research_domain is not None:
+            payload.update(schema_version="1.1.0", research_domain=research_domain)
         links = [reference("output", found), *(reference("material", row) for row in used)]
         digest = sha256(canonical([payload, links]))
         subject = "source:derivation:" + digest[7:]

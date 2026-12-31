@@ -101,3 +101,11 @@ parent, or occurrence makes it unusable. The receipt contains digests and opaque
 references. It records provenance without granting rights, validating an argument,
 or attesting that a transform ran. A reviewer can replay the pinned transform
 where the material is authorized.
+
+A derivation can declare `research_domain` as `cryptography`, `zero_knowledge`,
+`federated_learning`, `distributed_protocols` or `native_systems`. This selects
+the 1.1.0 receipt, incorporates the domain into its exact subject identity and
+preserves `NO_DECISION`. Calls that omit the declaration still produce and
+verify the original 1.0.0 receipt with its original subject identity. The
+research domain is producer-supplied classification. Technical verification
+and live access decisions require their own evidence.
