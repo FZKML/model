@@ -151,7 +151,7 @@ class Parsing:
                     raise ContractError(ended["reason"])
                 # Only the payload counts. The worker's own envelope says nothing we rely on.
                 payload = load(output)["payload"]
-            check_document(payload, wanted, data, IMPLEMENTATION)
+            check_document(payload, wanted, data, IMPLEMENTATION, meter=Meter(wanted["limits"]["seconds"], self.monotonic))
             document = self._seal_document(payload, request, now)
             reason = "output_verified"
             if previous and previous["payload"]["output"] and (
