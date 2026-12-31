@@ -8,7 +8,7 @@ from typing import Any
 
 from fzkml_common import ContractError, Record, reference, seal, sha256, verify
 from os_assurance import NOT_PUBLISHED, Acceptance
-from os_assurance.boot import board_problems, check, kernel_reached, machine_name
+from os_assurance.boot import board_problems, check, kernel_reached, machine_name, meant_to_fail
 
 from .specification import CASES, cases_of, digest_of, specification
 
@@ -134,8 +134,11 @@ def matrix(
         if spec is None:
             raise ContractError("unknown_control")
         if set(body.get("cases", ())) - cases_of(body["control"]) or body["check"] != spec["check"] or body["stimulus"] != spec.get("stimulus", "none") \
-                or (spec["physical"] and body["environment"] != "physical"):
+                or (spec["physical"] and body["environment"] != "physical") \
+                or (spec.get("emulator_only") and body["environment"] != "emulator"):
             raise ContractError("wrong_check")
+        if spec["device"] and body["device_profile"] is None:
+            raise ContractError("device_profile_required")
         used.append(item)
         run = ran.get(body["evidence"])
         source = run["payload"] if run else None
@@ -151,6 +154,9 @@ def matrix(
                 ("other_machine", body["machine"] != machine),
                 ("other_environment", body["environment"] != environment),
                 ("device_profile_changed", spec["device"] and body["device_profile"] != device_profile),
+                ("observation_from_future", item["envelope"]["created_at"] > created_at),
+                ("observation_predates_run", run is not None
+                 and item["envelope"]["created_at"] < run["envelope"]["created_at"]),
             ) if mismatch
         }
         if source is not None and body["result"] == "HELD":
@@ -158,6 +164,10 @@ def matrix(
             why |= board_problems(source, boards)
             if source["termination"] != "completed" or source["tests"]["failed"]:
                 why.add("run_failed")
+            if source.get("source_clean") is False:
+                why.add("source_not_clean")
+            if meant_to_fail(source):
+                why.add("negative_test")
             text = texts.get(body["control"])
             if text is None:
                 why.add("specification_not_checked")
