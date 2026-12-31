@@ -29,7 +29,8 @@ host is a hosted result), `stub_as_kernel`, `machine_mismatch`, and `unmerged_as
 resources, or only one side has the operation. Two sides that both refuse the same operation are equal.
 
 - A machine run that never reached the kernel, did not finish or had failed tests decides nothing. Nor does
-  a board that is not measured or has no provenance.
+  a board that is not measured or has no provenance. These cases are `NOT_COMPARABLE`, as are negative
+  tests or explicitly unclean builds. A different reported output in such a run stays unclassified.
 - `gaps` stay in the record even on a pass, for example `no_board_evidence`, `backend_kind_differs` and
   `resources_measured_differently`.
 - Equal results from two builds of one implementation are not an independent check.
@@ -81,7 +82,7 @@ New vectors have to come from Core. This module does not make any.
 A native run then needs: `verifyd` in user space, a kernel whose digest is known, a machine record per boot (#34),
 the planned number of boots, and the hosted run of the same cases at the same commit.
 
-## State today
+## Earlier evidence baseline
 
 | Input | State at OS `d08dab5e2708404483e1245f33223eed7237a7ba` and Core `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37` |
 |---|---|
@@ -90,7 +91,34 @@ the planned number of boots, and the hosted run of the same cases at the same co
 | Native inference | Not in OS main |
 | Hosted baseline | Core's test at `780e723e`, kept by the OS: 10 passed. It is not a `native.run` |
 
-So **no native result can qualify today**, for the verifier or for inference. Every case is `MISSING`.
+At those pins, native verifier and inference results remain `MISSING`.
+
+## Native runtime source inventory
+
+`os_assurance.conformance.inventory.runtime_inventory` seals a source snapshot
+given an OS commit and a `read(path)` callable bound to that commit. It records
+the digest of each supplied source file, the declared compiler channel and
+targets from `rust-toolchain.toml`, and the declared kernel feature names from
+`kernel/Cargo.toml`. Compiler binaries, enabled features and numerical results
+need separate execution evidence. A missing source path remains `UNRESOLVED`.
+
+On the current OS main pin `cf529ba4f9c3a0a245903584c3d9241c66344af0`, Rust
+`1.100.1` declares `x86_64-unknown-none` and `x86_64-unknown-uefi`. The kernel
+manifest declares `qemu-test` and `deterministic-entropy`. The tree includes the
+kernel, process and scheduling code, capability and IPC code, device mapping
+and user runtime. `tools/porting/verifier-probe` gives a verifier reference path.
+The named native service manifests `services/verifyd/Cargo.toml` and
+`services/model-runtime/Cargo.toml` are absent at that pin. The native model
+runtime PR merged into a development branch. [Pinned OS tree](https://github.com/FZKML/fzkml-os/tree/cf529ba4f9c3a0a245903584c3d9241c66344af0) · [Native model runtime PR](https://github.com/FZKML/fzkml-os/pull/213)
+
+The inventory is `NO_DECISION` with independent acceptance `NOT_OBTAINED`.
+For later qualification, attach the actual compiler and feature manifest, the
+exact hosted/native input and numeric contract, and classified boot records for
+the selected environment. Physical use requires its own measured-board evidence.
+
+```bash
+python3 tools/run_tests.py test_os_runtime_inventory test_native
+```
 
 ## Boundary to #29
 

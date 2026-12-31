@@ -5,7 +5,7 @@ from typing import Any, Protocol
 
 from fzkml_common import ContractError, Record, reference, seal, validate, verify
 from os_assurance import NOT_PUBLISHED, Acceptance, verdict
-from os_assurance.boot import board_problems, check, kernel_reached
+from os_assurance.boot import board_problems, check, kernel_reached, meant_to_fail
 
 __all__ = ["CORE", "NoContract", "NumericContract", "compare", "run"]
 
@@ -179,7 +179,19 @@ def compare(
     if where["payload_class"] != "kernel":
         raise ContractError("stub_as_kernel")
 
-    gaps = board_problems(where, boards)
+    machine_gaps = board_problems(where, boards)
+    if where["termination"] != "completed":
+        machine_gaps.add("machine_run_incomplete")
+    if not kernel_reached(where):
+        machine_gaps.add("kernel_not_reached")
+    if where["tests"]["failed"]:
+        machine_gaps.add("machine_tests_failed")
+    if where.get("source_clean") is False:
+        machine_gaps.add("source_not_clean")
+    if meant_to_fail(where):
+        machine_gaps.add("negative_test")
+
+    gaps = set(machine_gaps)
     if contract is None:
         gaps.add("numeric_contract_unavailable")
     # Both labels count, so one run cannot soften what the other says about the same commit.
@@ -199,16 +211,11 @@ def compare(
     lacking = [name for name, body in (("hosted", a), ("native", b)) if body["outcome"] == "UNSUPPORTED"]
     if len(lacking) == 1:
         gaps.add(f"{lacking[0]}_operation_unsupported")
-    if where["termination"] != "completed":
-        gaps.add("machine_run_incomplete")
-    if not kernel_reached(where):
-        gaps.add("kernel_not_reached")
-    if where["tests"]["failed"]:
-        gaps.add("machine_tests_failed")
     unfinished = {a["outcome"], b["outcome"]} & {"RESOURCE_EXHAUSTED", "ERROR"}
-    difference = _first_difference(a, b)
     if unfinished or len(lacking) == 1:
         gaps.add("run_did_not_finish")
+    difference = None if machine_gaps else _first_difference(a, b)
+    if machine_gaps or unfinished or len(lacking) == 1:
         agreement = "NOT_COMPARABLE"
     else:
         agreement = "DIFFERENT" if difference else "EQUAL"
