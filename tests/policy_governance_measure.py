@@ -7,6 +7,7 @@ Run from the root with ``PYTHONPATH=src:tests:tools python3
 """
 
 import argparse
+from contextlib import closing
 import json
 from pathlib import Path
 import shutil
@@ -15,20 +16,18 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from fzkml_common.ledger import _INDEXED
+from fzkml_common.ledger import _EQUAL
 from rights_reference import OLD_FIND
 
 
 def inspect(path: Path) -> dict:
     """Record grant and revocation counts with the actual SQLite planner output."""
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         grants, revoked = db.execute(
             "SELECT count(*), sum(json_extract(CAST(body AS TEXT), '$.payload.status') = 'withdrawn') "
             "FROM records WHERE kind = 'rights.grant'"
         ).fetchone()
-        _, expression = _INDEXED["identity"]
-        query = f"SELECT body FROM records WHERE kind = ? AND {expression} = ? ORDER BY seq"
-        indexed = db.execute("EXPLAIN QUERY PLAN " + query, ("rights.grant", "synthetic-source")).fetchall()
+        indexed = db.execute("EXPLAIN QUERY PLAN " + _EQUAL["identity"], ("rights.grant", "synthetic-source")).fetchall()
         scan = db.execute("EXPLAIN QUERY PLAN " + OLD_FIND, ("rights.grant", "identity", "synthetic-source")).fetchall()
     return {"grants": grants, "withdrawals": revoked, "sqlite": sqlite3.sqlite_version,
             "indexed_plan": [row[3] for row in indexed], "scan_plan": [row[3] for row in scan]}
@@ -42,7 +41,9 @@ def measure(source: Path, checks: int, sources: int) -> dict:
             history = Path(folder, mode + ".db")
             shutil.copyfile(source, history)
             result = subprocess.check_output(
-                [sys.executable, program, "run", history, *flags, str(checks), str(sources)], text=True,
+                [sys.executable, "-c", "import offline, runpy, sys; offline.install(); sys.argv.pop(0); "
+                 "runpy.run_path(sys.argv[0], run_name='__main__')", program, "run", history, *flags, str(checks), str(sources)],
+                text=True,
             )
             report[mode] = json.loads(result)
             if mode == "indexed":
