@@ -61,6 +61,14 @@ class Postings:
             found.append(slot << 32 | count)
         self.named.setdefault(last_part(chunk.name), set()).add(chunk.id)
 
+    def add_within(self, chunk: Chunk, words: Mapping[str, int], available: int) -> bool:
+        """Leave the index alone when adding a passage would exceed its estimated budget."""
+        extra = _PER_PASSAGE + _PER_POSTING * len(words) + _PER_TERM * sum(term not in self.terms for term in words)
+        if self.size + extra > available:
+            return False
+        self.add(chunk, words)
+        return True
+
     def remove(self, chunk: Chunk, words: Mapping[str, int]) -> None:
         slot = self.slots.pop(chunk.id)
         self.keys[slot] = ""

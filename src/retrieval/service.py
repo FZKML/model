@@ -36,6 +36,7 @@ from .rank import (
 ENOUGH = 40
 """Least share of the question's weight that the best passage must contain, in percent."""
 _ATTEMPTS = 3
+_PARTITION_BYTES = 1000
 _COMMIT = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?\Z")
 EXPORTS = {
     "local_model": ("retrieval", "rag"),
@@ -294,9 +295,9 @@ class Service:
         """Bring one reader's index to exactly ``reach``, by the difference if that is smaller."""
         # Taken out first: if anything below fails, no half-changed index stays behind.
         self._partitions.pop(reader)
-        if not self.indexed:
-            postings = None
-        else:
+        available = self.limits.index_bytes - self._partitions.used - _PARTITION_BYTES
+        postings = None
+        if self.indexed and self.limits.indexes and available > 0:
             postings = old.postings if old else None
             gone = postings.slots.keys() - reach if postings else set()
             if postings is None or 2 * len(gone) > len(postings) or postings.worn:
@@ -304,11 +305,11 @@ class Service:
             for key in sorted(gone):
                 postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
             for key in sorted(reach - postings.slots.keys()):
-                postings.add(self.corpus.chunks[key], counted(self.corpus, key))
+                if not postings.add_within(self.corpus.chunks[key], counted(self.corpus, key), available):
+                    postings = None
+                    break  # Only a complete index may score a question.
         partition = _Partition(state, postings)
-        if not self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0)):
-            # Not worth building again for every question.
-            self._partitions.put(reader, _Partition(state, None), 1000)
+        self._partitions.put(reader, partition, _PARTITION_BYTES + (postings.size if postings else 0))
         return partition
 
     def _forget(self, keys: Collection[str]) -> None:
@@ -321,7 +322,7 @@ class Service:
                 for key in sorted(postings.slots.keys() & set(keys)):
                     postings.remove(self.corpus.chunks[key], counted(self.corpus, key))
             partition.state = None
-            self._partitions.put(reader, partition, 1000 + (postings.size if postings else 0))
+            self._partitions.put(reader, partition, _PARTITION_BYTES + (postings.size if postings else 0))
         self._cache.discard(lambda key: True)
 
     def _rank(self, query: Query, postings: Postings | None, reach: set[str] | None) -> _Ranked:
