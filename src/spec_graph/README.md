@@ -33,6 +33,8 @@ pins the digests of both ends.
 
 Obligations are `open`, `stale`, or name the strongest thing **present in the source**: an argument, a
 sampled test or an exhaustive test. Presence is not a result. A sealed trace is always `NO_DECISION`.
+A named premise without a normative rule appears as a `not_modelled` gap. A discharge remains stale
+while that dependency is unknown, even when its test still exists.
 
 A fresh build cannot tell that a rule changed in the specification and in the code together, because
 both texts agree again. `carry(old, new)` keeps the old pins, so those mappings stay stale until
