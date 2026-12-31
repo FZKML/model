@@ -15,7 +15,7 @@
         "recorded"
       ]
     },
-    "digest": "sha256:3c8078f343812adc5d34b67c8da79aa0c7e7af639d3da68bf5db464ddc5576d2",
+    "digest": "sha256:b32e7beec0628d9a15fefcd1bd126f9bf3c70ab5dab1c8691a68f3a3f8fa17d7",
     "inputs": [],
     "kind": "archive.summary",
     "policy_epoch": 0,
@@ -23,7 +23,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:55fb0e14cf2703d94c6f1429f290d3ed9326238aad6b2acad2873ac996553885",
+      "digest": "sha256:d0435ab6fa8cc66ae1be55a7f49e4c378fbb09c3c90b7b6c53a3463b4597f674",
       "id": "synthetic:archive.summary"
     }
   },
@@ -36,7 +36,11 @@
     "dispositions": [
       {
         "code": "catalogued",
-        "count": 6
+        "count": 5
+      },
+      {
+        "code": "pending",
+        "count": 1
       },
       {
         "code": "restricted",
