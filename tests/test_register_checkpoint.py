@@ -7,9 +7,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from fzkml_common import canonical, load, seal, sha256
+from recovery import History, read_batch, withdraw
 from recovery.batches import row_digest
-from register import BoundPage, Rehearsal, layout_digest, read_confirmed_register
-from register_support import NAMESPACE, pages, plan, profile, register, staging
+from register import BoundPage, Rehearsal, layout_digest, read_confirmed_register, retraction, retraction_report
+from register_support import NAMESPACE, confirmed, pages, plan, profile, register, staging
 from support import ACTOR, NOW, ContractTest
 from test_register import Interrupted, stop_at
 from trust_boundary import Principal
@@ -95,6 +96,28 @@ class Checkpoints(ContractTest):
                      payload=changed, actor=ACTOR, purpose="synthetic_test", policy_epoch=0, created_at=NOW)
         self.refused("journal_mismatch", self.resume, wrong)
         self.assertEqual(self.store.version, 7)
+
+    def test_retraction_uses_only_locally_unsupported_history_rows(self):
+        imported = self.run_for().run()
+        original = {name: (next(iter(rows[0])), rows[:1]) for name, rows in self.tables.items()}
+        local = read_batch(NAMESPACE, original)
+        foreign = read_batch("synthetic-foreign", original)
+        history = History()
+        first, second = sha256(b"one synthetic copy"), sha256(b"another synthetic copy")
+        history.absorb(local, package=first)
+        history.absorb(local, package=second)
+        history.absorb(foreign, package=first)
+        before = (self.store.version, dict(self.store.owners))
+
+        def report():
+            return retraction_report(retraction(self.profile, history, [self.store], imported, confirmed(self.profile)))
+
+        withdraw(history, first, "source_withdrawn")
+        self.assertEqual(report()["rows"], 0)
+        withdraw(history, second, "source_withdrawn")
+        self.assertEqual(report()["outcomes"]["retract"], 9)
+        self.assertEqual(report()["status"], "ready")
+        self.assertEqual(before, (self.store.version, self.store.owners))
 
     def test_edit_after_intent_does_not_get_overwritten(self):
         run = self.run_for()

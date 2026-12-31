@@ -76,7 +76,10 @@ Planning the same batch again then gives only duplicates, even if the import led
 ## When a source is withdrawn
 
 `retraction(profile, rows, candidates, imported, owner)` is a dry run too. It takes the rows that lost all support in the
-history (#3) and says what would leave the register. The register must pass the same checks as for an import.
+history (#3) and says what would leave the register. Pass the `History` instance to
+keep namespace information through the handoff. The planner selects unsupported
+rows in the confirmed layout's namespace. Rows with another live source and rows
+from other projects are excluded. The register must pass the same checks as for an import.
 
 | Outcome | When |
 |---|---|
