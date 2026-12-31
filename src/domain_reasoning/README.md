@@ -98,6 +98,16 @@ an `observer_source` binding of repository, commit, implementation ID, revision 
 An unrelated observer case leaves the view claim undecided. Independently checked arithmetic
 agreement remains available.
 
+## Local exact calculations
+
+Local callers can compose `domain_reasoning.numeric.matvec`, `weighted_mean` and `quantize`
+over small, row-major `Tensor` values built from integers or exact fractions. Matrix coefficients
+are dimensionless. Aggregation requires the same shape and unit for every input and nonnegative
+integer weights with a positive sum. Quantization uses Python's exact rational ties-to-even rounding and refuses
+overflow of a requested signed representation. Invalid dimensions, units and representations
+raise `ContractError`. These local functions grant no evidence authority and add no model-callable
+operations to the version 1.0 recipe contract.
+
 ## Practice cases
 
 ```bash
