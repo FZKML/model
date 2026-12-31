@@ -131,6 +131,13 @@ Peak memory of the whole run was 32 MB. Recall@5 by kind and by project, all 56 
 
 ## Limits
 
+Synthetic promotion checks compare matched questions and preserve each distinct expected evidence
+span the lexical arm recovered. Citation or repository-scope errors reject an arm, as do missing
+required counterevidence and newly unsupported contexts. Confidence intervals group cases by task
+family. Generated practice reports break out results by family, project, task and topic using the
+same packs and denominators as the matched comparison. Lexical stays the default until separately
+authorized evaluation demonstrates benefit.
+
 - Nothing here says how a real model would do. The aim of #167, ten points more recall@5, needs an approved
   model and a held-out set from someone else.
 - The least similarity belongs to one model and one kind of question. Set it again for each.
