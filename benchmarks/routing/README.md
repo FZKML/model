@@ -9,12 +9,16 @@ Compares model arms on the same tasks and decides, per role, whether there is an
 
 1. **Plan.** `routing.plan` fixes the role, a baseline arm, the candidates, tasks, hardware, budget, order
    and scoring protocol (#38). Each arm pins the digests of its weights, tokenizer, template, engine and
-   tools, plus quantization and settings. All arms share one prompt and one output limit.
+   tools, plus quantization and settings. All arms share the same prompt digest, generation seed,
+   temperature, context length and output cap.
 2. **Run.** `run()` gives every arm every task in a fixed shuffled order, and the arms take turns going first.
    It checks the pinned components before every call. A hosted arm sees only tasks marked exportable.
 3. **Grade.** Grades come from custody (#37). An arm never grades itself.
 4. **Compare.** `compare()` pairs each candidate with the baseline, task by task.
 5. **Route.** `matrix()` lists all seven roles. `route()` picks an arm or abstains.
+
+Plan creation, execution and comparison each check the settings. A previously stored plan with
+differing settings needs a new matched run before it can support a comparison.
 
 ## Counting rules
 

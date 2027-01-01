@@ -78,18 +78,22 @@ def components_digest(arm: Mapping[str, Any]) -> str:
     return sha256(canonical({"components": arm["components"], "settings": arm["settings"]}))
 
 
-def plan(payload: dict[str, Any], *, created_at: str, policy_epoch: int) -> Record:
+def matched(payload: Mapping[str, Any]) -> None:
     names = [arm["id"] for arm in payload["arms"]]
     if len(set(names)) != len(names) or payload["baseline"] not in names:
         raise ContractError("invalid_plan")
-    # One set of settings for all, or the comparison measures the settings.
-    if len({(arm["settings"]["prompt"], arm["settings"]["max_output_tokens"]) for arm in payload["arms"]}) != 1:
+    if len({canonical(arm["settings"]) for arm in payload["arms"]}) != 1:
         raise ContractError("arms_not_matched")
-    return seal(
+
+
+def plan(payload: dict[str, Any], *, created_at: str, policy_epoch: int) -> Record:
+    record = seal(
         kind=PLAN, subject_id=f"routing:{payload['role']}", payload=payload, purpose="evaluation",
         actor={"id": "evaluator:routing", "role": "eval_custodian"}, policy_epoch=policy_epoch,
         created_at=created_at, invalidated_by=["component_changed", "protocol_changed"],
     )
+    matched(record["payload"])
+    return record
 
 
 def _order(names: Sequence[str], seed: int) -> list[str]:
@@ -108,6 +112,7 @@ def run(
     if record["envelope"]["kind"] != PLAN:
         raise ContractError("unknown_kind")
     rules = record["payload"]
+    matched(rules)
     if set(prompts) != set(rules["tasks"]) or set(providers) != {arm["id"] for arm in rules["arms"]}:
         raise ContractError("plan_mismatch")
     for arm in rules["arms"]:
