@@ -19,7 +19,7 @@ from support import ContractTest, digest
 
 WHO = ("writer", "second")
 SCOPES = (["src"], ["src/broker"], ["src/gateway"], ["docs"], ["Docs/a.md", "tests"])
-ENDED = ("lease_ended", "lease_expired", "revoked", "executor_stalled", "stale_policy_epoch")
+STOPPED = ("lease_ended", "lease_expired", "revoked", "executor_stalled", "stale_policy_epoch", "stale_base")
 
 
 @dataclass
@@ -125,7 +125,7 @@ class Story:
             try:
                 self.world.broker.alive(agent.decision, self.now)
             except ContractError as error:
-                assert error.code in ENDED, error.code
+                assert error.code in STOPPED, error.code
                 self.seen["stopped:" + error.code] += 1
                 self.finish(agent, "cancelled")
                 self.leave(agent)
@@ -201,7 +201,7 @@ class Stories(ContractTest):
         for name in (
             "lease_granted", "writer_conflict", "writer_draining", "stale_base", "base_moved", "restarted",
             "silent", "vanished", "cancelled", "budget_exhausted", "confirmed", "held_at_the_end",
-            "stopped:executor_stalled", "stopped:lease_ended",
+            "stopped:executor_stalled", "stopped:lease_ended", "stopped:stale_base",
         ):
             self.assertGreater(seen[name], 0, name)
 
