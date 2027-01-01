@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/acquisition/custody-1.0.0.json",
+  "title": "Verified artifact custody observation, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "authorizes_use", "identity", "artifact_digest", "size", "state", "requester", "expires_at"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "authorizes_use": {"const": false},
+    "identity": {"type": "string", "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"},
+    "artifact_digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "size": {"$ref": "../common/defs-1.0.0.json#/$defs/count"},
+    "state": {"enum": ["VERIFIED", "INDEXED", "PUBLISHED"]},
+    "requester": {"$ref": "../common/defs-1.0.0.json#/$defs/principal"},
+    "expires_at": {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"}
+  }
+}
