@@ -77,6 +77,7 @@ class Engine:
     def _attempt(self, access: Access, request: dict[str, Any], now: str) -> Record | None:
         """None if rights changed in between. Then everything starts over without the lost part."""
         needs = NEEDS[request["destination"]]
+        workspace_revision = self.workspace.revision
         pinned: dict[tuple[str, str], Revision] = {}
         for row in request["repositories"]:
             for commit in filter(None, (row["commit"], row["base"])):
@@ -102,17 +103,30 @@ class Engine:
                 raise
             reason, found = "citation_mismatch", Found()
         rows = found.finish()
-        for item, view in rows:
+        for item, _ in rows:
             cited = item["citation"]
-            resolve(view, cited)
             item["source"] = source_of[cited["repository"], cited["commit"]][cited["path"]]
         used = {item["source"] for item, _ in rows}
         try:
-            with access.hold(needs, used, now):
-                return self._seal(
+            # Even uncited view inputs can affect visible revisions, omissions and findings.
+            with access.hold(needs, identities, now):
+                if workspace_revision != self.workspace.revision:
+                    return None
+                verified_files: dict[tuple[str, str, str], list[str]] = {}
+                try:
+                    for item, view in rows:
+                        resolve(view, item["citation"], verified_files=verified_files)
+                except ContractError as error:
+                    if error.code not in _UNREADABLE:
+                        raise
+                    reason, found, used = "citation_mismatch", Found(), set()
+                if reason == "answered" and not rows:
+                    reason = "no_evidence_found"
+                answer = self._seal(
                     access, request, now, reason, found, views,
                     {op: {i: d for i, d in row.items() if i in used} for op, row in allowed.items()},
                 )
+                return answer if workspace_revision == self.workspace.revision else None
         except ContractError as error:
             if error.code != "context_not_permitted":
                 raise

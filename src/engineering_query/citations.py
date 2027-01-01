@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from fzkml_common import ContractError, sha256
+from repo_index.text import split_lines
 
 from .workspace import View
 
@@ -43,14 +44,24 @@ def cite_symbol(view: View, key: str) -> Citation:
     return cite(view, symbol["path"], (first, min(last, size)), key)
 
 
-def resolve(view: View, citation: Citation) -> str:
+def resolve(
+    view: View, citation: Citation, *, verified_files: dict[tuple[str, str, str], list[str]] | None = None,
+) -> str:
     """The cited text, or ``citation_mismatch``. Used on every citation before it is shown."""
     source = view.source
     if (citation["repository"], citation["commit"], citation["tree"]) != (
         source.repo_id, source.commit, source.tree,
     ) or view.blobs.get(citation["path"]) != citation["blob"]:
         raise ContractError("citation_mismatch")
-    text = _quoted(view, citation["path"], tuple(citation["span"]))
+    path = citation["path"]
+    lines = None
+    if verified_files is not None:
+        key = (source.repo_id, source.commit, path)
+        if key not in verified_files:
+            body = source.blob(citation["blob"])
+            verified_files[key] = split_lines(body.decode("utf-8", "replace"))
+        lines = verified_files[key]
+    text = _quoted(view, path, tuple(citation["span"]), lines)
     if sha256(text.encode()) != citation["lines"]:
         raise ContractError("citation_mismatch")
     symbol = view.index.symbols.get(citation["symbol"])
@@ -61,8 +72,9 @@ def resolve(view: View, citation: Citation) -> str:
     return text
 
 
-def _quoted(view: View, path: str, span: tuple[int, ...]) -> str:
-    lines, (first, last) = view.lines(path), span
+def _quoted(view: View, path: str, span: tuple[int, ...], lines: list[str] | None = None) -> str:
+    lines = view.lines(path) if lines is None else lines
+    first, last = span
     if not 1 <= first <= last <= len(lines):
         raise ContractError("citation_mismatch")
     return "\n".join(lines[first - 1 : last])

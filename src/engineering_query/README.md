@@ -65,9 +65,11 @@ An abstention is `NO_DECISION`. It may still list what was found, so a person ca
   caller is not shown, not counted and not named. An answer always says that others may exist.
 - **Hidden evidence never makes a claim look better.** If a node behind a supported claim is
   unreadable, the claim is `insufficient`. A rule stated in an unreadable place is not `linked`.
-- **Rights are asked again for every question** and held while the answer is sealed. Only indexed
-  views are cached, by the exact set of readable files, so a lost right never meets an old view.
-- **Citations are read again** from the pinned blob: hash, lines, and the symbol's name in them.
+- **Rights are asked again for every question.** The final hold covers the files that shaped the
+  views, including inputs to findings or an abstention without citations.
+- **Citations are read again while rights are held.** Rendering verifies the entire pinned blob,
+  then verifies the cited range and symbol. Citations share a request-local checked read of a file.
+  A workspace or ref change during rendering restarts the query.
 - **`check` asks again.** Any difference is `stale_answer`: a moved branch, a withdrawn revision, a
   lost right, revoked evidence, or an edited answer.
 - **Another repository is judged at the commit it pins.** If the OS still pins the base of a change in
