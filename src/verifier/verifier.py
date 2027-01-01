@@ -232,14 +232,19 @@ class Verifier:
             raise ContractError("revoked")
         review = payload["acceptance"]["review"]
         accepted = self.register.assess(review, now)
+        issuer = decision["envelope"]["actor"]["id"]
         # An older verdict does not say who had which role, so then nobody named in it may be the reviewer.
-        tested = (
-            {item["producer"] for item in payload["evidence"]} | {payload["collector"]}
-            if "evidence" in payload else {item for item in payload["parties"] if not item.startswith("key:")}
-        )
+        if "evidence" in payload:
+            tested = {item["producer"] for item in payload["evidence"]}
+            if payload["collector"] is not None:
+                tested.add(payload["collector"])
+            if self.store.controllers([issuer, self.principal.id]) & self.store.controllers(tested):
+                raise ContractError("identity_not_separate")
+        else:
+            tested = {item for item in payload["parties"] if not item.startswith("key:")}
         # The review itself may have moved on to another change or other evidence.
         pinned = {item["digest"] for item in decision["envelope"]["inputs"] if item["role"] == "review_request"}
-        if accepted.outcome != "PASS" or pinned != {_digest(accepted.request)} or self._shares(accepted, tested):
+        if accepted.outcome != "PASS" or pinned != {_digest(accepted.request)} or self._shares(accepted, tested | {issuer}):
             raise ContractError("acceptance_withdrawn")
 
     # Steps
@@ -370,7 +375,7 @@ class Verifier:
         The register only knows the authors of the change. Someone else may have run the checks.
         """
         reviewers = self.authority.store.controllers(item["envelope"]["actor"]["id"] for item in accepted.used)
-        return bool(reviewers & {self.principal.controller, *self.authority.store.controllers(tested)})
+        return bool(reviewers & self.store.controllers({self.principal.id, *tested}))
 
     def _shared_control(self, sides: Mapping[str, set[str]]) -> list[list[str]]:
         """Pairs of roles held by one controller. Most are allowed, but a reader has to see them."""
@@ -415,7 +420,7 @@ class Verifier:
         others = producers | ({collector} if collector else set())
         if (
             collector in producers
-            or self.principal.controller in self.authority.store.controllers(others)
+            or self.store.controllers([self.principal.id]) & self.store.controllers(others)
         ):
             blocked.add("identity_not_separate")
 
