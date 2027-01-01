@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, verify
 from spec_graph import Graph
 
 Payload = dict[str, Any]
@@ -48,6 +48,7 @@ def portfolio(conclusions: list[Payload], graph: Graph) -> Payload:
     keys = [payload_digest(item) for item in conclusions]
     if len(set(keys)) != len(keys):
         raise ContractError("duplicate_id")
+    refuted = {item["statement"] for item in conclusions if "statement_refuted" in item["problems"]}
     levels: dict[str, set[str]] = {}
     files: dict[str, dict[str, set[str]]] = {}
     for item in conclusions:
@@ -55,17 +56,22 @@ def portfolio(conclusions: list[Payload], graph: Graph) -> Payload:
             raise ContractError("conclusion_too_old")
         path = next(step["subject"] for step in item["path"] if step["step"] == "correspondence")
         held = files.setdefault(path, {"checked": set(), "searched": set(), "transfer": set(), "open": set()})
-        if item["level"] == "checked_theorem":
-            held["checked"].add(item["asked"])
-        elif item["level"] == "bounded_search":
-            held["searched"].add(item["asked"])
-        if item["transfer"] != "blocked":
-            held["transfer"].add(item["asked"])
+        level = item["level"]
+        if item["statement"] in refuted:
+            level = "none"
+            held["open"].add("statement_refuted")
+        else:
+            if level == "checked_theorem":
+                held["checked"].add(item["asked"])
+            elif level == "bounded_search":
+                held["searched"].add(item["asked"])
+            if item["transfer"] != "blocked":
+                held["transfer"].add(item["asked"])
         held["open"] |= {row["code"] for row in item["unresolved"]}
         for step in item["path"]:
             if step["step"] == "specification":
                 # A conclusion about an older text of the rule says nothing about today's.
-                levels.setdefault(step["subject"], set()).add("stale" if step["state"] == "stale" else item["level"])
+                levels.setdefault(step["subject"], set()).add("stale" if step["state"] == "stale" else level)
     order = ("checked_theorem", "bounded_search", "unchecked_suggestion", "stale", "none")
     rules = [
         {"node": key, "level": next((level for level in order if level in levels.get(key, ())), "none")}
@@ -94,16 +100,19 @@ def seal_portfolio(conclusions: list[Record], graph: Record, *, actor: dict[str,
         verify(item)["envelope"]["kind"] != "formal.conclusion" for item in conclusions
     ):
         raise ContractError("wrong_kind")
-    digest = graph["envelope"]["digest"]
+    now = parse_time(created_at)
+    if any(parse_time(item["envelope"]["created_at"]) > now for item in (graph, *conclusions)):
+        raise ContractError("evidence_from_future")
+    graph_ref = reference("graph", graph)
     for item in conclusions:
-        if digest not in {one["digest"] for one in item["envelope"]["inputs"]}:
+        if graph_ref not in item["envelope"]["inputs"]:
             raise ContractError("conclusion_for_another_graph")
+    ordered = sorted(conclusions, key=lambda item: item["envelope"]["digest"])
     return seal(
         kind="formal.portfolio", subject_id=f"{graph['envelope']['subject']['id']}#formal",
         payload=portfolio([item["payload"] for item in conclusions], Graph(graph["payload"])),
         purpose="evidence", actor=actor, policy_epoch=graph["envelope"]["policy_epoch"], created_at=created_at,
-        inputs=[reference("graph", graph)]
-        + [reference(f"conclusion_{number}", item) for number, item in enumerate(conclusions, 1)],
+        inputs=[graph_ref] + [reference(f"conclusion_{number}", item) for number, item in enumerate(ordered, 1)],
         outcome="NO_DECISION", reasons=["theorems_do_not_certify_code"],
         invalidated_by=["conclusion_changed", "specification_changed", "target_changed"],
     )

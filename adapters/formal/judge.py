@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fzkml_common import ContractError, Record, payload_digest, reference, seal, validate, verify
+from fzkml_common import ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify
 from spec_graph import Graph
 
 from .obligations import unresolved
@@ -92,7 +92,14 @@ def _checker(statement: Payload, receipt: Payload, proof: str, library_lock: str
     when(receipt["recheck"] is not None and not receipt["recheck"]["accepted"], "recheck_rejected")
     if tool == "smt":
         when(receipt["negated_query"] is not True, "query_not_negated")
-        when(receipt["scope"] is None, "search_scope_missing")
+        search = receipt["scope"]
+        when(search is None, "search_scope_missing")
+        if search is not None:
+            names = {bound["variable"] for bound in search}
+            domain = {bound["variable"] for bound in statement["domain"]}
+            when(len(names) != len(search) or any(row["low"] > row["high"] for row in search),
+                 "invalid_search_scope")
+            when(not names <= domain, "unknown_search_variable")
     else:
         when(receipt["scope"] is not None or receipt["negated_query"] is not None, "result_does_not_fit_tool")
     if result == "refuted" and (found != {"statement_refuted"} or not _within(statement, receipt)):
@@ -125,9 +132,9 @@ def _inputs(receipt: Payload) -> set[str]:
 def _within(statement: Payload, receipt: Payload) -> bool:
     """Whether everything searched lies inside the domain of the statement."""
     domain = {item["variable"]: item for item in statement["domain"]}
-    return all(
-        item["variable"] not in domain or _contains(domain[item["variable"]], item["low"], item["high"])
-        for item in receipt["scope"] or ()
+    searched = {item["variable"]: item for item in receipt["scope"] or ()}
+    return bool(domain) and domain.keys() == searched.keys() and all(
+        _contains(domain[name], item["low"], item["high"]) for name, item in searched.items()
     )
 
 
@@ -296,17 +303,22 @@ def seal_conclusion(
     **current: Any,
 ) -> Record:
     """FAIL if the statement was refuted, otherwise NO_DECISION. Nothing here accepts anything."""
-    kinds = [verify(item)["envelope"]["kind"] for item in (statement, receipt, graph)]
-    if kinds != ["formal.statement", "formal.receipt", "spec_graph.graph"] or (
-        correspondence and verify(correspondence)["envelope"]["kind"] != "formal.correspondence"
-    ):
+    records = [statement, receipt, graph]
+    required = ["formal.statement", "formal.receipt", "spec_graph.graph"]
+    if correspondence is not None:
+        records.append(correspondence)
+        required.append("formal.correspondence")
+    if [verify(item)["envelope"]["kind"] for item in records] != required:
         raise ContractError("wrong_kind")
+    now = parse_time(created_at)
+    if any(parse_time(item["envelope"]["created_at"]) > now for item in records):
+        raise ContractError("evidence_from_future")
     payload = judge(
         statement["payload"], receipt["payload"], Graph(graph["payload"]),
-        correspondence=correspondence["payload"] if correspondence else None, **current,
+        correspondence=correspondence["payload"] if correspondence is not None else None, **current,
     )
     inputs = [reference("statement", statement), reference("receipt", receipt), reference("graph", graph)]
-    if correspondence:
+    if correspondence is not None:
         inputs.append(reference("correspondence", correspondence))
     return seal(
         kind="formal.conclusion",

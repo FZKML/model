@@ -19,13 +19,19 @@ decide. Sealed conclusions are `FAIL` for a usable counterexample, otherwise `NO
 
 ## What invalidates what
 
+Sealing checks evidence chronology as well as payload integrity. A formal
+conclusion cannot predate its statement, receipt, specification graph or
+correspondence. A portfolio cannot predate its graph or any conclusion in it.
+
 - **The level is lost** on: an admitted lemma, even if its name is allowed; an assumption outside the
   statement's list; an unchecked dependency; a timeout or `unknown`; a changed statement, proof or
   library lock; an unapproved checker version; an incomplete trusted base; a rejected recheck.
 - **Transfer to code is blocked** on: changed code or specification text; a receipt for other code; a
   domain smaller than the specification's; a contradicted rule; a property the statement does not
   model; a missing, stale, rejected or self-made correspondence. The theorem itself still stands.
-- A counterexample from outside the domain, or to a query that was not negated, refutes nothing.
+- Duplicate, inverted or undeclared search bounds are rejected. A reported counterexample
+  needs every variable of the original statement, bounds inside its domain, and the negated query.
+  A partial search can still be recorded as a bounded observation.
 
 ## What a theorem leaves open
 
@@ -43,7 +49,10 @@ the statement and a running program, with what would close each item:
 
 `portfolio(conclusions, graph)` puts all conclusions side by side: the best result for each rule of the
 specification, and for each file the properties that nobody has stated anything about. It has no total.
-A result about an older text of a rule counts as `stale`.
+A result about an older text of a rule counts as `stale`. The portfolio retains
+a usable counterexample by digest and reports `statement_refuted`. A bounded search for
+that same statement no longer contributes a positive coverage entry. Evidence for a
+different statement is tracked separately.
 
 ## Pinning the checker
 
