@@ -12,8 +12,9 @@ Item = dict[str, Any]
 _FATAL = {"retraction": "source_withdrawn", "withdrawal": "source_withdrawn"}
 _NOTICES = {**_FATAL, "correction": "source_corrected", "expression_of_concern": "source_contested",
             "superseded": "source_superseded"}
-_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0", "1.2.0")}
-NEWEST = "1.2.0"
+NEWEST = "1.3.0"
+_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0", "1.2.0", NEWEST)}
+_NON_STUDY_SOURCES = {"generated_explanation", "technical_specification", "vendor_claim"}
 
 
 class Catalogue:
@@ -37,6 +38,8 @@ class Catalogue:
             ):
                 # A journal's name on a page is not a review. Say where the venue states it.
                 raise ContractError("review_not_shown")
+            if item["source_class"] == "technical_specification" and item["artifact_digest"] is None:
+                raise ContractError("edition_not_pinned")
             known = {entry["id"] for entry in item["assumptions"]}
             ids = [entry["id"] for entry in item["results"]]
             if len(set(ids)) != len(ids) or len(known) != len(item["assumptions"]):
@@ -52,8 +55,7 @@ class Catalogue:
         for item in [*self.studies.values(), *self.links.values()]:
             self.result(item["version"], item["result"])
         for item in self.studies.values():
-            if item["reported_in"] not in self.versions:
-                raise ContractError("unknown_version")
+            self.result(item["reported_in"], item.get("reported_result"))
         for item in self.notices.values():
             if ("superseded_by" in item) != (item["type"] == "superseded"):
                 raise ContractError("replacement_mismatch")
@@ -96,6 +98,8 @@ class Catalogue:
         """Who says otherwise. ``separate`` means that the stated conditions cannot both hold."""
         rows = []
         for key, item in sorted(self.versions.items()):
+            if item["source_class"] == "generated_explanation":
+                continue
             for cited in item["cites"]:
                 if (cited["use"], cited["version"], cited["result"]) != ("disputes", version, result):
                     continue
@@ -207,8 +211,10 @@ def _revised(catalogue: Catalogue, version: str, result: str) -> bool:
     def content(item: Item) -> Any:
         found = catalogue.result(item["id"], result)
         assert found is not None
-        texts = {entry["id"]: entry["text"] for entry in item["assumptions"]}
-        return found["text"], found.get("nature"), sorted((key, texts[key]) for key in found["assumptions"])
+        assumptions = {entry["id"]: entry for entry in item["assumptions"]}
+        conditions = tuple((key, assumptions[key]["text"], _condition(assumptions[key].get("condition")))
+                           for key in sorted(found["assumptions"]))
+        return found["text"], found.get("nature"), found.get("field"), conditions
 
     for key in catalogue.related(version):
         later = catalogue.versions[key]
@@ -232,26 +238,61 @@ def _people(authors: Iterable[Item]) -> set[str]:
     return found
 
 
-def replication(catalogue: Catalogue, version: str, result: str) -> dict[str, str]:
-    """Reproduction reruns the same material. Replication collects new data.
+def _condition(value: Item | None) -> tuple[str, str, tuple[str, ...]] | None:
+    if value is None:
+        return None
+    return value["quantity"], value["relation"], tuple(sorted(value["values"]))
 
-    A study counts only if it shares no author or affiliation with the original, and if its
-    own report still stands.
-    """
+
+def _current_study(catalogue: Catalogue, study: Item, report: Item) -> bool:
+    original = catalogue.versions[study["version"]]
+    if report["source_class"] in _NON_STUDY_SOURCES:
+        return False
+    if report["artifact_digest"] is not None and report["artifact_digest"] == original["artifact_digest"]:
+        return False
+    if "reported_result" not in study:
+        return not catalogue.withdrawn(report["id"])
+    reported = study["reported_result"]
+    if (study["original_artifact"], study["report_artifact"]) != (
+        original["artifact_digest"], report["artifact_digest"],
+    ):
+        return False
+    if report["date"] < original["date"] and not original["date"].startswith(report["date"]):
+        return False
+    finding = catalogue.result(report["id"], reported)
+    assert finding is not None
+    if finding["nature"] not in ("measurement", "machine_checked_theorem"):
+        return False
+    if any(notice["version"] == report["id"] and (not notice["results"] or reported in notice["results"])
+           for notice in catalogue.notices.values()) or _revised(catalogue, report["id"], reported):
+        return False
+    our_scope = {_condition(value) for value in catalogue.conditions(study["version"], study["result"])}
+    report_scope = {_condition(value) for value in catalogue.conditions(report["id"], reported)}
+    return our_scope == report_scope
+
+
+def replication(catalogue: Catalogue, version: str, result: str) -> dict[str, str]:
+    """Summarize current independent study records, keeping contrary outcomes."""
     original = _people(catalogue.versions[version]["authors"])
     state = {}
     for kind in ("reproduction", "replication"):
-        outcomes, ignored = set(), False
+        outcomes, unavailable, related = set(), False, False
         for study in catalogue.studies.values():
             if (study["version"], study["result"], study["kind"]) != (version, result, kind):
                 continue
             report = catalogue.versions[study["reported_in"]]
-            if catalogue.withdrawn(report["id"]) or original & _people(report["authors"]):
-                ignored = True
+            if not _current_study(catalogue, study, report):
+                unavailable = True
+            elif original & _people(report["authors"]):
+                related = True
             else:
                 outcomes.add(study["outcome"])
-        if not outcomes:
-            state[kind] = "not_independent" if ignored else "none"
-        else:
+        if outcomes:
             state[kind] = outcomes.pop() if len(outcomes) == 1 else "mixed"
+        elif unavailable and catalogue.payload["schema_version"] == "1.3.0":
+            state[kind] = "unavailable"
+        elif unavailable or related:
+            state[kind] = "not_independent"
+        else:
+            state[kind] = "none"
     return state
