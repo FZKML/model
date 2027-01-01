@@ -153,11 +153,20 @@ def dossier(
         body, name = record["payload"], record["envelope"]["digest"]
         used[name] = record
         run = counted.get(body["machine_evidence"] or "")
+        why = set()
         if body["role"] != "native" or run is None or not kernel_reached(run["payload"]):
-            excluded[name] = {"hosted_result" if body["role"] != "native" else "run_not_counted"}
-            late["native_workload"] = True
-        elif body["backend"]["target"] != target:
-            excluded[name] = {"target_mismatch"}
+            why.add("hosted_result" if body["role"] != "native" else "run_not_counted")
+        else:
+            observed = run["payload"]
+            why |= board_problems(observed, boards)
+            if body["environment"] != observed["environment"]:
+                why.add("environment_mismatch")
+            if body["backend"]["target"] != target:
+                why.add("target_mismatch")
+            if observed["termination"] != "completed" or observed["tests"]["failed"]:
+                why.add("run_failed")
+        if why:
+            excluded[name] = why
             late["native_workload"] = True
         elif body["outcome"] not in ("ACCEPTED", "COMPUTED", "REJECTED"):  # Later formats may add others.
             bad["native_workload"].add(name)

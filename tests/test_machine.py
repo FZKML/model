@@ -375,6 +375,23 @@ class Dossier(ContractTest):
         self.refused("unknown_kind", state, note())
         self.refused("unknown_kind", file_on, evidence=[note()])
 
+    def test_native_claim_requires_a_matching_completed_machine_run(self) -> None:
+        for body, environment, reason in (
+            (emulator(), "physical", "environment_mismatch"),
+            (emulator(termination="timeout"), "emulator", "run_failed"),
+            (emulator(termination="reset"), "emulator", "run_failed"),
+            (emulator(tests={"passed": 1, "failed": 1}), "emulator", "run_failed"),
+            (physical(), "physical", "board_not_measured"),
+        ):
+            with self.subTest(environment=environment, reason=reason):
+                machine = seal(told(body))
+                result = workload(native(environment=environment, machine_evidence=machine["envelope"]["digest"]),
+                                  created_at=NOW, subject="synthetic:native")
+                found = file_on(evidence=[machine], workloads=[result], acceptance=Accepts())["payload"]
+                axis = next(row for row in found["axes"] if row["axis"] == "native_workload")
+                self.assertEqual((axis["state"], axis["evidence"]), ("STALE", []))
+                self.assertIn(reason, found["excluded"][0]["reasons"])
+
     def test_acceptance_of_every_answer(self) -> None:
         everything = (told(built("linked")), told(emulator()), told(physical()))
         found = file_on(*everything, boards=MEASURED, acceptance=Accepts())
