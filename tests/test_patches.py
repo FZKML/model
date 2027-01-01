@@ -14,6 +14,7 @@ from fzkml_common import canonical, load
 from patch_support import FILES, FIXED, PatchWorld, make_repository, run_git
 from patches import compare, is_protected, replay
 from patches.evidence import outcomes
+from patches.protected import OWN_REPOSITORY
 from support import ContractTest, copy, reseal
 from trust_support import T1
 
@@ -171,8 +172,12 @@ class Scope(Patches):
         own = "github.com/fzkml/model"
         extended = type(self.repairs)(
             self.world.broker, self.world.directory.parent / "more", {}, {own: ("docs/extra",), REPOSITORY: ("src",)})
-        for path in ("docs/extra/a.md", "src/broker/broker.py", "src/source_identity/paths.py", "schemas/common/a.json"):
+        for path in (
+            "docs/extra/a.md", "src/broker/broker.py", "src/source_identity/paths.py",
+            "src/task_pipeline/pipeline.py", "SRC/Task_Pipeline/Proposing.py", "schemas/common/a.json",
+        ):
             self.assertTrue(is_protected(path, extended.protected[own]), path)
+        self.assertFalse(is_protected("src/task_pipeline_tools/test.py", extended.protected[own]))
         self.assertEqual(extended.protected[REPOSITORY], ("src",))
 
     def test_names_that_collide_on_some_file_systems(self) -> None:
@@ -204,6 +209,22 @@ class Scope(Patches):
         review = world.approve("edit_protected_path", resource)
         record, _ = world.submit(worktree, policy_review=review)
         self.assertEqual(record["payload"]["policy_review"], review["record"]["envelope"]["digest"])
+
+    def test_pipeline_edit_requires_review_of_its_exact_diff(self) -> None:
+        world = self.world
+        self.repairs.protected[REPOSITORY] = OWN_REPOSITORY["github.com/fzkml/model"]
+        worktree = world.worktree("src")
+        target = worktree.files / "src/task_pipeline/pipeline.py"
+        target.parent.mkdir()
+        target.write_text("# synthetic pipeline\n")
+        change = self.repairs.capture(worktree)
+        self.refused("protected_path", world.submit, worktree)
+        review = world.approve("edit_protected_path", {"id": "synthetic:task:1", "digest": change.digest})
+        record, diff = world.submit(worktree, policy_review=review)
+        self.assertEqual(record["payload"]["policy_review"], review["record"]["envelope"]["digest"])
+        replay(world.source, world.base, diff, {
+            "base_tree": change.base_tree, "new_tree": change.new_tree, "diff": change.digest,
+        })
 
 
 class Submitting(Patches):

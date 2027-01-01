@@ -35,8 +35,9 @@ repository, and nothing here runs code from one.
 | `lease_ended`, `lease_expired` | A stale writer |
 
 Editing a protected path needs an independent `trust.review` for `edit_protected_path` on this exact
-diff. The general list is in [`protected.py`](protected.py). `Repairs(protected=…)` adds paths for a
-repository, and nothing removes one.
+diff. The general list is in [`protected.py`](protected.py). The model repository also protects
+`src/task_pipeline/`, which connects authorization, parser, worker and patch checks.
+`Repairs(protected=…)` can add repository-specific paths.
 
 ## Changed tests
 
