@@ -137,6 +137,26 @@ Like `Budget`, this remains a trusted-host operation. A signed reconciliation st
 most it can have cost, or never begun. `metrics_payload` turns an ended attempt into a report for #40, with
 `missing` for what is unknown.
 
+## Measuring answer overhead (#234)
+
+The gateway reopens each pinned blob in the final render. A request can reuse decoded lines and verified
+spans when those bytes are identical and its principal, purpose, audience, epoch, clock, evidence digest
+and workspace scope still match. The cache is request-local and bounded to 2 MiB of estimated storage,
+eight blobs and 128 spans. It holds no authorization decisions. Every render recomputes engineering evidence
+and checks current grants while holding the policy and ledger locks. A changed scope uses the ordinary reader.
+
+This offline benchmark measures the mock answer path. Use identical seeds and sizes for both readers, and run
+with and without `--cold-views`. Cold here means the workspace views are cleared before each question.
+
+```bash
+PYTHONPATH=src python3 -m gateway.benchmark --queries 100 --symbols 100 --seed 234
+PYTHONPATH=src python3 -m gateway.benchmark --queries 100 --symbols 100 --seed 234 --no-fact-reuse
+PYTHONPATH=src:tests:tools python3 tests/answer_context_parity.py 1000 --seed 234
+```
+
+The JSON report includes p50, p95 and p99 latency by stage, peak RSS, citation fact reuse and output digests.
+Stage durations can overlap. The parity replay compares both readers across policy and evidence changes.
+
 ## From a question to an answer (#158)
 
 `Answerer.answer(session, question)` answers a pinned engineering question (#144), or says why it does not.
@@ -146,8 +166,10 @@ and with which permissions, comes from the host in `Session`, and never from the
 1. `engineering_query` finds the evidence and checks its pinned revisions and live rights for a local model.
 2. Conflicting evidence ends it here, and so does stale evidence, unless the question is about a change.
 3. Each cited place becomes one passage, with its state, such as `stale`, for the model and the reader. Its text is read from the pinned blob, and its digest is checked again.
-4. Room for the answer is set aside. Then whole passages are added while they fit. A definition, claim, rule, or
-   either side of a change that does not fit ends it. Anything else is left out, and the number is shown.
+4. The packer identifies mandatory evidence before applying the 64-passage limit. It groups both sides
+   of a change and retains cited definitions, claims, rules and qualifications. A one-sided change
+   requires readable coverage of the opposite pinned revision. The pinned tokenizer and template count
+   the complete prompt after reserving output tokens. If a mandatory group cannot fit, inference is skipped.
 5. The caller spends a `read_context` capability (`e04`) for exactly this evidence.
 6. The broker decides on exactly this request, and the gateway makes one attempt, as described above.
 7. The reply must be one JSON object of [closed form](../../schemas/inference/statements-1.0.0.json). Each quote must
@@ -176,7 +198,8 @@ with 0 for an answer, 3 without one, and 2 if the file cannot be read.
 | `evidence_conflicts` | Something speaks for it and something against it. No fallback either |
 | `evidence_stale` | A rule, a dependency of a claim or its evidence is outdated, expired, replaced or withdrawn. No fallback either |
 | `evidence_state_unknown` | The evidence has a state that this pipeline does not know. No fallback either |
-| `evidence_too_large` | The passage it is about does not fit |
+| `evidence_incomplete` | A mandatory group is missing or the opposite revision could not be checked |
+| `evidence_too_large` | A complete mandatory group exceeds the passage or token budget |
 | `nothing_to_quote` | No cited place has text |
 | `stale_answer` | The evidence is not the same when asked for again: a right, revision or claim has changed |
 | `citation_mismatch` | A blob no longer has the lines that were cited |
