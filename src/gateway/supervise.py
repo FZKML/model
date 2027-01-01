@@ -59,14 +59,15 @@ def supervise(work: Callable[[Step], Any], check: Step, until: float, *, poll: f
     ended: str | None = None
     give_up = 0.0
     while True:
+        if ended is not None and time.monotonic() >= give_up:
+            given_up.append(ended)
+            return Outcome(ended=ended, abandoned=thread)
         limit = give_up if ended else min(until, time.monotonic() + poll)
         try:
             name, item = events.get(timeout=max(0.0, limit - time.monotonic()))
         except Empty:
-            if ended:
-                given_up.append(ended)
-                return Outcome(ended=ended, abandoned=thread)
-            ended = _reason(check, until)
+            if ended is None:
+                ended = _reason(check, until)
         else:
             if name == "done":
                 value, error = item
