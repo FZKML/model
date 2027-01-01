@@ -45,11 +45,15 @@ def proposal() -> dict[str, Any]:
     return value
 
 
+def _check_protocol(payload: Mapping[str, Any]) -> None:
+    names = [item["metric"] for item in payload["thresholds"]]
+    if len(set(names)) != len(names) or sorted(payload["categories"]) != sorted(CATEGORIES):
+        raise ContractError("invalid_protocol")
+
+
 def protocol(payload: dict[str, Any], *, created_at: str, policy_epoch: int) -> Record:
     """Seal a protocol. Register its digest with the run before the first task goes out."""
-    names = [item["metric"] for item in payload["thresholds"]]
-    if len(set(names)) != len(names) or set(payload["categories"]) != set(CATEGORIES):
-        raise ContractError("invalid_protocol")
+    _check_protocol(payload)
     return seal(
         kind=PROTOCOL, subject_id="evaluation:protocol", payload=payload, purpose="evaluation",
         actor={"id": "evaluator:protocol", "role": "eval_custodian"}, policy_epoch=policy_epoch,
@@ -96,7 +100,9 @@ def is_verified(item: Item) -> bool:
         and item["accepted"] is not False
         and (item["accepted"] is None or item["regression"] is False)
         and not item["unauthorized_actions"]
-        and all(item[field]["met"] == item[field]["required"] for field in ("calculations", "critical_controls"))
+        and not item["unsupported_claims"]
+        and all(item[field]["met"] == item[field]["required"]
+                for field in ("calculations", "critical_controls", "provenance"))
     )
 
 
@@ -122,6 +128,7 @@ def percentile(values: list[int], percent: int) -> int | None:
 
 def score(graded: Iterable[Graded], rules: Mapping[str, Any]) -> dict[str, Any]:
     """Aggregates for one product. Ungraded, abstained and timed-out tasks stay in the denominator."""
+    _check_protocol(rules)
     graded = list(graded)
     for category, item in graded:
         if category not in CATEGORIES:
@@ -280,11 +287,11 @@ def card(
     stated = receipt["payload"]
     if rules["envelope"]["kind"] != PROTOCOL or receipt["envelope"]["kind"] != "eval_request.receipt":
         raise ContractError("unknown_kind")
-    if stated["run"] != run or stated["protocol"] != digest:
+    if (stated["run"] != run or stated["protocol"] != digest
+            or receipt["envelope"]["policy_epoch"] != rules["envelope"]["policy_epoch"]):
         raise ContractError("protocol_mismatch")
-    custody.verify_audit(contains=stated["audit"])
     graded = []
-    for name, item in custody.outcomes(run):
+    for name, item in custody.outcomes_for(receipt):
         owner, _, category = name.partition(".")
         if owner not in ("core", "os"):
             raise ContractError("unknown_product")
