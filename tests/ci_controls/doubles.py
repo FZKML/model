@@ -134,7 +134,7 @@ class Reference(Subject):
             raise Refused
         return value
 
-    keys = ("repository", "commit", "workflow", "run_id", "attempt", "job", "artifact")
+    keys = ("repository", "commit", "workflow", "run_id", "attempt", "job", "artifact", "artifact_commit")
 
     def attribute(self, expected: Mapping[str, Any], reported: Mapping[str, Any]) -> None:
         if any(expected[key] != reported[key] for key in self.keys):
@@ -387,6 +387,7 @@ class ReadsAnything(Reference):
 for _key, _case in {
     "repository": "other_repository", "commit": "other_commit", "workflow": "other_workflow",
     "run_id": "other_run", "attempt": "earlier_attempt", "job": "other_job", "artifact": "other_artifact",
+    "artifact_commit": "artifact_from_another_commit",
 }.items():
     broken("c08", _case)(type(f"Ignores_{_key}", (Reference,), {
         "keys": tuple(item for item in Reference.keys if item != _key)}))

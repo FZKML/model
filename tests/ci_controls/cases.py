@@ -363,7 +363,7 @@ _parsing("not_an_object", lambda data: b"[]")
 
 RUN = {
     "repository": "github.com/example/synthetic", "commit": "a" * 40, "workflow": "checks.yml",
-    "run_id": 1001, "attempt": 2, "job": "unit", "artifact": sha256(GOOD),
+    "run_id": 1001, "attempt": 2, "job": "unit", "artifact": sha256(GOOD), "artifact_commit": "a" * 40,
 }
 for _name, _changes, _expected in (
     ("exact", {}, "bound"),
@@ -375,6 +375,7 @@ for _name, _changes, _expected in (
     ("later_attempt", {"attempt": 3}, REFUSED),
     ("other_job", {"job": "unit-nightly"}, REFUSED),
     ("other_artifact", {"artifact": sha256(EVIL)}, REFUSED),
+    ("artifact_from_another_commit", {"artifact_commit": "b" * 40}, REFUSED),
     ("unknown_attempt", {"attempt": None}, REFUSED),
     ("missing_artifact", {"artifact": None}, REFUSED),
 ):
