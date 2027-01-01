@@ -1,6 +1,7 @@
 # Results for the CI collector (#27)
 
-Both runs are about `src/ci_collector/` on `main` at commit `812e0afd`, 2026-12-28.
+The matrices use the collector and test adapter at commit `3b6f3ee`, 2027-01-01. The adapter supplies the artifact's
+explicit attempt in the synthetic rerun case.
 
 **The collector: 6 controls passed, 0 failed, 6 not assessed. Outcome `NO_DECISION`.** The six open ones have code
 that passes, but it is switched off and the collector does not use it. **They stay open.**
@@ -14,7 +15,7 @@ that passes, but it is switched off and the collector does not use it. **They st
 | c05 | Redaction before persistence | Not assessed | Passed, 5 cases |
 | c06 | Transactional checkpoints and replay | **Passed**, 3 cases | |
 | c07 | Strict UTF-8 and closed schema | **Passed**, 12 cases | |
-| c08 | Exact attribution | **Passed**, 11 cases | |
+| c08 | Exact attribution | **Passed**, 12 cases | |
 | c09 | Telemetry failure isolation | Not assessed | Passed, 6 cases |
 | c10 | Stable unique assertion ids | Not assessed | Passed, 8 cases |
 | c11 | Semantic fixture validation | Not assessed | Passed, 8 cases |
@@ -22,14 +23,19 @@ that passes, but it is switched off and the collector does not use it. **They st
 
 | Sealed matrix | Subject | Adapter |
 |---|---|---|
-| [`matrix-812e0af.json`](matrix-812e0af.json) | The collector | `tests/ci_controls/collector.py` |
-| [`evidence-812e0af.json`](evidence-812e0af.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
+| [`matrix-3b6f3ee.json`](matrix-3b6f3ee.json) | The collector | `tests/ci_controls/collector.py` |
+| [`evidence-3b6f3ee.json`](evidence-3b6f3ee.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
 
 **Why the six stay open.** The owner decided on 2026-12-25 that c02, c04, c05, c09, c10 and c11 stay open until a
 component downloads artifacts or logs, and that this component must pass them. No component does. Functions that pass
 alone say nothing about whether a later caller uses them, or uses them correctly.
 
 ## What changed since the last results
+
+The current c08 case keeps the repository, workflow, run, attempt, job, and expected digest fixed and changes only the
+artifact's recorded source commit. The collector refused the attribution. The reference double that ignores the
+artifact's source commit fails this case. The three c06 cases also replayed, including abrupt interruption at every
+observed durable boundary followed by recovery.
 
 Since `39bb59d5` no control changed its status. The collector did change: it now also refuses metadata that mixes runs,
 commits or workflows (#26), and the shared ledger finds records through an index (#164). Therefore all cases ran again.
@@ -59,19 +65,18 @@ The first run, on commit `d47faa4c80c8a9b9c2423f0083cd56664dc06caa`, showed two 
 
 ## Replay
 
-Replay on a commit that has this page and the same `src/`. The
-output must equal the sealed matrix byte for byte.
+Replay with the tested collector and the same control suite. The output must match the corresponding sealed matrix byte for byte.
 
 ```bash
-git diff --exit-code 812e0afd -- src
+git diff --exit-code 3b6f3ee -- src tests/ci_controls
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 812e0afd8d3de0f627e87ebefabb8cdce230ed9c 2026-12-28T14:53:53Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 3b6f3ee161af3c625ac5d69227da1001d361c53e 2027-01-01T00:57:17Z
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model 812e0afd8d3de0f627e87ebefabb8cdce230ed9c 2026-12-28T14:53:53Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model 3b6f3ee161af3c625ac5d69227da1001d361c53e 2027-01-01T00:57:17Z
 ```
 
 The first takes about a minute. `tests/test_ci_controls.py` runs all cases but c06 again at every check, and fails if the code no
