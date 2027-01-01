@@ -1,6 +1,7 @@
 """Take a snapshot, write the status from it, or check what is written.
 
   python3 -m programme_status capture --exports DIR --base COMMIT --at TIME
+  python3 -m programme_status missing-objects --exports DIR --base COMMIT
   python3 -m programme_status write
   python3 -m programme_status --check [--base COMMIT] [--now TIME [--max-age DAYS]]
 """
@@ -14,7 +15,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, canonical, load, loads, parse_time
 
 from .report import build, render
-from .snapshot import Repository, capture, read_exports, seal_plan
+from .snapshot import Repository, capture, missing_objects, read_exports, seal_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "FZKML/model"
@@ -112,7 +113,7 @@ def _capture(folder: Path, arguments: argparse.Namespace) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="programme_status", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", nargs="?", choices=("capture", "write"))
+    parser.add_argument("action", nargs="?", choices=("capture", "write", "missing-objects"))
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--exports", type=Path, help="folder written by export.sh")
     parser.add_argument("--base", help="full commit id")
@@ -132,6 +133,12 @@ def main(argv: list[str] | None = None) -> int:
             found = problems(arguments.folder, arguments.root, arguments.base, arguments.now, arguments.max_age)
             print(json.dumps({"consistent": not found, "problems": found}, indent=2))
             return bool(found)
+        if arguments.action == "missing-objects":
+            if not (arguments.exports and arguments.base):
+                parser.error("missing-objects needs --exports and --base")
+            objects = missing_objects(read_exports(arguments.exports), Repository(arguments.root), arguments.base)
+            print(json.dumps({"base": arguments.base, "missing": objects}, indent=2))
+            return 0
         if arguments.action == "capture":
             if not (arguments.exports and arguments.base and arguments.at):
                 parser.error("capture needs --exports, --base and --at")

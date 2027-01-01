@@ -14,6 +14,7 @@ from typing import Any
 from fzkml_common import Record, canonical, verify
 from programme_status import Repository, build, read_exports, render, seal_plan
 from programme_status.__main__ import main, problems
+from programme_status.snapshot import missing_objects
 from programme_support import Programme, entry, plan
 from support import NOW, ContractTest, copy, digest, note, reseal
 
@@ -149,6 +150,41 @@ class Delivery(Case):
         self.assertEqual((pull(self.world.report(base=before), number)["delivery"], pull(self.world.report(base=before), number)["reasons"]),
                          ("UNKNOWN", ["merged_after_base"]))
         self.assertEqual(pull(self.world.report(), number)["delivery"], "ON_BASE")
+
+
+class HistoricalObjects(Case):
+    def test_exact_merge_restores_replacement_after_stack_branch_deleted(self) -> None:
+        number = self.lost()
+        head, merge = self.world.pulls[-1]["head"], self.world.pulls[-1]["merge_commit"]
+        again = self.world.merged("again", ("lost.txt", "1"), issue=2)
+        written = plan(replacements=[(number, again)])
+        base = self.history.head()
+        self.history.git("branch", "-D", "parent")
+        # A local fixture server can retain unreferenced objects, as GitHub can retain PR objects.
+        self.history.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        clone = self.history.root / "clone"
+        self.history.git("clone", "--no-local", "--single-branch", "--no-tags", str(self.history.root), str(clone))
+        self.history.git("-C", str(clone), "fetch", "--no-tags", "origin", f"{head}:refs/audit/pull-head")
+        repository = Repository(clone)
+        exports = {"pulls": self.world.pulls}
+        [needed] = missing_objects(exports, repository, base)
+        self.assertEqual((needed["commit"], needed["uses"]), (merge, [f"pull:{number}:merge"]))
+        self.assertEqual(pull(self.world.report(written, repository=repository), number)["delivery"], "UNKNOWN")
+        self.history.git("-C", str(clone), "fetch", *needed["fetch_args"])
+        self.assertEqual(missing_objects(exports, repository, base), [])
+        self.assertEqual(pull(self.world.report(written, repository=repository), number)["delivery"], "SUPERSEDED")
+
+    def test_unavailable_merge_stays_reported_and_open_preview_is_ignored(self) -> None:
+        head, absent = self.history.branch("lost-head", ("lost.txt", "1")), "a" * 40
+        number = self.world.pull(head, absent, base="deleted")
+        self.world.pull(head, state="open")
+        self.world.pulls[-1]["merge_commit"] = "b" * 40
+        repository = Repository(self.history.root)
+        [needed] = missing_objects({"pulls": self.world.pulls}, repository, self.history.head())
+        self.assertEqual((needed["commit"], needed["uses"]), (absent, [f"pull:{number}:merge"]))
+        self.assertEqual(pull(self.world.report(), number)["reasons"], ["commit_not_in_clone"])
+        self.world.pulls[0]["merge_commit"] = "refs/heads/main"
+        self.refused("invalid_commit", missing_objects, {"pulls": self.world.pulls}, repository, self.history.head())
 
 
 class Shapes(Case):

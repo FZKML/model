@@ -166,23 +166,45 @@ def seal_plan(payload: Any) -> Record:
     )
 
 
+def required_commits(exports: Mapping[str, Any], base: str) -> dict[str, list[str]]:
+    """Collect exact objects needed to replay the export, including off-base merges."""
+    if not isinstance(base, str) or not _SHA.fullmatch(base):
+        raise ContractError("moving_reference")
+    commits = {base: ["base"]}
+    for item in exports["pulls"]:
+        uses = [("head", item["head"])]
+        if item["merged"]:
+            uses.append(("merge", item["merge_commit"]))
+        for role, commit in uses:
+            if not isinstance(commit, str) or not _SHA.fullmatch(commit):
+                raise ContractError("invalid_commit")
+            commits.setdefault(commit, []).append(f"pull:{item['number']}:{role}")
+    return commits
+
+
+def missing_objects(exports: Mapping[str, Any], repository: Repository, base: str) -> list[dict[str, Any]]:
+    """Preview fetch arguments without fetching, updating refs or executing exported data."""
+    wanted = required_commits(exports, base)
+    return [
+        {"commit": commit, "uses": sorted(wanted[commit]),
+         "fetch_args": ["--no-tags", "origin", f"{commit}:refs/audit/programme/{commit}"]}
+        for commit in sorted(wanted.keys() - repository.known(wanted))
+    ]
+
+
 def capture(
     exports: Mapping[str, Any], repository: Repository, *, name: str, branch: str, base: str, captured_at: str, plan: Record,
     acceptances: Iterable[Mapping[str, Any]] = (), controls: tuple[bytes, bytes] | None = None, levels: Iterable[bytes] = (),
 ) -> Record:
     """Seal what GitHub said and what the clone shows. ``base`` is a full commit id: a branch name would move."""
-    if not _SHA.match(base):
-        raise ContractError("moving_reference")
-    if base not in repository.known([base]):
+    known = repository.known(required_commits(exports, base))
+    if base not in known:
         raise ContractError("unknown_commit")
     committed_at = repository.committed_at(base)
     if parse_time(captured_at) < parse_time(committed_at):
         raise ContractError("captured_before_base")  # One of the two is not what it says.
     reachable = repository.ancestors(base)
     numbers = {item["number"] for item in exports["issues"]}
-    known = repository.known(
-        commit for item in exports["pulls"] for commit in (item["head"], item["merge_commit"]) if commit
-    )
     by_number = {item["number"]: item for item in exports["pulls"]}
     replaced = {item["pull"]: item["by"] for item in plan["payload"]["replacements"]}
     if not {*replaced, *replaced.values()} <= by_number.keys():
