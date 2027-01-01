@@ -25,7 +25,9 @@
       "purpose": "Compile a pinned source tree with a pinned toolchain.",
       "required_boundary": "microvm",
       "commands": [
-        "build"
+        "build",
+        "format_check",
+        "lint"
       ],
       "limits": {
         "cpu_millis": 8000,

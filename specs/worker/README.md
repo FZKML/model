@@ -15,7 +15,7 @@ Code: [`src/worker/`](../../src/worker/). Schemas: [`schemas/worker/`](../../sch
 | It gets | It never gets |
 |---|---|
 | One image, named by digest and signed by a governance image signer | A tag, or an image signed by anyone else |
-| Named inputs, mounted read-only, each checked by digest | Writable input, or any other host path |
+| Named immutable byte inputs, checked by digest before staging and compared with staged bytes before and after the mock run | Writable input, or any other host path |
 | Empty `/scratch` and `/output`, deleted afterwards | Space left over from an earlier run |
 | `HOME`, `LANG`, `PATH`, `TMPDIR` with fixed values | Host variables, credentials, tokens, keys |
 | One named command from its profile | A command line written by an agent |
@@ -39,6 +39,10 @@ measured.** #22 describes how to measure them.
 Every profile requires at least a `microvm` boundary for real input. Emulation uses software emulation,
 because KVM inside a guest would widen the attack surface. A run may take at most what is left of its
 lease, which is 30 minutes at the longest.
+
+The compilation profile supports the fixed IDs `build`, `format_check` and `lint`. The testing profile uses
+`test`. The synthetic backend uses these IDs to report recorded outcomes for Rust and Python inputs.
+Each approved decision binds the sealed job, including the requested command and input digests.
 
 ## Lifecycle
 
