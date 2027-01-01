@@ -5,14 +5,14 @@ down every step, and makes sure that nothing is left over however the task ends.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from broker.scope import covers, normal
 from fzkml_common import ContractError, Record, canonical, seal, sha256, verify
 from parsing import Parsing, Placement, worker_job
-from patches import Repairs, Worktree
+from patches import Repairs, Worktree, is_protected
 from patches.repairs import still_in
 from worker import Runner, plan
 from worker.config import settings_digest
@@ -59,6 +59,7 @@ class Pipeline:
         Refuses real sources and real backends here, before anyone has opened the source.
         """
         self.broker.store.refuse_nested()
+        task = replace(task, edit=dict(task.edit))
         now = self.runner.clock()
         self._only_synthetic(task)
         image = self.runner.check_image(task.image, now)
@@ -113,6 +114,7 @@ class Pipeline:
         the same record without doing anything. After an interruption, call ``recover`` first.
         """
         self.broker.store.refuse_nested()
+        task = replace(task, edit=dict(task.edit))
         self._only_synthetic(task)
         head = self._head(task)
         state = head["payload"]["state"]
@@ -122,10 +124,18 @@ class Pipeline:
             raise ContractError("interrupted" if state in _OPEN else "not_granted")
         if decision["envelope"]["digest"] != head["payload"]["decision"]:
             raise ContractError("resource_mismatch")
-        self.releases(release, task.lease)
-        head = self._write(head, "STARTED", "started", self.runner.clock())
+        now = self.runner.clock()
+        self.broker.check_release(release, task.lease, now)
+        head = self._write(head, "STARTED", "started", now)
         document = None
         try:
+            lease = self.broker.require_live(task.lease, now)
+            if self.broker.heads(lease["repository"]) != lease["base_sha"]:
+                raise ContractError("stale_base")
+            paths = _edit_paths(task.edit, lease["paths"])
+            protected = self.repairs.protected.get(lease["repository"], ())
+            if any(is_protected(path, protected) for path in paths):
+                raise ContractError("protected_path")
             outcome = self.parsing.parse(
                 task.request, read(), crossing=crossing, rights=rights, now=self.runner.clock(),
                 worker=Placement(self.runner, task.image, decision),
@@ -302,15 +312,22 @@ class Pipeline:
 
 
 def edit_digest(edit: Mapping[str, bytes | None]) -> str:
+    if any(data is not None and type(data) is not bytes for data in edit.values()):
+        raise ContractError("edit_does_not_fit")
     listed = [[path, None if data is None else sha256(data)] for path, data in sorted(edit.items())]
     return sha256(canonical({"edit": listed}))
 
 
+def _edit_paths(edit: Mapping[str, bytes | None], scopes: list[str]) -> dict[str, bytes | None]:
+    paths = {normal(path): data for path, data in edit.items()}
+    if not all(any(covers(scope, path) for scope in scopes) for path in paths):
+        raise ContractError("path_escape")
+    return paths
+
+
 def apply_edit(worktree: Worktree, edit: Mapping[str, bytes | None]) -> None:
     """Write the edit into the copy. Every path is checked before the first one is written."""
-    paths = {normal(path): data for path, data in edit.items()}
-    if not all(any(covers(scope, path) for scope in worktree.lease["paths"]) for path in paths):
-        raise ContractError("path_escape")
+    paths = _edit_paths(edit, worktree.lease["paths"])
     try:
         for path, data in paths.items():
             target = Path(worktree.files, path)

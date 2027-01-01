@@ -16,10 +16,10 @@
         "failure_remains"
       ]
     },
-    "digest": "sha256:af1734cc0dc5c3b57f6ebb8441bb3a0f4cd2156898d2c03f77d5ade6202e53c9",
+    "digest": "sha256:dcf06d503f0217b87a236b02e10ff73d3712d89792728274ac1e663830251733",
     "inputs": [
       {
-        "digest": "sha256:b7f689d6c7cb42f6256ae2faa6fe33bcf82eee28ddf52cee1f123e6c50e983ad",
+        "digest": "sha256:f376f71ff5d202d2a0538322d813daab0acd10bfcd73861cdd47479c7a49370a",
         "id": "pipeline:proposal:14b0af4e183d0c9e8b89719aed1ae14d33ee68d63d8d38ca927e45688ae11a8b",
         "revision": "3",
         "role": "supersedes"
@@ -31,7 +31,7 @@
     "revision": 4,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:04b33ef7f311e360453e37850ec1b5e9d979de6b627c684a621fa573ae20d0cb",
+      "digest": "sha256:3ce23778cd3b46ea2b2c5b5bfb5671a0b6464fd7582d7e598894d76164c701ee",
       "id": "pipeline:proposal:14b0af4e183d0c9e8b89719aed1ae14d33ee68d63d8d38ca927e45688ae11a8b"
     }
   },
@@ -49,7 +49,7 @@
     "lease": "lease:50fe65dd0359a2f4bbc9ea5222217aa2b7defda99f86723cdd9e30ca237ec7d7",
     "outcome": "failed",
     "plan": "sha256:8be68f02ede119d7e34ff8d8a399bf2eaebbd83e488548bfb5244366333d965c",
-    "proposal": "sha256:09c6cbf93055c5c30313adc69a7a8e935205fdc0e33e623fc7ddd868d803a65b",
+    "proposal": "sha256:040c8930b246dde9ce0b9bfe023cb7117f30151944a66e721f52e4a6fb218e00",
     "reason": "failure_remains",
     "repository": "git.invalid/alpha/core",
     "schema_version": "1.0.0",
