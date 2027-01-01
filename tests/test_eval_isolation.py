@@ -14,7 +14,7 @@ from eval_isolation import (
     CHANNELS, DEVELOPMENT, Custody, Task, near_duplicate, read_tasks, regression, screen, similarity,
 )
 from eval_isolation.similarity import carries
-from eval_support import PEOPLE, PROTOCOL, RUN, SECRET, SET, TASKS, EvalWorld, person
+from eval_support import PEOPLE, PROTOCOL, RUN, RUBRIC, SECRET, SET, TASKS, EvalWorld, person
 from fzkml_common import ContractError, canonical, sha256, verify
 from support import ContractTest, digest
 from trust_support import LATER, T0
@@ -83,6 +83,46 @@ class Registration(Case):
         self.refused("near_duplicate", self.world.register, [*TASKS, twin])
         self.world.register()
         self.refused("near_duplicate", self.world.register, [twin], name="synthetic:set:2")
+
+    def test_declared_families_are_bound_and_cannot_cross_sets(self) -> None:
+        def register(tasks, families, name=SET, *, prior=()):
+            content = {"tasks": [vars(task) for task in tasks], "rubric": RUBRIC, "families": families}
+            signed = self.world.ask("author", "register", content, run=None, set=name)
+            return self.custody.register(signed, tasks, RUBRIC, T0, families=families, prior_families=prior)
+
+        private = "private-family-alpha"
+        self.refused("family_coverage_missing", register, TASKS, {TASKS[0].id: private})
+        self.refused("family_overlap", register, TASKS[:1], {TASKS[0].id: private}, prior=(private,))
+        self.refused("content_mismatch", self.world.register, TASKS, families={task.id: private for task in TASKS})
+        record = register(TASKS, {task.id: private for task in TASKS})
+        self.assertNotIn(private.encode(), canonical(record))
+        self.assertEqual(self.custody.db.execute("SELECT count(*) FROM families").fetchone()[0], 1)
+        self.custody.scan("log", [TASKS[0].canary], T0)
+        self.refused("contaminated_set", self.world.open)
+        new = Task("t9", "research", "Which instrument measures currents in the invented mountain observatory?",
+                   "the silver ammeter canary-t9-4417093258", "canary-t9-4417093258")
+        self.refused("family_overlap", register, [new], {new.id: private}, "synthetic:set:2")
+        register([new], {new.id: "separate-family"}, "synthetic:set:2")
+        self.world.open(name="synthetic:set:2")
+
+    def test_a_receipt_binds_the_observed_grading_snapshot(self) -> None:
+        self.world.started()
+        receipt = self.custody.close_run(self.world.ask("custodian", "close"), T0)
+        self.assertTrue(all(result is None for _, result in self.custody.outcomes_for(receipt)))
+        self.world.answer(self.custody.handles(RUN)[0])
+        self.refused("receipt_stale", self.custody.outcomes_for, receipt)
+        refreshed = self.custody.close_run(self.world.ask("custodian", "close"), T0)
+        self.assertEqual(sum(result is not None for _, result in self.custody.outcomes_for(refreshed)), 1)
+        self.custody.scan("log", [TASKS[0].canary], T0)
+        self.refused("run_void", self.custody.outcomes_for, refreshed)
+
+    def test_score_snapshot_obeys_current_governance(self) -> None:
+        self.world.started()
+        receipt = self.custody.close_run(self.world.ask("custodian", "close"), T0)
+        self.world.store.stop("synthetic:incident:1")
+        self.refused("stopped", self.custody.outcomes_for, receipt)
+        self.world.store.advance_epoch(self.world.ledger, "synthetic_change")
+        self.refused("stale_policy_epoch", self.custody.outcomes_for, receipt)
 
     def test_malformed_sets(self) -> None:
         task = vars(TASKS[0])

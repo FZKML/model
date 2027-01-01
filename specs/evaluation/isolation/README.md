@@ -95,3 +95,19 @@ Each action and refusal is a link in a hash chain. The head is in every receipt,
 - The file is not encrypted, and whoever holds it can replace all of it.
 - Nobody has been appointed author, custodian or scorer. A blind trial needs people the candidate's owner
   does not control.
+
+## Private family screening and scored snapshots
+
+For a family-aware registration, the evaluator signs the sorted tasks and rubric together with a
+`families` mapping from each private task ID to its known family ID. Supply the same mapping
+to `Custody.register(..., families=...)` and pass known public, tuning or exposed families in
+`prior_families`. A family may cover several tasks within one set. Custody reserves a keyed
+family token for that set, including after contamination. A later set must use new families.
+This check complements prompt and answer screening. Its coverage depends on the evaluator's
+catalogue and supplied family assignments. Existing registrations without family metadata retain
+their commitment format.
+
+Custody records the digest of each issued closing receipt. `outcomes_for(receipt)` checks that exact
+receipt, the audit chain and the grading snapshot in one transaction. Later grading requires a new
+receipt. Contamination voids existing snapshots. An older custody database needs a fresh closing
+receipt before this entry point can read outcomes.
