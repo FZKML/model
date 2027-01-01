@@ -14,6 +14,17 @@
     "rust_unsafe": "Unsafe Rust and assembly",
     "software": "Ordinary engineering correctness"
   },
+  "specialties": {
+    "programming": ["software"],
+    "cryptography": ["cryptography"],
+    "zk_proofs": ["arithmetic", "cryptography"],
+    "machine_learning": ["evaluation", "machine_learning"],
+    "aggregation": ["arithmetic", "machine_learning"],
+    "privacy": ["privacy"],
+    "rust": ["rust_unsafe", "software"],
+    "native_systems": ["hardware", "kernel", "rust_unsafe"],
+    "supply_chain_security": ["ci_security", "provenance"]
+  },
   "repositories": {
     "github.com/fzkml/model": {
       ".gitattributes": ["software"],
