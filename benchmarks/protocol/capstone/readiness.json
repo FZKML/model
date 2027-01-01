@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "base": "dfe5cdb08f62f69696e415bd888dff92ba285179",
+  "dependencies": [
+    {"issue": 20, "area": "task authority", "status": "merged", "interface": "broker"},
+    {"issue": 23, "area": "disposable patching", "status": "merged", "interface": "patches"},
+    {"issue": 24, "area": "independent verifier", "status": "merged", "interface": "verifier; no capstone approval"},
+    {"issue": 28, "area": "privacy and accounting", "status": "merged", "interface": "privacy.assess"},
+    {"issue": 29, "area": "scalar aggregate arithmetic", "status": "merged", "interface": "conformance.aggregation"},
+    {"issue": 32, "area": "experimental protocol", "status": "merged", "interface": "experiments.registration; no training"},
+    {"issue": 145, "area": "supervised proposal and recovery", "status": "merged", "pr": 382, "interface": "task_pipeline"},
+    {"issue": 158, "area": "engineering answers", "status": "merged", "interface": "gateway.answering"},
+    {"issue": 233, "area": "statement support", "status": "merged", "interface": "gateway.statements"},
+    {"issue": 237, "area": "inference interruption", "status": "merged", "interface": "gateway recovery; capstone interruption exercises patch recovery"},
+    {"issue": 242, "area": "source replay", "status": "merged", "pr": 398, "interface": "protocol.source_replay"},
+    {"issue": 256, "area": "one-checkpoint task plan", "status": "merged", "pr": 393, "interface": "routing.unified"},
+    {"issue": 258, "area": "defensive AppSec specialist", "status": "review_domains_pending", "interface": "not loaded; #263 and patch controls available"},
+    {"issue": 259, "area": "cryptographic API and key lifecycle", "status": "draft", "pr": 405, "head": "cbfe2634fb3b59b16d2dfb7f3a513e998fbeab28", "interface": "domain_reasoning.crypto_assurance"},
+    {"issue": 260, "area": "scoped zkML relation and statement", "status": "draft", "pr": 406, "head": "a8db847b1f8ceac8f600138bb6649115060116a7", "interface": "conformance.zkml"},
+    {"issue": 261, "area": "aggregate round and replay", "status": "draft", "pr": 407, "head": "40b1517fc8df2646b10023bea8dc26903017e4a1", "interface": "conformance.rounds"},
+    {"issue": 262, "area": "adapter arithmetic", "status": "merged", "pr": 365, "interface": "federated_adapter_support; exercised upstream"},
+    {"issue": 263, "area": "defensive ML gates", "status": "merged", "pr": 361, "interface": "defensive_ml_support.check_update"},
+    {"issue": 264, "area": "matched cross-domain evaluation", "status": "merged", "pr": 399, "interface": "scorecard.cross_domain; public practice"},
+    {"issue": 268, "area": "operational one-model inference", "status": "approval_required", "interface": "no provider activation or real inference"}
+  ],
+  "authority": "NONE",
+  "independent_acceptance": "NOT_OBTAINED"
+}
