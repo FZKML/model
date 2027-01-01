@@ -247,6 +247,10 @@ replies and can reach nothing. `tests/test_gateway_offline.py` runs all four loc
 gateway: wrong model, context and token limits, cost, tool calls, structured output, revocation, cancellation,
 timeout, redirects, other addresses, HTTP errors and broken bodies.
 
+A provider is bound to the identity, adapter and transport installed at construction. Counting and generation
+require that same model name and backend. A changed identity or replaced offline script transport stops the
+request before the next provider call. The gateway reports a stable reason without retaining provider text.
+
 The replies are written from the upstream documentation, not recorded from a server. They show how the gateway
 reacts, not how a server behaves.
 
