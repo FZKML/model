@@ -69,7 +69,7 @@ An abstention is `NO_DECISION`. It may still list what was found, so a person ca
   views, including inputs to findings or an abstention without citations.
 - **Citations are read again while rights are held.** Rendering verifies the entire pinned blob,
   then verifies the cited range and symbol. Citations share a request-local checked read of a file.
-  A workspace or ref change during rendering restarts the query.
+  A workspace, ref or policy epoch change during rendering restarts the query.
 - **`check` asks again.** Any difference is `stale_answer`: a moved branch, a withdrawn revision, a
   lost right, revoked evidence, or an edited answer.
 - **Another repository is judged at the commit it pins.** If the OS still pins the base of a change in

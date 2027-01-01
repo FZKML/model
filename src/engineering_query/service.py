@@ -77,7 +77,7 @@ class Engine:
     def _attempt(self, access: Access, request: dict[str, Any], now: str) -> Record | None:
         """None if rights changed in between. Then everything starts over without the lost part."""
         needs = NEEDS[request["destination"]]
-        workspace_revision = self.workspace.revision
+        boundary = (access.epoch, self.workspace.revision)
         pinned: dict[tuple[str, str], Revision] = {}
         for row in request["repositories"]:
             for commit in filter(None, (row["commit"], row["base"])):
@@ -110,7 +110,7 @@ class Engine:
         try:
             # Even uncited view inputs can affect visible revisions, omissions and findings.
             with access.hold(needs, identities, now):
-                if workspace_revision != self.workspace.revision:
+                if boundary != (access.epoch, self.workspace.revision):
                     return None
                 verified_files: dict[tuple[str, str, str], list[str]] = {}
                 try:
@@ -126,7 +126,7 @@ class Engine:
                     access, request, now, reason, found, views,
                     {op: {i: d for i, d in row.items() if i in used} for op, row in allowed.items()},
                 )
-                return answer if workspace_revision == self.workspace.revision else None
+                return answer if boundary == (access.epoch, self.workspace.revision) else None
         except ContractError as error:
             if error.code != "context_not_permitted":
                 raise
