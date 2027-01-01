@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/zkml/relation-1.0.0.json",
+  "title": "Synthetic zkML relation manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "model",
+    "circuit",
+    "key",
+    "round_id",
+    "operation",
+    "claim",
+    "dimensions",
+    "output_shape",
+    "witness_shapes",
+    "numeric",
+    "public_input_layout",
+    "outputs",
+    "core_revision",
+    "core_sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "mode": {
+      "const": "synthetic_only"
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "digest",
+        "weight_commitment"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "weight_commitment": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    },
+    "circuit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "digest",
+        "system",
+        "assumptions"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "system": {
+          "enum": [
+            "groth16",
+            "lookup",
+            "zkml",
+            "synthetic"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest",
+        "verifier",
+        "expires_at"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "verifier": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "expires_at": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        }
+      }
+    },
+    "round_id": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "operation": {
+      "enum": [
+        "quantized_linear",
+        "tensor_add",
+        "bounded_sum",
+        "m5_inference"
+      ]
+    },
+    "claim": {
+      "enum": [
+        "named_model_evaluation",
+        "named_bounded_arithmetic"
+      ]
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8
+      }
+    },
+    "output_shape": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8
+      }
+    },
+    "witness_shapes": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "bias": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "left": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "right": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        }
+      }
+    },
+    "numeric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scale",
+        "rounding",
+        "overflow",
+        "input_bound",
+        "weight_bound",
+        "product_bound",
+        "accumulator_bound",
+        "output_bound"
+      ],
+      "properties": {
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "rounding": {
+          "const": "nearest_ties_even"
+        },
+        "overflow": {
+          "const": "reject"
+        },
+        "input_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "weight_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "product_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "accumulator_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "output_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "public_input_layout": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 512,
+      "items": {
+        "type": "integer",
+        "minimum": -2147483647,
+        "maximum": 2147483647
+      }
+    },
+    "core_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "core_sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "digest"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "digest": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/zkml/assessment-1.0.0.json",
+  "title": "Synthetic zkML relation assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "relation",
+    "round_id",
+    "arithmetic",
+    "recorded_verification",
+    "proof_validity",
+    "model_quality",
+    "implementation_correctness",
+    "privacy",
+    "independent_review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "relation": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "round_id": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "arithmetic": {
+      "enum": [
+        "matches_fixture",
+        "disagrees",
+        "not_run"
+      ]
+    },
+    "recorded_verification": {
+      "enum": [
+        "matches_fixture",
+        "disagrees",
+        "not_run"
+      ]
+    },
+    "proof_validity": {
+      "const": "NOT_ASSESSED"
+    },
+    "model_quality": {
+      "const": "NOT_ASSESSED"
+    },
+    "implementation_correctness": {
+      "const": "NOT_ASSESSED"
+    },
+    "privacy": {
+      "const": "NOT_ASSESSED"
+    },
+    "independent_review": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}
