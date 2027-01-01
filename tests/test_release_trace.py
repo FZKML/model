@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from fzkml_common import sha256
 from gen.machine import tampered
 from gen.release_link import NEW, OLD, OS_COMMIT, build_graph, complete, core, os_node, parts, released
 from support import NOW, ContractTest, digest, note
@@ -184,7 +185,9 @@ SYSTEM = {
     "docs/hardware/test-matrix.json": "{}", "tools/qemu/pins.json": "{}",
     **{f"tools/ci/{name}.sh": "" for name in ("os-kernel", "os-qemu", "os-fixtures", "baseline-negative", "fixtures-negative")},
     "tools/fixtures/compare_baseline.py": "", "tools/fixtures/hosted-baseline.sh": "", "tools/fixtures/pilot_a1.py": "",
-    "fixtures/pilot-a1/SHA256SUMS": "", "fixtures/pilot-a1/upstream/specs/a.json": "1",
+    "fixtures/pilot-a1/SHA256SUMS": (f"{sha256(b'1')[7:]}  upstream/specs/a.json\n"
+                                    f"{sha256(b'1')[7:]}  upstream/specs/vectors/v.json\n"),
+    "fixtures/pilot-a1/upstream/specs/a.json": "1",
     "fixtures/pilot-a1/upstream/specs/vectors/v.json": "1",
 }
 
@@ -234,9 +237,11 @@ class RealObjects(ContractTest):
         self.setUp()
         moved = commit(self.core, {"specs/a.json": "2", "rust-toolchain.toml": "[toolchain]\nchannel = 'x'\n"})
         found = trace(self.at(self.first), VECTORS, created_at=NOW)
-        after = commit(self.system, {"fixtures/pilot-a1/PIN": f"commit={moved}\n", "fixtures/pilot-a1/upstream/specs/a.json": "2"})
+        after = commit(self.system, {"fixtures/pilot-a1/PIN": f"commit={moved}\n", "fixtures/pilot-a1/upstream/specs/a.json": "2",
+                                     "fixtures/pilot-a1/SHA256SUMS": SYSTEM["fixtures/pilot-a1/SHA256SUMS"].replace(
+                                         f"{sha256(b'1')[7:]}  upstream/specs/a.json", f"{sha256(b'2')[7:]}  upstream/specs/a.json")})
         self.assertEqual(set(outdated(found, self.at(after, core_main=moved))), {
-            "configuration_changed", "revision_changed", "specification_changed", "toolchain_changed"})
+            "artifact_changed", "configuration_changed", "revision_changed", "specification_changed", "toolchain_changed"})
         # The pin is not on the main branch that is known here.
         payload = trace(self.at(after), VECTORS, created_at=NOW)["payload"]
         self.assertEqual({item["status"] for item in payload["inputs"] if item["side"] == "core"}, {"UNKNOWN"})
@@ -256,6 +261,9 @@ class RealObjects(ContractTest):
             ({"kernel/Cargo.toml": "[dependencies]\nx = { workspace = true }\n"}, "unsupported_dependency"),
             ({"kernel/Cargo.toml": '[dependencies]\nx = { path = "../absent" }\n'}, "source_unavailable"),
             ({"fixtures/pilot-a1/upstream/specs/a.json": "2"}, "imported_bytes_differ"),
+            ({"fixtures/pilot-a1/SHA256SUMS": ""}, "import_inventory_mismatch"),
+            ({"fixtures/pilot-a1/PIN": f"repository=https://example.invalid/fixture\ncommit={self.pin}\n"},
+             "pin_repository_mismatch"),
             ({"fixtures/pilot-a1/PIN": "commit=main\n"}, "moving_reference"),
             ({"fixtures/pilot-a1/PIN": f"commit={self.pin}\ncommit={self.pin}\n"}, "moving_reference"),
         ):

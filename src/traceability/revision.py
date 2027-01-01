@@ -14,13 +14,12 @@ from typing import Any
 from fzkml_common import ContractError, Record, sha256
 
 from . import CORE_ID, OS_ID, edge, graph, impact, node, outdated, trace
-from .pin import _git
+from .pin import _check_import_inventory, _git, _pinned_commit
 
 NOW = "1970-01-01T00:00:00Z"  # fixed, so the digests can be replayed
 KERNEL, VECTORS = "os:kernel-source", "os:pilot-a1"
 _FOLDER = "fixtures/pilot-a1"
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
-_PIN = re.compile(r"(?m)^commit=(.*)$")
 
 # Which files decide a build or define a check. Written by hand from the OS repository: see README.md.
 KERNEL_TARGET = "x86_64-unknown-none"
@@ -125,19 +124,21 @@ def snapshot(core_git: Path, os_git: Path, *, core_main: str, os_main: str, os_c
         *(system.file(path, "verification_scope") for path in KERNEL_SCOPE),
     ])
 
-    pins = _PIN.findall(system.read(f"{_FOLDER}/PIN").decode("utf-8", "replace"))
-    upstream = _Side(core_git, "core", CORE_ID, pins[0] if len(pins) == 1 else "", core_main)
+    pin = _pinned_commit(system.read(f"{_FOLDER}/PIN"))
+    upstream = _Side(core_git, "core", CORE_ID, pin, core_main)
     prefix = f"{_FOLDER}/upstream/"
     names = _git(os_git, "ls-tree", "-r", "-z", "--name-only", os_commit, "--", prefix).decode().split("\0")
-    imported = []
+    imported, files = [], {}
     for path in sorted(name.removeprefix(prefix) for name in names if name):
-        item = upstream.file(path, "fixture" if path.startswith("specs/vectors/") else "spec")
-        if sha256(system.read(prefix + path)) != item["digest"]:
+        data = upstream.read(path)
+        item = upstream.node(path, "fixture" if path.startswith("specs/vectors/") else "spec", data)
+        if system.read(prefix + path) != data:
             raise ContractError("imported_bytes_differ")
         imported.append(item)
-    if not imported:
-        raise ContractError("source_unavailable")
-    artifact(system.node("pilot-a1", "fixture", system.read(f"{_FOLDER}/SHA256SUMS")), [
+        files[path] = data
+    checksums = system.read(f"{_FOLDER}/SHA256SUMS")
+    _check_import_inventory(checksums, files)
+    artifact(system.node("pilot-a1", "fixture", checksums), [
         *imported,
         # The hosted check runs in a Core checkout, so Core's lock and toolchain decide it, not the OS's.
         upstream.file("Cargo.lock", "feature_lock"), upstream.file("rust-toolchain.toml", "toolchain"),
