@@ -51,6 +51,9 @@ A hit still verifies the source blob. An authorized hit skips extraction and use
 - **Damage:** each row has a digest over key and body. A bad digest, unreadable compressed data or
   invalid fact wrapper causes re-extraction. Very large fact representations are left out. If the
   file itself is broken, the build goes on without it and says `unavailable`. `clear` then removes it.
+- **Bounds:** a fact can decode to at most 16 MiB. The in-memory write batch holds at most 4 MiB of
+  compressed facts and flushes before it grows past that. Facts outside these limits can still be
+  extracted for the current build.
 - **Interrupted writes:** rows are published in whole transactions. A killed process loses its last batch.
 - **Size:** 256 MB unless set otherwise. The rows used longest ago go first. The journal can briefly need
   as much again.
@@ -58,6 +61,9 @@ A hit still verifies the source blob. An authorized hit skips extraction and use
   the file, and bars them until `reinstate`. It raises if it could not. Copies, backups and what the disk
   itself keeps are out of its reach.
   In a damaged file it raises instead, because rows can be out of reach there. Then use `clear`.
+  The read path checks withdrawal in the same SQLite snapshot as the stored row and discards a pending
+  entry that another connection withdrew. The cache's storage policy does not supply permission to
+  acquire or index source data.
 - **Not protected** against somebody who can write the file. The digests find damage, not forgery. The file
   is created readable by its owner only.
 
@@ -80,6 +86,10 @@ shared 4-core machine. The index digest of every warm build equals that of the c
 | 10,000 | Back to the first commit | 0 | 0.73 | 3.36 | 332 | 15.9 |
 
 The cache saves the parsing. Linking stays, and at 10,000 files it is most of a warm build.
+
+For several lookups, `Index.find_many(names)` scans the linked index once. It preserves the same
+exact, alias, and suffix priority as `find`. The benchmark times 120 synthetic lookups through both
+paths on each warm index and checks their results for equality.
 
 ## How it stays correct
 
