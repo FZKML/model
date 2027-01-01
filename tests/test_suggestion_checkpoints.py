@@ -176,6 +176,21 @@ class Checkpoints(ContractTest):
         self.assertEqual(self.world.ledger.count("inference.receipt"), 1)
         self.assertEqual(snapshot(self.world.source), self.original)
 
+    def test_kill_after_purge_removes_bytes_before_the_audit_commit(self):
+        self.save()
+        before = self.world.ledger.count("inference.attempt"), self.world.ledger.count("inference.receipt")
+        self.child_exit(lambda: self.checkpoints.purge(self.handle, self.release), "_event", "checkpoint")
+        self.assertFalse(self.checkpoints._blob(self.handle).exists())
+        self.refused("new_authority_required", self.resume)
+        self.refused("new_authority_required", self.save)
+        self.assertEqual(self.checkpoints.sweep(), {"purged": 1, "interrupted_files": 0})
+        self.assertEqual(self.checkpoints.sweep(), {"purged": 0, "interrupted_files": 0})
+        self.assertFalse(self.checkpoints.purge(self.handle, self.release))
+        self.assertEqual(before, (self.world.ledger.count("inference.attempt"), self.world.ledger.count("inference.receipt")))
+        self.assertEqual(self.world.store.records.history("repair.worktree"), [])
+        self.assertEqual(snapshot(self.world.source), self.original)
+        self.assert_private()
+
     def test_kill_after_claim_before_tool_execution(self):
         self.save()
         self.world.end(self.suggestion.record["payload"]["asked_under"], who="writer", action="release", now=self.world.time)
