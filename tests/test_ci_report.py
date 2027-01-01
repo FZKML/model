@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 import unittest.mock
+from base64 import b64decode, b64encode
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -112,6 +113,29 @@ class Recording(ContractTest):
         for world in (retried(), World(CPU), World(CPU, "pull_request")):
             world.artifacts = [{"id": 1, "name": "out", "digest": None, "size_in_bytes": 1, "expired": False, "expires_at": None}]
             self.assertEqual(report(world, NAME, [101], at=AFTER), save(world, NAME, [101], at=AFTER)[1])
+
+    def test_only_the_toolchain_channel_is_kept_from_repository_file_contents(self) -> None:
+        marker = b"synthetic_secret=marker"
+
+        class FileBodies(World):
+            def get(self, path, params):
+                answer = super().get(path, params)
+                if path.endswith("/jobs") and answer.status == 200:
+                    jobs = [{**job, "content": b64encode(marker).decode()} for job in answer.body["jobs"]]
+                    return Response(200, {**answer.body, "jobs": jobs})
+                if "/contents/" not in path or answer.status != 200:
+                    return answer
+                content = b'channel = "1.85.1"\n' + marker if path.endswith("rust-toolchain.toml") else marker
+                return Response(200, {**answer.body, "content": b64encode(content).decode()})
+
+        data, found = save(FileBodies(CPU), NAME, [101], at=AFTER)
+        self.assertEqual(found, report(FileBodies(CPU), NAME, [101], at=AFTER))
+        self.assertEqual(found, replay(data))
+        self.assertNotIn(b64encode(marker), data)
+        responses = [json.loads(line) for line in data.splitlines()[1:]]
+        contents = [b64decode(row["body"]["content"]) for row in responses
+                    if isinstance(row["body"], dict) and "content" in row["body"]]
+        self.assertEqual(contents, [b'channel = "1.85.1"\n'])
 
     def test_a_secret_stops_the_recording(self) -> None:
         world = World(CPU)

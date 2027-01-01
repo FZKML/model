@@ -6,6 +6,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, payload_digest, reference, seal, verify
 
 from .acceptance import NOT_PUBLISHED, Acceptance, Verdict, verdict
+from .collect import artifact_attempt_unknown
 from .patch import Patch, scope
 
 
@@ -83,10 +84,13 @@ def _context(
     name = required["context"]
     named = any(check["name"] == name for check in receipt["checks"])
     trusted = _trusted(receipt, required)
+    own = {job["id"] for job in receipt["jobs"] if job["name"] == name}
+    if own and not any(check["id"] in own for check in trusted):
+        wrong_source = any(check["id"] in own for check in receipt["checks"])
+        return {"context": name, "state": "WRONG_SOURCE" if wrong_source else "MISSING", "check": None}
     if not trusted:
         return {"context": name, "state": "WRONG_SOURCE" if named else "MISSING", "check": None}
     # A GitHub Actions job and its check run share an id, so this run's own job wins.
-    own = {job["id"] for job in receipt["jobs"]}
     check = max(trusted, key=lambda item: (item["id"] in own, item["id"]))
     spec, conclusion = specs.get(name), check["conclusion"]
     if conclusion == "success":
@@ -202,7 +206,7 @@ def decide(
     others = [
         (check, item["check"])
         for required, item in zip(receipt["policy"]["contexts"] or (), contexts, strict=True)
-        for check in _trusted(receipt, required) if check["id"] != item["check"]
+        for check in _trusted(receipt, required) if item["check"] is not None and check["id"] != item["check"]
     ]
     if any(check["conclusion"] != "success" and check["id"] > used for check, used in others):
         reasons.add("newer_check_not_successful")
@@ -225,8 +229,11 @@ def decide(
     ran = scope(receipt)
     if expected_scope not in (None, ran):
         reasons.add("scope_changed")
+    artifacts = receipt["artifacts"]
+    if expected_artifacts and artifact_attempt_unknown(receipt):
+        reasons.add("artifact_attempt_unknown")
     for name, digest in (expected_artifacts or {}).items():
-        reported = [item["digest"] for item in receipt["artifacts"] if item["name"] == name]
+        reported = [item["digest"] for item in artifacts if item["name"] == name]
         if len(reported) != 1:
             reasons.add("artifact_missing" if not reported else "artifact_ambiguous")
         elif reported[0] != digest:

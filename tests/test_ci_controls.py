@@ -3,6 +3,7 @@
 import unittest
 from collections.abc import Collection
 from pathlib import Path
+from unittest.mock import patch
 
 from ci_controls.cases import CASES, CONTROLS
 from ci_controls.collector import Collector
@@ -34,6 +35,11 @@ class Suite(unittest.TestCase):
         for control, cases in statuses(Reference()).items():
             for case, status in cases.items():
                 self.assertEqual(status, "PASSED", f"{control}/{case}")
+
+    def test_interruption_budget_must_reach_the_uninterrupted_path(self) -> None:
+        with patch("ci_controls.cases._PATIENCE", 2):
+            found = statuses(Reference(), ["c06"])
+        self.assertEqual(found["c06"]["killed_at_every_line"], "FAILED")
 
     def test_every_case_is_failed_by_some_double(self) -> None:
         self.assertEqual({f"{case.control}/{case.id}" for case in CASES}, set(BROKEN))
