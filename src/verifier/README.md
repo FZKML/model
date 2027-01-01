@@ -19,6 +19,8 @@ The verifier shares no controller with a producer, the collector or a reviewer. 
 with a producer or the collector either (`review_not_separate`): the register only knows the authors of
 the change, and somebody else may have run the checks. The collector is not a producer. Governance registers the policy by appending it to the governance store; the verifier has no
 call that writes one.
+Separation uses the known history of each controller. This applies to the verifier, reviewers, and
+the people who made or collected the evidence.
 
 ## Truth table
 
@@ -73,6 +75,10 @@ its producer or key, answers no requirement of the current policy, or belongs to
 Call `require_pass(decision, current_commit=…, now=…)` at the moment of use. It refuses a decision that
 was replaced, has expired, belongs to another commit, policy or epoch, or rests on anything revoked
 since: a person, a signing key, evidence, an artifact, or a review that has moved on.
+A version 1.1 decision also checks the issuing verifier's controller history against the recorded
+producer and collector identities at reuse. Another verifier reading the decision still checks
+the issuing verifier's affiliations. Legacy decisions retain the conservative reviewer check against
+every named party.
 
 Earlier decisions are never overwritten: each new one is a further revision. A new decision may replace a
 revoked one.

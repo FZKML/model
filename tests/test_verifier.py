@@ -250,6 +250,11 @@ class Separation(Case):
         twin = Verifier(self.world.authority, self.world.register, IDS["twin"])
         self.check(self.world.judge(verifier=twin), "NO_DECISION", "identity_not_separate")
 
+    def test_a_verifiers_historical_evidence_affiliation_blocks_a_new_verdict(self) -> None:
+        world = self.world
+        world.store.remember_controller(world.verifier.principal.id, world.authority.principal(IDS["producer"]).controller)
+        self.check(world.judge(), "NO_DECISION", "identity_not_separate")
+
     def test_a_verifier_shares_no_controller_with_the_reviewer(self) -> None:
         kin = Verifier(self.world.authority, self.world.register, IDS["kin"])
         payload = self.check(self.world.judge(verifier=kin), "NO_DECISION", "acceptance_not_obtained")
@@ -486,6 +491,20 @@ class Use(Case):
     def test_a_new_commit(self) -> None:
         self.unusable("subject_superseded", current_commit=NEXT)
         self.check(self.world.judge(current_commit=NEXT), "NO_DECISION", "subject_superseded")
+
+    def test_a_verdict_issuer_remains_separate_when_another_verifier_reads_it(self) -> None:
+        world = self.world
+        reader = Principal("governance:outsider", "governance", frozenset({"verifier"}), "org-outsider", LATER)
+        world.authority.enroll(reader, "outsider", b"v" * 32, LATER)
+        another = Verifier(world.authority, world.register, reader.id)
+        another.require_pass(self.record, current_commit=HEAD, now=T1)
+        world.store.remember_controller(world.verifier.principal.id, world.authority.principal(IDS["producer"]).controller)
+        self.refused("identity_not_separate", another.require_pass, self.record, current_commit=HEAD, now=T1)
+
+    def test_a_verdict_issuer_remains_separate_from_the_counted_reviewer(self) -> None:
+        world = self.world
+        world.store.remember_controller(world.verifier.principal.id, world.authority.principal(IDS["reviewer"]).controller)
+        self.unusable("acceptance_withdrawn")
 
     def test_a_later_decision_replaces_it_and_both_are_kept(self) -> None:
         second = self.world.judge(review=None)
