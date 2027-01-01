@@ -9,6 +9,7 @@
 import json
 import os
 import sys
+from base64 import b64encode
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +20,7 @@ from adapters import os as os_adapter
 from fzkml_common import ContractError, Record, reference, seal, sha256
 
 from . import HttpsTransport, Response, Transport, collect, decide
+from .collect import toolchain_channel
 
 MAX_RECORDING = 64 << 20
 _VERSION = "ci-recording-2"  # 1 had neither a run's repository nor a job's run_id.
@@ -27,7 +29,7 @@ _KEPT = frozenset({
     "actor", "app", "artifacts", "base", "check_runs", "conclusion", "content", "digest", "event", "expired", "expires_at",
     "full_name", "head", "head_commit", "head_sha", "id", "jobs", "labels", "name", "number", "path", "pull_requests",
     "referenced_workflows", "repository", "run_attempt", "run_id", "run_started_at", "sha", "size_in_bytes", "status", "steps", "total_count", "tree_id",
-    "type", "updated_at", "workflow_id", "workflow_run",
+    "repository_id", "type", "updated_at", "workflow_id", "workflow_run",
 })
 # These hold a person's or an app's name beside the id.
 _NAMELESS = ("actor", "app", "head_commit")
@@ -56,6 +58,13 @@ class Recorder:
     def get(self, path: str, params: Mapping[str, str]) -> Response:
         answer = self.transport.get(path, params)
         body = _reduce(answer.body)
+        if isinstance(body, dict) and "content" in body:
+            content = body.pop("content")
+            if path.endswith("/contents/rust-toolchain.toml"):
+                channel = toolchain_channel(content)
+                core.refuse_secrets(channel)
+                text = f'channel = "{channel}"\n' if channel is not None else ""
+                body["content"] = b64encode(text.encode()).decode()
         core.refuse_secrets(body)
         self.lines.append(_line({"body": body, "params": dict(params), "path": path, "status": answer.status}))
         return Response(answer.status, body)

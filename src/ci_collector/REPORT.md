@@ -12,11 +12,33 @@ PYTHONPATH=src:. python3 -m ci_collector.report save runs.jsonl FZKML/model 5159
 PYTHONPATH=src:. python3 -m ci_collector.report replay runs.jsonl
 ```
 
-- Only fields that the collector reads are recorded: no names, addresses, commit messages or repository settings.
+- The recording keeps the metadata fields used for replay. It drops workflow file bodies and retains only
+  the normalized Rust channel from a toolchain file. Actor and app names, addresses, commit messages,
+  logs and artifact bodies are excluded. Existing version 2 recordings remain readable.
 - The time is the clock's, never an argument. An existing file is never replaced.
 - A recording is refused if it was cut, joined, reordered or reformatted. **An edited value is not noticed**: it gives
   another report. Compare the digest.
 - Do not commit recordings. They are metadata of real runs, and this repository holds synthetic data only.
+
+## Investigate a receipt offline
+
+```bash
+PYTHONPATH=src:. python3 -m ci_collector.investigation receipt.json --expected-head COMMIT
+```
+
+Supply a sealed `ci_receipt.receipt` and an optional full expected head. The
+command writes a sealed `ci_receipt.investigation` JSON record with the receipt
+digest, repository, workflow, run and attempt IDs, head comparison, observation
+state, artifact count and findings. Keep the receipt alongside the investigation
+for replay. Replaying a receipt after a new observation requires that new receipt.
+
+Cancellation, timeout and startup failure come from structured source
+conclusions. Compilation, test, schema, dependency, resource and infrastructure
+labels are phase hints based on exact step labels. They carry `STEP_LABEL` as
+their basis. An unrecognized failing step is `UNCLASSIFIED`. Contradictory
+collections report their metadata issues and omit failure classifications.
+Findings carry numeric job and step IDs exclusively. The report's outcome is
+`NO_DECISION` and independent acceptance is `NOT_OBTAINED`.
 
 ## Public runs of FZKML/model, 2026-12-25T21:59:21Z
 
