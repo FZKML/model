@@ -53,6 +53,7 @@ class Found:
     items: list[tuple[Item, View]] = field(default_factory=list)
     findings: Counter[tuple[str, str | None]] = field(default_factory=Counter)
     limitations: list[str] = field(default_factory=list)
+    import_graphs: set[str] = field(default_factory=set)
 
     def note(self, code: str, subject: str | None = None, count: int = 1) -> None:
         if count:
@@ -507,8 +508,10 @@ def _import_items(
     seen = {(item["subject"], item["status"]) for item, _ in found.items if item["kind"] == "imported_file"}
     if (subject, status) in seen:
         return
+    found.import_graphs.add(pin.entry.record["envelope"]["digest"])
     _import_citations(found, relation, subject, status)
     if previous is not None:
+        found.import_graphs.add(previous.pin.entry.record["envelope"]["digest"])
         former = "previous_consumption" if previous.source.digest == previous.target.digest else "unknown"
         _import_citations(found, previous, subject, former, prior=True)
         if previous.pin.upstream != pin.upstream:
@@ -516,6 +519,7 @@ def _import_items(
         if previous.target.digest != relation.target.digest:
             found.note("imported_copy_changed", subject)
     if removed_at is not None:
+        found.import_graphs.add(removed_at.entry.record["envelope"]["digest"])
         for file, line, slot in ((removed_at.manifest, removed_at.line, "new_pin_manifest"),
                                  (removed_at.sums, 1, "new_import_manifest")):
             found.add(file.view, "dependency", "removed_from_import_manifest", "imported_file", subject,

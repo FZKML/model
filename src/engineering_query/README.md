@@ -105,7 +105,7 @@ So the cache helps little in total. Skipping those checks would be faster and is
 
 - Inherits the limits of the [index](../repo_index/README.md): lexical, no macros, no inferred types.
   Method calls matched by name are counted in `findings`, not listed.
-- Uses across repositories follow Cargo `git` dependencies only, and only where manifest and lock file
+- Cargo uses across repositories follow `git` dependencies where manifest and lock file
   name the commit in the request, or its base. Otherwise the answer says `cross_repository_use_not_resolved`.
   Glob re-exports, macros and method calls are not followed there.
 - Rules and claims are those that the operator registered. There is no loader for the real Core and OS here.
@@ -125,6 +125,13 @@ to one relation. Its citations bind the PIN line, checksum entry, Core file, and
 copy at their exact Git objects. The query checks the repository and full commit in
 PIN and the graph's direct dependency edge. It requires readable snapshots
 for both sides, including the pinned Core commit when comparing to a candidate.
+
+An operator attaches a `PinImports` record to a full OS commit with
+`Workspace.register_imports`. Callers use the same `Engine.ask` and `Engine.check`
+interface and ordinary authorized views. Keep items with the same import subject
+together when rendering or passing them to a downstream checker. The answer limit
+retains whole groups. The final rights hold rechecks every import graph used in
+the answer, and a revoked graph causes a fresh query.
 
 `current_consumption` names matching pinned and imported bytes. `unknown` with
 `imported_bytes_differ` shows that the authorized copy does not match the pin.

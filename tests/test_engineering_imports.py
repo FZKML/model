@@ -1,5 +1,6 @@
 """PIN import traces without Git, Cargo, hosted execution, or product data."""
 
+from contextlib import contextmanager
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -110,6 +111,25 @@ class Imports(ContractTest):
         digest = self.held.record["envelope"]["digest"]
         with patch.object(self.world.store, "is_revoked", side_effect=lambda value: value == digest):
             self.assertFalse(imported(self.ask()))
+
+    def test_graph_revoked_between_retrieval_and_rendering_leaves_no_import(self):
+        access = self.world.access()
+        original_hold = access.hold
+        asked = request(self.world, "regression", None, "r2", "r1")
+        self.assertTrue(imported(self.world.engine.ask(access, asked, self.world.now)))
+        digest = self.held.record["envelope"]["digest"]
+
+        @contextmanager
+        def withdraw(operations, identities, now):
+            if not self.world.store.is_revoked(digest):
+                self.world.store.revoke(digest)
+            with original_hold(operations, identities, now):
+                yield
+
+        with patch.object(access, "hold", side_effect=withdraw):
+            found = self.world.engine.ask(access, asked, self.world.now)
+        self.assertFalse(imported(found))
+        self.assertNotIn(digest.encode(), canonical(found))
 
     def test_conflicting_pin_graph_or_ambiguous_pin_do_not_render(self):
         register(self.world, core_label="r2")

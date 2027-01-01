@@ -112,6 +112,8 @@ class Engine:
             with access.hold(needs, identities, now):
                 if boundary != (access.epoch, self.workspace.revision):
                     return None
+                if any(access.engine.store.is_revoked(digest) for digest in found.import_graphs):
+                    return None
                 verified_files: dict[tuple[str, str, str], list[str]] = {}
                 try:
                     for item, view in rows:
