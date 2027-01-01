@@ -12,11 +12,21 @@ from .transport import API_VERSION, Transport, require_metadata
 VERSION = "1.2.0"
 PAGE = 100
 MAX_PAGES = 100
+_CONFIG = {"checks": "all", "logs": False, "max_pages": MAX_PAGES, "page_size": PAGE}
+ARTIFACT_ATTEMPT_CONFIG = payload_digest({**_CONFIG, "artifact_scope": "attempt"})
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 _CHANNEL = re.compile(r'^channel\s*=\s*"([A-Za-z0-9._-]+)"', re.M)
 
 # What this metadata cannot show, whatever the run did.
 UNAVAILABLE = ("attestation", "lane_plan", "runner_image", "sbom", "test_results")
+
+
+def artifact_attempt_unknown(receipt: Mapping[str, Any]) -> bool:
+    """Include older receipts whose run-level artifact list lacks attempt attribution."""
+    return "artifact_attempt" in receipt["unavailable"] or (
+        receipt["run"]["latest_attempt"] > 1 and bool(receipt["artifacts"])
+        and receipt["collector"]["config"] != ARTIFACT_ATTEMPT_CONFIG
+    )
 
 
 class PolicySnapshot(NamedTuple):
@@ -174,6 +184,12 @@ def _file(pages: _Pages, path: str, run: Mapping[str, Any], missing: str, differ
     return found[0]
 
 
+def toolchain_channel(content: str) -> str | None:
+    """The one typed field the collector reads from the toolchain file."""
+    match = _CHANNEL.search(b64decode(content).decode("utf-8", "replace"))
+    return match[1] if match else None
+
+
 def _disagreements(
     run: Mapping[str, Any], jobs: list[dict[str, Any]], checks: list[dict[str, Any]],
     artifacts: list[dict[str, Any]],
@@ -187,14 +203,37 @@ def _disagreements(
     if any(item["status"] != "completed" and item["conclusion"] is not None for item in (run, *jobs, *checks)):
         found.add("conclusion_before_end")
     # A GitHub Actions job and its check run share an id.
-    by_id = {item["id"]: (item["name"], item["conclusion"]) for item in checks}
-    if any(by_id.get(job["id"], (job["name"], job["conclusion"])) != (job["name"], job["conclusion"]) for job in jobs):
+    states = ("name", "status", "conclusion")
+    by_id = {item["id"]: tuple(item[key] for key in states) for item in checks}
+    if any(job["id"] in by_id and by_id[job["id"]] != tuple(job[key] for key in states) for job in jobs):
         found.add("job_and_check_differ")
     for item in artifacts:
         source = item.get("workflow_run") or {}
         if any(source.get(key) not in (None, run[key]) for key in ("id", "head_sha")):
             found.add("artifact_from_another_run")
+        if source.get("repository_id") not in (None, run["repository"]["id"]):
+            found.add("artifact_from_another_run")
     return found
+
+
+def _attempt_artifacts(
+    pages: _Pages, artifacts: list[dict[str, Any]], attempt: int, latest: int,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Keep only artifact rows that can be attributed to this attempt."""
+    scoped = []
+    unknown = False
+    for item in artifacts:
+        reported = (item.get("workflow_run") or {}).get("run_attempt")
+        if reported is None:
+            if latest == 1:
+                scoped.append(item)
+            else:
+                unknown = True
+        elif type(reported) is not int or not 1 <= reported <= latest:
+            pages.contradictory.add("artifact_attempt_invalid")
+        elif reported == attempt:
+            scoped.append(item)
+    return scoped, unknown
 
 
 def _workflow(pages: _Pages, base: str, run: Mapping[str, Any]) -> dict[str, Any]:
@@ -245,6 +284,8 @@ def _attempt(
         pages.contradictory.add("job_from_another_attempt")
     checks = pages.every("check", f"{base}/commits/{commit}/check-runs", "check_runs", filter="all")
     artifacts = pages.every("artifact", f"{base}/actions/runs/{run['id']}/artifacts", "artifacts")
+    pages.contradictory |= _disagreements(run, jobs, checks, artifacts)
+    artifacts, unbound_artifacts = _attempt_artifacts(pages, artifacts, number, latest)
     if any(
         item["expired"] or item["expires_at"] and parse_time(item["expires_at"]) < parse_time(observed_at)
         for item in artifacts
@@ -252,10 +293,9 @@ def _attempt(
         pages.incomplete.add("artifact_expired")
     if any(None in ((item.get("workflow_run") or {}).get(key) for key in ("id", "head_sha")) for item in artifacts):
         pages.incomplete.add("artifact_source_unknown")
-    pages.contradictory |= _disagreements(run, jobs, checks, artifacts)
     aside = _Pages(pages.transport)  # A repository without this file is not an incomplete collection.
     toolchain = _file(aside, f"{base}/contents/rust-toolchain.toml", run, "missing", "differs")
-    pin = _CHANNEL.search(b64decode(toolchain["content"]).decode("utf-8", "replace")) if toolchain else None
+    pin = toolchain_channel(toolchain["content"]) if toolchain else None
     if run["status"] != "completed":
         pages.incomplete.add("run_not_finished")
     policy = policy_at(snapshots, run["run_started_at"], run["updated_at"])
@@ -267,8 +307,7 @@ def _attempt(
         "schema_version": "1.0.0",
         "collector": {
             "version": VERSION, "api_version": API_VERSION, "page_size": PAGE,
-            "config": payload_digest({"checks": "all", "logs": False, "max_pages": MAX_PAGES,
-                                      "page_size": PAGE}),
+            "config": ARTIFACT_ATTEMPT_CONFIG if latest > 1 and artifacts else payload_digest(_CONFIG),
         },
         "observed_at": observed_at,
         "repository": {"id": repository["id"], "name": repository["full_name"]},
@@ -300,7 +339,7 @@ def _attempt(
                 "expires_at": item["expires_at"],
             } for item in artifacts), key=lambda item: int(item["id"])),
         "policy": policy,
-        "toolchain": {"rust": pin[1] if pin else None},
+        "toolchain": {"rust": pin},
         "pages": pages.log,
         "earlier_attempts": [
             {
@@ -311,6 +350,7 @@ def _attempt(
         ],
         "unavailable": sorted({
             *UNAVAILABLE,
+            *(("artifact_attempt",) if unbound_artifacts else ()),
             *(() if policy["at_run"] == "KNOWN" else ("policy_at_run",)),
             # The commit a pull request run tested is a merge that metadata does not name.
             *(("merge_commit",) if run["event"] == "pull_request" else ()),
@@ -339,8 +379,13 @@ def _attempt(
 
 def _identity(run: Mapping[str, Any]) -> tuple[Any, ...]:
     """What a retry never changes."""
-    return (run["id"], run["repository"]["id"], run["workflow_id"], run["path"], run["event"], run["head_sha"],
+    return (run["id"], run["repository"]["id"], run["repository"]["full_name"].lower(),
+            run["workflow_id"], run["path"], run["event"], run["head_sha"],
             (run.get("head_commit") or {}).get("tree_id"))
+
+
+def _state(run: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (run["run_attempt"], run["status"], run["conclusion"], run["run_started_at"], run["updated_at"])
 
 
 def collect(
@@ -360,7 +405,12 @@ def collect(
         raise ContractError("run_unavailable")
     receipts: list[Record] = []
     try:
-        for number in range(1, latest["run_attempt"] + 1):
+        last_number = latest["run_attempt"]
+        if about["full_name"].lower() != repository.lower():
+            raise ContractError("wrong_run")
+        if type(last_number) is not int or last_number < 1:
+            raise ContractError("malformed_metadata")
+        for number in range(1, last_number + 1):
             pages = _Pages(transport)
             run = pages.one(f"{base}/actions/runs/{run_id}/attempts/{number}")
             if run is None:
@@ -368,14 +418,18 @@ def collect(
             if (run["id"], run["repository"]["id"], run["run_attempt"]) != (run_id, about["id"], number) \
                     or _identity(run) != _identity(latest):
                 raise ContractError("wrong_run")
+            if number == last_number and _state(run) != _state(latest):
+                raise ContractError("run_changed_while_reading")
             receipts.append(_attempt(
-                pages, base, about, run, latest["run_attempt"], snapshots, list(receipts),
+                pages, base, about, run, last_number, snapshots, list(receipts),
                 observed_at, refuse,
             ))
         again = first.one(f"{base}/actions/runs/{run_id}")
         if again is None:
             raise ContractError("run_unavailable")
-        if any(again[key] != latest[key] for key in ("run_attempt", "status", "conclusion", "head_sha")):
+        if _identity(again) != _identity(latest) or _state(again) != _state(latest) or any(
+            (again.get(key) or []) != (latest.get(key) or []) for key in ("pull_requests", "referenced_workflows")
+        ):
             # A retry began or a job ended meanwhile. Receipts from before it would hide that.
             raise ContractError("run_changed_while_reading")
     except ContractError:
