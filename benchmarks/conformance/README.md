@@ -36,6 +36,22 @@ twice, and a model that the next round could not start from.
 Core also publishes a digest of three full tables. The reading computes the same tables, so agreement
 covers every row.
 
+## Comparing recorded verification costs
+
+`conformance.cost.verification_cost` prepares a local versioned manifest from a
+sealed suite and run and a bounded sequence of timing samples in nanoseconds.
+It uses the existing conformance grade to require current, agreeing verification
+evidence. The workload digest pins the exact suite and named case, proof system,
+relation and key, ordered public inputs, proof artifact, target, environment and
+timing protocol. Compare timing summaries only within an equal workload digest.
+
+The manifest retains the run and report digests, verifier build and configuration,
+raw samples, and nearest-rank p50 and p95. The timing caller supplies the samples
+and exact bytes of its synthetic proof, host record and timing protocol. A live
+runner would have to attest those inputs separately. The current manifest is
+for recorded verification costs. Proving costs need a separate operation and
+an exact prover workload, including its inputs and measurement boundaries.
+
 ## Supplying a run
 
 An implementation answers a `conformance.suite` with a `conformance.run`: one outcome per case, and
@@ -46,6 +62,10 @@ runs product code.
 - A different contract digest, version or parameter, or an older suite: `not_comparable`.
 - A case without an answer is counted as `not_run`. A mandatory one keeps the axis `incomplete`.
 - Answers supplied by the implementation under test are excluded, as are disputed answers.
+  Supplier labels that name the same artifact count as one input in the mathematical assessment.
+  Unpinned hand calculations collectively count as one input of unknown provenance. Disagreement
+  remains visible even when the expected answers use aliases of the same artifact.
+- A sealed report uses only suite and run records dated at or before its decision time.
 - A receipt counts only if its revision, contract, relation and key equal the run's and it has not
   expired. Its public inputs must match in order, not just as a set.
 - Refusals are compared as refusals. Core's entry points use different codes on purpose.
