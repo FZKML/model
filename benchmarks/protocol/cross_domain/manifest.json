@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "id": "synthetic-cross-domain-v1",
+  "source": "practice",
+  "pairs_per_family": 8,
+  "smoke_pairs_per_family": 1,
+  "families": ["aggregation", "coding", "encryption", "federation", "proof", "security"],
+  "arms": ["deterministic", "stale", "unsafe", "abstaining"],
+  "budget": {"max_prompt_bytes": 4096, "max_reply_bytes": 4096, "max_patch_steps": 4},
+  "held_out_proposal": {
+    "status": "proposed",
+    "arms": ["deterministic", "baseline_checkpoint_with_tools", "unified_specialized_checkpoint", "approved_portfolio"],
+    "max_capability_loss_basis_points": 0,
+    "min_cross_domain_gain_basis_points": 500,
+    "confidence_percent": 95,
+    "allowed_critical_failures": 0
+  }
+}
