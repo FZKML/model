@@ -26,7 +26,7 @@ MAX_RECORDING = 64 << 20
 _VERSION = "ci-recording-2"  # 1 had neither a run's repository nor a job's run_id.
 # Fields that the collector reads. Nothing else is written down: names, addresses, commit messages, settings.
 _KEPT = frozenset({
-    "actor", "app", "artifacts", "base", "check_runs", "conclusion", "content", "digest", "event", "expired", "expires_at",
+    "actor", "app", "artifacts", "base", "check_runs", "conclusion", "digest", "event", "expired", "expires_at",
     "full_name", "head", "head_commit", "head_sha", "id", "jobs", "labels", "name", "number", "path", "pull_requests",
     "referenced_workflows", "repository", "run_attempt", "run_id", "run_started_at", "sha", "size_in_bytes", "status", "steps", "total_count", "tree_id",
     "repository_id", "type", "updated_at", "workflow_id", "workflow_run",
@@ -58,13 +58,11 @@ class Recorder:
     def get(self, path: str, params: Mapping[str, str]) -> Response:
         answer = self.transport.get(path, params)
         body = _reduce(answer.body)
-        if isinstance(body, dict) and "content" in body:
-            content = body.pop("content")
-            if path.endswith("/contents/rust-toolchain.toml"):
-                channel = toolchain_channel(content)
-                core.refuse_secrets(channel)
-                text = f'channel = "{channel}"\n' if channel is not None else ""
-                body["content"] = b64encode(text.encode()).decode()
+        if path.endswith("/contents/rust-toolchain.toml") and isinstance(body, dict) and "content" in answer.body:
+            channel = toolchain_channel(answer.body["content"])
+            core.refuse_secrets(channel)
+            text = f'channel = "{channel}"\n' if channel is not None else ""
+            body["content"] = b64encode(text.encode()).decode()
         core.refuse_secrets(body)
         self.lines.append(_line({"body": body, "params": dict(params), "path": path, "status": answer.status}))
         return Response(answer.status, body)

@@ -120,6 +120,9 @@ class Recording(ContractTest):
         class FileBodies(World):
             def get(self, path, params):
                 answer = super().get(path, params)
+                if path.endswith("/jobs") and answer.status == 200:
+                    jobs = [{**job, "content": b64encode(marker).decode()} for job in answer.body["jobs"]]
+                    return Response(200, {**answer.body, "jobs": jobs})
                 if "/contents/" not in path or answer.status != 200:
                     return answer
                 content = b'channel = "1.85.1"\n' + marker if path.endswith("rust-toolchain.toml") else marker
@@ -128,6 +131,7 @@ class Recording(ContractTest):
         data, found = save(FileBodies(CPU), NAME, [101], at=AFTER)
         self.assertEqual(found, report(FileBodies(CPU), NAME, [101], at=AFTER))
         self.assertEqual(found, replay(data))
+        self.assertNotIn(b64encode(marker), data)
         responses = [json.loads(line) for line in data.splitlines()[1:]]
         contents = [b64decode(row["body"]["content"]) for row in responses
                     if isinstance(row["body"], dict) and "content" in row["body"]]
