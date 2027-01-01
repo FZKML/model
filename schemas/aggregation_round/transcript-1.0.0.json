@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/aggregation_round/transcript-1.0.0.json",
+  "title": "Synthetic aggregation round transcript",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "context", "events"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "context": {"$ref": "#/$defs/context"},
+    "events": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 64,
+      "items": {"$ref": "#/$defs/event"}
+    }
+  },
+  "$defs": {
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "source",
+        "mode",
+        "session",
+        "round",
+        "policy_epoch",
+        "parent_release",
+        "model",
+        "representation",
+        "encoding",
+        "shape",
+        "scale",
+        "adapter_target",
+        "key_epoch",
+        "proof_key",
+        "clients",
+        "recipients",
+        "threshold",
+        "opened_at",
+        "expires_at"
+      ],
+      "properties": {
+        "protocol": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "source": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["revision", "path", "digest"],
+              "properties": {
+                "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "path": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+                "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "mode": {"const": "synthetic_fixture"},
+        "session": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "round": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "policy_epoch": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "parent_release": {
+          "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]
+        },
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "revision", "digest"],
+          "properties": {
+            "id": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+            "revision": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+            "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+          }
+        },
+        "representation": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "encoding": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "shape": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {"type": "integer", "minimum": 1, "maximum": 8}
+        },
+        "scale": {"type": "integer", "minimum": 1, "maximum": 65536},
+        "adapter_target": {
+          "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}, {"type": "null"}]
+        },
+        "key_epoch": {
+          "anyOf": [
+            {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            {"type": "null"}
+          ]
+        },
+        "proof_key": {
+          "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]
+        },
+        "clients": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "eligibility", "weight"],
+            "properties": {
+              "id": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+              "eligibility": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+              "weight": {"type": "integer", "minimum": 1, "maximum": 16}
+            }
+          }
+        },
+        "recipients": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+          "uniqueItems": true
+        },
+        "threshold": {"type": "integer", "minimum": 1, "maximum": 3},
+        "opened_at": {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"},
+        "expires_at": {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "kind", "context", "at", "data"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1, "maximum": 64},
+        "kind": {
+          "enum": [
+            "enroll",
+            "admit",
+            "freeze",
+            "dropout",
+            "reserve",
+            "share_report",
+            "complete",
+            "release_report",
+            "abort"
+          ]
+        },
+        "context": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "at": {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"},
+        "data": {}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "enroll"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/enroll"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "admit"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/admit"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "freeze"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/freeze"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "dropout"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/dropout"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "reserve"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/reserve"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "share_report"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/share_report"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "complete"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/complete"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "release_report"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/release_report"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "abort"}}},
+          "then": {"properties": {"data": {"$ref": "#/$defs/abort"}}}
+        }
+      ]
+    },
+    "vector": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {"type": "integer", "minimum": -80, "maximum": 80}
+    },
+    "enroll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client", "evidence"],
+      "properties": {
+        "client": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+      }
+    },
+    "admit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client", "evidence", "commitment", "weight", "vector", "availability"],
+      "properties": {
+        "client": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "commitment": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "weight": {"type": "integer", "minimum": 1, "maximum": 16},
+        "vector": {"$ref": "#/$defs/vector"},
+        "availability": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recipient", "receipt"],
+            "properties": {
+              "recipient": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+              "receipt": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+            }
+          }
+        }
+      }
+    },
+    "freeze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted"],
+      "properties": {"accepted": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}}
+    },
+    "dropout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "participant", "evidence"],
+      "properties": {
+        "role": {"enum": ["client", "recipient"]},
+        "participant": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+      }
+    },
+    "reserve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted", "evidence"],
+      "properties": {
+        "accepted": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+      }
+    },
+    "share_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipient", "reservation", "evidence"],
+      "properties": {
+        "recipient": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+        "reservation": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+      }
+    },
+    "complete": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reservation", "output"],
+      "properties": {
+        "reservation": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "output": {"$ref": "#/$defs/vector"}
+      }
+    },
+    "release_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "evidence", "policy_receipt"],
+      "properties": {
+        "result": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "policy_receipt": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+      }
+    },
+    "abort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence"],
+      "properties": {"evidence": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}}
+    }
+  }
+}

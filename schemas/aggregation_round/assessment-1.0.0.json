@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/aggregation_round/assessment-1.0.0.json",
+  "title": "Synthetic aggregation round assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol",
+    "source",
+    "context",
+    "phase",
+    "events",
+    "enrolled",
+    "admitted",
+    "share_reports",
+    "accepted",
+    "result",
+    "disclosure",
+    "arithmetic",
+    "release_report",
+    "local_update_validity",
+    "participant_confidentiality",
+    "proof_validity",
+    "release_authorization",
+    "learning_quality",
+    "independent_review"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "protocol": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+    "source": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["revision", "path", "digest"],
+          "properties": {
+            "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "path": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+            "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "context": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "phase": {
+      "enum": ["collecting", "frozen", "reserved", "completed", "released", "aborted"]
+    },
+    "events": {"type": "integer", "minimum": 0, "maximum": 64},
+    "enrolled": {"type": "integer", "minimum": 0, "maximum": 8},
+    "admitted": {"type": "integer", "minimum": 0, "maximum": 8},
+    "share_reports": {"type": "integer", "minimum": 0, "maximum": 3},
+    "accepted": {
+      "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]
+    },
+    "result": {
+      "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]
+    },
+    "disclosure": {"enum": ["unassessed", "possible_after_reservation"]},
+    "arithmetic": {"enum": ["unassessed", "matches_fixture"]},
+    "release_report": {"enum": ["unassessed", "recorded_fixture"]},
+    "local_update_validity": {"const": "NOT_ASSESSED"},
+    "participant_confidentiality": {"const": "NOT_ASSESSED"},
+    "proof_validity": {"const": "NOT_ASSESSED"},
+    "release_authorization": {"const": "NOT_ASSESSED"},
+    "learning_quality": {"const": "NOT_ASSESSED"},
+    "independent_review": {"const": "NOT_OBTAINED"}
+  }
+}
