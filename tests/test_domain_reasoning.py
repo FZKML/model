@@ -253,3 +253,96 @@ class Report(ContractTest):
         case = pick("kernel_isolation", "no-such-control")
         self.assertEqual(case.finding()["payload"]["checkers"], [])
         self.refused("proposal_refused", reason, replace(case, target=None).proposal, case.desk)
+
+
+class LiveInputIdentity(ContractTest):
+    def test_graph_support_is_revoked_when_a_nested_input_is_withdrawn(self) -> None:
+        case = pick("cryptographic_assumption", "named-assumption")
+        self.assertEqual(case.finding()["payload"]["claim"]["standing"], "supported_in_scope")
+        [graph] = case.evidence["graph"]
+        author = next(row["author"] for row in graph["payload"]["nodes"] if row["kind"] == "observation")
+        nodes = [node for node in graph["payload"]["nodes"] if node["kind"] not in ("research_source", "reproduction")]
+        for key in [author, *(node["digest"] for node in nodes)]:
+            with self.subTest(key=key):
+                desk = replace(case.desk, is_revoked=lambda current: current == key)
+                self.assertEqual(preflight(case.proposal, desk), [])
+                self.assertEqual(reason(case.proposal, desk)["payload"]["claim"]["standing"], "undecided")
+        host_key = next(row["digest"] for row in nodes if row["kind"] == "implementation")
+        desk = replace(case.desk, settings={case.family: {"revoked": lambda key: key == host_key}})
+        self.assertEqual(reason(case.proposal, desk)["payload"]["claim"]["standing"], "undecided")
+
+    def test_a_withdrawn_rerun_does_not_remove_the_original_observation(self) -> None:
+        case = replace(pick("cryptographic_assumption", "named-assumption"), claim="reproduced")
+        [graph] = case.evidence["graph"]
+        redo = next(row["digest"] for row in graph["payload"]["nodes"] if row["kind"] == "reproduction")
+        desk = replace(case.desk, settings={case.family: {"controller": lambda author: author}})
+        self.assertEqual(reason(case.proposal, desk)["payload"]["claim"]["standing"], "supported_in_scope")
+        revoked = replace(desk, is_revoked=lambda key: key == redo)
+        self.assertEqual(reason(case.proposal, revoked)["payload"]["claim"]["standing"], "undecided")
+        original = replace(case, claim="observed")
+        self.assertEqual(reason(original.proposal, revoked)["payload"]["claim"]["standing"], "supported_in_scope")
+
+    def test_two_builds_at_the_same_revision_are_not_one_subject(self) -> None:
+        case = next(row for row in FAMILIES["finite_field_arithmetic"]() if row.evidence.get("run"))
+        run = copy(case.evidence["run"][0]["payload"])
+        run["implementation"]["digest"] = sha256(b"another synthetic build")
+        case = replace(case, claim="agrees_on_all_named_cases", evidence=case.evidence | {
+            "run": [case.evidence["run"][0], record("conformance.run", "different-build", run)],
+        })
+        result = case.finding()["payload"]
+        self.assertEqual(result["claim"]["standing"], "undecided")
+        self.assertIn("evidence_about_different_subjects", result["missing"])
+
+    def test_aggregation_observer_claim_requires_the_same_registered_source(self) -> None:
+        case = pick("secure_aggregation", "views-and-sum")
+        self.assertEqual(case.finding()["payload"]["claim"]["standing"], "supported_in_scope")
+        [observers] = case.evidence["case"]
+        for source in ({"commit": None}, {"commit": "f" * 40}, {"repository": "example.invalid/synthetic/other"}):
+            with self.subTest(source=source):
+                payload = copy(observers["payload"])
+                payload["source"].update(source)
+                mismatched = record("observer.case", "other-observers", payload)
+                tested = replace(case, evidence=case.evidence | {"case": [mismatched]})
+                found = tested.finding()["payload"]
+                self.assertEqual(found["claim"]["standing"], "undecided")
+                self.assertIn("observer_source_mismatch", found["missing"])
+                self.assertEqual(found["claim"]["strongest"], "sum_correct_on_named_cases")
+        unbound = replace(case, settings={}).finding()["payload"]
+        self.assertEqual(unbound["claim"]["standing"], "undecided")
+
+    def test_reported_verification_claim_is_bound_to_matching_current_receipts(self) -> None:
+        from test_conformance import SUITE, proved
+
+        claim = "reported_verification_agrees_on_named_cases"
+        case = Case("finite_field_arithmetic", "positive", "reported-case", claim, {}, practice.WHO,
+                    "supported_in_scope")
+        suite = record("conformance.suite", "verification-suite", SUITE)
+        good = proved()
+        [receipt] = good["receipts"]
+        cases = [
+            ("matched", {}, None, "supported_in_scope"),
+            ("expired", {"expires_at": NOW}, None, "undecided"),
+            ("wrong_revision", {"revision": "old"}, None, "undecided"),
+            ("wrong_relation", {"relation": sha256(b"other relation")}, None, "undecided"),
+            ("wrong_key", {"key": sha256(b"other key")}, None, "undecided"),
+            ("wrong_contract", {"contract": sha256(b"other contract")}, None, "undecided"),
+            ("wrong_public_inputs", {"public_inputs": ["123"]}, None, "refuted"),
+            ("rejected", {"result": "rejected"}, None, "refuted"),
+            ("withdrawn_verifier", {}, receipt["verifier"], "undecided"),
+            ("withdrawn_key", {}, receipt["key"], "undecided"),
+            ("withdrawn_relation", {}, receipt["relation"], "undecided"),
+        ]
+        for label, changes, revoked, expected in cases:
+            with self.subTest(label=label):
+                run = record("conformance.run", label, proved(**changes))
+                asked = replace(case, evidence={"suite": [suite], "run": [run]})
+                desk = replace(asked.desk, is_revoked=lambda key: key == revoked)
+                checked = reason(asked.proposal, desk)
+                self.assertEqual(checked["payload"]["claim"]["standing"], expected)
+                self.assertNotEqual(checked["envelope"]["decision"]["outcome"], "PASS")
+                [checker] = checked["payload"]["checkers"]
+                self.assertEqual(checker["name"], "conformance")
+                self.assertIsNotNone(checker["record"])
+        asked = replace(case, evidence={"suite": [suite], "run": [record("conformance.run", "absent",
+                                                                        good | {"receipts": []})]})
+        self.assertEqual(asked.finding()["payload"]["claim"]["standing"], "undecided")
