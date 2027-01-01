@@ -160,18 +160,30 @@ def build(
             if same or (node["value"]["type"] == "check" and norm["about"] in covers[node["id"]]):
                 pairs.append((RELATION[node["role"]], node["id"], norm["id"], None))
 
-    premises = [
-        nodes[rule.id] for rule in rules if rule.role is None and rule.standing == "normative"
-        and (nodes[rule.id]["value"]["type"] in REQUIRED or nodes[rule.id]["value"]["type"] == "unknown")
-    ]
+    premises: dict[tuple[str, str], list[str]] = {}
+    for rule in rules:
+        if (rule.role is None and rule.standing == "normative"
+                and nodes[rule.id]["value"]["type"] in (*REQUIRED, "unknown")):
+            premises.setdefault((rule.contract, rule.about), []).append(rule.id)
     for item in obligations:
         nodes[item.id] = {
             "id": item.id, "contract": item.contract, "about": item.name, "standing": "normative",
             "role": None, "value": {"type": "obligation", "statement": item.statement}, "cite": None,
         }
-        for premise in premises:
-            if premise["contract"] == item.contract and premise["about"] in item.depends:
-                pairs.append(("depends_on", item.id, premise["id"], None))
+        for about in dict.fromkeys(item.depends):
+            key = (item.contract, about)
+            if key not in premises:
+                missing = f"{item.contract}:unknown/premise/{about}"
+                if missing in nodes:
+                    raise ContractError("duplicate_node")
+                nodes[missing] = {
+                    "id": missing, "contract": item.contract, "about": about, "standing": "normative",
+                    "role": None, "cite": None,
+                    "value": {"type": "unknown", "reason": "not_modelled",
+                              "statement": "The obligation names a premise with no normative rule."},
+                }
+                premises[key] = [missing]
+            pairs.extend(("depends_on", item.id, premise, None) for premise in premises[key])
         for source_id, method in item.discharged:
             # A test or argument that was not found discharges nothing.
             if nodes[source_id]["value"]["type"] != "unknown":
