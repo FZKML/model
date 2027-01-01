@@ -17,6 +17,9 @@ file exist.
 | Expired grant | Shown | `test_an_expired_grant` |
 | Second writer | Shown | `test_two_tasks_side_by_side`, `test_a_proposal_while_a_worker_runs` |
 | Other digest, invalid path | Shown | `test_other_bytes_than_asked_for`, `test_edits_that_do_not_belong` |
+| Release authenticated and checked against the lease holder before work | Shown | `test_the_release_is_for_this_lease` |
+| Parse-and-edit preflight refuses protected edits before reading the source or opening a worktree | Shown | `test_preflight_leaves_protected_paths_unopened` |
+| The edit is fixed before a callback can change the caller's mapping | Shown | `test_preflight_captures_the_edit_bound_to_the_grant` |
 | Parser quarantine, timeout, end while collecting | Shown | `test_a_quarantined_document`, `test_time_and_resources_run_out`, `test_cancelled_while_collecting` |
 | 100 tasks in a row measured | Shown | [README](README.md#measured) |
 | What a mock cannot show | Written | [README](README.md#what-the-mock-cannot-show) |

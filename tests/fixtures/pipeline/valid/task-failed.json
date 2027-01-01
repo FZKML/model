@@ -16,22 +16,22 @@
         "path_escape"
       ]
     },
-    "digest": "sha256:53642b12d78a4b3c2717b8ef108032a4f21fc781cac903004f264d21fe3e51ec",
+    "digest": "sha256:d2db34cffc398b95aacdf980237edb4e0bd7ed669f72334c937a79bdee51af5e",
     "inputs": [
       {
-        "digest": "sha256:3a1ca197e76cfc2ff9caf30ff9a17804b4f442e390c312e87399c296bb7792b0",
+        "digest": "sha256:76648892cbf063409f2ff768cf5c32e67d6dc8225832253ed27186b0a5faf38e",
         "id": "pipeline:task:6b0504e82d3cd8d88906aa78c561c47bf779d459ec0a4d260e2f2c7351b34263",
-        "revision": "4",
+        "revision": "3",
         "role": "supersedes"
       }
     ],
     "kind": "pipeline.task",
     "policy_epoch": 0,
     "purpose": "evidence",
-    "revision": 5,
+    "revision": 4,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:d41fce2e15af51a5e8b170c8c0e368e1a58601e6aeb2e40485b569d0f2c7d635",
+      "digest": "sha256:161d3112455a5e31d5b27823bbcb528983432664d877994fa35dcd23fd353168",
       "id": "pipeline:task:6b0504e82d3cd8d88906aa78c561c47bf779d459ec0a4d260e2f2c7351b34263"
     }
   },
@@ -39,14 +39,14 @@
     "base_sha": "26926d1aa3142d10484596ed531834207549417f",
     "change": null,
     "decision": "sha256:a8c00e8533d63dd4647ed3b7c2816211203b6243a08a118e33ed54c9bfb370a9",
-    "document": "sha256:c3212c454e085e1eb482233c55310e66edf14992b90fd44cb0ee62307c4ad167",
+    "document": null,
     "edit": "sha256:134c99d63ff357ccab823162b5dd953dd10a0cb317d16aef7a45c46ba216576b",
     "expires_at": "2030-01-01T00:20:00Z",
     "image": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
     "job": "sha256:e326b9c51fbf07efd20f38813ee699ca6278c6a7a3a096c92a437633e06fa6ac",
     "lease": "lease:92dc11f03895d42d3e6a06f0589b55c6f06c0af4f0818466f222071180a2fb2f",
     "outcome": "failed",
-    "parser_run": "sha256:f8d8ca4029aa72b2782a704e933c6c2fc766966e35f066786dc56afba435684b",
+    "parser_run": null,
     "reason": "path_escape",
     "repository": "git.invalid/alpha/core",
     "request": "sha256:9254b9c8cb0352d052a6bacb8905b34b1686a948bcbf8374defb726801ccacfc",
@@ -57,6 +57,6 @@
       "identity": "source:acquired_artifact:017b8f21d231ef4ba61d526843106cdc9a81c403b3a4f35556970d273b1fe940"
     },
     "state": "DESTROYED",
-    "worker_run": "sha256:3d904483c5753a11c187c123b701b4da38f52b887c81854f28d4dffa9f117de5"
+    "worker_run": null
   }
 }

@@ -81,6 +81,20 @@ class Working(Tasks):
         self.assertEqual((self.world.backend.calls, prepared.reads), (calls, 1))
         self.assertEqual(states(self.world), ALL)
 
+    def test_preflight_captures_the_edit_bound_to_the_grant(self) -> None:
+        edit = dict(EDIT)
+        prepared = Prepared(self.world, edit=edit).grant()
+
+        def read() -> bytes:
+            edit["src/sum.py"] = b"# different synthetic proposal\n"
+            return prepared.read()
+
+        result = prepared.run(read)
+        self.assertTrue(result.succeeded)
+        reference = Prepared(self.world, b"Another source.\n").grant().run()
+        self.assertTrue(reference.succeeded)
+        self.assertEqual(result.record["payload"]["change"], reference.record["payload"]["change"])
+
     def test_a_whole_repair(self) -> None:
         """Read the report, try the fix, test it, propose it, have it approved and write it up."""
         world = self.world
@@ -207,8 +221,16 @@ class Refused(Tasks):
         prepared = Prepared(self.world).grant()
         cancel = self.world.speak("writer", "task.order", {"lease": prepared.lease, "action": "cancel"})
         other = self.world.speak("writer", "task.order", {"lease": "lease:" + "0" * 64, "action": "release"})
-        for code, release in (("holder_mismatch", cancel), ("holder_mismatch", other), ("schema_violation", None)):
+        outsider = self.world.speak("second", "task.order", {"lease": prepared.lease, "action": "release"})
+        forged = copy(prepared.release())
+        forged["auth"]["mac"] = "0" * len(forged["auth"]["mac"])
+        for code, release in (
+            ("holder_mismatch", cancel), ("holder_mismatch", other), ("holder_mismatch", outsider),
+            ("schema_violation", None), ("unauthenticated", forged),
+        ):
             self.refused(code, prepared.run, release=release)
+            self.assertEqual((prepared.reads, self.world.backend.calls), (0, []))
+            self.assertEqual(states(self.world), ["REQUESTED", "GRANTED"])
         self.assertTrue(prepared.run().succeeded)
 
     def test_archives(self) -> None:
@@ -267,10 +289,18 @@ class Failing(Tasks):
             ("implicit_change", {"src/noise.log": b"ignored by git"}), ("path_escape", {"docs/noise.log": b"never written"}),
         )):
             with self.subTest(edit):
-                payload = self.failed(reason, Prepared(self.world, b"Text %d.\n" % number, edit).grant().run())
+                prepared = Prepared(self.world, b"Text %d.\n" % number, edit).grant()
+                payload = self.failed(reason, prepared.run())
                 self.assertIsNone(payload["change"])
-                # The parse itself worked, and that is not enough.
-                self.assertIsNotNone(payload["document"])
+                self.assertEqual(payload["document"] is None, reason == "path_escape")
+                self.assertEqual(prepared.reads, 0 if reason == "path_escape" else 1)
+
+    def test_preflight_leaves_protected_paths_unopened(self) -> None:
+        prepared = Prepared(self.world, edit={".github/workflows/checks.yml": b"name: synthetic\n"}, paths=(".github",))
+        payload = self.failed("protected_path", prepared.grant().run())
+        self.assertEqual((prepared.reads, self.world.backend.calls), (0, []))
+        self.assertEqual((payload["document"], payload["change"]), (None, None))
+        self.assertEqual(self.world.store.records.history("repair.worktree"), [])
 
     def test_a_quarantined_document(self) -> None:
         def lie(path: Path, step: Any) -> None:

@@ -466,17 +466,12 @@ class Broker:
         ``confirm_stopped`` settles the executors of a lease that already ended, on governance's word alone.
         """
         self._refuse_nested()
-        try:
-            role = str(statement["record"]["envelope"]["actor"]["role"])
-        except (KeyError, TypeError):
-            raise ContractError("schema_violation") from None
-        principal = self.authority.verify(statement, kind=ORDER, role=role, now=now)
+        principal, role = self._order_signer(statement, now)
         wanted = statement["record"]["payload"]
         with self.store.transaction():
             row = self._row(wanted["lease"])
             if wanted["action"] == "release":
-                if role != HOLDER or principal.id != row["agent"]:
-                    raise ContractError("holder_mismatch")
+                self._require_release_holder(row, principal, role)
                 self._end(row["lease"], "RELEASED", "released_by_holder", now)
             else:
                 if role not in _CANCELLERS or principal.plane != "governance":
@@ -486,6 +481,28 @@ class Broker:
                 else:
                     self._end(row["lease"], "CANCELLED", "cancelled_by_governance", now)
             return self._latest(row["lease"])
+
+    def check_release(self, statement: Any, lease: str, now: str) -> None:
+        """Check a release order before work begins, without releasing the lease."""
+        self._refuse_nested()
+        principal, role = self._order_signer(statement, now)
+        wanted = statement["record"]["payload"]
+        if (wanted["action"], wanted["lease"]) != ("release", lease):
+            raise ContractError("holder_mismatch")
+        with self.store.transaction():
+            self._require_release_holder(self._row(lease), principal, role)
+
+    def _order_signer(self, statement: Any, now: str) -> tuple[Principal, str]:
+        try:
+            role = str(statement["record"]["envelope"]["actor"]["role"])
+        except (KeyError, TypeError):
+            raise ContractError("schema_violation") from None
+        return self.authority.verify(statement, kind=ORDER, role=role, now=now), role
+
+    @staticmethod
+    def _require_release_holder(row: sqlite3.Row, principal: Principal, role: str) -> None:
+        if role != HOLDER or principal.id != row["agent"]:
+            raise ContractError("holder_mismatch")
 
     def _confirm(self, row: sqlite3.Row, order: Record, now: str) -> None:
         reason = self._ended(row, now)
