@@ -65,9 +65,11 @@ An abstention is `NO_DECISION`. It may still list what was found, so a person ca
   caller is not shown, not counted and not named. An answer always says that others may exist.
 - **Hidden evidence never makes a claim look better.** If a node behind a supported claim is
   unreadable, the claim is `insufficient`. A rule stated in an unreadable place is not `linked`.
-- **Rights are asked again for every question** and held while the answer is sealed. Only indexed
-  views are cached, by the exact set of readable files, so a lost right never meets an old view.
-- **Citations are read again** from the pinned blob: hash, lines, and the symbol's name in them.
+- **Rights are asked again for every question.** The final hold covers the files that shaped the
+  views, including inputs to findings or an abstention without citations.
+- **Citations are read again while rights are held.** Rendering verifies the entire pinned blob,
+  then verifies the cited range and symbol. Citations share a request-local checked read of a file.
+  A workspace, ref or policy epoch change during rendering restarts the query.
 - **`check` asks again.** Any difference is `stale_answer`: a moved branch, a withdrawn revision, a
   lost right, revoked evidence, or an edited answer.
 - **Another repository is judged at the commit it pins.** If the OS still pins the base of a change in
@@ -103,7 +105,7 @@ So the cache helps little in total. Skipping those checks would be faster and is
 
 - Inherits the limits of the [index](../repo_index/README.md): lexical, no macros, no inferred types.
   Method calls matched by name are counted in `findings`, not listed.
-- Uses across repositories follow Cargo `git` dependencies only, and only where manifest and lock file
+- Cargo uses across repositories follow `git` dependencies where manifest and lock file
   name the commit in the request, or its base. Otherwise the answer says `cross_repository_use_not_resolved`.
   Glob re-exports, macros and method calls are not followed there.
 - Rules and claims are those that the operator registered. There is no loader for the real Core and OS here.
@@ -114,3 +116,38 @@ So the cache helps little in total. Skipping those checks would be faster and is
   something is hidden. It does not tell what or where.
 - The sessions and signatures use the shared-secret stand-in of #5.
 - Nobody independent has reviewed this.
+
+## Pinned files copied between repositories
+
+`dependencies`, `affected`, and `regression` can include an `imported_file` relation
+from an operator-registered #41 graph. All items with the same import subject belong
+to one relation. Its citations bind the PIN line, checksum entry, Core file, and OS
+copy at their exact Git objects. The query checks the repository and full commit in
+PIN and the graph's direct dependency edge. It requires readable snapshots
+for both sides, including the pinned Core commit when comparing to a candidate.
+
+An operator attaches a `PinImports` record to a full OS commit with
+`Workspace.register_imports`. Callers use the same `Engine.ask` and `Engine.check`
+interface and ordinary authorized views. Keep items with the same import subject
+together when rendering or passing them to a downstream checker. The answer limit
+retains whole groups. The final rights hold rechecks every import graph used in
+the answer, and a revoked graph causes a fresh query.
+
+`current_consumption` names matching pinned and imported bytes. `unknown` with
+`imported_bytes_differ` shows that the authorized copy does not match the pin.
+`hypothetical_upgrade` cites a requested candidate and distinguishes changed bytes
+from an unchanged blob at a new revision. A different revision can still require
+a new review. Projected impact follows only graph nodes with authorized byte
+evidence and labels prior reviews `historical_if_upgraded`. It grants no release or
+compatibility standing. Comparing two authorized OS inventories with a re-pin cites
+both confirmed edges and identifies which imported copies changed. Removing a
+checksum entry is a manifest change, not proof
+of physical deletion or a complete dependency inventory.
+
+```sh
+PYTHONPATH=src python3 -m engineering_query import-demo
+python3 tools/run_tests.py test_engineering_imports test_release_link
+```
+
+The example has 16 copied files, two byte differences at a hypothetical Core
+revision, and no dependency from its unrelated kernel to the imported fixtures.

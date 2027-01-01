@@ -15,6 +15,7 @@ from fzkml_common import ContractError
 from repo_index import repository_of
 from repo_index.impact import chains
 
+from . import imports
 from .citations import cite, cite_symbol, resolve
 from .workspace import Claims, Place, View, Workspace
 
@@ -52,6 +53,7 @@ class Found:
     items: list[tuple[Item, View]] = field(default_factory=list)
     findings: Counter[tuple[str, str | None]] = field(default_factory=Counter)
     limitations: list[str] = field(default_factory=list)
+    import_graphs: set[str] = field(default_factory=set)
 
     def note(self, code: str, subject: str | None = None, count: int = 1) -> None:
         if count:
@@ -106,8 +108,32 @@ class Found:
             )
 
         self.items.sort(key=rank)
-        self.note("items_left_out", None, max(0, len(self.items) - MAX_ITEMS))
-        self.items = self.items[:MAX_ITEMS]
+        if len(self.items) > MAX_ITEMS:
+            def group(item: Item) -> str | None:
+                if item["kind"] == "imported_file":
+                    return item["subject"]
+                return item["about"] if "imported_file" in item["notes"] else None
+
+            sizes = Counter(group(item) for item, _ in self.items)
+            included: dict[str, bool] = {}
+            rows, available = [], MAX_ITEMS
+            for item, view in self.items:
+                key = group(item)
+                if key is not None:
+                    if key not in included:
+                        included[key] = sizes[key] <= available
+                        if included[key]:
+                            available -= sizes[key]
+                    if included[key]:
+                        rows.append((item, view))
+                elif available:
+                    rows.append((item, view))
+                    available -= 1
+            self.note("items_left_out", None, len(self.items) - len(rows))
+            self.items = rows
+            for key in list(self.findings):
+                if key[1] in included and not included[key[1]]:
+                    del self.findings[key]
         told = sorted(set(self.limitations))
         self.note("limitations_left_out", None, max(0, len(told) - MAX_LIMITATIONS))
         self.limitations = told[:MAX_LIMITATIONS]
@@ -200,6 +226,7 @@ def dependencies(case: Case) -> Found:
         found.symbol_item(view, "dependency", target, status, key, {row["kind"] for row in rows})
     _uses(case, view, key, found)
     _packages(case, view, view.index.symbols[key]["path"], found)
+    _pin_imports(case, found, (name, {key}))
     return found
 
 
@@ -207,6 +234,7 @@ def affected(case: Case) -> Found:
     name, key = case.locate()
     view, found = _head(case, name, key), Found(key)
     reached = _dependents(view, None, {key}, found)
+    _pin_imports(case, found, (name, reached), callers=True)
     if not any(item["role"] == "test" for item, _ in found.items):
         found.note("no_test_found", key)
     _other_repositories(case, name, reached, found)
@@ -258,6 +286,7 @@ def regression(case: Case) -> Found:
                     found.symbol_item(old, "test", key, "deleted")
                     found.note("test_removed", key)
             _changed_rules(case, name, None, found)
+        _pin_imports(case, found, None, compare=True, callers=True)
         return found
     name, key = case.locate()
     found = Found(key)
@@ -266,6 +295,7 @@ def regression(case: Case) -> Found:
     # The symbol can stand still while a rule it implements, or code it uses, moves.
     _changed_rules(case, name, (before, after), found)
     ruled = any(item["role"] == "rule" for item, _ in found.items)
+    _pin_imports(case, found, (name, {k for k in (before, after) if k}), compare=True, callers=True)
     if state in ("unchanged", "relocated") and not found.findings and not ruled:
         found.note("no_change_found", key)
         return found
@@ -414,6 +444,135 @@ def _uses(case: Case, view: View, key: str, found: Found) -> None:
     for gap in linked["gaps"]:
         if gap["source"] == key:
             _gap(gap, gap["name"], found)
+
+
+def _pin_imports(
+    case: Case, found: Found, selection: tuple[str, set[str]] | None, *,
+    compare: bool = False, callers: bool = False,
+) -> None:
+    views = {(name, view.source.commit): view for mapping in (case.bases, case.heads)
+             for name, view in mapping.items()}
+    for name, head in sorted(case.heads.items()):
+        for entry in case.workspace.imports(head):
+            pin = imports.checked_pin(entry, head, case.is_revoked)
+            if pin is None:
+                continue
+            upstream = views.get((entry.upstream, pin.upstream))
+            paths = _import_paths(case, pin, selection)
+            current = {row.path: row for row in imports.relations(pin, upstream, paths)} if upstream else {}
+            previous: dict[str, imports.Relation] = {}
+            if compare and (base := case.bases.get(name)) is not None:
+                for prior_entry in case.workspace.imports(base):
+                    if (prior_entry.folder, prior_entry.upstream) != (entry.folder, entry.upstream):
+                        continue
+                    prior = imports.checked_pin(prior_entry, base, case.is_revoked)
+                    if prior is not None and (old := views.get((entry.upstream, prior.upstream))) is not None:
+                        paths = _import_paths(case, prior, selection)
+                        for relation in imports.relations(prior, old, paths):
+                            path = relation.path
+                            if path not in pin.inventory:
+                                _import_items(case, found, relation, None, False, removed_at=pin)
+                            elif path in current and (prior.upstream, relation.target.digest) != (
+                                pin.upstream, current[path].target.digest,
+                            ):
+                                previous[path] = relation
+            newer = case.heads.get(entry.upstream) if compare else None
+            for path, relation in current.items():
+                _import_items(case, found, relation, newer, callers, previous=previous.get(path))
+
+
+def _import_paths(case: Case, pin: imports.Pin, selection: tuple[str, set[str]] | None) -> set[str]:
+    if selection is None:
+        return set(pin.inventory)
+    name, keys = selection
+    if name not in {pin.entry.consumer, pin.entry.upstream}:
+        return set()
+    paths = {view.index.symbols[key]["path"] for mapping in (case.bases, case.heads)
+             if (view := mapping.get(name)) is not None for key in keys if key in view.index.symbols}
+    if name == pin.entry.consumer:
+        prefix = f"{pin.entry.folder}/upstream/"
+        return {path.removeprefix(prefix) for path in paths if path.startswith(prefix)}
+    return paths
+
+
+def _import_items(
+    case: Case, found: Found, relation: imports.Relation, newer: View | None, callers: bool, *,
+    removed_at: imports.Pin | None = None, previous: imports.Relation | None = None,
+) -> None:
+    subject, pin = relation.subject, relation.pin
+    status = "current_consumption"
+    if removed_at is not None:
+        status = "previous_consumption"
+    elif relation.source.digest != relation.target.digest:
+        status = "unknown"
+    seen = {(item["subject"], item["status"]) for item, _ in found.items if item["kind"] == "imported_file"}
+    if (subject, status) in seen:
+        return
+    found.import_graphs.add(pin.entry.record["envelope"]["digest"])
+    _import_citations(found, relation, subject, status)
+    if previous is not None:
+        found.import_graphs.add(previous.pin.entry.record["envelope"]["digest"])
+        former = "previous_consumption" if previous.source.digest == previous.target.digest else "unknown"
+        _import_citations(found, previous, subject, former, prior=True)
+        if previous.pin.upstream != pin.upstream:
+            found.note("import_pin_changed", subject)
+        if previous.target.digest != relation.target.digest:
+            found.note("imported_copy_changed", subject)
+    if removed_at is not None:
+        found.import_graphs.add(removed_at.entry.record["envelope"]["digest"])
+        for file, line, slot in ((removed_at.manifest, removed_at.line, "new_pin_manifest"),
+                                 (removed_at.sums, 1, "new_import_manifest")):
+            found.add(file.view, "dependency", "removed_from_import_manifest", "imported_file", subject,
+                      file.citation(subject, line), found.symbol, [slot])
+        return
+    if status != "current_consumption":
+        return
+    if newer is not None and newer.source.commit != pin.upstream:
+        other = imports.candidate(relation, newer)
+        if other is not None:
+            code = "candidate_bytes_changed" if other.digest != relation.source.digest else "candidate_same_bytes"
+            found.add(other.view, "dependency", "hypothetical_upgrade", "imported_file", subject,
+                      other.citation(subject), found.symbol, [code])
+            for file, kind, review_state in imports.projected_impact(relation, other, case.now, case.is_revoked):
+                role = "test" if kind == "verification_scope" else "evidence"
+                found.add(file.view, role, review_state, "imported_file", subject,
+                          file.citation(subject), found.symbol, [kind])
+    if callers:
+        # Seed consumer traversal from the exact copied definition in this file.
+        # A same-name definition elsewhere or a differentiated copy supplies no edge.
+        names = {row["name"] for key, row in relation.source.view.index.symbols.items()
+                 if row["path"] == relation.path and row["kind"] in {"fn", "method"}
+                 and (found.symbol is None or key == found.symbol)}
+        seeds = {key for key, row in pin.view.index.symbols.items() if row["path"] == relation.target.path
+                 and row["kind"] in {"fn", "method"} and row["name"] in names}
+        if seeds:
+            related = Found()
+            _dependents(pin.view, None, seeds, related)
+            seen_citations = {(item["role"], item["subject"], item["citation"]["commit"])
+                              for item, _ in found.items}
+            for item, view in related.items:
+                key = (item["role"], item["subject"], item["citation"]["commit"])
+                if key not in seen_citations and item["status"] == "resolved":
+                    found.add(view, item["role"], item["status"], item["kind"], item["subject"],
+                              item["citation"], subject, [*item["notes"], "imported_file"])
+                    seen_citations.add(key)
+
+
+def _import_citations(
+    found: Found, relation: imports.Relation, subject: str, status: str, *, prior: bool = False,
+) -> None:
+    pin = relation.pin
+    for file, line, slot in (
+        (pin.manifest, pin.line, "pin_manifest"),
+        (pin.sums, pin.inventory[relation.path][1], "import_checksum"),
+        (relation.source, 1, "upstream_file"),
+        (relation.target, 1, "imported_copy"),
+    ):
+        notes = [f"prior_{slot}" if prior else slot]
+        if status == "unknown":
+            notes.append("imported_bytes_differ")
+        found.add(file.view, "dependency", status, "imported_file", subject, file.citation(subject, line),
+                  found.symbol, notes)
 
 
 def _gap(gap: dict[str, Any], subject: str, found: Found) -> None:

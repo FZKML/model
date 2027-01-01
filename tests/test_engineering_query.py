@@ -529,6 +529,45 @@ class Citations(Case):
         self.assertIsNone(item["text"])
         self.assertEqual(item["notes"], ["public", "text_left_out"])
 
+    def test_warm_citation_rereads_the_entire_pinned_blob(self) -> None:
+        desk = Asker()
+        world = desk.world
+        asked = request(world, "definition", SUM, "r1")
+        prior = world.engine.ask(desk.access, asked, world.now)
+        citation = prior["payload"]["items"][0]["citation"]
+        revision = world.workspace.get(CORE, citation["commit"])
+        assert revision is not None
+        source: Any = revision.source
+        original = source.blob(citation["blob"])
+        source._blobs[citation["blob"]] = original + b"\n// synthetic warm change outside the citation\n"
+        for missing in (False, True):
+            if missing:
+                del source._blobs[citation["blob"]]
+            answer = world.engine.ask(desk.access, asked, world.now)
+            self.assertEqual(outcome(answer), ("abstained", "citation_mismatch"))
+            self.assertEqual(answer["payload"]["items"], [])
+            self.assertNotIn(b"synthetic warm change", canonical(answer))
+            self.refused("stale_answer", world.engine.check, desk.access, asked, prior, world.now)
+
+    def test_revision_withdrawn_during_final_validation_cannot_reach_the_answer(self) -> None:
+        desk = Asker()
+        world = desk.world
+        asked = request(world, "definition", SUM, "r1")
+        revision = world.commits[CORE, "r1"]
+        original_hold = desk.access.hold
+
+        @contextmanager
+        def withdraw(operations, identities, now):
+            with original_hold(operations, identities, now):
+                if world.workspace.get(CORE, revision) is not None:
+                    world.workspace.withdraw(CORE, revision)
+                yield
+
+        with patch.object(desk.access, "hold", side_effect=withdraw):
+            answer = world.engine.ask(desk.access, asked, world.now)
+        self.assertEqual(outcome(answer), ("abstained", "no_readable_answer"))
+        self.assertEqual(answer["payload"]["items"], [])
+
 
 class Silence(ContractTest):
     def test_nothing_of_a_barred_file_gets_out(self) -> None:
@@ -613,6 +652,31 @@ class Rights(Case):
         answer = self.desk.ask("definition", SUM, access=never)
         self.assertEqual(outcome(answer), ("abstained", "rights_changed"))
         self.assertEqual((answer["payload"]["items"], answer["payload"]["revisions"]), ([], []))
+
+    def test_last_uncited_right_lost_before_abstention_hides_revision_metadata(self) -> None:
+        desk = Asker(lambda world: world["grants"][0].update(paths=["src/lib.rs"]))
+        world = desk.world
+        asked = request(world, "definition", "synthetic_absent_symbol", "r1")
+        held = desk.access
+        original_hold = held.hold
+        before = world.engine.ask(held, asked, world.now)
+        self.assertFalse(before["payload"]["items"])
+        self.assertIn(CORE, {row["repository"] for row in before["payload"]["revisions"]})
+        lost = False
+
+        @contextmanager
+        def withdraw(operations, identities, now):
+            nonlocal lost
+            if not lost:
+                lost = True
+                world.withdraw_right(CORE, "src/lib.rs")
+            with original_hold(operations, identities, now):
+                yield
+
+        with patch.object(held, "hold", side_effect=withdraw):
+            after = world.engine.ask(held, asked, world.now)
+        self.assertFalse(after["payload"]["items"])
+        self.assertNotIn(world.commits[CORE, "r1"].encode(), canonical(after))
 
     def test_the_request_cannot_choose_who_asks(self) -> None:
         for field, value in (("caller", "worker:other"), ("purpose", "training"), ("audience", "public")):
