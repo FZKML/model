@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model_release/manifest-1.0.0.json",
+  "title": "Model release manifest payload, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "basis",
+    "name",
+    "base",
+    "build",
+    "source_parts",
+    "build_parts",
+    "runtime",
+    "source_precision",
+    "precision",
+    "precision_evidence",
+    "conversion",
+    "adapter",
+    "approval",
+    "fallback",
+    "fallback_approval",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "basis": {
+      "const": "synthetic"
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "base": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "build": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "source_parts": {
+      "$ref": "#/$defs/parts"
+    },
+    "build_parts": {
+      "$ref": "#/$defs/parts"
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "device",
+        "version",
+        "binary",
+        "image",
+        "context_tokens"
+      ],
+      "properties": {
+        "engine": {
+          "enum": [
+            "llama_cpp",
+            "vllm"
+          ]
+        },
+        "device": {
+          "enum": [
+            "cpu",
+            "gpu"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"
+        },
+        "binary": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "image": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "context_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        }
+      }
+    },
+    "source_precision": {
+      "enum": [
+        "bf16",
+        "fp16"
+      ]
+    },
+    "precision": {
+      "enum": [
+        "bf16",
+        "fp16",
+        "int8",
+        "int4"
+      ]
+    },
+    "precision_evidence": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "conversion": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "input",
+          "output",
+          "tool",
+          "recipe",
+          "provenance"
+        ],
+        "properties": {
+          "operation": {
+            "enum": [
+              "merge_adapter",
+              "convert",
+              "quantize"
+            ]
+          },
+          "input": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "output": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "tool": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "recipe": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "provenance": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "uniqueItems": false
+    },
+    "adapter": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fallback": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fallback_approval": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  },
+  "$defs": {
+    "parts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build",
+        "weights",
+        "tokenizer",
+        "template",
+        "settings",
+        "config",
+        "image",
+        "sbom",
+        "provenance",
+        "licenses",
+        "format",
+        "weight_bytes"
+      ],
+      "properties": {
+        "build": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "weights": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "tokenizer": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "template": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "settings": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "config": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "image": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "sbom": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "provenance": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "licenses": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "format": {
+          "enum": [
+            "gguf",
+            "safetensors"
+          ]
+        },
+        "weight_bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
