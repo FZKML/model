@@ -8,6 +8,10 @@ from fzkml_common import ContractError, loads
 _DATA = loads((Path(__file__).parent / "domains.json").read_bytes())
 
 DOMAINS: frozenset[str] = frozenset(_DATA["domains"])
+SPECIALTIES: Mapping[str, frozenset[str]] = {
+    name: frozenset(domains) for name, domains in _DATA["specialties"].items()
+}
+"""Specialist topics and the review domains that cover each topic."""
 
 PathMap = Mapping[str, Mapping[str, list[str]]]
 """Repository, then path prefix, then domains. The longest matching prefix decides."""

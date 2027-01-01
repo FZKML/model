@@ -5,7 +5,7 @@ revoked appointment or lose a dissent. Every statement is authenticated again on
 assessment: a key, person or appointment revoked since then stops counting at once.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,6 +13,7 @@ from fzkml_common import ContractError, Record, parse_time, reference, seal
 from trust_boundary import Authority, Principal
 
 from .domains import DOMAINS, REPOSITORIES, PathMap, domains_of, required_domains, within
+from .packet import prepare_packet
 from .statements import Statements
 
 APPOINTMENT = "reviewer.appointment"
@@ -97,7 +98,7 @@ class Register:
             if (payload["nature"] == "ai_system") != (payload["capacity"] == "assistant"):
                 raise ContractError("capacity_not_allowed")
             if payload["capacity"] == "independent":
-                if owner.controller == reviewer.controller:
+                if self._related(owner.id, [reviewer.id]):
                     raise ContractError("self_appointment")
                 if {item["domain"] for item in payload["competence"]} != set(payload["domains"]):
                     raise ContractError("competence_not_shown")
@@ -117,9 +118,7 @@ class Register:
         for item in self.records.history(CONFLICT, line):
             if any(item["payload"][key] != payload[key] for key in ("reviewer", "against")):
                 raise ContractError("conflict_people_changed")
-        if payload["status"] == "withdrawn" and owner.controller in self.authority.store.controllers(
-            [payload["reviewer"], payload["against"]]
-        ):
+        if payload["status"] == "withdrawn" and self._related(owner.id, [payload["reviewer"], payload["against"]]):
             raise ContractError("owner_not_independent")
         if payload["status"] == "active":
             for name in (payload["reviewer"], payload["against"]):
@@ -160,6 +159,22 @@ class Register:
         self._eligible(reviewer, record, request, now)
         return self.statements.keep(statement)
 
+    def packet(
+        self, review: str, now: str, *, evidence: Iterable[Record] = (),
+        tests: Mapping[str, str | None] | None = None, assumptions: Iterable[str] = (),
+    ) -> Record:
+        """Prepare a packet from the authenticated current request without writing to the register."""
+        request = self._current(review)
+        self.records.require_current(request)
+        self.statements.authentic(request, now)
+        if self._superseded(request["payload"]["evidence"]):
+            raise ContractError("evidence_superseded")
+        if any(self.store.is_revoked(digest) for digest in request["payload"]["evidence"]):
+            raise ContractError("revoked")
+        return prepare_packet(
+            request, evidence=evidence, tests=tests or {}, assumptions=assumptions, maps=self.maps, now=now,
+        )
+
     def resolve(self, statement: Any, now: str) -> Record:
         """Close a dissent. The owner must be independent of the authors, and adds no approval."""
         owner, _, payload = self.statements.open(statement, RESOLUTION, now)
@@ -170,7 +185,7 @@ class Register:
         ):
             raise ContractError("unknown_dissent")
         request = self._current(dissent["payload"]["review"]["id"])
-        if owner.controller in self.authority.store.controllers(request["payload"]["authors"]):
+        if self._related(owner.id, request["payload"]["authors"]):
             raise ContractError("reviewer_not_independent")
         return self.statements.keep(statement)
 
@@ -187,8 +202,11 @@ class Register:
         except ContractError as error:
             reasons.add(f"request_{error.code}")
 
-        approvals: dict[str, list[Record]] = {domain: [] for domain in body["domains"]}
-        dissents: dict[str, list[Record]] = {domain: [] for domain in body["domains"]}
+        wanted = self._wanted(body)
+        if wanted.keys() - set(body["domains"]):
+            reasons.add("request_domain_missing")
+        approvals: dict[str, list[Record]] = {domain: [] for domain in wanted}
+        dissents: dict[str, list[Record]] = {domain: [] for domain in wanted}
         limits: list[str] = []
         maintainer: set[str] = set()
         assistance = 0
@@ -196,7 +214,6 @@ class Register:
         if superseded:
             reasons.add("evidence_superseded")
         parties = self.authority.store.controllers(body["authors"])
-        wanted = self._wanted(body)
         resolved = self._resolved(now)
         for record in self._decisions(review, now):
             payload, outcome = record["payload"], record["envelope"]["decision"]["outcome"]
@@ -435,9 +452,9 @@ class Register:
             raise ContractError("path_not_requested")
         if not all(_covers(appointment["scopes"], body["repository"], path) for path in read):
             raise ContractError("outside_appointment")
-        if reviewer.controller in self.authority.store.controllers(body["authors"]):
+        if self._related(reviewer.id, body["authors"]):
             raise ContractError("self_review")
-        if reviewer.controller in self.authority.store.controllers([request["envelope"]["actor"]["id"]]):
+        if self._related(reviewer.id, [request["envelope"]["actor"]["id"]]):
             # Whoever picks the paths and the evidence must not also judge them.
             raise ContractError("reviewer_is_coordinator")
         if payload["conflicts"]:
@@ -457,26 +474,36 @@ class Register:
         if now >= self.authority.principal(reviewer).expires_at:
             raise ContractError("appointment_expired")
         try:
-            self.statements.authentic(record, now)
+            owner = self.statements.authentic(record, now)
         except ContractError:
             raise ContractError("appointment_unsupported") from None
         if payload["capacity"] == "independent" and "scopes" not in payload:
             raise ContractError("scope_not_stated")
+        if payload["capacity"] == "independent" and self._related(owner.id, [reviewer]):
+            raise ContractError("appointment_unsupported")
         return payload
+
+    def _related(self, principal: str, others: Iterable[str]) -> bool:
+        controllers = self.store.controllers
+        return bool(controllers([principal]) & controllers(others))
 
     def _conflicted(self, reviewer: Principal, authors: list[str], now: str) -> bool:
         parties = self.authority.store.controllers(authors)
+        reviewers = self.store.controllers([reviewer.id])
         heads = {}
         for item in self.records.history(CONFLICT):
             if item["payload"]["status"] == "withdrawn":
                 try:
-                    self.statements.authentic(item, now)
+                    owner = self.statements.authentic(item, now)
                 except ContractError:
                     continue  # Someone since revoked cannot have lifted a conflict.
+                body = item["payload"]
+                if self._related(owner.id, [body["reviewer"], body["against"]]):
+                    continue
             heads[item["envelope"]["subject"]["id"]] = item["payload"]
         return any(
             item["status"] == "active"
-            and reviewer.controller in self.authority.store.controllers([item["reviewer"]])
+            and reviewers & self.store.controllers([item["reviewer"]])
             and parties & self.authority.store.controllers([item["against"]])
             for item in heads.values()
         )
@@ -485,10 +512,16 @@ class Register:
         found = set()
         for item in self.records.history(RESOLUTION):
             try:
-                self.statements.authentic(item, now)
+                owner = self.statements.authentic(item, now)
             except ContractError:
                 continue
-            found.add(item["payload"]["dissent"])
+            digest = item["payload"]["dissent"]
+            dissent = self.records.get(digest)
+            if dissent is None or dissent["envelope"]["kind"] != DECISION:
+                continue
+            request = self.records.head(REQUEST, dissent["payload"]["review"]["id"])
+            if request is not None and not self._related(owner.id, request["payload"]["authors"]):
+                found.add(digest)
         return found
 
     def _limit(self, record: Record) -> str:

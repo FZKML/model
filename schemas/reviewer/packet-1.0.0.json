@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/reviewer/packet-1.0.0.json",
+  "title": "Review preparation packet, version 1.0.0",
+  "description": "Exact review scope, supplied evidence, and producer test observations for an independent reviewer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request",
+    "repository",
+    "base_commit",
+    "head_commit",
+    "diff_digest",
+    "paths",
+    "required_domains",
+    "specialties",
+    "evidence",
+    "missing_evidence",
+    "assumptions",
+    "tests",
+    "independent_acceptance",
+    "authority"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "request": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "repository": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "head_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "diff_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "paths": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      }
+    },
+    "required_domains": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "specialties": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 64,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "missing_evidence": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 128,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "tests": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "receipt",
+          "status",
+          "checks"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "MISSING",
+              "WRONG_KIND",
+              "REVISION_MISMATCH",
+              "DIRTY_TREE",
+              "RECORDED"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expected_exit",
+                "observed_exit",
+                "tests_run",
+                "tests_skipped",
+                "output_digest"
+              ],
+              "properties": {
+                "expected_exit": {
+                  "type": "integer"
+                },
+                "observed_exit": {
+                  "type": "integer"
+                },
+                "tests_run": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "tests_skipped": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                },
+                "output_digest": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "authority": {
+      "const": "NONE"
+    }
+  }
+}

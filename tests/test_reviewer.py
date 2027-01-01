@@ -30,6 +30,13 @@ class Case(ContractTest):
 
 
 class Appointments(Case):
+    def test_a_past_affiliation_with_the_appointer_invalidates_an_appointment(self) -> None:
+        self.register.appoint(self.world.appointment("reviewer"), T0)
+        controller = self.world.authority.principal(IDS["owner"]).controller
+        self.world.store.remember_controller(IDS["reviewer"], controller)
+        self.assertFalse(self.register.qualified(IDS["reviewer"], "governance", T1))
+        self.refused("self_appointment", self.register.appoint, self.world.appointment("reviewer"), T1)
+
     def test_nobody_qualifies_by_default(self) -> None:
         self.register.request(self.world.request(), T0)
         self.judged("NO_DECISION", "domain_uncovered")
@@ -123,6 +130,19 @@ class Appointments(Case):
 
 
 class Approval(Case):
+    def test_a_reviewers_past_affiliation_with_an_author_voids_an_approval(self) -> None:
+        self.register.decide(self.world.decision(), T1)
+        self.judged("PASS")
+        author = self.world.authority.principal(IDS["agent"])
+        self.world.store.remember_controller(IDS["reviewer"], author.controller)
+        self.judged("NO_DECISION", "self_review")
+        self.refused("self_review", self.register.decide, self.world.decision(), T1)
+
+    def test_a_reviewers_past_affiliation_with_the_coordinator_blocks_approval(self) -> None:
+        coordinator = self.world.authority.principal(IDS["coordinator"])
+        self.world.store.remember_controller(IDS["reviewer"], coordinator.controller)
+        self.refused("reviewer_is_coordinator", self.register.decide, self.world.decision(), T1)
+
     def setUp(self) -> None:
         super().setUp()
         self.world.ready()
@@ -284,6 +304,15 @@ class Conflicts(Case):
         self.register.decide(self.world.decision(), T1)
         self.judged("PASS")
 
+    def test_a_conflict_lift_is_reopened_when_its_owners_affiliation_is_found(self) -> None:
+        self.register.report_conflict(self.world.conflict("reviewer", "agent"), T0)
+        self.register.report_conflict(self.world.conflict("reviewer", "agent", by="deputy", status="withdrawn"), T0)
+        self.register.decide(self.world.decision(), T1)
+        self.judged("PASS")
+        author = self.world.authority.principal(IDS["agent"])
+        self.world.store.remember_controller(IDS["deputy"], author.controller)
+        self.judged("NO_DECISION", "conflict_undisclosed")
+
     def test_a_conflict_must_name_enrolled_people(self) -> None:
         record = copy(self.world.conflict("reviewer", "agent")["record"])
         record["payload"]["against"] = "worker:stranger"
@@ -420,6 +449,17 @@ class Dissent(Case):
         self.judged("NO_DECISION", "dissent_resolved", "domain_uncovered")
         self.register.decide(self.world.decision(), T1)
         self.judged("PASS")
+
+    def test_a_resolution_is_reopened_when_its_owners_affiliation_is_found(self) -> None:
+        dissent = self.register.decide(self.world.decision("rights_expert", outcome="FAIL"), T1)
+        payload = {"dissent": dissent["envelope"]["digest"], "rationale": digest("a")}
+        self.register.resolve(self.world.tell(
+            "owner", "reviewer.resolution", "policy_owner", "synthetic:resolution:1", payload), T1)
+        self.register.decide(self.world.decision(), T1)
+        self.judged("PASS")
+        author = self.world.authority.principal(IDS["agent"])
+        self.world.store.remember_controller(IDS["owner"], author.controller)
+        self.judged("NO_DECISION", "contested")
 
     def test_a_revoked_change_of_mind_brings_the_dissent_back(self) -> None:
         for who in ("decision", "person"):
@@ -632,6 +672,15 @@ class Superseded(Case):
 
 
 class Requests(Case):
+    def test_a_new_path_domain_requires_a_new_request(self) -> None:
+        self.world.ready()
+        self.register.decide(self.world.decision(), T1)
+        self.judged("PASS")
+        self.register.maps = {REPOSITORY: {**REPOSITORIES[REPOSITORY], "src/verifier/": ["governance", "privacy"]}}
+        payload = self.judged("NO_DECISION", "request_domain_missing", "domain_uncovered")
+        self.assertEqual({row["domain"]: row["status"] for row in payload["domains"]},
+                         {"governance": "APPROVED", "privacy": "UNCOVERED"})
+
     def test_paths_decide_the_domains(self) -> None:
         self.assertEqual(required_domains(REPOSITORY, ["src/intake/x.py", "docs/x.md"]), {"governance", "rights", "software"})
         self.refused("domain_missing", self.register.request, self.world.request(domains=["privacy"]), T0)
