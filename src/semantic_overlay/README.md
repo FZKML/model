@@ -26,7 +26,7 @@ toolchain and target it means. A difference in any of them refuses the metadata 
 | `lockfile_mismatch`, `selection_mismatch`, `toolchain_mismatch`, `target_mismatch` | Another build |
 | `lockfile_selection_required` | The tree has several lockfiles and the caller supplied no exact path and blob |
 | `incomplete_metadata` | A tool is missing, stopped or failed. Half a list looks like a whole one |
-| `source_mismatch` | A place in a file that this commit does not have |
+| `source_mismatch` | An invalid blob or span, or a reference place outside the item reporting it |
 | `generated_without_origin` | A generated item that names no cause |
 | `foreign_package`, `duplicate_package`, `duplicate_item` | A record speaks for a package that is not its own, or twice |
 | `dependency_conflict` | A crate, version or source that the lock file does not name |
@@ -45,7 +45,8 @@ still join with index-level blob and symbol checks. Their `source_spans_verified
 - **A generated item** gets the key `…#generated:NAME`. Its citation is the macro call, derive or script
   line that caused it, with `generated` saying so. It never claims lines of its own.
 - **A use** becomes `resolved` or stays `ambiguous`, such as a method on a trait object. A call to an
-  implementation also reaches the trait's declaration.
+  implementation also reaches the trait's declaration. When a use carries a source location, it must
+  be in the originating item's file and, for joined items, within its definition or generated cause.
 - **A guess by name is dropped** only if the compiler listed every use in that item, resolved all that
   could be meant, and named another target. Otherwise it stays. `refuted` lists what was dropped.
 - **An alternative the static index could not decide** is `active` if it was compiled, and `inactive` if it
