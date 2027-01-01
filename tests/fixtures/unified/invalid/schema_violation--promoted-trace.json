@@ -1,0 +1,100 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:unified-routing",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "input_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "synthetic_trace"
+      ]
+    },
+    "digest": "sha256:9c53ff85aeb6f0e86b943d655ca04dbbdeaee8a325c524dc5507ba5b663a8db1",
+    "inputs": [
+      {
+        "digest": "sha256:f60170536e5dbbc07b793b15b845eee60b38a630ea3500b678e27ac39ceadf9d",
+        "id": "routing:unified:mixed-00",
+        "revision": "1",
+        "role": "plan"
+      },
+      {
+        "digest": "sha256:db2154b9b2d1a308d78e0168b68bc6dceea492333149e38a5e7fe310bf39ae88",
+        "id": "inference:receipt:1",
+        "revision": "1",
+        "role": "receipt"
+      }
+    ],
+    "kind": "routing.unified_trace",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:29a9c607c045e9b6a4873190b5208c793195e7db1e41c3c8d80445ee60005097",
+      "id": "routing:unified:mixed-00"
+    }
+  },
+  "payload": {
+    "arm": "one_checkpoint",
+    "eligible_for_promotion": true,
+    "independent_acceptance": "NOT_OBTAINED",
+    "plan": "sha256:f60170536e5dbbc07b793b15b845eee60b38a630ea3500b678e27ac39ceadf9d",
+    "schema_version": "1.0.0",
+    "stages": [
+      {
+        "evidence": [
+          "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525"
+        ],
+        "id": "left",
+        "reason": "observed",
+        "receipt": null,
+        "result": "sha256:4fc1c012a4d493b3e1d1d971575eb1e52e05ec6b27a870a296d2a04bf48b7a41",
+        "state": "completed",
+        "usage": null
+      },
+      {
+        "evidence": [
+          "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+        ],
+        "id": "right",
+        "reason": "observed",
+        "receipt": null,
+        "result": "sha256:47453ad6aaa7200b664f82b058883d08f33e8e054293f49cd38574b73dd69f19",
+        "state": "completed",
+        "usage": null
+      },
+      {
+        "evidence": [
+          "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525",
+          "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+        ],
+        "id": "combine",
+        "reason": "observed",
+        "receipt": "sha256:db2154b9b2d1a308d78e0168b68bc6dceea492333149e38a5e7fe310bf39ae88",
+        "result": "sha256:b1c83389da7c48c4ce4b4e590a92efc655ade8d88927600303144184f9f1ddbc",
+        "state": "completed",
+        "usage": {
+          "cost_microunits": 0,
+          "input_tokens": 5,
+          "output_tokens": 4
+        }
+      },
+      {
+        "evidence": [],
+        "id": "review",
+        "reason": "ready",
+        "receipt": null,
+        "result": null,
+        "state": "ready",
+        "usage": null
+      }
+    ],
+    "state": "partial",
+    "synthetic": true
+  }
+}
