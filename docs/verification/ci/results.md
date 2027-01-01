@@ -1,6 +1,6 @@
 # Results for the CI collector (#27)
 
-The matrices use the collector and test adapter at commit `3b6f3ee`, 2027-01-01. The adapter supplies the artifact's
+The matrices use the collector and test adapter at commit `e9d0771`, 2027-01-01. The adapter supplies the artifact's
 explicit attempt in the synthetic rerun case.
 
 **The collector: 6 controls passed, 0 failed, 6 not assessed. Outcome `NO_DECISION`.** The six open ones have code
@@ -23,8 +23,8 @@ that passes, but it is switched off and the collector does not use it. **They st
 
 | Sealed matrix | Subject | Adapter |
 |---|---|---|
-| [`matrix-3b6f3ee.json`](matrix-3b6f3ee.json) | The collector | `tests/ci_controls/collector.py` |
-| [`evidence-3b6f3ee.json`](evidence-3b6f3ee.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
+| [`matrix-e9d0771.json`](matrix-e9d0771.json) | The collector | `tests/ci_controls/collector.py` |
+| [`evidence-e9d0771.json`](evidence-e9d0771.json) | `ci_collector.evidence`, which nothing calls | `tests/ci_controls/evidence.py` |
 
 **Why the six stay open.** The owner decided on 2026-12-25 that c02, c04, c05, c09, c10 and c11 stay open until a
 component downloads artifacts or logs, and that this component must pass them. No component does. Functions that pass
@@ -35,7 +35,8 @@ alone say nothing about whether a later caller uses them, or uses them correctly
 The current c08 case keeps the repository, workflow, run, attempt, job, and expected digest fixed and changes only the
 artifact's recorded source commit. The collector refused the attribution. The reference double that ignores the
 artifact's source commit fails this case. The three c06 cases also replayed, including abrupt interruption at every
-observed durable boundary followed by recovery.
+observed durable boundary followed by recovery. A shortened interruption budget now fails c06 when the run
+never reaches the uninterrupted boundary.
 
 Since `39bb59d5` no control changed its status. The collector did change: it now also refuses metadata that mixes runs,
 commits or workflows (#26), and the shared ledger finds records through an index (#164). Therefore all cases ran again.
@@ -68,15 +69,15 @@ The first run, on commit `d47faa4c80c8a9b9c2423f0083cd56664dc06caa`, showed two 
 Replay with the tested collector and the same control suite. The output must match the corresponding sealed matrix byte for byte.
 
 ```bash
-git diff --exit-code 3b6f3ee -- src tests/ci_controls
+git diff --exit-code e9d0771 -- src tests/ci_controls
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model 3b6f3ee161af3c625ac5d69227da1001d361c53e 2027-01-01T00:57:17Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.collector github.com/fzkml/model e9d07713160549566d6b96bff08c27558f0d59fd 2027-01-01T01:04:56Z
 ```
 
 ```bash
-PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model 3b6f3ee161af3c625ac5d69227da1001d361c53e 2027-01-01T00:57:17Z
+PYTHONPATH=src:.:tests python3 -m ci_controls.evidence github.com/fzkml/model e9d07713160549566d6b96bff08c27558f0d59fd 2027-01-01T01:04:56Z
 ```
 
 The first takes about a minute. `tests/test_ci_controls.py` runs all cases but c06 again at every check, and fails if the code no
