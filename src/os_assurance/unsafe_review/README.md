@@ -26,6 +26,10 @@ A site is covered once every question it raises was in the scope of a review tha
 (`review_scope_partial`). Reviews in format 1.0.0 say neither, so they no longer count (`scope_not_named`).
 A rejection counts in either format.
 
+The context must agree with the inventory on repository, commit, tree and
+target. A scoped approval of a context with unresolved build inputs remains
+incomplete. An otherwise current rejection remains evidence against the change.
+
 `Appointed` takes identity and eligibility from the register of #6: a signed statement, a current
 appointment for `rust_unsafe`, no conflict, and another controller than every author.
 
@@ -51,6 +55,14 @@ too little: a new comment in the same package is enough.
 Each site carries prompts from its text: `aliasing`, `initialization`, `lifetime`, `alignment`,
 `ordering`, `concurrency`, `interrupts`, `dma`, `caller`, `panic`, `abi`. They are questions, not
 findings. An absent prompt does not mean the question is settled.
+
+| Rust topic | What the review should bind to the exact change |
+|---|---|
+| Ownership, lifetimes and aliasing | Owners of allocations and borrows, their validity intervals, initialization and alignment at each boundary |
+| Unsafe blocks and implementations | The preconditions each caller must establish and the implementation's object, layout and cleanup invariants |
+| FFI and assembly | Calling convention, layouts, unwind or abort behavior, register and memory assumptions in the selected build |
+| `no_std` | Target, resolved features, `core` and `alloc` requirements, allocator and panic handling |
+| Concurrency and interrupts | Synchronization and ordering guarantees, the interrupt context, and state on teardown or fault |
 
 ## OS at `44a322f956139b5df3884e0f11c539305d2ccea2`
 

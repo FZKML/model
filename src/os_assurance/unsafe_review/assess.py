@@ -121,7 +121,10 @@ def belongs(context: Record, index: Record) -> None:
     verify(context)
     if context["envelope"]["kind"] != "unsafe.context":
         raise ContractError("unknown_kind")
-    if context["payload"]["inventory"] != index["envelope"]["digest"]:
+    build, inventory = context["payload"], index["payload"]
+    if (build["inventory"] != index["envelope"]["digest"]
+            or any(build[field] != inventory[field] for field in ("repository", "commit", "tree"))
+            or build["build"]["triple"] != inventory["target"]["triple"]):
         raise ContractError("context_mismatch")
 
 
@@ -148,7 +151,7 @@ def change(base: Record, head: Record) -> dict[str, Any]:
 
 def _review(
     review: Record, diff: Mapping[str, Any], reviewers: Reviewers, maintainers: frozenset[str],
-    authors: frozenset[str], context: str | None,
+    authors: frozenset[str], context: Record | None,
 ) -> tuple[bool, set[str]]:
     body = review["payload"]
     reasons = set()
@@ -179,8 +182,10 @@ def _review(
         # A review from before contexts (1.0.0) does not say what was built, or what it looked at.
         if "context" not in body:
             reasons.add("scope_not_named")
-        elif context is None or body["context"] != context:
+        elif context is None or body["context"] != context["envelope"]["digest"]:
             reasons.add("wrong_configuration")
+        elif context["payload"]["unresolved"] and body["verdict"] == "APPROVE":
+            reasons.add("context_incomplete")
     else:
         # A platform approval can come from an agent that uses the maintainer's account.
         if body["identity"] != "ssh_signature":
@@ -234,8 +239,7 @@ def assess(
             raise ContractError("unknown_kind")
         used.append(review)
         body = review["payload"]
-        counted, why = _review(review, diff, known, listed, wrote,
-                               context and context["envelope"]["digest"])
+        counted, why = _review(review, diff, known, listed, wrote, context)
         if counted and body["role"] == "independent":
             for site in body["sites"]:
                 settled.setdefault(site, set()).update(body["scope"]["obligations"])
@@ -260,6 +264,8 @@ def assess(
     reasons = set()
     if not complete:
         reasons.add("inventory_incomplete")
+    if context is not None and context["payload"]["unresolved"]:
+        reasons.add("context_incomplete")
     if not sites:
         reasons.add("no_unsafe_change")
     elif not facts["independent_review"]:
