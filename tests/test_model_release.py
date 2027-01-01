@@ -7,7 +7,7 @@ import sys
 import unittest
 
 from fzkml_common import ContractError, verify
-from model_release import package, rehearse
+from readiness.release import package, rehearse
 from model_manifest import build_digest
 from support import reseal
 

@@ -15,7 +15,7 @@ offline.install()
 
 from fzkml_common import ContractError, canonical, load, loads, seal, sha256
 from model_manifest import weights_digest
-from model_release import observe, package, protocol, rehearse
+from readiness.release import observe, package, protocol, rehearse
 
 START = "2030-01-01T00:00:00Z"
 PREVIOUS = "2030-01-02T00:00:00Z"
