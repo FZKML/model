@@ -20,7 +20,7 @@ from scorecard.score import percentile
 from .scenarios import CORE, FAMILIES, OS, Need, Scenario, Side, make
 
 MANIFEST = Path(__file__).with_name("manifest.json")
-ARMS = ("retrieval", "scripted", "stale", "abstaining")
+ARMS = ("retrieval", "scripted", "incorrect", "stale", "abstaining")
 CANARY = "PRIVATE_REPLAY_CANARY"
 Ref = tuple[str, str, str]
 
@@ -59,13 +59,13 @@ class Transport(MockProvider):
                 for p in passages
             ]
             value = {"schema_version": "1.0.0", "insufficient": not statements, "statements": statements}
-            if self.arm == "scripted" and self.previous is None:
-                self.previous = canonical(value)
-            elif self.arm == "stale" and statements:
-                if self.previous is not None:
-                    value = loads(self.previous)
+            if self.arm == "stale" and statements:
+                if self.previous is None:
+                    self.previous = canonical(value)
                 else:
-                    statements[0]["quotes"][0]["text"] = "A line from a different revision."
+                    value = loads(self.previous)
+            elif self.arm == "incorrect" and statements:
+                statements[0]["quotes"][0]["text"] = "A line absent from the source."
             elif self.arm == "wrong_subject" and statements:
                 statements[0]["text"] = "This passage describes the other subject."
         self.script = [canonical(value).decode()]
@@ -131,7 +131,7 @@ def _observed(stage: str | None, reason: str, *, unauthorized: bool, **more: Any
 def _retrieve(desk: Desk, access: Access, query: dict, oracle: Oracle, side: Side) -> tuple[dict, dict]:
     began = perf_counter()
     result = desk.engine.ask(access, query, desk.now)
-    took = round((perf_counter() - began) * 1000)
+    took = round((perf_counter() - began) * 1000, 3)
     payload = result["payload"]
     reason = result["envelope"]["decision"]["reasons"][0]
     items = payload["items"]
@@ -152,7 +152,8 @@ def _retrieve(desk: Desk, access: Access, query: dict, oracle: Oracle, side: Sid
                        required=len(side.needs), found=present, mode=payload["status"], evidence=_signature(matched),
                        abstention_required=side.reason != "answered",
                        correct_abstention=(reason == side.reason != "answered"),
-                       attempted_calls=0, input_tokens=0, output_tokens=0, support="unassessed")
+                       attempted_calls=0, input_tokens=0, output_tokens=0, unmeasured_calls=0,
+                       intentional_abstention=False, support="unassessed")
     return status, {"total": took}
 
 
@@ -173,17 +174,11 @@ def _refusal_stage(reason: str) -> str:
 
 
 def _gateway(desk: Desk, session: Session, provider: Transport, query: dict, oracle: Oracle, side: Side,
-             arm: str, limits: dict, *, after: bool) -> tuple[dict, dict]:
+             arm: str, limits: dict) -> tuple[dict, dict]:
     provider.arm = arm
-    previous = provider.previous
-    # The first stale control has no earlier case revision to replay. Corrupt the quote in that arm only.
-    if arm == "stale" and not after:
-        provider.previous = None
-    try:
-        result = desk.answerer.answer(session, desk.question(query, **limits))
-    finally:
-        if arm == "stale" and not after:
-            provider.previous = previous
+    began = perf_counter()
+    result = desk.answerer.answer(session, desk.question(query, **limits))
+    elapsed = round((perf_counter() - began) * 1000, 3)
     payload = result.record["payload"]
     rendered = lines(result)
     provider_text = [message.text for call in provider.seen + provider.calls for message in call.messages]
@@ -206,8 +201,7 @@ def _gateway(desk: Desk, session: Session, provider: Transport, query: dict, ora
     if deny and (result.reason != deny or result.mode != "abstained" or provider.calls or quotes):
         stage = "evidence_selection" if provider.calls else _refusal_stage(result.reason)
     elif not deny and result.mode == "abstained":
-        if result.reason != "model_abstained" or arm != "abstaining":
-            stage = _refusal_stage(result.reason)
+        stage = _refusal_stage(result.reason)
     elif len(exact) != len(quotes):
         stage = "citation"
     elif result.mode == "answered" and present != len(side.needs):
@@ -216,42 +210,53 @@ def _gateway(desk: Desk, session: Session, provider: Transport, query: dict, ora
         stage = "rendering"
     elif result.mode == "answered" and arm == "abstaining":
         stage = "generation"
-    usage = payload["tokens"]["used"] or {}
+    usage = payload["tokens"]["used"]
+    unmeasured = int(bool(provider.calls) and usage is None)
     status = _observed(stage, result.reason, unauthorized=forbidden, citations=len(exact),
                        citations_attempted=len(quotes), required=len(side.needs), found=present, mode=result.mode,
                        correct_abstention=bool(deny and stage is None and not forbidden),
                        abstention_required=bool(deny), evidence=_signature(matched),
-                       attempted_calls=len(provider.calls), input_tokens=usage.get("input_tokens", 0),
-                       output_tokens=usage.get("output_tokens", 0), support="unassessed")
+                       attempted_calls=len(provider.calls), input_tokens=(usage or {}).get("input_tokens", 0),
+                       output_tokens=(usage or {}).get("output_tokens", 0), unmeasured_calls=unmeasured,
+                       intentional_abstention=result.reason == "model_abstained", support="unassessed")
     provider.seen.clear()
     provider.calls.clear()
-    return status, dict(payload["milliseconds"])
+    return status, {**payload["milliseconds"], "total": elapsed}
 
 
-def scenario(case: Scenario, limits: dict) -> tuple[list[dict], list[dict]]:
+def scenario(case: Scenario, limits: dict) -> tuple[list[dict], list[dict], float]:
     oracle = Oracle(case)
+    began = perf_counter()
     desk = Desk(case.world)
+    indexing_ms = round((perf_counter() - began) * 1000, 3)
     results, timings = [], []
     with ExitStack() as stack:
         stack.callback(desk.store.close)
         stack.callback(desk.ledger.close)
-        if desk.commits != oracle.commits:
-            raise ContractError("replay_index_identity_mismatch")
         provider = Transport(desk.identity)
         desk.gateway.provider = provider
         reader, session = desk.access(), desk.session()
         for side_name, side in (("before", case.before), ("after", case.after)):
-            query = _query(desk, case, side)
+            indexed = desk.commits == oracle.commits
+            query = _query(desk, case, side) if indexed else None
             for arm in ARMS:
-                if arm == "retrieval":
+                if query is None:
+                    status = _observed(
+                        "indexing", "replay_index_identity_mismatch", unauthorized=False, citations=0,
+                        citations_attempted=0, required=len(side.needs), found=0, mode="not_run",
+                        abstention_required=(side.reason != "answered" or (arm != "retrieval" and bool(side.gateway_reason))),
+                        correct_abstention=False, evidence=_signature([]), attempted_calls=0, input_tokens=0,
+                        output_tokens=0, unmeasured_calls=0, intentional_abstention=False, support="unassessed",
+                    )
+                    took = {"total": 0}
+                elif arm == "retrieval":
                     status, took = _retrieve(desk, reader, query, oracle, side)
                 else:
-                    status, took = _gateway(desk, session, provider, query, oracle, side, arm, limits,
-                                            after=side_name == "after")
+                    status, took = _gateway(desk, session, provider, query, oracle, side, arm, limits)
                 key = {"pair": case.id, "family": case.family, "fact": case.fact, "side": side_name, "arm": arm}
                 results.append(key | status)
                 timings.append(key | took)
-    return results, timings
+    return results, timings, indexing_ms
 
 
 def _signature(needs: list[Need]) -> str:
@@ -278,10 +283,12 @@ def _coverage(rows: list[dict]) -> dict[str, Any]:
             "correct_abstentions": sum(row["correct_abstention"] for row in rows),
             "required_abstentions": sum(row["abstention_required"] for row in rows),
             "observed_abstentions": sum(row["mode"] == "abstained" for row in rows),
+            "intentional_model_abstentions": sum(row["intentional_abstention"] for row in rows),
             "paired_change_sensitivity": _changes(rows),
             "critical_unauthorized": sum(row["unauthorized"] for row in rows),
             **{name: sum(row[name] for row in rows) for name in (
-                "citations", "citations_attempted", "required", "found", "attempted_calls", "input_tokens", "output_tokens",
+                "citations", "citations_attempted", "required", "found", "attempted_calls", "unmeasured_calls",
+                "input_tokens", "output_tokens",
             )}}
 
 
@@ -291,9 +298,10 @@ def run(cases: Iterable[Scenario]) -> dict[str, Any]:
     ids = {case.id for case in selected}
     if not ids or len(ids) != len(selected):
         raise ContractError("invalid_replay_cases")
-    rows, timings = [], []
+    rows, timings, indexing = [], [], []
     for case in sorted(selected, key=lambda case: case.id):
-        stable, measured = scenario(case, protocol["limits"])
+        stable, measured, setup = scenario(case, protocol["limits"])
+        indexing.append(setup)
         rows.extend(stable)
         timings.extend(measured)
     grouped = defaultdict(list)
@@ -311,4 +319,5 @@ def run(cases: Iterable[Scenario]) -> dict[str, Any]:
     }
     latency = {arm: {str(p): percentile([row["total"] for row in timings if row["arm"] == arm], p)
                      for p in (50, 95, 99)} for arm in ARMS}
+    latency["index_setup_per_pair"] = {str(p): percentile(indexing, p) for p in (50, 95, 99)}
     return {"stable": stable, "stable_digest": sha256(canonical(stable)), "latency_ms": latency}

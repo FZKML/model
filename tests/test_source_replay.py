@@ -37,7 +37,14 @@ class SourceReplayTest(unittest.TestCase):
         self.assertEqual(stable["independent_inference_samples"], 0)
         self.assertTrue(all(not row["unauthorized"] for row in stable["rows"]))
         self.assertTrue(all(row["first_failure"] is None for row in stable["rows"] if row["arm"] == "retrieval"))
-        self.assertTrue(all(row["mode"] == "abstained" for row in stable["rows"] if row["arm"] == "stale"))
+        stale = {(row["family"], row["side"]): row for row in stable["rows"] if row["arm"] == "stale"}
+        self.assertTrue(all(stale[family, "before"]["mode"] == "answered" for family in stable["families"]))
+        for family in ("changed_tests", "citations", "rust_features"):
+            self.assertEqual(stale[family, "after"]["first_failure"], "citation")
+        wrong = [row for row in stable["rows"] if row["arm"] == "incorrect" and row["side"] == "before"]
+        self.assertEqual({row["first_failure"] for row in wrong}, {"citation"})
+        abstained = [row for row in stable["rows"] if row["arm"] == "abstaining" and row["side"] == "before"]
+        self.assertTrue(all(row["intentional_abstention"] and row["first_failure"] == "generation" for row in abstained))
         self.assertEqual(first["stable"]["families"]["citations"]["retrieval"]["paired_change_sensitivity"],
                          {"detected": 1, "pairs": 1})
         self.assertNotIn(b"PRIVATE_REPLAY_CANARY", canonical(stable))

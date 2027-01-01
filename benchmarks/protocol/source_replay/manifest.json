@@ -4,7 +4,7 @@
   "purpose": "practice",
   "pairs_per_family": 10,
   "families": ["changed_tests", "citations", "core_os_imports", "missing_evidence", "rust_features", "scoped_claims"],
-  "arms": ["retrieval", "scripted", "stale", "abstaining"],
+  "arms": ["retrieval", "scripted", "incorrect", "stale", "abstaining"],
   "limits": {"max_input_tokens": 3000, "max_output_tokens": 600},
   "smoke_pairs_per_family": 1
 }

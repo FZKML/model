@@ -14,16 +14,20 @@ builders pin the raw files and their commits. The oracle checks repository,
 commit, tree, path, blob, lines and required evidence using the authored inputs,
 independently of retrieval. The existing offline gateway runs with real synthetic
 rights, a broker lease and mock transport. Its scripted arm quotes the provided
-source passages. It receives no expected outcomes. The stale arm replays the
-older reply after the change and uses a deliberately wrong quote in the control.
-The abstaining arm returns an explicit refusal. All three use identical limits.
+source passages. It receives no expected outcomes. The stale arm answers the older question from its prompt and reuses that reply
+after the change. The incorrect arm supplies a quote absent from the source.
+The abstaining arm returns an explicit refusal. All four provider arms use
+identical limits.
 
 The stable report retains all questions, even failures and ungraded support.
 Retrieval-only results and quote checks are separate. A paired detection requires
 both sides to match the oracle and differ in evidence or refusal. Latency uses
-nearest-rank quantiles outside the stable digest. Input digests identify the
+nearest-rank quantiles outside the stable digest and reports index/fixture setup
+separately. Calls without recorded token usage stay visible in a separate count. Input digests identify the
 synthetic corpus and policy without carrying source text or prompts. The
 first-failure field describes an observed mismatch or an arm's rejection.
+An intentional model refusal on a question with enough evidence is counted as a
+generation failure and retained in the denominator.
 Unauthorized disclosure is counted separately and fails the command.
 
 The import control changes a Cargo revision pin, not actual Core or OS. With a
