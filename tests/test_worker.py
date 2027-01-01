@@ -8,6 +8,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from broker_support import AGENTS
 from fzkml_common import ContractError
@@ -111,6 +112,73 @@ class Settings(Worker):
 
 
 class Execution(Worker):
+    def test_uses_the_validated_input_snapshot(self) -> None:
+        files = {"source.txt": SOURCE}
+        job = self.world.job(files)
+        decision = self.world.decide(job)
+
+        def redeem(*args: Any, **kwargs: Any) -> Any:
+            grant = real_redeem(*args, **kwargs)
+            files["source.txt"] = b"unrelated synthetic bytes"
+            return grant
+
+        real_redeem = self.world.broker.redeem
+        real_script = self.backend.script
+        observed = []
+
+        def capture(workspace: Path, step: Callable[[], None]) -> None:
+            observed.append((workspace / "input" / "source.txt").read_bytes())
+            real_script(workspace, step)
+
+        self.backend.script = capture
+        with patch.object(self.world.broker, "redeem", side_effect=redeem):
+            outcome = self.world.go(job, inputs=files, decision=decision)
+        self.assertEqual(outcome.state, "SUCCEEDED")
+        self.assertEqual(observed, [SOURCE])
+        self.assertNotEqual(files["source.txt"], SOURCE)
+
+    def test_refuses_a_mutable_buffer_before_start(self) -> None:
+        self.refused("input_mismatch", self.world.go, self.world.job(), inputs={"source.txt": bytearray(SOURCE)})
+        self.assertEqual(self.backend.calls, [])
+
+    def test_modified_input_at_start_never_runs(self) -> None:
+        def start(settings: Any, workspace: Path) -> Any:
+            result = real_start(settings, workspace)
+            source = workspace / "input" / "source.txt"
+            source.chmod(0o644)
+            source.write_bytes(b"x" * len(SOURCE))
+            return result
+
+        real_start = self.backend.start
+        with patch.object(self.backend, "start", side_effect=start):
+            self.ends("REFUSED", "source_modified")
+        self.assertEqual(self.backend.calls, ["start", "destroy"])
+
+    def test_recorded_rust_and_python_checks(self) -> None:
+        commands = []
+        self.backend.meddle = lambda settings: commands.append(settings["command"])
+        scenarios = (
+            ("compilation", "build", "lib.rs", b"pub const VALUE: u8 = 1;\n"),
+            ("compilation", "format_check", "lib.rs", b"pub const VALUE: u8 = 1;\n"),
+            ("compilation", "lint", "module.py", b"VALUE = 1\n"),
+            ("testing", "test", "test_value.py", b"assert 1 == 1\n"),
+        )
+        for profile, command, filename, data in scenarios:
+            with self.subTest(profile=profile, command=command):
+                files = {filename: data}
+                outcome = self.world.go(self.world.job(files, profile=profile, command=command), inputs=files)
+                self.assertEqual((outcome.state, outcome.record["payload"]["profile"]), ("SUCCEEDED", profile))
+        self.assertEqual(self.backend.calls, ["start", "run", "destroy"] * len(scenarios))
+        self.assertEqual(commands, [command for _, command, _, _ in scenarios for _ in range(2)])
+
+    def test_build_approval_does_not_authorize_formatting(self) -> None:
+        build = self.world.job(profile="compilation")
+        decision = self.world.decide(build)
+        formatting = self.world.job(profile="compilation", command="format_check")
+        self.refused("resource_mismatch", self.world.go, formatting, decision=decision)
+        self.refused("unknown_profile", self.world.go, self.world.job(profile="testing", command="lint"))
+        self.assertEqual(self.backend.calls, [])
+
     def test_only_a_mock_is_accepted(self) -> None:
         for boundary in ("container", "microvm", "physical"):
             backend = MockBackend()

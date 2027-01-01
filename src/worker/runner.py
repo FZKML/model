@@ -137,6 +137,8 @@ class Runner:
         now = self.clock()
         approved = self.check_image(image, now)
         settings = plan(job, approved)
+        # Stage the same immutable bytes that were checked against the sealed job.
+        inputs = dict(inputs)
         self._check_inputs(job["payload"], inputs)
         wanted = job["payload"]
         grant = self.broker.redeem(
@@ -188,6 +190,8 @@ class Runner:
             verify_started(settings, observed)
             if observed["boundary"] != "mock":
                 raise ContractError("execution_disabled")
+            step()
+            self._check_unchanged(workspace, inputs)
             found |= {"boundary": observed["boundary"], "settings": settings_digest(observed)}
             run = self._write(run, "RUNNING", "worker_verified", found)
             ended = ask(self.backend.run, step)
@@ -288,7 +292,9 @@ class Runner:
     @staticmethod
     def _check_inputs(job: dict[str, Any], inputs: Mapping[str, bytes]) -> None:
         listed = {item["name"]: (item["digest"], item["size"]) for item in job["inputs"]}
-        if listed != {name: (sha256(data), len(data)) for name, data in inputs.items()}:
+        if any(type(data) is not bytes for data in inputs.values()) or listed != {
+            name: (sha256(data), len(data)) for name, data in inputs.items()
+        }:
             raise ContractError("input_mismatch")
 
     @staticmethod
