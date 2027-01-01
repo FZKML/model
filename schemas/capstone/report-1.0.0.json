@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/capstone/report-1.0.0.json",
+  "title": "Synthetic federated engineering capstone report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "objective",
+    "case",
+    "expected",
+    "observed",
+    "drafts",
+    "citations",
+    "plan",
+    "model",
+    "gates",
+    "arms",
+    "mock_calls",
+    "numeric",
+    "proposed_patch",
+    "release",
+    "authority",
+    "independent_acceptance",
+    "threat_model",
+    "limits",
+    "handoff"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "scope": {"const": "synthetic_only"},
+    "objective": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+    "case": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+    "expected": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+    "observed": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+    "drafts": {"type": "boolean"},
+    "citations": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2,
+      "items": {
+        "$ref": "../engineering_query/answer-1.0.0.json#/properties/items/items/properties/citation"
+      }
+    },
+    "plan": {"anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]},
+    "model": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "manifest",
+            "build",
+            "tokenizer",
+            "template",
+            "backend",
+            "served_name"
+          ],
+          "properties": {
+            "profile": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "digest"],
+              "properties": {
+                "id": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+                "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+              }
+            },
+            "manifest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "build": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "tokenizer": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "template": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "backend": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+            "served_name": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "gates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "state", "reason", "result", "records", "observation"],
+        "properties": {
+          "id": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+          "state": {"enum": ["observed", "refused", "unassessed"]},
+          "reason": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+          "result": {
+            "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]
+          },
+          "records": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {"$ref": "#/$defs/numeric"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["updates", "anomaly_flags"],
+                    "properties": {
+                      "updates": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "items": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+                      },
+                      "anomaly_flags": {"type": "integer", "minimum": 0, "maximum": 3}
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["gate"],
+                    "properties": {"gate": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}}
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["quotations"],
+                    "properties": {
+                      "quotations": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["source", "lines", "span", "quote"],
+                          "properties": {
+                            "source": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+                            "lines": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+                            "span": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+                            },
+                            "quote": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {"type": "null"}
+            ]
+          }
+        }
+      }
+    },
+    "arms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"deterministic": {"$ref": "#/$defs/arm"}, "mock": {"$ref": "#/$defs/arm"}}
+    },
+    "mock_calls": {"type": "integer", "minimum": 0, "maximum": 1},
+    "numeric": {"anyOf": [{"$ref": "#/$defs/numeric"}, {"type": "null"}]},
+    "proposed_patch": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base",
+            "tree",
+            "diff",
+            "proposal",
+            "path",
+            "implementation",
+            "tests",
+            "boundary"
+          ],
+          "properties": {
+            "base": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "tree": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "diff": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "proposal": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+            "path": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+            "implementation": {"$ref": "../common/defs-1.0.0.json#/$defs/text"},
+            "tests": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}
+            },
+            "boundary": {"const": "mock_worker"}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "release": {"const": "WITHHELD"},
+    "authority": {"const": "NONE"},
+    "independent_acceptance": {"const": "NOT_OBTAINED"},
+    "threat_model": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}
+    },
+    "handoff": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}
+    }
+  },
+  "$defs": {
+    "numeric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weights", "weighted_sum", "denominator", "rounded", "exact"],
+      "properties": {
+        "weights": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {"type": "integer", "minimum": 1, "maximum": 4}
+        },
+        "weighted_sum": {"type": "integer", "minimum": -960, "maximum": 960},
+        "denominator": {"type": "integer", "minimum": 3, "maximum": 12},
+        "rounded": {"type": "integer", "minimum": -80, "maximum": 80},
+        "exact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["numerator", "denominator"],
+          "properties": {
+            "numerator": {"type": "integer", "minimum": -960, "maximum": 960},
+            "denominator": {"type": "integer", "minimum": 1, "maximum": 12}
+          }
+        }
+      }
+    },
+    "arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trace", "state", "model_calls", "shared_gates"],
+      "properties": {
+        "trace": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+        "state": {"enum": ["abstained", "ready", "partial", "complete"]},
+        "model_calls": {"type": "integer", "minimum": 0, "maximum": 1},
+        "shared_gates": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 16,
+          "items": {"$ref": "../common/defs-1.0.0.json#/$defs/code"}
+        }
+      }
+    }
+  }
+}
