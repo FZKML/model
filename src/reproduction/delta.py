@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import combinations
 from typing import Any
 
 from fzkml_common import (
-    ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify,
+    ContractError, Record, canonical, loads, parse_time, payload_digest, reference, seal, sha256, validate, verify,
 )
 
 from .manifest import differences, missing
@@ -92,8 +92,33 @@ def _output(rule: Payload, left: Payload | None, right: Payload | None) -> str:
     return "different"
 
 
+def _artifact_problems(
+    outputs: Sequence[Payload], expected: Mapping[str, Any], run: str, artifacts: Mapping[tuple[str, str], bytes],
+) -> set[str]:
+    problems = set()
+    if {output["name"] for output in outputs} != expected.keys():
+        problems.add("output_inventory_mismatch")
+    for output in outputs:
+        content = artifacts.get((run, output["name"]))
+        if content is None:
+            problems.add("output_bytes_missing")
+            continue
+        if sha256(content) != output["digest"]:
+            problems.add("output_bytes_changed")
+            continue
+        if output["values"] is not None:
+            try:
+                # When a v1.1 experiment cites numeric values the retained bytes must encode those values.
+                if canonical(loads(content)) != canonical(output["values"]):
+                    problems.add("output_values_differ")
+            except ContractError:
+                problems.add("output_values_differ")
+    return problems
+
+
 def compare(
-    protocol: Payload, manifests: Sequence[Payload], runs: Sequence[Payload], *, at: str
+    protocol: Payload, manifests: Sequence[Payload], runs: Sequence[Payload], *, at: str,
+    artifacts: Mapping[tuple[str, str], bytes] | None = None,
 ) -> Payload:
     """The payload of an ``environment.delta``."""
     protocol_problems = check_protocol(protocol)
@@ -133,6 +158,8 @@ def compare(
                 for pin in (item["locked"], item["observed"]):
                     if pin and (item["name"], pin["version"], pin["digest"]) not in approved:
                         reasons.add("unapproved_dependency")
+            if manifest.get("experiment") and run["status"] == "completed":
+                reasons |= _artifact_problems(run["outputs"], expected, key, artifacts if artifacts is not None else {})
         if run["protocol"] != this:
             reasons.add("protocol_changed")
         if parse_time(run["started_at"]) <= fixed:
@@ -257,17 +284,20 @@ def seal_delta(
     *,
     actor: dict[str, str],
     created_at: str,
+    artifacts: Mapping[tuple[str, str], bytes] | None = None,
 ) -> Record:
     """FAIL on any disagreement, otherwise NO_DECISION. The producer is not the second operator's judge."""
     wanted = [(protocol, "protocol"), *((m, "manifest") for m in manifests), *((r, "run") for r in runs)]
     if any(verify(record)["envelope"]["kind"] != f"environment.{kind}" for record, kind in wanted):
         raise ContractError("wrong_kind")
     payload = compare(
-        protocol["payload"], [m["payload"] for m in manifests], [r["payload"] for r in runs], at=created_at
+        protocol["payload"], [m["payload"] for m in manifests], [r["payload"] for r in runs], at=created_at,
+        artifacts=artifacts,
     )
     findings = {item["question"]: item["status"] for item in payload["findings"]}
     failed = "disagrees" in findings.values() or any(
-        item["code"] == "expected_output_differs" for item in payload["problems"]
+        item["code"] in ("expected_output_differs", "output_bytes_changed", "output_values_differ")
+        for item in payload["problems"]
     )
     return seal(
         kind="environment.delta",
