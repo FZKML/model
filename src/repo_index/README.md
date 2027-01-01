@@ -29,6 +29,11 @@ attributes still need a compiler to confirm the build outcome. Context comes fro
 is unchanged. An index loaded from that document alone can still serve the original queries. A
 compiler overlay uses its own reference evidence API for joined relationships.
 
+`find NAME --relationships` adds direct incoming and outgoing edges for every matching symbol,
+with repository, commit, blob and line citations at both ends. The report retains ambiguous and
+name-only edges and their confidence. Static references include paths used in calls, signatures and
+other expressions. Use a compiler overlay when a question requires compiler evidence about a call.
+
 ## Keeping facts between runs
 
 Off unless you ask for it. Naming a file is what allows the storage:
