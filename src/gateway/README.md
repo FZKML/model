@@ -45,6 +45,7 @@ attempts and return to retrieval-only operation.
    highest cost allowed. Nothing is truncated. A request that does not fit has still used its decision.
 8. The provider answers once. Lease, model revocation and the time limit are checked at each step, and every
    0.2 seconds while it reports no step. That holds for counting too.
+   The stop grace also applies to a provider that keeps reporting progress after refusal.
 9. The reply is checked. The receipt and the end of the attempt are stored together, and only then is anything
    returned.
 
