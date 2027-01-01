@@ -53,6 +53,16 @@ class Every(ContractTest):
                 self.refused("wrong_run", read, name, run={**RUN, **change})
         self.refused("wrong_run", read, EV, run={**RUN, "head_sha": "c" * 40})
 
+    def test_repository_and_job_use_trusted_context_when_present(self) -> None:
+        name = "fzkml-os/ci-diagnostics"
+        run = {**RUN, "repository": {"full_name": "fzkml/FZKML-OS"}}
+        self.assertEqual(read(name, run=run, job="os-kernel")["payload"]["binding"], "EXACT")
+        self.refused("wrong_run", read, name, run=run, job="os-kernel-retry")
+        self.refused("wrong_run", read, name, run={**run, "repository": {"full_name": "example/synthetic"}})
+        self.refused("wrong_run", read, name, {**DIAGNOSTICS, "repository": "example/synthetic"}, run=run)
+        self.assertEqual(read("fzkml/ci-run-1.0.0", run=run, job="validate")["payload"]["binding"], "PARTIAL")
+        self.refused("malformed_output", read, name, run=None, job="os-kernel")
+
     def test_placeholders_are_missing_not_values(self) -> None:
         for body in ({**JOURNAL, "workflow_run": "local"}, {**JOURNAL, "workflow_run": "0"}, {**JOURNAL, "workflow_run": 101}):
             payload = read("fzkml/ci-run-1.0.0", body)["payload"]
