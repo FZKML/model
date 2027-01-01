@@ -303,8 +303,7 @@ class Broker:
             action["subject"] is None
         ):
             raise ContractError("subject_missing")
-        if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
-            raise ContractError("stale_base")
+        self._require_writable_base(scope)
         if action["ceiling"]["actions"] < 1:
             raise ContractError("budget_not_declared")
         used = self.store.db.execute(
@@ -340,8 +339,7 @@ class Broker:
             if self.store.is_revoked(stored["envelope"]["digest"]):
                 raise ContractError("revoked")
             scope = self.require_live(decision["lease"], now)
-            if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
-                raise ContractError("stale_base")
+            self._require_writable_base(scope)
             self.store.spend(stored["envelope"]["digest"])
             if tracked:
                 self.store.db.execute(
@@ -376,8 +374,13 @@ class Broker:
             if self.store.is_revoked(decision):
                 raise ContractError("revoked")
             scope = self.require_live(row["lease"], now)
+            self._require_writable_base(scope)
             self.store.db.execute("UPDATE task_running SET seen_at = ? WHERE decision = ?", (now, decision))
             return scope
+
+    def _require_writable_base(self, scope: dict[str, Any]) -> None:
+        if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
+            raise ContractError("stale_base")
 
     def unsettled(self, decision: str) -> bool:
         """True if a tracked executor took this decision and has not reported that it stopped."""

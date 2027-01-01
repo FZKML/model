@@ -29,6 +29,24 @@ class Execution(ContractTest):
 
 
 class Tracking(Execution):
+    def test_writer_stops_when_the_base_moves_and_drains_before_handover(self) -> None:
+        lease = self.world.lease(write=True)
+        decision = self.world.start(lease)
+        self.world.heads[REPOSITORY] = NEXT
+        self.refused("stale_base", self.broker.alive, decision, T1_90)
+        self.world.end(lease)
+        request = {"write": True, "base_sha": NEXT, "paths": ["src/broker"]}
+        self.assertEqual(self.world.acquire("second", **request).reason, "writer_draining")
+        self.settle(decision, outcome="failed", now=T1)
+        self.assertTrue(self.world.acquire("second", **request).allowed)
+
+    def test_reader_can_continue_on_its_pinned_commit(self) -> None:
+        lease = self.world.lease(**RUN)
+        receipt = self.world.act(lease, operation="run_worker", paths=[], subject=digest("d")).receipt
+        grant = self.broker.redeem(receipt, operation="run_worker", subject=digest("d"), now=T1, tracked=True)
+        self.world.heads[REPOSITORY] = NEXT
+        self.assertEqual(self.broker.alive(grant.decision, T1_90)["base_sha"], grant.lease["base_sha"])
+
     def test_a_silent_executor_loses_its_permission(self) -> None:
         lease = self.world.lease(write=True)
         decision = self.world.start(lease)
