@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/curriculum_screen-1.0.0.json",
+  "title": "Synthetic curriculum custody-screening rehearsal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "candidate",
+    "public",
+    "inventory",
+    "result",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "candidate": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "public": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "inventory": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "result": {
+      "enum": [
+        "clear",
+        "overlap",
+        "unknown"
+      ]
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

@@ -1,0 +1,520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/curriculum_card-1.0.0.json",
+  "title": "Synthetic curriculum dataset card",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "purpose",
+    "candidate",
+    "dataset",
+    "split",
+    "public",
+    "coverage",
+    "proposed_domain_weights",
+    "records",
+    "training_authorization",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "purpose": {
+      "const": "public_synthetic_practice"
+    },
+    "candidate": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "dataset": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "split": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "public": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "train",
+        "validation",
+        "test"
+      ],
+      "properties": {
+        "train": {
+          "$ref": "#/$defs/coverage"
+        },
+        "validation": {
+          "$ref": "#/$defs/coverage"
+        },
+        "test": {
+          "$ref": "#/$defs/coverage"
+        }
+      }
+    },
+    "proposed_domain_weights": {
+      "$ref": "#/$defs/domain_histogram"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "record",
+          "site",
+          "classification",
+          "checks",
+          "difficulty",
+          "language",
+          "retention",
+          "negative",
+          "disposition"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+          },
+          "record": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "site": {
+            "type": "string",
+            "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+          },
+          "classification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stage",
+              "topics",
+              "prerequisites",
+              "domain",
+              "task"
+            ],
+            "properties": {
+              "stage": {
+                "enum": [
+                  "foundations",
+                  "learning_systems",
+                  "security",
+                  "proof_systems",
+                  "federation",
+                  "mixed_engineering"
+                ]
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "minItems": 1,
+                "maxItems": 4,
+                "uniqueItems": true
+              },
+              "prerequisites": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "minItems": 0,
+                "maxItems": 24,
+                "uniqueItems": true
+              },
+              "domain": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              },
+              "task": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/code"
+              }
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "topic",
+                "checker",
+                "evidence",
+                "exercise"
+              ],
+              "properties": {
+                "topic": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/code"
+                },
+                "checker": {
+                  "enum": [
+                    "add_counts",
+                    "fits_capacity",
+                    "same_revision"
+                  ]
+                },
+                "evidence": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                },
+                "exercise": {
+                  "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "difficulty": {
+            "enum": [
+              "introductory",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "language": {
+            "enum": [
+              "english",
+              "python",
+              "rust",
+              "mathematics"
+            ]
+          },
+          "retention": {
+            "type": "boolean"
+          },
+          "negative": {
+            "type": "boolean"
+          },
+          "disposition": {
+            "enum": [
+              "reference_only",
+              "eligible_in_fixture",
+              "abstain_in_fixture"
+            ]
+          }
+        }
+      },
+      "minItems": 60,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "training_authorization": {
+      "const": "NOT_OBTAINED"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  },
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "mixed",
+        "general_retention",
+        "domains",
+        "stages",
+        "topics",
+        "difficulty",
+        "languages",
+        "negative",
+        "sites"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "mixed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "general_retention": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "domains": {
+          "$ref": "#/$defs/domain_histogram"
+        },
+        "stages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "federation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "foundations": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "learning_systems": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "mixed_engineering": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "proof_systems": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "security": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          }
+        },
+        "topics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "algorithms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "arithmetic_circuits": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "commitments": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "cryptography": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "data_structures": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "defensive_security": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "differential_privacy": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "distributed_systems": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "encryption": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "federated_learning": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "federated_optimization": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "key_management": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "machine_learning": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "mathematics": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "neural_networks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "numerical_methods": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "optimization": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "python": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "rust": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "secure_aggregation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "secure_programming": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "verifiable_computation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "zero_knowledge": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "zkml": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          }
+        },
+        "difficulty": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "advanced": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "intermediate": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "introductory": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          }
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "english": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "mathematics": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "python": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "rust": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          }
+        },
+        "negative": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      }
+    },
+    "domain_histogram": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ci_evidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "cited_engineering": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "federated_learning": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "os_assurance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "privacy_accounting": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "rust_no_std": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "zk_arithmetic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      }
+    }
+  }
+}
