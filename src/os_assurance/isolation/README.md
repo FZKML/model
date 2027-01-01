@@ -89,10 +89,29 @@ module yet, and nothing can be shown to hold (`specification_changed`). Violatio
 `kernel_tables_walked` on both firmware paths. The tests for the two implemented controls run in OS CI,
 but no record of them is kept in Git.
 
+## Source inventory at the newer OS pin
+
+The newer source tree contains process, scheduling, IPC and device authority
+paths beyond the earlier ADR snapshot. These paths locate code for a later
+review. The matrix still needs case-level observations for the selected kernel,
+device profile and recovery stimulus.
+
+| Area | Source paths |
+|---|---|
+| Virtual memory | `kernel/src/vm.rs`, `crates/fzkml-paging` |
+| Process lifecycle and scheduling | `kernel/src/process.rs`, `kernel/src/sched.rs`, `services/init` |
+| Capabilities and messaging | `kernel/src/caps.rs`, `kernel/src/ipc.rs`, `crates/fzkml-cap`, `crates/fzkml-ipc` |
+| Device authority and interrupt delivery | `kernel/src/devmap.rs`, `kernel/src/irq.rs`, `crates/fzkml-pci` |
+| Fault handling and recovery | `kernel/src/exceptions.rs`, `crates/fzkml-supervise` |
+
+[Pinned FZKML OS tree](https://github.com/FZKML/fzkml-os/tree/cf529ba4f9c3a0a245903584c3d9241c66344af0) · [OS IPC PR](https://github.com/FZKML/fzkml-os/pull/190)
+
 ## When an observation counts
 
 The machine record it came from (#34) must be supplied. Kernel, machine, environment and, for device
 controls, the device profile must match, and the kernel's banner must have been seen in that run.
+An observation must be dated between its machine record and the matrix assessment.
+Even a well-formed negative test or an explicitly unclean build cannot demonstrate a control.
 
 To show that a control **held**, also:
 

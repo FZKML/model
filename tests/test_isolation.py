@@ -5,7 +5,7 @@ from typing import Any
 
 from fzkml_common import Record, sha256
 from gen.isolation import KERNEL, LOG, RUNS, observe, old, specified, table
-from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered
+from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered, told
 from os_assurance.isolation import BOUNDARIES, CASES, CONTROLS, from_serial, matrix, specification
 from os_assurance.isolation.specification import cases_of, digest_of, section
 from support import NOW, ContractTest, digest, note
@@ -91,6 +91,22 @@ class Isolation(ContractTest):
             self.assertEqual(states(found)["mmio_window_enforced"], "UNKNOWN")
             self.assertIn(reason, reasons(found, "mmio_window_enforced"))
 
+    def test_negative_or_unclean_run_cannot_demonstrate_control(self) -> None:
+        for change, reason in (({"expected_failure": True}, "negative_test"), ({"source_clean": False}, "source_not_clean")):
+            run = seal(told(emulator(), **change))
+            item = observe("wx_exclusive", evidence=run["envelope"]["digest"])
+            found = table(observations=[item], runs=[run], acceptance=Accepts())
+            self.assertEqual(states(found)["wx_exclusive"], "UNKNOWN")
+            self.assertIn(reason, reasons(found, "wx_exclusive"))
+
+    def test_observation_must_be_between_its_run_and_assessment(self) -> None:
+        for observed, reason in (("2030-01-02T03:04:04Z", "observation_predates_run"),
+                                 ("2030-01-02T03:04:06Z", "observation_from_future")):
+            item = observe("wx_exclusive", created_at=observed)
+            found = table(observations=[item], acceptance=Accepts())
+            self.assertEqual(states(found)["wx_exclusive"], "UNKNOWN")
+            self.assertIn(reason, reasons(found, "wx_exclusive"))
+
     def test_the_run_must_match_the_observation(self) -> None:
         for body in (stub(), emulator(kernel=dict.fromkeys(("built", "image", "loader"), digest("9")))):
             run = seal(body)
@@ -124,6 +140,10 @@ class Isolation(ContractTest):
         self.refused("wrong_stimulus", observe, "driver_restart_clean", stimulus="none")
         self.refused("wrong_stimulus", observe, "power_cut_consistent", "physical", stimulus="emulator_stop")
         self.refused("device_profile_required", observe, "irq_not_lost", device_profile=None)
+        self.refused("device_profile_required", table,
+                     observations=[tampered(observe("irq_not_lost"), device_profile=None)], device_profile=None)
+        self.refused("wrong_check", table,
+                     observations=[tampered(observe("stray_dma_blocked_emulated"), environment="physical")])
         self.refused("wrong_check", table, observations=[tampered(observe("wx_exclusive"), check="positive")])
 
     def test_unknown_and_contradictory_input(self) -> None:
