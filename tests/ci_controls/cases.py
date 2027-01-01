@@ -299,19 +299,18 @@ def _replayed(subject: Subject) -> Any:
 def _killed(subject: Subject) -> Any:
     if type(subject).collect is Subject.collect:
         raise NotOffered
-    wrong, line = [], 0
-    while line < _PATIENCE:
-        line += 1
+    wrong = []
+    for line in range(1, _PATIENCE + 1):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             crashed = _die_at(line, subject.sources, lambda at=folder: subject.collect(at, list(ITEMS)))
             if not crashed:
-                break
+                return {"wrong": wrong, "crashed_somewhere": line > 1}
             partial = [item for item in _done(subject, folder) if item not in CLEAN]
             subject.collect(folder, list(ITEMS))
             if partial or _done(subject, folder) != CLEAN:
                 wrong.append(line)
-    return {"wrong": wrong, "crashed_somewhere": line > 1}
+    raise RuntimeError("crash_boundary_limit")
 
 
 # c07 Parsing. Built from the subject's own valid receipt, so its format does not matter.
