@@ -175,6 +175,10 @@ question on two equal hosts gives the same record, apart from `milliseconds`:
 PYTHONPATH=src:tests python3 tests/answers_measure.py 100
 ```
 
+The replay checks every emitted quote against independent fixture bytes and reports the exact repository
+revisions it cited. It labels statement support as `not_checked` for the legacy response contract.
+The demo also withdraws the pinned Core base after the model replies and verifies abstention.
+
 ## Hosted route
 
 Off unless the gateway is built with `offline=False`. A hosted call also needs all of these:

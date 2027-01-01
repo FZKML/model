@@ -7,6 +7,8 @@
 import argparse
 import json
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -68,30 +70,41 @@ def comparable(answer: Answer) -> dict[str, Any]:
     return {key: value for key, value in answer.record["payload"].items() if key != "milliseconds"}
 
 
-def demo() -> dict[str, Any]:
+@contextmanager
+def offline_desk() -> Iterator[Desk]:
     desk = fresh()
-    session = desk.session()
+    try:
+        yield desk
+    finally:
+        desk.store.close()
+        desk.ledger.close()
+
+
+def demo() -> dict[str, Any]:
     answers = []
-    for text, question, symbol, core, base in (QUESTIONS[number] for number in SHOWN):
-        asked = desk.question(request(desk, question, symbol, core, base))
-        answers.append({"question": text, "shown": lines(desk.answerer.answer(session, asked))})
+    with offline_desk() as desk:
+        session = desk.session()
+        for text, question, symbol, core, base in (QUESTIONS[number] for number in SHOWN):
+            asked = desk.question(request(desk, question, symbol, core, base))
+            answers.append({"question": text, "shown": lines(desk.answerer.answer(session, asked))})
     between = []
     for name, event in EVENTS:
-        desk = fresh()
-        session = desk.session()
+        with offline_desk() as desk:
+            session = desk.session()
 
-        def watch(stage: str, event: Any = event, desk: Desk = desk) -> None:
-            if stage == "render":  # The model has answered, and nothing has been shown.
-                event(desk)
+            def watch(stage: str) -> None:
+                if stage == "render":
+                    event(desk)
 
-        desk.answerer.watch = watch
-        answer = desk.answerer.answer(session, desk.question(request(desk, "definition", SUM, "r2")))
-        between.append({"event": name, "shown": lines(answer)})
-    desk = fresh()
-    small = desk.question(request(desk, "affected", SUM, "r1"), max_output_tokens=5, fallback="retrieval_only")
+            desk.answerer.watch = watch
+            answer = desk.answerer.answer(session, desk.question(request(desk, "definition", SUM, "r2", "r1")))
+            between.append({"event": name, "shown": lines(answer)})
+    with offline_desk() as desk:
+        small = desk.question(request(desk, "affected", SUM, "r1"), max_output_tokens=5, fallback="retrieval_only")
+        fallback = desk.answerer.answer(desk.session(), small)
     return {
         "answers": answers, "something_happens_before_it_is_shown": between,
-        "the_model_has_no_room_to_answer": lines(desk.answerer.answer(desk.session(), small)),
+        "the_model_has_no_room_to_answer": lines(fallback),
     }
 
 
@@ -107,8 +120,8 @@ def main() -> int:
         return 0
     try:
         question = loads(options.question.read_bytes())
-        desk = fresh()
-        answer = desk.answerer.answer(desk.session(), question)
+        with offline_desk() as desk:
+            answer = desk.answerer.answer(desk.session(), question)
     except ContractError as error:
         print(f"refused: {error.code}", file=sys.stderr)
         return 2

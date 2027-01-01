@@ -364,6 +364,18 @@ class MovedTest(WithdrawnTest):
 
 
 class CommandTest(AnswerCase):
+    def test_demo_withdraws_the_pinned_base_before_rendering(self) -> None:
+        from gateway.__main__ import demo, offline_desk
+
+        with offline_desk() as desk:
+            base = desk.commits[CORE, "r1"]
+        report = demo()
+        observations = {item["event"]: item["shown"] for item in report["something_happens_before_it_is_shown"]}
+        self.assertEqual(observations["the base commit is withdrawn"], ["abstained: stale_answer"])
+        self.assertEqual(observations["nothing happens"][0], "answered: quotes_match")
+        self.assertTrue(any(f"{CORE}@{base}" in line for item in report["answers"] for line in item["shown"]))
+        self.assertTrue(any(f"{OS}@" in line for item in report["answers"] for line in item["shown"]))
+
     def test_the_example(self) -> None:
         from gateway.__main__ import WORLD
         example = WORLD.parents[2] / "gateway/examples/question.json"
