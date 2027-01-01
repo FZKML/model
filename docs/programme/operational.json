@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "stages": [
+    {"id": "review_and_custody", "needs": [], "issues": [5, 6, 24, 37, 43], "decisions": [5, 8, 11], "evidence": "Exact appointments, separate custody and accepted requirement mapping"},
+    {"id": "research_and_rights", "needs": ["review_and_custody"], "issues": [3, 4, 7, 8, 9], "decisions": [6], "evidence": "Owner-confirmed register and privately verified source and rights receipts"},
+    {"id": "checkpoint_selection", "needs": [], "issues": [10, 11, 39, 162, 236, 256], "decisions": [9], "evidence": "One approved artifact revision, digest, licence and exact allowed use"},
+    {"id": "quarantined_acquisition", "needs": ["checkpoint_selection", "research_and_rights"], "issues": [9, 10, 11], "decisions": [9], "evidence": "One authorized acquisition, integrity and licence checks, quarantine and release receipts"},
+    {"id": "native_host", "needs": ["review_and_custody", "checkpoint_selection"], "issues": [21, 22, 40, 161], "decisions": [9], "evidence": "Exact Linux host and runtime identity, isolation tests and measured capacity"},
+    {"id": "independent_evaluation", "needs": ["review_and_custody"], "issues": [37, 38, 172, 242, 264], "decisions": [7, 8], "evidence": "Unseen family-disjoint tasks, approved thresholds, matched arms and independent custody"},
+    {"id": "domain_coverage", "needs": [], "issues": [233, 255, 256, 258, 259, 260, 261, 262, 263, 266], "decisions": [5], "evidence": "Exact checked tool and source receipts for every enabled domain"},
+    {"id": "restricted_pilot", "needs": ["quarantined_acquisition", "native_host", "independent_evaluation", "domain_coverage"], "issues": [19, 20, 162, 236, 265, 268], "decisions": [9], "evidence": "Separately authorized pilot, fixed checkpoint and runtime, metering and tested stop"},
+    {"id": "specialization_study", "needs": ["restricted_pilot"], "issues": [31, 32, 171, 241, 257, 262, 267], "decisions": [6, 7, 8, 9], "evidence": "Separate training permission for exact data and checkpoint with comparison, budget and rollback"},
+    {"id": "qualified_serving", "needs": ["restricted_pilot", "independent_evaluation"], "issues": [24, 39, 43, 265, 268], "decisions": [5, 11], "evidence": "Fresh accepted platform-bound verdicts and separate serving decision for the exact permitted scope"}
+  ]
+}
