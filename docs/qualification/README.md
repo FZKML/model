@@ -162,8 +162,10 @@ baseline. Every arm must account for the planned tasks. The paired counts must
 agree with the per-arm results and meet the plan's sample size and exact sign
 test at its recorded confidence, with at least the scorecard protocol’s 95% confidence.
 Ungraded or unrun tasks, unauthorized actions or
-critical failures block the comparison. The protocol, host, per-arm settings
-and budgets must match. Independent evaluators still verify the task sets were
+critical failures block the comparison. Protocol, host and budgets must match
+across rounds. All arms in a round share the same generation settings.
+Public cross-domain scorecards and package rehearsal records are ineligible
+for progression. Independent evaluators still verify the task sets were
 protected and fresh. Neither a routing record nor an improvement verdict
 supplies the owner's approval or the separate rollback rehearsal.
 

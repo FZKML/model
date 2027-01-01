@@ -42,6 +42,7 @@ _ACTING = 2
 _PRACTICE = (
     "eval_request.exposure", "eval_request.regression", "evaluation_planning.", "scorecard.practice", "scorecard.specialist_",
     "specialization.", "trial_replay.", "routing.evaluation", "routing.selection", "model.pilot_bundle", "model.pilot_preflight",
+    "scorecard.cross_domain", "model_release.",
 )
 _EVIDENCE_LINKS = {"artifact", "evidence", "measurement", "observation", "result", "source"}
 
@@ -73,6 +74,7 @@ def _marked(value: Any) -> bool:
             if (
                 any(part.get(key) is True for key in ("synthetic", "mock", "simulated"))
                 or part.get("basis") in ("synthetic", "emulated", "practice", "simulated")
+                or part.get("source") == "practice"
                 or part.get("status") in ("REHEARSAL_ONLY", "SIMULATED")
                 or any(part.get(name) == "mock" for name in ("backend", "boundary", "hardware"))
             ):

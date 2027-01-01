@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 from fzkml_common import canonical, load, reference, sha256
-from readiness import ROLLBACK, alarm, regressions
+from readiness import ROLLBACK, alarm, invented, regressions
 from readiness.improvement import require_improvement
 from readiness_support import COMMITS, DOMAIN, PLATFORM, ReadinessWorld, card, improvement_artifacts
 from support import ContractTest, digest, reseal
@@ -124,3 +124,16 @@ class RepeatImprovement(ContractTest):
         result["payload"]["plan"] = first["envelope"]["digest"]
         result["envelope"]["inputs"] = [reference("plan", first)]
         self.refused("improvement_confidence_insufficient", self.check, [first, reseal(result)], 1)
+
+    def test_equal_fresh_cohorts_cannot_compare_different_generation_settings(self):
+        plan, result = [load(data) for data in improvement_artifacts(1)]
+        plan["payload"]["arms"][1]["settings"]["temperature_milli"] += 1
+        plan = reseal(plan)
+        result["payload"]["plan"] = plan["envelope"]["digest"]
+        result["envelope"]["inputs"] = [reference("plan", plan)]
+        self.refused("improvement_round_mismatch", self.check, [plan, reseal(result)], 1)
+
+    def test_an_explicit_practice_report_cannot_qualify_any_level(self):
+        rehearsal = card()
+        rehearsal["payload"]["source"] = "practice"
+        self.assertTrue(invented(rehearsal))

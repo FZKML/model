@@ -63,6 +63,9 @@ def require_improvement(
         arms = {arm["id"]: (components_digest(arm), arm["placement"]) for arm in plan["arms"]}
         if len(arms) != len(plan["arms"]) or plan["baseline"] not in arms or hardware is None or plan["hardware"] != hardware:
             raise ContractError("improvement_round_mismatch")
+        if (result["mock"] or any(arm["mock"] for arm in plan["arms"])
+                or len({tuple(sorted(arm["settings"].items())) for arm in plan["arms"]}) != 1):
+            raise ContractError("improvement_round_mismatch")
         if plan["confidence_percent"] < min_confidence:
             raise ContractError("improvement_confidence_insufficient")
         configuration = ([plan[key] for key in _MATCHED], arms)
