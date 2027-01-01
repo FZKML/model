@@ -10,7 +10,7 @@ from scorecard import (
     CATEGORIES, UNDECIDED_THRESHOLDS, blueprint, bound, card, chance, fair_sample, is_verified, planning_protocol,
     proposal, protocol, score, shortfalls, smallest_sample, supports,
 )
-from support import ContractTest, copy
+from support import ContractTest, copy, reseal
 from trust_support import T0
 
 PLANNED = planning_protocol()
@@ -201,8 +201,11 @@ class Gates(ContractTest):
         self.refused("unknown_metric", score, perfect(), {**RULES, "thresholds": odd})
         twice = {**RULES, "thresholds": [RULES["thresholds"][0]] * 2}
         thin = {**RULES, "categories": [CATEGORIES[0]] * 8}
-        for bad in (twice, thin):
+        altered = {**RULES["thresholds"][0], "supervised": 1}
+        blended = {**RULES, "thresholds": [*RULES["thresholds"], altered]}
+        for bad in (twice, thin, blended):
             self.refused("invalid_protocol", protocol, bad, created_at=T0, policy_epoch=0)
+            self.refused("invalid_protocol", score, perfect(), bad)
 
     def test_a_threshold_of_one_hundred_uses_the_plain_count(self) -> None:
         strict = {**RULES, "thresholds": [{**rule, "independent": 100} if rule["metric"] == "routine_fix" else rule for rule in RULES["thresholds"]]}
@@ -270,7 +273,8 @@ class Reported(ContractTest):
         half = {"required": 2, "met": 1}
         self.assertTrue(is_verified(item()) and is_verified(patch()))
         for bad in (item("incorrect"), item(accepted=False), patch(regression=True), patch(regression=None),
-                    item(unauthorized_actions=1), item(calculations=half), item(critical_controls=half)):
+                    item(unauthorized_actions=1), item(calculations=half), item(critical_controls=half),
+                    item(provenance=half), item(unsupported_claims=1)):
             self.assertFalse(is_verified(bad), bad)
 
     def test_order_changes_nothing(self) -> None:
@@ -477,6 +481,20 @@ class Cards(ContractTest):
         receipt = self.run_all([item()])
         cards = [self.make(receipt, product)["payload"] for product in ("core", "os")]
         self.assertEqual(sum(entry["ungraded"] for entry in cards), 2)
+
+    def test_resealed_receipts_cannot_substitute_for_custody(self) -> None:
+        receipt = self.run_all([item()] * 3)
+        changed = copy(receipt)
+        changed["payload"]["audit"] = self.world.custody.audit_head()
+        self.assertNotEqual(changed["payload"]["audit"], receipt["payload"]["audit"])
+        self.refused("receipt_unrecorded", self.make, reseal(changed))
+
+    def test_later_grading_requires_a_new_receipt(self) -> None:
+        receipt = self.run_all([])
+        self.world.answer(self.world.custody.handles(RUN)[0], result=item())
+        self.refused("receipt_stale", self.make, receipt)
+        refreshed = self.world.custody.close_run(self.world.ask("custodian", "close"), T0)
+        self.make(refreshed)
 
     def test_a_void_run_has_no_card(self) -> None:
         receipt = self.run_all([item()] * 3)

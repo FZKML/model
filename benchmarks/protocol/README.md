@@ -235,3 +235,15 @@ The report groups routes by authoring template, keeping complete revision pairs 
 variants in one split. It distinguishes unsupported answers from incorrect abstentions and counts
 partial citation sets as insufficient for claims that require several records. It contains aggregate
 scores only and does not read evaluator custody or invoke a model.
+
+### Receipt-bound scorecards
+
+Scoring checks the exact receipt issued by custody and reads that grading snapshot atomically.
+A later grade requires a new receipt. An older custody database needs a fresh closing receipt
+before producing a scorecard. The protocol is fixed by the run, including one threshold per metric
+and the complete category roster.
+
+The cost-per-verified denominator requires complete reported provenance and zero unsupported claims,
+alongside correctness, authorization and the existing calculation, critical-control and patch checks.
+Failed attempts still count in the cost numerator. Scorecards remain producer evidence pending
+independent acceptance.
