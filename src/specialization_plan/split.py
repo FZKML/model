@@ -47,6 +47,8 @@ def alike(left: Sequence[str], right: Sequence[str]) -> bool:
 
 def compile_split(
     items: Iterable[Item], *, exposed: Iterable[Sequence[str]], cutoff: str, now: str, until: str, seed: int,
+    families: Mapping[str, str] | None = None, source_artifacts: Mapping[str, str] | None = None,
+    exposed_digests: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Put every item in one part, or say why it is left out. The order of the items does not matter.
 
@@ -67,12 +69,23 @@ def compile_split(
         raise ContractError("no_items")
     if not parse_time(now) < parse_time(until):
         raise ContractError("invalid_window")
+    if families is not None and set(families) != rows.keys():
+        raise ContractError("family_coverage_missing")
+    if source_artifacts is not None and (families is None or set(source_artifacts) != rows.keys()):
+        raise ContractError("source_coverage_missing")
     public = [list(marks) for marks in exposed]
+    public_digests = set(exposed_digests)
     reasons = {name: _reasons(item, rows, public, now, until) for name, item in rows.items()}
+    for name, item in rows.items():
+        if item["content_sha256"] in public_digests:
+            reasons[name].add("exposed_task")
     parts: dict[str, list[str]] = {"train": [], "validation": [], "test": []}
     line = parse_time(cutoff)
     # Items that are left out still tie groups together: a copy of a test item is a leak in any case.
-    for group in _groups(rows):
+    for group in _groups(rows, families, source_artifacts):
+        if families is not None and any("exposed_task" in reasons[name] for name in group):
+            for name in group:
+                reasons[name].add("exposed_task")
         late = {parse_time(rows[name]["observed_at"]) >= line for name in group}
         if len(late) == 2:
             for name in group:
@@ -82,13 +95,16 @@ def compile_split(
         part = "test" if late == {True} else "validation" if mark % _VALIDATION == 0 else "train"
         parts[part] += [name for name in group if not reasons[name]]
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.0.0" if families is None else "1.1.0",
         "items_sha256": digest(canonical([_plain(rows[name]) for name in sorted(rows)])),
         "cutoff": cutoff, "decided_at": now, "until": until, "seed": seed,
         **{part: sorted(names) for part, names in parts.items()},
         "excluded": [{"id": name, "reasons": sorted(found)} for name, found in sorted(reasons.items()) if found],
         # Only the evaluator may compare with held tasks, inside custody.
         "custody_check": "NOT_OBTAINED",
+        **({"families": [{"item": name, "family": families[name], "source_artifact": (source_artifacts or {}).get(name)}
+                         for name in sorted(families)],
+            "exposure_snapshot": digest(canonical([sorted(public_digests), sorted(public)]))} if families is not None else {}),
     }
 
 
@@ -140,7 +156,7 @@ def _ancestors(item: Item, rows: Mapping[str, Item]) -> list[Item | None]:
     return found
 
 
-def _groups(rows: Mapping[str, Item]) -> list[list[str]]:
+def _groups(rows: Mapping[str, Item], *groupings: Mapping[str, str] | None) -> list[list[str]]:
     above = {name: name for name in rows}
 
     def top(name: str) -> str:
@@ -160,6 +176,13 @@ def _groups(rows: Mapping[str, Item]) -> list[list[str]]:
             same[key(item)].append(name)
         for names in same.values():
             tie(names)
+    for grouping in groupings:
+        if grouping is not None:
+            related = defaultdict(list)
+            for name, label in grouping.items():
+                related[label].append(name)
+            for names in related.values():
+                tie(names)
     for name, item in rows.items():
         # Two items made from the same unknown one belong together too.
         for parent in item["derived_from"]:

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/training_federated_round-1.0.0.json",
+  "title": "Scripted training federated_round, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "run",
+    "step",
+    "base",
+    "seed",
+    "target",
+    "oracle_target",
+    "oracle",
+    "split",
+    "updates",
+    "encoding",
+    "dense",
+    "stacked",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "base": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "seed": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "oracle_target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "oracle": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "split": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "updates": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "site",
+          "rank",
+          "train",
+          "holdout",
+          "weight",
+          "alpha"
+        ],
+        "properties": {
+          "site": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "train": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "holdout": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "alpha": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        }
+      },
+      "uniqueItems": false
+    },
+    "encoding": {
+      "const": "alpha_over_rank_then_weighted_dense"
+    },
+    "dense": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "stacked": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

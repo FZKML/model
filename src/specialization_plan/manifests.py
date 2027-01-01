@@ -54,6 +54,10 @@ def adapter_manifest(
 def adapter_problems(adapter: Mapping[str, Any], study: Mapping[str, Any], split: Mapping[str, Any], items: Iterable[Item]) -> list[str]:
     """Everything in which the adapter differs from what was planned."""
     found = set()
+    if adapter.get("synthetic") is not True:
+        found.add("adapter_not_synthetic")
+    if adapter.get("qualification") is not None:
+        found.add("unexpected_qualification")
     body = {key: value for key, value in adapter.items() if key != "build_sha256"}
     if sha256(canonical(body)) != adapter["build_sha256"]:
         found.add("build_mismatch")
