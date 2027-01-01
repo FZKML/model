@@ -61,7 +61,7 @@ class Statement:
 
 
 def read_statements(text: str, passages: Sequence[Passage]) -> tuple[Statement, ...]:
-    """Every statement with checked quotes, or ContractError. One bad quote spoils the whole answer."""
+    """Return checked excerpts or raise ContractError. Legacy prose has no typed support."""
     try:
         value = loads(text.encode())
         validate(value, SCHEMA)
@@ -79,7 +79,9 @@ def read_statements(text: str, passages: Sequence[Passage]) -> tuple[Statement, 
                 raise ContractError("unknown_passage")
             quotes.append(locate(known[cited["passage"]], cited["text"]))
         _within(item["text"], quotes)
-        found.append(Statement(item["text"], tuple(quotes)))
+        # Version 1.0 carries quotations but no claim structure. Keep the excerpts
+        # and their provenance, and never deliver the provider's proposed conclusion.
+        found.append(Statement("Source excerpts", tuple(quotes)))
     return tuple(found)
 
 
