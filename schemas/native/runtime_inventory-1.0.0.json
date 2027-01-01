@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/native/runtime_inventory-1.0.0.json",
+  "title": "FZKML OS native runtime source inventory, version 1.0.0",
+  "description": "Source inputs and declarations at one commit. No runtime observation or qualification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "source_commit", "toolchain_channel", "declared_targets",
+    "declared_kernel_features", "files", "capabilities", "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"},
+    "toolchain_channel": {
+      "anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}, {"type": "null"}]
+    },
+    "declared_targets": {"$ref": "#/$defs/identifiers"},
+    "declared_kernel_features": {"$ref": "#/$defs/identifiers"},
+    "files": {
+      "type": "array", "uniqueItems": true, "maxItems": 32,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["path", "digest"],
+        "properties": {
+          "path": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"},
+          "digest": {"anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/digest"}, {"type": "null"}]}
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array", "uniqueItems": true, "maxItems": 16,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["capability", "state", "sources"],
+        "properties": {
+          "capability": {"$ref": "../common/defs-1.0.0.json#/$defs/code"},
+          "state": {"enum": ["SOURCE_PRESENT", "REFERENCE_ONLY", "UNRESOLVED"]},
+          "sources": {"$ref": "#/$defs/identifiers"}
+        }
+      }
+    },
+    "independent_acceptance": {"const": "NOT_OBTAINED"}
+  },
+  "$defs": {
+    "identifiers": {
+      "type": "array", "uniqueItems": true, "maxItems": 64,
+      "items": {"$ref": "../common/defs-1.0.0.json#/$defs/identifier"}
+    }
+  }
+}
