@@ -39,6 +39,8 @@ class Lineage:
     """Ancestors first."""
     authors: dict[str, frozenset[str]]
     """For each key: whoever wrote it or anything above it."""
+    domains: dict[str, frozenset[str]]
+    """For each key: the review domains of its candidate and its source lessons."""
 
     def __iter__(self) -> Iterator[Entry]:
         return iter(self.entries.values())
@@ -92,13 +94,16 @@ def trace(
         todo.append((key, True))
         todo += [(parent, False) for parent in entry.parents if parent not in entries]
     authors: dict[str, frozenset[str]] = {}
+    domains: dict[str, frozenset[str]] = {}
     for key, entry in entries.items():
         if key not in known:
             _consistent(entry)
             known[key] = entry
         own = {entry.record["payload"]["author"]} if entry.candidate else set()
         authors[key] = frozenset(own.union(*(authors[parent] for parent in entry.parents)))
-    return Lineage(entries, authors)
+        domain = {entry.candidate["payload"]["domain"]} if entry.candidate else set()
+        domains[key] = frozenset(domain.union(*(domains[parent] for parent in entry.parents)))
+    return Lineage(entries, authors, domains)
 
 
 def _entry(ledger: Ledger, key: str) -> Entry:

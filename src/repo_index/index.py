@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict, deque
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 
@@ -17,6 +19,7 @@ VERSION = "1.1.0"
 MANIFEST_VERSION = "1.0.0"
 # Containment is structural: a changed function does not change its siblings.
 _STRUCTURAL = {"contains"}
+_NAME_SEPARATORS = re.compile(r"(?=(::|\.))")
 
 
 def selection(
@@ -120,6 +123,25 @@ class Index:
             if found := [s for s in rows if s["kind"] != "file" and test(s)]:
                 return found
         return []
+
+    def find_many(self, names: Iterable[str]) -> dict[str, list[dict]]:
+        """Use one pass for a batch, with the same priority and ordering as ``find``."""
+        requested = dict.fromkeys(names)
+        if len(requested) < 2:
+            return {name: self.find(name) for name in requested}
+        exact, aliases, suffixes = defaultdict(list), defaultdict(list), defaultdict(list)
+        for symbol in self.document["symbols"]:
+            if symbol["kind"] == "file":
+                continue
+            name = symbol["name"]
+            for matched in {symbol["key"], name} & requested.keys():
+                exact[matched].append(symbol)
+            for matched in set(symbol["aliases"]) & requested.keys():
+                aliases[matched].append(symbol)
+            endings = {name[match.end(1):] for match in _NAME_SEPARATORS.finditer(name)}
+            for matched in endings & requested.keys():
+                suffixes[matched].append(symbol)
+        return {name: exact.get(name) or aliases.get(name) or suffixes.get(name) or [] for name in requested}
 
     def tests_for(self, key: str) -> list[str]:
         """Tests that reach a symbol through resolved or ambiguous references."""

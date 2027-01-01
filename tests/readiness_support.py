@@ -8,8 +8,10 @@ from fzkml_common import canonical, reference, seal, sha256
 from readiness import CLAIM, CRITERIA, EVENT, OBSERVATION, RESOLUTION, ROLLBACK, Readiness, claim_subject, criteria_digest, verdict_scope
 from reviewer import decision_subject
 from reviewer_support import EXPIRES, IDS
+from routing import compare, plan
+from routing_support import PROMPTS, arm, grades, payload, trials
 from scorecard import planning_protocol, protocol, score
-from support import digest
+from support import digest, reseal
 from test_scorecard import perfect
 from trust_boundary import Principal
 from trust_support import LATER, T0, T1
@@ -79,6 +81,25 @@ def observation(scope: str, commit: str, files: list[bytes], changes: dict[str, 
 
 RAW = b"Raw material of the invented world.\n"
 CARDED = tuple(item["id"] for level in CRITERIA["levels"] for item in level["requirements"] if "card" in item)
+PAIRED = {item["id"]: item["paired_rounds"] for level in CRITERIA["levels"] for item in level["requirements"] if "paired_rounds" in item}
+
+
+@cache
+def improvement_artifacts(rounds: int) -> tuple[bytes, ...]:
+    """Invent two matched, disjoint cohorts. Real operational trials would come through the evaluator."""
+    out = []
+    for number in range(rounds):
+        mock = plan(payload(arm("base"), arm("cand"), hardware=PLATFORM["hardware"]), created_at=T0, policy_epoch=0)
+        done = trials(mock)
+        matches = compare(mock, done, grades(done, {"base": 0, "cand": 8}), created_at=T0)
+        mock["payload"]["tasks"] = [f"round-{number}-{item}" for item in PROMPTS]
+        for item in mock["payload"]["arms"]:
+            item["mock"] = False
+        pinned = reseal(mock)
+        matches["payload"].update(mock=False, plan=pinned["envelope"]["digest"])
+        matches["envelope"]["inputs"] = [reference("plan", pinned)]
+        out.extend((canonical(pinned), canonical(reseal(matches))))
+    return tuple(out)
 
 
 class ReadinessWorld(VerdictWorld):
@@ -124,7 +145,15 @@ class ReadinessWorld(VerdictWorld):
         ``files`` are its artifacts besides the observation. ``seen`` changes that observation.
         """
         if files is None:
-            files = [canonical(card(scope.split("_")[0]))] if scope.endswith(CARDED) else [canonical(matrix())] if scope.endswith("ci_controls") else [RAW]
+            rounds = next((count for name, count in PAIRED.items() if scope.endswith(f"_{name}")), 0)
+            if rounds:
+                files = list(improvement_artifacts(rounds))
+            elif scope.endswith(CARDED):
+                files = [canonical(card(scope.split("_")[0]))]
+            elif scope.endswith("ci_controls"):
+                files = [canonical(matrix())]
+            else:
+                files = [RAW]
         files = [*files, canonical(observation(scope, commit, files or [RAW], seen))]
         subject = f"verdict:{scope}:{commit}"
         record = seal(

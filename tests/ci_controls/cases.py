@@ -299,19 +299,18 @@ def _replayed(subject: Subject) -> Any:
 def _killed(subject: Subject) -> Any:
     if type(subject).collect is Subject.collect:
         raise NotOffered
-    wrong, line = [], 0
-    while line < _PATIENCE:
-        line += 1
+    wrong = []
+    for line in range(1, _PATIENCE + 1):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             crashed = _die_at(line, subject.sources, lambda at=folder: subject.collect(at, list(ITEMS)))
             if not crashed:
-                break
+                return {"wrong": wrong, "crashed_somewhere": line > 1}
             partial = [item for item in _done(subject, folder) if item not in CLEAN]
             subject.collect(folder, list(ITEMS))
             if partial or _done(subject, folder) != CLEAN:
                 wrong.append(line)
-    return {"wrong": wrong, "crashed_somewhere": line > 1}
+    raise RuntimeError("crash_boundary_limit")
 
 
 # c07 Parsing. Built from the subject's own valid receipt, so its format does not matter.
@@ -363,7 +362,7 @@ _parsing("not_an_object", lambda data: b"[]")
 
 RUN = {
     "repository": "github.com/example/synthetic", "commit": "a" * 40, "workflow": "checks.yml",
-    "run_id": 1001, "attempt": 2, "job": "unit", "artifact": sha256(GOOD),
+    "run_id": 1001, "attempt": 2, "job": "unit", "artifact": sha256(GOOD), "artifact_commit": "a" * 40,
 }
 for _name, _changes, _expected in (
     ("exact", {}, "bound"),
@@ -375,6 +374,7 @@ for _name, _changes, _expected in (
     ("later_attempt", {"attempt": 3}, REFUSED),
     ("other_job", {"job": "unit-nightly"}, REFUSED),
     ("other_artifact", {"artifact": sha256(EVIL)}, REFUSED),
+    ("artifact_from_another_commit", {"artifact_commit": "b" * 40}, REFUSED),
     ("unknown_attempt", {"attempt": None}, REFUSED),
     ("missing_artifact", {"artifact": None}, REFUSED),
 ):

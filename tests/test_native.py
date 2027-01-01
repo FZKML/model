@@ -4,7 +4,7 @@ import unittest
 from typing import Any
 
 from fzkml_common import Record
-from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered
+from gen.machine import BOARD, MEASURED, emulator, physical, seal, stub, tampered, told
 from gen.native import (BOOTS, CASES, CONTRACT, MACHINE, MERGED, REVISION, ROOT, VERIFIER, Numbers, agreed,
                         answer, case, core, execute, from_core, hosted, native, old, parity, went)
 from os_assurance.conformance import compare
@@ -126,7 +126,7 @@ class Parity(ContractTest):
         found, outcome = self.outcome(hosted(), native(machine_evidence=stopped["envelope"]["digest"]),
                                       machine=stopped)
         self.assertIn("machine_run_incomplete", found["gaps"])
-        self.assertEqual(outcome, "NO_DECISION")
+        self.assertEqual((found["agreement"], outcome), ("NOT_COMPARABLE", "NO_DECISION"))
         silent = {**emulator()["kernel"], "loader": None}
         for body, gap in ((emulator(tests={"passed": 0, "failed": 5}), "machine_tests_failed"),
                           (emulator(milestones=[], kernel=silent, tests={"passed": 0, "failed": 0}),
@@ -134,7 +134,20 @@ class Parity(ContractTest):
             other = seal(body)
             found, outcome = self.outcome(hosted(), native(machine_evidence=other["envelope"]["digest"]),
                                           machine=other)
-            self.assertEqual((gap in found["gaps"], outcome), (True, "NO_DECISION"))
+            self.assertEqual((gap in found["gaps"], found["agreement"], outcome),
+                             (True, "NOT_COMPARABLE", "NO_DECISION"))
+
+    def test_incomplete_machine_cannot_establish_a_numeric_difference(self) -> None:
+        for body, reason in ((told(emulator(), expected_failure=True), "negative_test"),
+                             (told(emulator(), source_clean=False), "source_not_clean"),
+                             (emulator(termination="timeout"), "machine_run_incomplete")):
+            machine = seal(body)
+            changed = native(machine_evidence=machine["envelope"]["digest"],
+                             outputs=[{"name": "layer1", "digest": digest("9")}])
+            found, outcome = self.outcome(hosted(), changed, machine=machine)
+            self.assertEqual((found["agreement"], found["first_mismatch"], outcome),
+                             ("NOT_COMPARABLE", None, "NO_DECISION"))
+            self.assertIn(reason, found["gaps"])
 
     def test_a_physical_run_needs_a_measured_board(self) -> None:
         def physically(**board: Any) -> tuple[dict[str, Any], str]:

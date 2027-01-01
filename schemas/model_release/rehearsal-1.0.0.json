@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model_release/rehearsal-1.0.0.json",
+  "title": "Model release rehearsal payload, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "basis",
+    "authority",
+    "independent_acceptance",
+    "protocol",
+    "baseline",
+    "current",
+    "selected",
+    "action",
+    "revoked",
+    "candidates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "basis": {
+      "const": "synthetic"
+    },
+    "authority": {
+      "const": "NONE"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "current": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "selected": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "action": {
+      "enum": [
+        "stop_rehearsal",
+        "select_rehearsal",
+        "retain_rehearsal",
+        "rollback_rehearsal"
+      ]
+    },
+    "revoked": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "maxLength": 130
+      },
+      "uniqueItems": true
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "release",
+          "state",
+          "reasons",
+          "metrics"
+        ],
+        "properties": {
+          "release": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "state": {
+            "enum": [
+              "blocked",
+              "unassessed",
+              "eligible"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 40,
+            "items": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/code"
+            },
+            "uniqueItems": true
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "weight_bytes",
+                  "peak_ram_bytes",
+                  "peak_accelerator_bytes",
+                  "cold_p95_ms",
+                  "warm_p95_ms",
+                  "cold_p50_tokens_per_second",
+                  "warm_p50_tokens_per_second",
+                  "cost_micros",
+                  "cost_per_verified_micros",
+                  "verified",
+                  "tasks",
+                  "domains"
+                ],
+                "properties": {
+                  "weight_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "peak_ram_bytes": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "peak_accelerator_bytes": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cold_p95_ms": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "warm_p95_ms": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cold_p50_tokens_per_second": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "warm_p50_tokens_per_second": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cost_micros": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cost_per_verified_micros": {
+                    "anyOf": [
+                      {
+                        "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "verified": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "tasks": {
+                    "$ref": "../common/defs-1.0.0.json#/$defs/count"
+                  },
+                  "domains": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "aggregation",
+                      "cryptography",
+                      "defensive_security",
+                      "encryption",
+                      "engineering",
+                      "federation",
+                      "zero_knowledge"
+                    ],
+                    "properties": {
+                      "aggregation": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "cryptography": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "defensive_security": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "encryption": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "engineering": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "federation": {
+                        "$ref": "#/$defs/rate"
+                      },
+                      "zero_knowledge": {
+                        "$ref": "#/$defs/rate"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "uniqueItems": false
+    }
+  },
+  "$defs": {
+    "rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "met",
+        "of"
+      ],
+      "properties": {
+        "met": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "of": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    }
+  }
+}

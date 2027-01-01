@@ -207,6 +207,15 @@ class Failures(Offline):
 
 
 class Counting(Offline):
+    def test_a_replacement_counter_cannot_reuse_matching_digests(self) -> None:
+        world = self.world_for("mlx_lm")
+        original = Counter(str(world.identity.tokenizer_digest), str(world.identity.template_digest))
+        script = ScriptedTransport([answer()])
+        provider = OfflineProvider(world.identity, script, original)
+        provider.counter = replace(original, number=6)
+        self.ends("tokenizer_mismatch", "REFUSED", world.run(provider=provider))
+        self.assertEqual(script.sent, [])
+
     def test_a_counter_for_another_tokenizer_or_template(self) -> None:
         for backend in ("mlx_lm", "openai_compatible"):
             world = self.world_for(backend)
@@ -232,6 +241,37 @@ class Counting(Offline):
 
 
 class Reach(Offline):
+    def test_a_pinned_route_never_counts_a_different_model_or_adapter(self) -> None:
+        world = self.world_for("vllm")
+        transport = ScriptedTransport()
+        provider = OfflineProvider(world.identity, transport)
+        call = Call(world.identity.served_name, (Message("user", "synthetic", PUBLIC),), (), None, 5, 0, 0)
+        with self.assertRaisesRegex(ContractError, "identity_mismatch"):
+            provider.count(replace(call, served_name="synthetic/other"))
+        provider.adapter = ADAPTERS["llama_cpp"]
+        with self.assertRaisesRegex(ContractError, "identity_mismatch"):
+            provider.complete(call, lambda: None)
+        self.assertEqual(transport.sent, [])
+
+    def test_an_offline_binding_change_during_count_stops_the_request(self) -> None:
+        world = self.world_for("vllm")
+        for change in ("identity", "transport"):
+            with self.subTest(change=change):
+                original, substitute = ScriptedTransport(), ScriptedTransport([answer()])
+                provider = OfflineProvider(world.identity, original)
+
+                def counted(_request: HttpRequest) -> HttpResponse:
+                    if change == "identity":
+                        provider.identity = replace(world.identity, destination="https://synthetic.invalid")
+                    else:
+                        provider.transport = substitute
+                    return HttpResponse(200, ADDRESS, b'{"count":5}')
+
+                original.script.append(counted)
+                expected = "identity_mismatch" if change == "identity" else "network_disabled"
+                self.ends(expected, "REFUSED", world.run(provider=provider))
+                self.assertEqual((len(original.sent), substitute.sent), (1, []))
+
     def test_only_a_script_can_stand_in(self) -> None:
         class Open(ScriptedTransport):
             pass

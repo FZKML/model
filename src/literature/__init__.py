@@ -3,7 +3,7 @@
 from .catalogue import Catalogue, replication, standing, unshown
 from .citations import check_citations
 from .rights import reading
-from .survey import survey
+from .survey import find_results, survey
 from .transfer import Finding, checklist, compare, decide
 
 __all__ = [
@@ -13,6 +13,7 @@ __all__ = [
     "checklist",
     "compare",
     "decide",
+    "find_results",
     "reading",
     "replication",
     "standing",

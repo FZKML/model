@@ -131,6 +131,18 @@ class Refresh(ContractTest):
 
 
 class Obligations(ContractTest):
+    def test_an_unmapped_premise_stays_visible_when_a_test_exists(self) -> None:
+        total, review = OBLIGATIONS
+        missing = "toy:unknown/premise/scale"
+        requested = [replace(total, depends=(*total.depends, "scale")),
+                     replace(review, depends=(*review.depends, "scale"))]
+        view = build(source(), [CONTRACT], rules(), requested)
+        self.assertIn((missing, "not_modelled"), view.uncovered()["unknowns"])
+        self.assertEqual(view.obligation(total.id), "stale")
+        self.assertEqual(view.obligation(review.id), "open")
+        self.assertEqual({e["from"] for e in view.payload["edges"] if e["to"] == missing}, {total.id, review.id})
+        self.assertEqual(view.trace(ROUNDING).obligations, ((review.id, "open"), (total.id, "stale")))
+
     def test_states(self) -> None:
         view = graph()
         self.assertEqual(view.obligation("toy:obligation/total"), "sampled_test_present")

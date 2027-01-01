@@ -47,6 +47,26 @@ nature somebody recorded. A result that relies on one that is not shown gets `re
 `survey(catalogue)` lists every result by field with these kinds apart, and each place where one field leans
 on another, such as aggregation on a hardness conjecture.
 
+
+## Editions and study evidence
+
+Catalogue 1.3.0 distinguishes technical specifications as their own source class and requires
+the artifact digest for that edition. A reproduction or replication names both artifact digests
+and the specific result in the study report. A withdrawn or revised result, an earlier report, an
+unmatched edition, or different recorded conditions leaves the study unavailable as evidence.
+Notices about another result in the report do not change the pinned study. A copy of
+the original artifact supplies no independent confirmation. The synthetic
+`valid/catalogue-pinned-study.json` and `valid/transfer-pinned-study.json` fixtures
+exercise the new catalogue and transfer formats.
+
+Generated explanations and vendor claims cannot provide replication credit. A generated dispute is
+preserved as an attributed citation without blocking the result. A current independent failed
+study still contributes a negative outcome. The catalogue retains study records whose evidence is
+unavailable. The older catalogue versions continue to load with their original report identifiers.
+
+See the [capability and evidence map](evidence-boundaries.md) for the read-only Core references
+and the boundaries of the conformance and formal records.
+
 ## Checklist
 
 1. Does the version still stand? Check notices, later versions, sibling versions and every result it
@@ -108,7 +128,7 @@ what relies on it, other versions of the same work, and results whose replicatio
 
 - `nature` is what a person recorded after reading. A machine-checked proof is not checked again here.
 - People are matched by name, person id and affiliation. Funding and friendship are not visible.
-- Rewording an assumption counts as a change, even if the meaning is the same.
+- Rewording an assumption or changing its structured condition counts as an edition change.
 - Conditions are what a person typed in. Quantity names must match exactly to be compared.
 - `check_citations` compares records. It does not check that a paper says what is recorded.
 - Nothing is fetched. DOIs and URLs are recorded, not resolved.

@@ -43,7 +43,7 @@ class Hub:
     def __init__(
         self, name: str, run: int, commit: str, path: str, job: str, attempts: int = 1,
         artifact: str | None = None, pull: Mapping[str, str] | None = None, last: Mapping[str, Any] | None = None,
-        stated: str | None = None,
+        stated: str | None = None, artifact_commit: str | None = None,
     ) -> None:
         base, runs = f"repos/{name}", f"repos/{name}/actions/runs/{run}"
         about_repository = {"id": 1, "full_name": stated or name}
@@ -53,7 +53,7 @@ class Hub:
             f"{base}/contents/rust-toolchain.toml": {"content": b64encode(b'channel = "1.85.1"\n').decode()},
             f"{runs}/artifacts": self.page("artifacts", [] if artifact is None else [{
                 "id": 1, "name": "out", "digest": artifact, "size_in_bytes": 1, "expired": False, "expires_at": AFTER,
-                "workflow_run": {"id": run, "head_sha": commit},
+                "workflow_run": {"id": run, "head_sha": artifact_commit or commit, "run_attempt": attempts},
             }]),
         }
         checks = []
@@ -164,7 +164,7 @@ class Collector(Subject):
         hub = Hub(
             wanted, expected["run_id"], reported["commit"], reported["workflow"], reported["job"], expected["attempt"],
             reported["artifact"], last={"id": reported["run_id"], "run_attempt": reported["attempt"]},
-            stated=name,
+            stated=name, artifact_commit=reported["artifact_commit"],
         )
         try:
             receipts = _collect(hub, wanted, expected["run_id"], reported["job"])

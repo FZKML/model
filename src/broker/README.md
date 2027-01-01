@@ -69,7 +69,7 @@ A request that was refused before a lease existed is not in it, because its rece
 
 - **One writer.** Two write leases in one repository may not overlap. The comparison ignores case and
   Unicode form, because some file systems do. Granting access is exact and case-sensitive.
-- **Base.** Writing requires the repository's current commit, checked at the grant, at each action and when its decision is redeemed.
+- **Base.** Writing requires the repository's current commit. The broker checks it at grant, authorization, redemption and every tracked heartbeat. An executor refused with `stale_base` must settle after stopping. Until that is recorded, overlapping writers are still blocked.
   Reading an older commit is allowed.
 - **Memory and time of one run.** A proposal of version 1.1.0 can set `per_run`: the most memory and wall time
   a single worker run may ask for. The worker (#21) has to enforce it. Without it only the profile limits a run.

@@ -55,8 +55,9 @@ reviewer.
   and property, with inputs inside the stated range and no additional assumption. A failed rerun
   also has to match the original method before it can affect the claims that depended on it.
 - A failed case can contradict a universal claim. Contradicting an existence claim requires
-  evidence covering its full range. An opposing claim with its own source can be recorded through
-  an explicit contradiction edge. The explanation gives
+  evidence covering its full range. An opposing proposition needs grounded support or a live,
+  directly linked literature statement that matches its scope and assumptions. An ungrounded
+  ring or out-of-scope supporting edge cannot contest a claim. The explanation gives
   one edge against and one for. Claims relying on a contested claim or assumption fall too.
 - Each edge pins both digests. An edited file is `stale_dependency` until someone looks again.
 - Withdrawn, expired, revoked and superseded nodes stop counting, with all that depends on them.

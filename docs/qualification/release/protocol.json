@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0.0",
+  "state": "proposed",
+  "tool_schema": "sha256:0752b3e474246a8cd2226c189db9840652615344512a2f847bd69b600f03b651",
+  "settings": {
+    "generation": "sha256:6641719f5b10b5335b4935e2e67e45a590e2a8ac39b68e6f846f36d9867bfe8f",
+    "seed": 265,
+    "temperature_milli": 0,
+    "context_tokens": 8192,
+    "max_output_tokens": 512,
+    "concurrency": 2,
+    "batch": 1
+  },
+  "budget": {
+    "ram_bytes": 4000000000,
+    "accelerator_bytes": 4000000000,
+    "deadline_ms": 200,
+    "cost_micros": 20000
+  },
+  "tasks": [
+    {
+      "id": "synthetic:aggregation:0",
+      "domain": "aggregation",
+      "family": "aggregation_0",
+      "prompt": "sha256:7fbab0032670e0acec1740bee55aa60f6535f985834f60752f2050b126ac3d3b",
+      "numeric_result": "sha256:c70423e07a4a28696c78a93e5a4c8219b978d87cc46da772b5c97c753f293535",
+      "tool_result": "sha256:e23681c4cdbf2b4871e0c7377e9e198ea6348519f15803918f93031605d6cbbe"
+    },
+    {
+      "id": "synthetic:aggregation:1",
+      "domain": "aggregation",
+      "family": "aggregation_1",
+      "prompt": "sha256:4af0ce64ba838d550105cf5adfe981429386b6fc38cc341bafbc39f91b1187de",
+      "numeric_result": "sha256:a2e912aef229a8f58fbfb332b3ab34bf1c71fb1c4a1b058c377515ad40c152dd",
+      "tool_result": "sha256:3ef3a5c346ea83474f62ff56bd36b6264eb157e793332446bbc8ead10d2ed011"
+    },
+    {
+      "id": "synthetic:cryptography:0",
+      "domain": "cryptography",
+      "family": "cryptography_0",
+      "prompt": "sha256:95f5e9425c1f9e00a7a159f8961f37f5079fd01a764c57498eae7e49ced5b00e",
+      "numeric_result": "sha256:27672b864bd1480fab6f084fbd6d32fffbf632836c4816b806cd9cb29efde591",
+      "tool_result": "sha256:0da0f6df1a67e4832a5e8b2beede147a2a64244ff54d9dc506a0c7ba4699b2bf"
+    },
+    {
+      "id": "synthetic:cryptography:1",
+      "domain": "cryptography",
+      "family": "cryptography_1",
+      "prompt": "sha256:2628d7bd749afaf9d73ed30e672410c9384663d2348a4a881ad957462e80b799",
+      "numeric_result": "sha256:a9d44e1f9c44d1f0791cd19660a88ce628ce0ad7fb11e44dd5e05377d5a17acd",
+      "tool_result": "sha256:1cb6f810f805076e41a45ecb4203ff177aaae2179d9cc19a7797cc1bc01749de"
+    },
+    {
+      "id": "synthetic:defensive_security:0",
+      "domain": "defensive_security",
+      "family": "defensive_security_0",
+      "prompt": "sha256:5c18bc48d7dbfbcbdb9d97c99908b7de4e151cb1d7e1d7b2557f7a46f84da48e",
+      "numeric_result": "sha256:1673f375afc7653fd7756f271379f36aa75b51b71610c40b58f969c0181d8eb3",
+      "tool_result": "sha256:767c37b9e5b62798eb9516e160f685002e7a2fca5ef994757164e2ca9bc2be3a"
+    },
+    {
+      "id": "synthetic:defensive_security:1",
+      "domain": "defensive_security",
+      "family": "defensive_security_1",
+      "prompt": "sha256:71bfb1a68c1aabd2930f55974c9ba36e76b1808ce4becafeb8991d0aa4cd20fe",
+      "numeric_result": "sha256:aa33bd480ce3b1a73edda8b69e44efe5693fc73a0635c508774bc2714a03ef96",
+      "tool_result": "sha256:be09d806e3a981d00f7d3f83cdf44d8f5f10540bb9a3769b1c6a22f2d2a1e3a4"
+    },
+    {
+      "id": "synthetic:encryption:0",
+      "domain": "encryption",
+      "family": "encryption_0",
+      "prompt": "sha256:a7a54858aa827e121e1d3ee6dce59d0811c8f9f6ad634cc123ac94c55816f9c1",
+      "numeric_result": "sha256:9a97c96e85b019344193ae2ecf18de1992ec23d0d63376f915d0103aa8e470ac",
+      "tool_result": "sha256:82507e3902ab260ebb6494a3de439fc8ffca12f453dee596af1219db6b2b1fbd"
+    },
+    {
+      "id": "synthetic:encryption:1",
+      "domain": "encryption",
+      "family": "encryption_1",
+      "prompt": "sha256:3aea4641165ea1fe274fca38f02e5cac107acbe67284c134686069f585f7a631",
+      "numeric_result": "sha256:973f9ff100aced5338e3d564a6aa43a6021c3166a5e74d87908f2170278c5241",
+      "tool_result": "sha256:a1615f7aaa2f99a9fc3da58541dbc9a53cac879ff58b6b5561a5e265d673bb52"
+    },
+    {
+      "id": "synthetic:engineering:0",
+      "domain": "engineering",
+      "family": "engineering_0",
+      "prompt": "sha256:4ff5cd6e68a378f42ba7a1511159c50dd6b8f703554b870a25f0e6292c3d7b46",
+      "numeric_result": "sha256:2be2515f6f77b9c253d4d86b1bbda1c4e27d3f9d999ea36086c02765a1f3e882",
+      "tool_result": "sha256:f4f4f829b1229e0412e16b7561f7abab7008c2c82aafeb6f344400a9b39761d4"
+    },
+    {
+      "id": "synthetic:engineering:1",
+      "domain": "engineering",
+      "family": "engineering_1",
+      "prompt": "sha256:194d0963c0d8cb4a58326b5a1d531ef9cceb6369293e32c8a440a081554bf3d4",
+      "numeric_result": "sha256:8e01e2faba6371028ecc2c7ad988d052f576c0fd937e37689d040240f34d48f7",
+      "tool_result": "sha256:24309802cbf538cf6672f007969552a26a7efe6d7968fbe769f8539708cf28bd"
+    },
+    {
+      "id": "synthetic:federation:0",
+      "domain": "federation",
+      "family": "federation_0",
+      "prompt": "sha256:e87bb4dce414bdbd7ecb6ead16166a0d830659c0cb0d77bbe49783584c19d46e",
+      "numeric_result": "sha256:768b5238c3e5830985d4c2bce96f4e5143be8f421f464ab7b7be99d7e6ccc6cb",
+      "tool_result": "sha256:5c32e638db01a2a0562562c7a4510cd754c6a6b4b07dcca446b22414a020da5a"
+    },
+    {
+      "id": "synthetic:federation:1",
+      "domain": "federation",
+      "family": "federation_1",
+      "prompt": "sha256:5c224e4d0ee1d7552f477e9b6cef31bbb21c0cc1345ff4d9bfdc4f6862763be2",
+      "numeric_result": "sha256:5eb6d671bbde60f0046e195cf059f4f0079ad9b8a38a69b653e75628102af78f",
+      "tool_result": "sha256:5db3a4babd6c85766cdf81459d8dee55e1462238ff07892c7e9e73e587af7fc7"
+    },
+    {
+      "id": "synthetic:zero_knowledge:0",
+      "domain": "zero_knowledge",
+      "family": "zero_knowledge_0",
+      "prompt": "sha256:d5e7fe63ce275bb3f796acde15a269240ba52e749163914d8504e909c1eca499",
+      "numeric_result": "sha256:b2f616934a832f06b3ceabde0ee2d82a28f4211a624ef2911db8f84e8fdfaf7b",
+      "tool_result": "sha256:bceb77816b4b53b726bcd17adc24e409a166e97140ce7b3be9c33c47ea2323b2"
+    },
+    {
+      "id": "synthetic:zero_knowledge:1",
+      "domain": "zero_knowledge",
+      "family": "zero_knowledge_1",
+      "prompt": "sha256:5a6871c5728ffb973338c8e570a0615310f54871a7050c720adc63e6116b8b00",
+      "numeric_result": "sha256:c52c8a31d95dd82c94b24adc4c3a4b51d44f8cf86dcc96f85c68f884cc6c2ccc",
+      "tool_result": "sha256:b58a6bed449ab8db2adf3b7240b2561b8b89e6dac6e3e717509380db78919866"
+    }
+  ],
+  "domains": {
+    "aggregation": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "cryptography": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "defensive_security": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "encryption": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "engineering": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "federation": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    },
+    "zero_knowledge": {
+      "floor_bp": 7500,
+      "max_loss_bp": 0,
+      "min_families": 2
+    }
+  }
+}

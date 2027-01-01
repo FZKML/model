@@ -249,6 +249,37 @@ class Transfer(ContractTest):
 
 
 class Sealing(ContractTest):
+    def test_future_evidence_cannot_backdate_a_conclusion_or_portfolio(self) -> None:
+        future = "2099-01-01T00:00:00Z"
+
+        def record(kind, payload, time=NOW):
+            return seal(kind=kind, subject_id="synthetic:formal", payload=payload, purpose="synthetic_test",
+                        actor=ACTOR, policy_epoch=0, created_at=time)
+
+        graph = toy.graph()
+        item, transcript = toy.exact("lean")
+        inputs = [
+            ("formal.statement", item),
+            ("formal.receipt", transcript),
+            ("spec_graph.graph", graph.payload),
+            ("formal.correspondence", toy.correspondence(item, reviewer="synthetic:reviewer")),
+        ]
+        options = {**toy.CURRENT, "target": toy.target(graph), "actor": ACTOR, "created_at": NOW}
+        for index, (kind, _) in enumerate(inputs):
+            with self.subTest(kind=kind):
+                dated = [record(name, body, future if pos == index else NOW)
+                         for pos, (name, body) in enumerate(inputs)]
+                self.refused("evidence_from_future", seal_conclusion, *dated[:3], correspondence=dated[3], **options)
+
+        statement, receipt, base, correspondence = [record(kind, body) for kind, body in inputs]
+        done = seal_conclusion(statement, receipt, base, correspondence=correspondence,
+                               **(options | {"created_at": future}))
+        self.refused("evidence_from_future", seal_portfolio, [done], base, actor=ACTOR, created_at=NOW)
+        later = record("spec_graph.graph", graph.payload, future)
+        self.refused("evidence_from_future", seal_portfolio, [], later, actor=ACTOR, created_at=NOW)
+        self.assertEqual(seal_portfolio([done], base, actor=ACTOR, created_at=future)
+                         ["envelope"]["decision"]["outcome"], "NO_DECISION")
+
     def test_outcomes(self) -> None:
         def record(kind, payload):  # type: ignore[no-untyped-def]
             return seal(
@@ -376,3 +407,77 @@ class Obligations(ContractTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SearchProvenance(ContractTest):
+    def test_bad_search_axes_cannot_establish_a_result(self) -> None:
+        good = {"variable": "n", "low": -8, "high": 8}
+        for scope, code in (
+            ([good, good], "invalid_search_scope"),
+            ([good | {"low": 9}], "invalid_search_scope"),
+            ([good | {"variable": "unrelated"}], "unknown_search_variable"),
+            ([good, good | {"variable": "unrelated"}], "unknown_search_variable"),
+        ):
+            for text in ("unsat", "sat\n((n 7))"):
+                with self.subTest(scope=scope, text=text):
+                    receipt = toy.receipt("smt", text=text) | {"scope": scope}
+                    result = conclude("smt", receipt=receipt)
+                    self.assertEqual(result["level"], "none")
+                    self.assertIn(code, result["problems"])
+                    self.assertNotIn("statement_refuted", result["problems"])
+
+    def test_partial_search_can_be_recorded_but_cannot_supply_a_counterexample(self) -> None:
+        statement, receipt = toy.exact("smt")
+        statement["domain"].append({"variable": "m", "low": 0, "high": 2, "node": None})
+        receipt["statement"] = payload_digest(statement)
+        partial = conclude("smt", item=statement, receipt=receipt)
+        self.assertEqual(partial["level"], "bounded_search")
+        self.assertIn("search_smaller_than_statement", partial["gaps"])
+        refuted = receipt | {"result": "refuted"}
+        outcome = conclude("smt", item=statement, receipt=refuted)
+        self.assertIn("counterexample_not_usable", outcome["problems"])
+        self.assertNotIn("statement_refuted", outcome["problems"])
+        refuted["scope"] = [*refuted["scope"], {"variable": "m", "low": 0, "high": 2}]
+        self.assertIn("statement_refuted", conclude("smt", item=statement, receipt=refuted)["problems"])
+
+    def test_sealed_portfolio_binds_the_named_graph_and_has_stable_order(self) -> None:
+        from fzkml_common import reference
+
+        def record(kind, payload, name):
+            return seal(kind=kind, subject_id=f"synthetic:scope:{name}", payload=payload,
+                        purpose="synthetic_test", actor=ACTOR, policy_epoch=0, created_at=NOW)
+
+        graph = toy.graph()
+        base = record("spec_graph.graph", graph.payload, "graph")
+        conclusions = []
+        for tool in ("smt", "lean"):
+            statement, receipt = toy.exact(tool)
+            conclusions.append(seal_conclusion(
+                record("formal.statement", statement, f"{tool}-statement"),
+                record("formal.receipt", receipt, f"{tool}-receipt"), base,
+                actor=ACTOR, created_at=NOW, target=toy.target(graph), **toy.CURRENT,
+            ))
+        def compose(rows):
+            return seal_portfolio(rows, base, actor=ACTOR, created_at=NOW)
+
+        self.assertEqual(compose(conclusions), compose(list(reversed(conclusions))))
+        mislabeled = seal(kind="formal.conclusion", subject_id="synthetic:scope:mislabeled",
+                          payload=conclusions[0]["payload"], purpose="synthetic_test", actor=ACTOR,
+                          policy_epoch=0, created_at=NOW, inputs=[reference("receipt", base)])
+        self.refused("conclusion_for_another_graph", compose, [mislabeled])
+
+    def test_portfolio_retains_a_refuted_statement_without_inheriting_positive_coverage(self) -> None:
+        statement, receipt = toy.exact("smt")
+        searched = conclude("smt", item=statement, receipt=receipt)
+        failed = conclude("smt", item=statement, receipt=receipt | {"result": "refuted"})
+        graph = toy.graph()
+        found = portfolio([searched, failed], graph)
+        self.assertEqual(found, portfolio([failed, searched], graph))
+        self.assertEqual(set(found["conclusions"]), {payload_digest(searched), payload_digest(failed)})
+        self.assertEqual({row["level"] for row in found["rules"]}, {"none"})
+        self.assertEqual(found["files"][0]["searched"], [])
+        self.assertIn("range", found["files"][0]["nothing_known"])
+        self.assertIn("statement_refuted", found["files"][0]["open"])
+        other, proof = toy.exact("lean")
+        still = portfolio([searched, failed, conclude("lean", item=other, receipt=proof)], graph)
+        self.assertEqual(still["files"][0]["checked"], ["range"])

@@ -9,6 +9,8 @@ re-runs and dispatches are refused with `endpoint_not_allowed`.
 | `ci_receipt.receipt` | What was visible for one attempt, and whether the collection was complete | Whether it is good |
 | `ci_receipt.decision` | `PASS`, `FAIL` or `NO_DECISION` for that attempt, with reasons | Anything about cryptography, privacy, isolation or hardware |
 
+[REPORT.md](REPORT.md) describes the sealed `ci_receipt.investigation` used for offline triage.
+
 [EVIDENCE.md](EVIDENCE.md) describes code for artifact and log bytes that is switched off and not used here.
 
 ## Decision
@@ -25,7 +27,7 @@ Checked from the top.
 | Two apps report on one required name and disagree | `NO_DECISION` |
 | The same required check has a later result on this commit that is not a success | `NO_DECISION` |
 | A pull request run without the patch it tested, the patch now or the expected test scope, or any of them differs | `NO_DECISION` |
-| An expected artifact is missing, ambiguous or has another digest | `NO_DECISION` |
+| An expected artifact is missing, ambiguous, unbound to a retried attempt or has another digest | `NO_DECISION` |
 | Everything ran as expected, but no independent acceptance | `NO_DECISION` |
 | The same, independently accepted | `PASS` |
 
@@ -34,6 +36,8 @@ A green retry keeps its failure: `earlier_failures` lists it and the reasons inc
 Its answer wins, because `PASS` needs its acceptance.
 
 A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
+A current job's required check must match the job's check ID. A green check from a prior
+attempt cannot fill that slot.
 
 ## What can be seen
 
@@ -49,16 +53,23 @@ A skipped optional job is `AS_EXPECTED`. It never satisfies a required check.
 | Required checks **then** | Only from equal snapshots before the start and after the end | `policy_at_run` unknown |
 | Lane plan, merge commit, SBOM and attestation contents | Not in metadata | Listed under `unavailable` |
 
+The artifact endpoint is run-scoped. After a retry, an artifact without explicit attempt
+attribution is omitted from the attempt's artifact list and `artifact_attempt` is listed
+under `unavailable`. GitHub's ordinary run artifact metadata does not supply that link.
+Legacy receipts with run-wide artifact lists stay readable and cannot satisfy an
+attempt-specific artifact requirement for a retried run.
+
 ## When the metadata disagrees
 
 | Situation | Result |
 |---|---|
 | A retry begins, a job ends or the run disappears during collection | Refused: `run_changed_while_reading`, `run_unavailable`. Collect again |
 | More items than the stated total, or one id twice | `CONTRADICTORY` |
-| A job and its check run have another name or conclusion | `CONTRADICTORY`, `job_and_check_differ` |
+| A job and its check run differ in name, status or conclusion | `CONTRADICTORY`, `job_and_check_differ` |
 | A conclusion for something that has not ended | `CONTRADICTORY`, `conclusion_before_end` |
 | An artifact names another run or commit | `CONTRADICTORY`, `artifact_from_another_run` |
 | An artifact does not name its run and commit | `INCOMPLETE`, `artifact_source_unknown` |
+| An artifact reports an impossible attempt number | `CONTRADICTORY`, `artifact_attempt_invalid` |
 | A job names another run, attempt or commit | `CONTRADICTORY`, `job_from_another_attempt` |
 | A check run is for another commit | `CONTRADICTORY`, `check_from_another_commit` |
 | A run ends before it starts | `CONTRADICTORY`, `run_ends_before_start` |

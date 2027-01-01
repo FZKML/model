@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/ci_receipt/investigation-1.0.0.json",
+  "title": "CI investigation report, version 1.0.0",
+  "description": "Receipt-bound observations and step-label classification hints for triage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt",
+    "repository_id",
+    "workflow_id",
+    "run_id",
+    "attempt",
+    "commit",
+    "expected_head",
+    "head_comparison",
+    "superseded_at_observation",
+    "source_conclusion",
+    "collection",
+    "collection_issues",
+    "artifact_count",
+    "artifact_attempt_unknown",
+    "findings",
+    "independent_acceptance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "receipt": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "repository_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "workflow_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "expected_head": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "head_comparison": {
+      "enum": [
+        "UNKNOWN",
+        "MATCH",
+        "DIFFERENT"
+      ]
+    },
+    "superseded_at_observation": {
+      "type": "boolean"
+    },
+    "source_conclusion": {
+      "enum": [
+        "success",
+        "failure",
+        "cancelled",
+        "skipped",
+        "timed_out",
+        "action_required",
+        "neutral",
+        "stale",
+        "startup_failure",
+        null
+      ]
+    },
+    "collection": {
+      "enum": [
+        "COMPLETE",
+        "INCOMPLETE",
+        "CONTRADICTORY"
+      ]
+    },
+    "collection_issues": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "artifact_attempt_invalid",
+          "artifact_expired",
+          "artifact_from_another_run",
+          "artifact_page_missing",
+          "artifact_source_unknown",
+          "check_from_another_commit",
+          "check_page_missing",
+          "earlier_attempt_incomplete",
+          "job_and_check_differ",
+          "job_from_another_attempt",
+          "job_page_missing",
+          "run_not_finished"
+        ]
+      }
+    },
+    "artifact_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "artifact_attempt_unknown": {
+      "type": "boolean"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "step",
+          "conclusion",
+          "category",
+          "basis"
+        ],
+        "properties": {
+          "job_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "step": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "conclusion": {
+            "enum": [
+              "failure",
+              "cancelled",
+              "timed_out",
+              "startup_failure"
+            ]
+          },
+          "category": {
+            "enum": [
+              "CANCELLATION",
+              "TIMEOUT",
+              "INFRASTRUCTURE",
+              "COMPILATION",
+              "TEST",
+              "SCHEMA",
+              "DEPENDENCY",
+              "RESOURCE_LIMIT",
+              "UNCLASSIFIED"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "SOURCE_CONCLUSION",
+              "STEP_LABEL"
+            ]
+          }
+        }
+      }
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    }
+  }
+}

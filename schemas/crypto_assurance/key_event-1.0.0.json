@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/key_event-1.0.0.json",
+  "title": "Synthetic opaque key lifecycle metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "handle",
+    "profile",
+    "role",
+    "action",
+    "state",
+    "replaces",
+    "replacement",
+    "custodian",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "handle": {
+      "$ref": "profile-1.0.0.json#/$defs/handle"
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "role": {
+      "enum": [
+        "commitment_context",
+        "decapsulation",
+        "derivation",
+        "encapsulation",
+        "encryption",
+        "signing",
+        "verification"
+      ]
+    },
+    "action": {
+      "enum": [
+        "compromise",
+        "destroy",
+        "generate",
+        "revoke",
+        "rotate",
+        "store"
+      ]
+    },
+    "state": {
+      "enum": [
+        "active",
+        "compromised",
+        "destroyed",
+        "generated",
+        "retired",
+        "revoked"
+      ]
+    },
+    "replaces": {
+      "anyOf": [
+        {
+          "$ref": "profile-1.0.0.json#/$defs/handle"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "replacement": {
+      "anyOf": [
+        {
+          "$ref": "profile-1.0.0.json#/$defs/handle"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "custodian": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/principal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

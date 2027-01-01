@@ -40,7 +40,10 @@ def build() -> dict[str, bytes]:
     kinds["links"] = [lit.link(version="version:secure_aggregation", result="main", comparisons=[])]
     unsaid = copy(lit.sealed(kinds))
     del unsaid["payload"]["versions"][0]["results"][0]["nature"]
+    pinned = lit.pinned_study()
     return {
+        "valid/catalogue-pinned-study.json": encode(lit.sealed(pinned)),
+        "valid/transfer-pinned-study.json": encode(transfer(pinned)),
         "valid/catalogue-kinds.json": encode(lit.sealed(kinds)),
         "valid/transfer-kinds.json": encode(transfer(kinds)),
         "invalid/schema_violation--nature-not-said.json": encode(reseal(unsaid)),

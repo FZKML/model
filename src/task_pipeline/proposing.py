@@ -5,7 +5,7 @@ This connects them, writes down every step, and gives out nothing unless all of 
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from fzkml_common import ContractError, Record, canonical, seal, sha256
@@ -81,13 +81,14 @@ class Proposing:
         """
         self.broker.store.refuse_nested()
         self.pipeline.only_mock()
+        work = replace(work, edit=dict(work.edit))
         subject = self._subject(work)
         head = self.records.head(PROPOSING, subject)
         if head is not None:
             if head["payload"]["state"] == "DESTROYED":
                 return Proposed(head)
             raise ContractError("interrupted")
-        self.pipeline.releases(release, work.lease)
+        self.broker.check_release(release, work.lease, self.pipeline.runner.clock())
         head = self._start(work, subject)
         done = None
         try:

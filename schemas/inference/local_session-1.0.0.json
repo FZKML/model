@@ -1,0 +1,24 @@
+{
+  "$id": "https://github.com/FZKML/model/schemas/inference/local_session-1.0.0.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "synthetic", "authorizes_run", "profile", "request", "decision",
+    "identity", "host", "runtime", "artifact", "memory_limit_bytes", "expires_at"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "synthetic": {"const": true},
+    "authorizes_run": {"const": false},
+    "profile": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "request": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "decision": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "identity": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "host": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "runtime": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "artifact": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "memory_limit_bytes": {"type": "integer", "minimum": 1},
+    "expires_at": {"$ref": "../common/defs-1.0.0.json#/$defs/timestamp"}
+  }
+}

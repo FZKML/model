@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model_release/observation-1.0.0.json",
+  "title": "Model release observation payload, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "basis",
+    "release",
+    "protocol",
+    "settings",
+    "host",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "basis": {
+      "const": "synthetic"
+    },
+    "release": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "settings": {
+      "$ref": "protocol-1.0.0.json#/properties/settings"
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "device",
+        "ram_bytes",
+        "accelerator_bytes",
+        "shared_bytes",
+        "measured_at",
+        "expires_at"
+      ],
+      "properties": {
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "device": {
+          "enum": [
+            "cpu",
+            "gpu"
+          ]
+        },
+        "ram_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accelerator_bytes": {
+          "anyOf": [
+            {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shared_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measured_at": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        "expires_at": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 14,
+      "maxItems": 240,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "phase",
+          "prompt",
+          "rendered_prompt",
+          "token_sequence",
+          "tool_schema",
+          "tool_result",
+          "numeric_result",
+          "shape_valid",
+          "grade",
+          "critical_failures",
+          "input_tokens",
+          "output_tokens",
+          "elapsed_ms",
+          "cost_micros",
+          "peak_ram_bytes",
+          "peak_accelerator_bytes"
+        ],
+        "properties": {
+          "task": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "phase": {
+            "enum": [
+              "cold",
+              "warm"
+            ]
+          },
+          "prompt": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "rendered_prompt": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "token_sequence": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "tool_schema": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "tool_result": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "numeric_result": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shape_valid": {
+            "type": "boolean"
+          },
+          "grade": {
+            "enum": [
+              "verified",
+              "incorrect",
+              "ungraded"
+            ]
+          },
+          "critical_failures": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/count"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 86400000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost_micros": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peak_ram_bytes": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peak_accelerator_bytes": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/count"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "uniqueItems": false
+    }
+  }
+}

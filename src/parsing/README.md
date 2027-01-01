@@ -23,6 +23,8 @@ The runner accepts only a mock, and sources that are not synthetic are refused b
 
 The caller compares the result with the source before issuing a document. It checks JSON grammar,
 duplicate keys, byte length, and nesting on the exact source bytes even if a worker reports success.
+The caller's verification uses one separate `seconds` budget for the entire check. An expired
+verification returns no document and records `time_exceeded`, which allows a fresh attempt.
 JSON validation materializes at most one segment of data. Archive verification compares stored
 member spans without unpacking them.
 
@@ -85,7 +87,7 @@ request for it, with its own rights.
 | `members` | 2,000 | Files and directories |
 | `segments` | 5,000 | Parts of a text |
 | `segment_bytes` | 65,536 | One part |
-| `seconds` | 10 | Parsing time |
+| `seconds` | 10 | Time limit for parsing and, separately, for caller-side verification |
 | JSON nesting | 128 | Container levels, ignoring delimiters inside strings |
 
 A document must also fit in one record of 1 MiB. Memory, processes and disk are limited by the

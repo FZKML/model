@@ -35,6 +35,17 @@ class Contracts(ContractTest):
 
 
 class Projection(ContractTest):
+    def test_sidecar_uses_tighter_global_and_contract_limits(self) -> None:
+        data = sidecar(CPU)
+        contract = {**CPU, "max_sidecar_bytes": len(data) - 1}
+        self.refused("too_large", core.read_sidecar, data, contract, run(contract))
+
+        contract = {**CPU, "max_sidecar_bytes": 1 << 20}
+        data = sidecar(contract)
+        exact = data.ljust(64 << 10)
+        self.assertEqual(core.read_sidecar(exact, contract, run(contract))["run_id"], run(contract)["id"])
+        self.refused("too_large", core.read_sidecar, exact + b" ", contract, run(contract))
+
     def test_malformed_run_metadata(self) -> None:
         good = {"workflow_blob": CPU["workflow"]["blob"], "created_at": NOW}
         for change in ({"head_commit": None}, {"head_sha": None}):

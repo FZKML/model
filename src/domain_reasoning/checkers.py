@@ -44,6 +44,8 @@ class Inputs:
     target: str | None
     actor: dict[str, str]
     now: str
+    is_revoked: Callable[[str], bool] = lambda _: False
+    claim: str | None = None
 
     def one(self, role: str) -> Record:
         return self.evidence[role][0]
@@ -91,11 +93,12 @@ def _each(name: str, records: Iterable[Record], check: Callable[[Record], Checke
 
 # Arithmetic and aggregation (#29)
 
-def _graded(inputs: Inputs, claim: str) -> list[Checked]:
+def _graded(inputs: Inputs, claim: str, *, recorded_verification: bool = False) -> list[Checked]:
     def check(run: Record) -> Checked:
         report = module("conformance").seal_report(inputs.one("suite"), run, **inputs.sealing)
         body = report["payload"]
-        status = {row["axis"]: row["status"] for row in body["axes"]}["arithmetic"]
+        axes = {row["axis"]: row["status"] for row in body["axes"]}
+        status = axes["arithmetic"]
         said = _said("conformance", report, not_shown={"other_inputs", "protocol_security"})
         if status == "agrees":
             said.holds.add(claim)
@@ -108,13 +111,25 @@ def _graded(inputs: Inputs, claim: str) -> list[Checked]:
         if "suppliers_disagree" in said.reasons:
             said.contradictions.add("suppliers_disagree")
             said.disputed.add(claim)
+        if recorded_verification:
+            recorded = "reported_verification_agrees_on_named_cases"
+            receipts = run["payload"]["receipts"]
+            if any(inputs.is_revoked(row[field]) for row in receipts for field in ("relation", "key", "verifier")):
+                said.missing.add("verification_evidence_withdrawn")
+            elif axes["proof_verification"] == "agrees":
+                said.holds.add(recorded)
+            elif axes["proof_verification"] == "disagrees":
+                said.refutes.add(recorded)
+            else:
+                said.missing.add(f"verification_{axes['proof_verification']}")
         return said
 
     return _each("conformance", inputs.evidence["run"], check)
 
 
 def arithmetic(inputs: Inputs) -> list[Checked]:
-    return _graded(inputs, "agrees_on_all_named_cases")
+    return _graded(inputs, "agrees_on_all_named_cases",
+                   recorded_verification=inputs.claim == "reported_verification_agrees_on_named_cases")
 
 
 def aggregation(inputs: Inputs) -> list[Checked]:
@@ -123,6 +138,16 @@ def aggregation(inputs: Inputs) -> list[Checked]:
     found = _graded(inputs, "sum_correct_on_named_cases")
 
     def views(case: Record) -> Checked:
+        source = case["payload"]["source"]
+        build = inputs.one("run")["payload"]["implementation"]
+        identity = (source["repository"], source["commit"])
+        implementation = (build["id"], build["revision"], build["digest"])
+        # A host may name the exact source-to-build correspondence when a
+        # conformance implementation uses an ID other than a repository.
+        if (source["commit"] is None or
+                (identity != implementation[:2] and
+                 inputs.settings.get("observer_source") != (*identity, *implementation))):
+            raise ContractError("observer_source_mismatch")
         said = _privacy(case, inputs)
         body = said.record["payload"] if said.record else {}
         codes = {row["code"] for row in body["findings"]}
@@ -198,8 +223,12 @@ def claims(inputs: Inputs) -> list[Checked]:
 
     def check(record: Record) -> Checked:
         # Without a list of controllers nothing counts as reproduced, which is the safe answer.
-        found = graphs.assess(graphs.Graph(record["payload"]["nodes"], record["payload"]["edges"]),
-                              inputs.target, inputs.now, **inputs.settings)
+        configured = dict(inputs.settings)
+        host_revoked = configured.pop("revoked", lambda _: False)
+        found = graphs.assess(
+            graphs.Graph(record["payload"]["nodes"], record["payload"]["edges"]), inputs.target, inputs.now,
+            revoked=lambda key: inputs.is_revoked(key) or host_revoked(key), **configured,
+        )
         said = Checked("claim_graph", code_of("claim_graph"), "NO_DECISION", sorted(found.reasons),
                        assumptions=set(found.conditions), not_shown={"independent_acceptance"})
         for claim, holds in (("supported_under_assumptions", found.supported), ("reproduced", found.reproduced),
@@ -377,11 +406,14 @@ def parity(inputs: Inputs) -> list[Checked]:
 # Which subject and revision the evidence itself names
 
 def implementation(inputs: Inputs) -> tuple[str, str | None]:
-    found = {(r["payload"]["implementation"]["id"], r["payload"]["implementation"]["revision"])
-             for r in inputs.evidence["run"]}
+    found = {
+        (build["id"], build["revision"], build["digest"])
+        for run in inputs.evidence["run"] for build in (run["payload"]["implementation"],)
+    }
     if len(found) != 1:
         raise ContractError("evidence_about_different_subjects")
-    return found.pop()
+    subject, revision, _ = found.pop()
+    return subject, revision
 
 
 def specified(inputs: Inputs) -> tuple[str, str | None]:

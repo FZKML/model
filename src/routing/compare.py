@@ -7,7 +7,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, reference, seal, verify
 from scorecard import Item, bound, check_item, is_verified, percentile
 
-from .trial import PLAN, Trial, Trials
+from .trial import PLAN, Trial, Trials, matched
 
 RESULT = "routing.result"
 
@@ -89,6 +89,7 @@ def compare(record: Record, trials: Trials, grades: Grades, *, created_at: str) 
     if record["envelope"]["kind"] != PLAN:
         raise ContractError("unknown_kind")
     rules = record["payload"]
+    matched(rules)
     names = [arm["id"] for arm in rules["arms"]]
     if any(set(table) != set(names) or any(set(row) != set(rules["tasks"]) for row in table.values()) for table in (trials, grades)):
         raise ContractError("arms_not_matched")

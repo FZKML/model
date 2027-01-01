@@ -6,12 +6,13 @@ used once and lands in a hash-chained audit log, refused ones included.
 
 import hashlib
 import hmac
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import ContractError, Record, canonical, loads, reference, seal, sha256
+from fzkml_common import ContractError, Record, canonical, loads, reference, seal, sha256, verify
 from fzkml_common.ledger import connect, refuse_nested, transaction
 from trust_boundary import Authority, Principal
 
@@ -40,7 +41,13 @@ CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, set_id TEXT NOT NULL REFERENCES sets, category TEXT NOT NULL,
   prompt TEXT NOT NULL, answer TEXT NOT NULL, canary TEXT NOT NULL UNIQUE
 ) STRICT;
+CREATE TABLE IF NOT EXISTS families (
+  token TEXT PRIMARY KEY, set_id TEXT NOT NULL REFERENCES sets
+) STRICT;
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, set_id TEXT NOT NULL, record BLOB NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS receipts (
+  digest TEXT PRIMARY KEY, run TEXT NOT NULL REFERENCES runs
+) STRICT;
 CREATE TABLE IF NOT EXISTS steps (
   run TEXT NOT NULL, task TEXT NOT NULL, step TEXT NOT NULL, body BLOB NOT NULL,
   PRIMARY KEY (run, task, step)
@@ -53,7 +60,8 @@ CREATE TABLE IF NOT EXISTS audit (
   seq INTEGER PRIMARY KEY, body BLOB NOT NULL, digest TEXT NOT NULL UNIQUE
 ) STRICT;
 """
-_TABLES = ("sets", "tasks", "runs", "steps", "seen", "flags", "audit")
+_TABLES = ("sets", "tasks", "families", "runs", "receipts", "steps", "seen", "flags", "audit")
+_FAMILY = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}")
 
 
 class Custody:
@@ -84,11 +92,16 @@ class Custody:
     def register(
         self, request: Any, tasks: Iterable[Task], rubric: str, now: str, *,
         prior: Iterable[str] = (), rotation: int = 1, replaces: str | None = None,
+        families: Mapping[str, str] | None = None, prior_families: Iterable[str] = (),
     ) -> Record:
         """Fix a new set and return its public commitment. ``prior`` is every known earlier task text."""
         tasks = sorted(tasks, key=lambda item: item.id)
         body = [vars(item) for item in tasks]
-        with self._request("register", request, now, content={"tasks": body, "rubric": rubric}) as (author, access):
+        content = {"tasks": body, "rubric": rubric}
+        if families is not None:
+            families = dict(families)
+            content["families"] = families
+        with self._request("register", request, now, content=content) as (author, access):
             if not tasks or len({item.id for item in tasks}) != len(tasks):
                 raise ContractError("invalid_task_set")
             if any(len(item.canary) < 16 or not carries(item.answer, item.canary) for item in tasks):
@@ -97,6 +110,19 @@ class Custody:
                 raise ContractError("canary_in_prompt")
             if any(DEVELOPMENT in item.prompt for item in tasks):
                 raise ContractError("development_task")
+            blocked = list(prior_families)
+            if families is None and blocked:
+                raise ContractError("family_coverage_missing")
+            if families is not None and set(families) != {item.id for item in tasks}:
+                raise ContractError("family_coverage_missing")
+            named = list(families.values()) if families is not None else []
+            if any(not isinstance(value, str) or not _FAMILY.fullmatch(value) for value in named + blocked):
+                raise ContractError("invalid_family")
+            tokens = sorted({self._keyed("family", value.encode()) for value in named})
+            if set(named).intersection(blocked) or any(
+                self.db.execute("SELECT 1 FROM families WHERE token = ?", (token,)).fetchone() for token in tokens
+            ):
+                raise ContractError("family_overlap")
             if duplicate_answers(tasks, self.db.execute("SELECT answer, canary FROM tasks")):
                 raise ContractError("duplicate_answer")
             texts = [*prior, *(row[0] for row in self.db.execute("SELECT prompt FROM tasks"))]
@@ -106,7 +132,7 @@ class Custody:
                     raise ContractError("near_duplicate")
             record = self._seal("eval_request.commitment", access["set"], {
                 "set": access["set"], "rotation": rotation, "tasks": len(tasks),
-                "root": self._keyed("set", canonical({"tasks": body, "rubric": rubric})),
+                "root": self._keyed("set", canonical(content)),
                 "replaces": replaces,
             }, now)
             try:
@@ -116,6 +142,7 @@ class Custody:
                     (item.id, access["set"], item.category, item.prompt, item.answer, item.canary)
                     for item in tasks
                 ])
+                self.db.executemany("INSERT INTO families VALUES (?, ?)", [(token, access["set"]) for token in tokens])
             except sqlite3.IntegrityError:
                 raise ContractError("already_registered") from None
         return record
@@ -231,20 +258,49 @@ class Custody:
     def close_run(self, request: Any, now: str) -> Record:
         """The public receipt: counts, and whether the run may be used at all."""
         with self._request("close", request, now) as (_, access):
-            run = self._run(access["run"])
-            tasks = self._tasks(run["set"])
-            counts = {
-                step: self.db.execute(
-                    "SELECT count(*) FROM steps WHERE run = ? AND step = ?", (access["run"], step)
-                ).fetchone()[0] for step in ("delivered", "submitted", "graded")
-            }
-            void = self.void_reasons(access["run"])
-            status = "VOID" if void else "COMPLETE" if counts["graded"] == len(tasks) else "INCOMPLETE"
-            record = self._seal("eval_request.receipt", access["run"], {
-                "run": access["run"], "commitment": run["commitment"], "protocol": run["protocol"],
-                "tasks": len(tasks), **counts, "status": status, "audit": self.audit_head(),
-            }, now, reasons=void or [f"run_{status.lower()}"])
+            payload, void = self._receipt_snapshot(access["run"])
+            record = self._seal("eval_request.receipt", access["run"], {**payload, "audit": self.audit_head()},
+                                now, reasons=void or [f"run_{payload['status'].lower()}"])
+            self.db.execute("INSERT OR IGNORE INTO receipts VALUES (?, ?)",
+                            (record["envelope"]["digest"], access["run"]))
         return record
+
+    def _receipt_snapshot(self, run_id: str) -> tuple[dict[str, Any], list[str]]:
+        run = self._run(run_id)
+        tasks = len(self._tasks(run["set"]))
+        counts = {
+            step: self.db.execute(
+                "SELECT count(*) FROM steps WHERE run = ? AND step = ?", (run_id, step)
+            ).fetchone()[0] for step in ("delivered", "submitted", "graded")
+        }
+        void = self.void_reasons(run_id)
+        status = "VOID" if void else "COMPLETE" if counts["graded"] == tasks else "INCOMPLETE"
+        return {"run": run_id, "commitment": run["commitment"], "protocol": run["protocol"],
+                "tasks": tasks, **counts, "status": status}, void
+
+    def outcomes_for(self, receipt: Record) -> list[tuple[str, dict[str, Any] | None]]:
+        """Read outcomes only if they still match a receipt emitted by this custody store."""
+        verify(receipt)
+        if receipt["envelope"]["kind"] != "eval_request.receipt":
+            raise ContractError("unknown_kind")
+        stated = receipt["payload"]
+        run = stated["run"]
+        store = self.authority.store
+        with store.transaction(), transaction(self.db):
+            if receipt["envelope"]["policy_epoch"] != store.epoch:
+                raise ContractError("stale_policy_epoch")
+            if store.stopped:
+                raise ContractError("stopped")
+            if self.db.execute("SELECT 1 FROM receipts WHERE digest = ? AND run = ?",
+                               (receipt["envelope"]["digest"], run)).fetchone() is None:
+                raise ContractError("receipt_unrecorded")
+            self.verify_audit(contains=stated["audit"])
+            current, void = self._receipt_snapshot(run)
+            if void:
+                raise ContractError("run_void")
+            if any(stated[key] != value for key, value in current.items()):
+                raise ContractError("receipt_stale")
+            return self.outcomes(run)
 
     def outcomes(self, run: str) -> list[tuple[str, dict[str, Any] | None]]:
         """Category and result of every task, for scoring inside the evaluator plane.

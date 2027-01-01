@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from fzkml_common import ContractError, Record, canonical, reference, seal, sha256
+from fzkml_common import ContractError, Record, canonical, reference, seal, sha256, verify
 from source_identity import git_object_id
 
 from . import scope
@@ -111,7 +111,7 @@ def decide(
 ) -> Record:
     """Seal the comparison. The outcome is never PASS: this only prepares a claim for review."""
     if (
-        record["envelope"]["kind"] != "literature.catalogue"
+        verify(record)["envelope"]["kind"] != "literature.catalogue"
         or record["payload"] != catalogue.payload
     ):
         raise ContractError("catalogue_mismatch")
@@ -120,11 +120,14 @@ def decide(
     result = catalogue.result(version["id"], found.link["result"])
     assert result is not None
     kinds = {key: result[key] for key in ("nature", "field") if key in result}
+    schema = "1.1.0" if kinds else "1.0.0"
+    if catalogue.payload["schema_version"] == "1.3.0":
+        schema = "1.2.0"
     return seal(
         kind="literature.transfer",
         subject_id=f"literature:transfer:{sha256(link.encode())[7:39]}",
         payload={
-            "schema_version": "1.1.0" if kinds else "1.0.0",
+            "schema_version": schema,
             "link": link,
             "version": version["id"],
             "version_digest": sha256(canonical(version)),

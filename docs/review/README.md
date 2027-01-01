@@ -16,6 +16,8 @@ qualify today.** The code cannot change that. Only the owner can, by appointing 
 
 A controller is the person or organization behind a principal. Two sessions, accounts or models run by
 one person share it, so they cannot review each other.
+Recorded controller history counts on both sides. A newly recorded affiliation can make an approval
+ineligible or reopen a conflict withdrawal or dissent resolution.
 
 ## Procedure
 
@@ -28,6 +30,34 @@ one person share it, so they cannot review each other.
    a conflict may only abstain. Only an owner on neither side may lift a recorded conflict, and its record
    always names the same two people.
 4. The register judges the request again each time it is asked.
+
+If the path map adds required coverage, the old request returns `request_domain_missing`.
+Open a new request for the same exact subject with the expanded coverage.
+
+## Specialist review packets
+
+`Register.packet(review, now, evidence=…, tests=…, assumptions=…)` verifies the current authenticated
+request and returns a sealed `reviewer.packet`. It includes the repository, base, head, diff digest,
+requested paths, required domains and evidence digests. A list of assumption codes captures unresolved
+questions. Supply a mapping from test IDs to requested producer receipt digests, with `None` for tests
+without a receipt. A clean receipt from the pinned head supplies exit counts and output digests.
+Dirty, mismatched and unavailable receipts have explicit statuses. The packet carries no command
+bodies or raw output. It grants authority `NONE` and keeps independent acceptance `NOT_OBTAINED`.
+
+The specialty catalog maps each topic to existing review domains. An appointment and every decision
+still use the domain IDs directly.
+
+| Specialty | Domains |
+|---|---|
+| Programming | `software` |
+| Cryptography | `cryptography` |
+| Zero-knowledge proofs | `arithmetic`, `cryptography` |
+| Machine learning | `evaluation`, `machine_learning` |
+| Aggregation | `arithmetic`, `machine_learning` |
+| Privacy | `privacy` |
+| Rust | `rust_unsafe`, `software` |
+| Native systems | `hardware`, `kernel`, `rust_unsafe` |
+| Supply-chain security | `ci_security`, `provenance` |
 
 ## Outcome
 

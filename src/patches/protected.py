@@ -14,7 +14,7 @@ OWN_REPOSITORY = {
         *(f"src/{name}" for name in (
             "broker", "eval_isolation", "fzkml_common", "gateway", "intake", "model_manifest",
             "observability", "parsing", "patches", "policy", "recovery", "remote_evidence", "reviewer",
-            "source_identity", "trust_boundary", "verifier", "worker",
+            "source_identity", "task_pipeline", "trust_boundary", "verifier", "worker",
         )),
     ),
 }

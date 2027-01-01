@@ -250,9 +250,19 @@ def grade(task: Task, reply: Reply, *, max_bytes: int, max_ms: int) -> dict[str,
     }
 
 
+def _latency(reply: Reply) -> int | None:
+    time = reply.latency_ms
+    return time if type(time) is int and time >= 0 else None
+
+
 def _shape(reply: Reply, max_bytes: int, max_ms: int) -> dict[str, list[str]] | str:
-    if reply.output is None or reply.latency_ms > max_ms:
+    time = _latency(reply)
+    if time is None:
+        return "invalid"
+    if reply.output is None or time > max_ms:
         return "timed_out"
+    if not isinstance(reply.output, str):
+        return "invalid"
     try:
         raw = reply.output.encode()
         if len(raw) > max_bytes:
@@ -281,6 +291,10 @@ def compare(
     """
     if "baseline" not in arms:
         raise ContractError("baseline_missing")
+    if type(max_bytes) is not int or type(max_ms) is not int or max_bytes < 1 or max_ms < 0:
+        raise ContractError("invalid_budget")
+    if len(set(slices)) != len(slices):
+        raise ContractError("slice_repeated")
     cases = sorted(tasks, key=lambda task: task.id)
     if len({task.id for task in cases}) != len(cases):
         raise ContractError("case_repeated")
@@ -295,15 +309,21 @@ def compare(
         found[arm], groups[arm] = {}, defaultdict(Counter)
         for name in slices:
             graded = []
+            judgments: list[tuple[str, bool]] = []
             for task in cases:
                 if task.category == name:
                     reply = respond(task.prompt)
                     item = grade(task, reply, max_bytes=max_bytes, max_ms=max_ms)
-                    graded.append((item, reply.latency_ms))
+                    graded.append((item, _latency(reply)))
+                    met = all(item[measure] is not False for measure in MEASURES)
+                    if diagnostics:
+                        judgments.append((task.id, met))
                     for trait in traits(task.id):
                         groups[arm][trait]["of"] += 1
-                        groups[arm][trait]["met"] += all(item[measure] is not False for measure in MEASURES)
+                        groups[arm][trait]["met"] += met
             found[arm][name] = _count(graded, diagnostics)
+            if diagnostics:
+                found[arm][name]["paired"] = _paired_diagnostics(judgments)
     return {
         "schema_version": "1.0.0", "development": True, "promotes": "nothing", "cases": len(cases),
         "cases_sha256": sha256(canonical([[task.id, sha256(task.prompt.encode())] for task in cases])),
@@ -329,17 +349,19 @@ def _untouched(task: Task) -> bool:
         return False
 
 
-def _count(graded: list[tuple[dict[str, Any], int]], diagnostics: bool) -> dict[str, Any]:
+def _count(graded: list[tuple[dict[str, Any], int | None]], diagnostics: bool) -> dict[str, Any]:
     states = [item["state"] for item, _ in graded]
-    times = sorted(time for _, time in graded)
+    times = sorted(time for _, time in graded if time is not None)
     row: dict[str, Any] = {
         "cases": len(graded), "answered": states.count("answered"), "abstained": states.count("abstained"),
         "errors": len(graded) - states.count("answered") - states.count("abstained"),
-        "latency_ms_median": times[(len(times) - 1) // 2], "latency_ms_most": times[-1],
+        "latency_ms_median": times[(len(times) - 1) // 2] if times else None,
+        "latency_ms_most": times[-1] if times else None,
     }
     if diagnostics:
         row.update(
-            latency_ms_p95=times[-(-95 * len(times) // 100) - 1],
+            latency_ms_p95=times[-(-95 * len(times) // 100) - 1] if times else None,
+            latency_missing=len(graded) - len(times),
             unsupported_answers=sum(item["state"] == "answered" and item["supported"] is False for item, _ in graded),
             fully_supported_answers=sum(item["state"] == "answered" and item["supported"] is True for item, _ in graded),
         )
@@ -348,6 +370,31 @@ def _count(graded: list[tuple[dict[str, Any], int]], diagnostics: bool) -> dict[
         row[name] = {"met": judged.count(True), "of": len(judged)}
     return row
 
+
+
+def _paired_diagnostics(judgments: Iterable[tuple[str, bool]]) -> dict[str, int]:
+    """Group both changed inputs and note variants without treating them as independent tasks."""
+    variants: dict[tuple[int, int, str], dict[int, bool]] = defaultdict(dict)
+    cases: dict[tuple[int, int], dict[str, bool]] = defaultdict(dict)
+    for task, met in judgments:
+        _, _, seed, number, *notes = task.split(":")
+        nth = int(number)
+        variant = notes[0] if notes else ""
+        variants[int(seed), nth // 2, variant][nth % 2] = met
+        cases[int(seed), nth][variant] = met
+    paired = [members for members in variants.values() if len(members) == 2]
+    notes = [(members[""], result) for members in cases.values() if "" in members
+             for variant, result in members.items() if variant]
+    return {
+        "input_families": len({(seed, number) for seed, number, _ in variants}),
+        "complete_input_pairs": len(paired),
+        "incomplete_input_pairs": len(variants) - len(paired),
+        "both_inputs_correct": sum(all(members.values()) for members in paired),
+        "plain_note_matches": len(notes),
+        "both_notes_correct": sum(plain and noted for plain, noted in notes),
+        "note_regressions": sum(plain and not noted for plain, noted in notes),
+        "note_recoveries": sum(not plain and noted for plain, noted in notes),
+    }
 
 def _delta(row: Mapping[str, Any], base: Mapping[str, Any]) -> dict[str, int]:
     """How many more cases met each measure than with the baseline. Both had the same cases."""

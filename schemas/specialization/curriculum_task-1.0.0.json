@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/curriculum_task-1.0.0.json",
+  "title": "Synthetic curriculum task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "family",
+    "site",
+    "language",
+    "difficulty",
+    "retention",
+    "source",
+    "prompt",
+    "derived_from",
+    "checks",
+    "disposition"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "family": {
+      "type": "string",
+      "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+    },
+    "site": {
+      "type": "string",
+      "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+    },
+    "language": {
+      "enum": [
+        "english",
+        "python",
+        "rust",
+        "mathematics"
+      ]
+    },
+    "difficulty": {
+      "enum": [
+        "introductory",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "retention": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "artifact",
+        "origin"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "artifact": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "origin": {
+          "const": "synthetic_fixture"
+        }
+      }
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1000
+    },
+    "derived_from": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^synthetic:[a-z0-9][a-z0-9._-]{0,80}$"
+      },
+      "minItems": 0,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "topic",
+          "recipe",
+          "inputs",
+          "answer",
+          "evidence"
+        ],
+        "properties": {
+          "topic": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "recipe": {
+            "enum": [
+              "add_counts",
+              "fits_capacity",
+              "same_revision"
+            ]
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "disposition": {
+      "enum": [
+        "reference_only",
+        "eligible_in_fixture",
+        "abstain_in_fixture"
+      ]
+    }
+  }
+}

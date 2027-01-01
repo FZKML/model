@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/assessment-1.0.0.json",
+  "title": "Scoped cryptographic assurance observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "authority",
+    "independent_acceptance",
+    "operation",
+    "algorithm",
+    "profile",
+    "vector",
+    "result",
+    "vector_state",
+    "reason",
+    "dependencies",
+    "expires_at",
+    "assumptions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "authority": {
+      "const": "NONE"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "operation": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "algorithm": {
+      "enum": [
+        "aes_256_ctr",
+        "aes_256_gcm",
+        "commitment_fixture",
+        "ed25519",
+        "hkdf_sha256",
+        "ml_dsa_65",
+        "ml_kem_768",
+        "sha_256",
+        "verifier_fixture"
+      ]
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "vector": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "result": {
+      "enum": [
+        "eligible_fixture",
+        "denied",
+        "unknown"
+      ]
+    },
+    "vector_state": {
+      "enum": [
+        "match",
+        "mismatch",
+        "not_assessed"
+      ]
+    },
+    "reason": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "minItems": 1,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    },
+    "assumptions": {
+      "$ref": "profile-1.0.0.json#/$defs/assumptions"
+    }
+  }
+}

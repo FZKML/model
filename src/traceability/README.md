@@ -24,6 +24,12 @@ counts, because a review names a commit.
 
 ## The OS pin, on real revisions
 
+Both Git readers check that `SHA256SUMS` lists every imported file exactly once
+and that each digest matches the pinned Core bytes and the OS copy. They bind the
+`PIN` bytes in the graph and refuse a declared repository other than Core.
+Local Git replacement refs cannot change which objects the readers inspect.
+Candidate comparisons retain the original OS manifest as historical input.
+
 The OS imports 16 Core files at a pinned commit (`fixtures/pilot-a1/PIN`). What if the pin moved to Core
 main?
 
@@ -38,7 +44,6 @@ PYTHONPATH=src python3 -m traceability ../fzkml ../fzkml-os \
 | Imported bytes equal Core's at the pin | 16 of 16 |
 | Bytes that differ on Core main | 2: `specs/contribution-envelope-v1.json`, `specs/rejection-codes-v1.json` |
 | No longer current after a move | `os:pilot-a1` and everything that relies on it |
-| Impact digest | `sha256:d600abc82aad9afc42ea9c258bff381659771c911f0ba7ef0357f7498e8275ac` |
 
 Nobody has moved the pin. The second graph is marked `CANDIDATE`.
 

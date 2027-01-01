@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/composition-1.0.0.json",
+  "title": "Specialization composition, version 1.0.0",
+  "description": "Ordered compatible synthetic adapter components. It never contains adapter bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "name",
+    "components",
+    "operation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "name": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "maxItems": 16
+    },
+    "operation": {
+      "const": "stack"
+    }
+  }
+}

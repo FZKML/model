@@ -81,7 +81,32 @@ With a retry that was never paid for, the same sentence is `refuted` and withhel
 needs its own lease. A recipe writes nothing, starts nothing and uses no network.
 
 The host can supply a live `Desk.is_revoked` lookup. Preflight and reasoning both reject withdrawn record,
-subject or producer identities. Evidence dated after the host's decision time is also refused.
+subject or producer identities. Claim assessment also checks revocation for nodes and their
+authors inside the graph, including assumptions and reproductions. Evidence dated after the host's
+decision time is refused.
+
+The predicate `reported_verification_agrees_on_named_cases` describes what a stored verifier receipt
+reports for the exact suite and implementation build. The conformance grader checks the receipt's
+revision, contract, relation, key, public inputs and expiry. The recipe checks whether its relation,
+key or verifier has been withdrawn. The recipe retains the grader's report by digest. It does not run
+a verifier or establish protocol security. A batch that names multiple build digests cannot support a
+claim about one implementation revision.
+
+An aggregation observer claim needs the observer case for the exact repository and commit
+named by the conformance build. When a build uses a different identifier, the host can register
+an `observer_source` binding of repository, commit, implementation ID, revision and build digest.
+An unrelated observer case leaves the view claim undecided. Independently checked arithmetic
+agreement remains available.
+
+## Local exact calculations
+
+Local callers can compose `domain_reasoning.numeric.matvec`, `weighted_mean` and `quantize`
+over small, row-major `Tensor` values built from integers or exact fractions. Matrix coefficients
+are dimensionless. Aggregation requires the same shape and unit for every input and nonnegative
+integer weights with a positive sum. Quantization uses Python's exact rational ties-to-even rounding and refuses
+overflow of a requested signed representation. Invalid dimensions, units and representations
+raise `ContractError`. These local functions grant no evidence authority and add no model-callable
+operations to the version 1.0 recipe contract.
 
 ## Practice cases
 
@@ -94,7 +119,7 @@ PYTHONPATH=src:tests python3 tests/domain_support.py
 | `finite_field_arithmetic` | 17 of 17 | 4 | 2 | 4 | 1 | 6 |
 | `proof_obligation` | 13 of 13 | 3 | 2 | 4 | 1 | 3 |
 | `cryptographic_assumption` | 11 of 11 | 3 | 1 | 2 | 1 | 4 |
-| `federated_experiment` | 12 of 12 | 3 | 2 | 3 | 1 | 3 |
+| `federated_experiment` | 13 of 13 | 3 | 2 | 4 | 1 | 3 |
 | `secure_aggregation` | 13 of 13 | 3 | 2 | 3 | 1 | 4 |
 | `differential_privacy` | 14 of 14 | 3 | 3 | 3 | 1 | 4 |
 | `rust_safety` | 12 of 12 | 3 | 2 | 3 | 1 | 3 |

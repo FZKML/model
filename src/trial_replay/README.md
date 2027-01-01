@@ -105,3 +105,10 @@ manifest, attestation, profile and lease again. The time of a real model would c
 - A provider error reaches this module as `provider_failed`. What went wrong is not passed on.
 - The baseline has rules for two of the eight kinds of task. Its time and memory are not measured, so they are `missing`.
 - One process, one attempt at a time. Nothing here shows how a real server behaves under load.
+
+## Verify retained accounting
+
+`check_replay(done)` checks the report and attempt sequence, reconciles each observation and terminal
+budget charge, and rebuilds the pinned summaries from the retained metrics and reviews. It leaves the
+original ledger and report intact. A missing review, observation, reservation, or summary fails the audit.
+The audit uses the current metrics schema, which groups terminal outcomes into the existing coarse states.

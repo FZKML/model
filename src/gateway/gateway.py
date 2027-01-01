@@ -20,6 +20,7 @@ from trust_boundary import Gate
 from trust_boundary.labels import CLASSES, Label
 
 from .attempts import NOTHING, OPERATION, Attempts, Books, run_name
+from .local_serving import LocalServing
 from .messages import Message, check_messages, messages_digest
 from .provider import Call, Identity, Provider, Reply
 from .shapes import check_fields, read
@@ -28,8 +29,8 @@ from .supervise import Outcome, supervise
 PROFILE, REQUEST, RECEIPT = (f"inference.{name}" for name in ("profile", "request", "receipt"))
 # Codes a provider may report itself. Anything else it raises becomes provider_failed.
 _PROVIDER_CODES = {
-    "malformed_reply", "network_disabled", "redirect_refused", "reply_too_large",
-    "structured_output_unsupported", "token_count_unavailable", "tokenizer_mismatch", "unexpected_destination",
+    "identity_mismatch", "malformed_reply", "network_disabled", "redirect_refused", "reply_too_large",
+    "structured_output_unsupported", "token_count_unavailable", "tokenizer_mismatch", "transport_mismatch", "unexpected_destination",
 }
 _CANCELLED = {
     "already_settled", "attempt_superseded", "clock_moved_back", "executor_stalled", "lease_ended",
@@ -143,6 +144,11 @@ class Gateway:
             parse_time(now)
             self._free(now)
             wanted, allowed = self._documents(request, profile, facts, inputs, now)
+            if isinstance(self.provider, LocalServing):
+                if not self.offline:
+                    raise ContractError("execution_disabled")
+                self._serving_current(now)
+                inputs.append(self.provider.bind(request, profile["record"], decision))
             run.until = time.monotonic() + allowed["timeout_seconds"]
             label = self._content(wanted, allowed, messages)
             identity = self._model(allowed, model, facts, now)
@@ -441,14 +447,22 @@ class Gateway:
             if now >= deadline:
                 raise ContractError("time_exceeded")
             if now == seen:
+                if self.broker.store.is_revoked(grant.decision):
+                    raise ContractError("revoked")
                 self.broker.require_live(grant.lease_id, now)
             else:
                 # Also tells the broker that this executor still runs. Once per second is enough.
                 self.broker.alive(grant.decision, now)
                 seen = run.now = now
             self._not_revoked(allowed)
+            self._serving_current(now)
 
         return step
+
+    def _serving_current(self, now: str) -> None:
+        if isinstance(self.provider, LocalServing):
+            store = self.broker.store
+            self.provider.require_current(now, store.epoch, store.is_revoked)
 
     def _call(self, call: Call, step: Callable[[], None], run: "_Run") -> Any:
         reply = self._ask(lambda inner: self.provider.complete(call, inner), step, run)
@@ -517,6 +531,8 @@ class Gateway:
             if not _CALL_ID.fullmatch(item.id):
                 raise ContractError("malformed_reply")
             arguments = read(item.arguments, offered[item.name], "invalid_tool_arguments")
+            if isinstance(self.provider, LocalServing):
+                self.provider.check_proposal(arguments)
             proposals.append(ToolProposal(item.id, item.name, arguments))
         if len({item.id for item in proposals}) != len(proposals) or len(proposals) > 64:
             raise ContractError("duplicate_tool_call")

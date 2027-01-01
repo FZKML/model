@@ -379,15 +379,26 @@ class _Join:
                     raise ContractError("dangling_item")
                 if owner["package"] not in owners:
                     raise ContractError("foreign_package")
+                if row["place"] is not None:
+                    self._check_reference_place(row["place"], owner)
                 yield row, record["envelope"]["digest"]
+
+    def _check_reference_place(self, place: dict[str, Any], owner: dict[str, Any]) -> None:
+        self._check_place(place)
+        origin = owner["origin"]["place"]
+        if (place["path"], place["blob"]) != (origin["path"], origin["blob"]):
+            raise ContractError("source_mismatch")
+        key = self.keys.get(owner["id"])
+        if key is not None:
+            first, last = self.symbols[key]["span"]  # for generated items, this is the cause
+            if not first <= place["span"][0] <= place["span"][1] <= last:
+                raise ContractError("source_mismatch")
 
     def _references(self) -> None:
         standard = _STD[self.result.build["target"]["standard_library"]]
         told: dict[str, set[str]] = defaultdict(set)
         unknown: dict[str, set[str]] = defaultdict(set)  # source -> method names, or "" for any
         for row, digest in self._reference_rows():
-            if row["place"]:
-                self._check_place(row["place"])
             root = (row["external"] or "").split("::")[0]
             if root in _STANDARD - standard:
                 raise ContractError("standard_library_conflict")

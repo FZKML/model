@@ -27,7 +27,7 @@
         "c12_not_assessed"
       ]
     },
-    "digest": "sha256:67f33c2770fd217feb61a2b700de2d74520c850f28537cddff28d6a40cca85ef",
+    "digest": "sha256:b6b6e0afad66ebbdc9f01bd7fbc8005fc2ea17f40c6127f90b6c0309d1ae8ecc",
     "inputs": [],
     "kind": "verdict.control_matrix",
     "policy_epoch": 0,
@@ -35,7 +35,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:d17d07da6071e66baafe868701a5fca5b01debd840adfbc22dc4c5fad5ffb308",
+      "digest": "sha256:32870e4539ac72a8f9653b9eb85066487e73cbe3ffa517bdcd93776cc1103525",
       "id": "verification:int-ci24:none"
     }
   },
@@ -606,6 +606,14 @@
           },
           {
             "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
+            "id": "artifact_from_another_commit",
+            "input": "sha256:9e0178f1df6d56e9956c12f386ccf55acacf064bbb4d639518dc2b0814d6f522",
+            "observed": null,
+            "status": "NOT_ASSESSED",
+            "valid": false
+          },
+          {
+            "expected": "sha256:e953ee97626b8f0f05a302111063be70f3acc4f724012ed5173351d333928f45",
             "id": "unknown_attempt",
             "input": "sha256:22b6af76109564dd728d0bb83c830a709a3ffa03c313b3a78f56fade49849798",
             "observed": null,
@@ -830,6 +838,6 @@
     ],
     "schema_version": "1.0.0",
     "subject": null,
-    "suite": "sha256:383b3b0dd5a6b126b28e2c70ec08d6aca2ae47176366e6530232fd0a43508a4e"
+    "suite": "sha256:9f861972b404dde5612700c8e5b23cf3123bd9c59951c42f8bc0f0e89978255d"
   }
 }

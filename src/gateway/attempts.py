@@ -137,6 +137,13 @@ class Books:
         name = f"budget:{item['budget']}:{run_name(item['request'])}/{item['number']}"
         return self.broker.store.records.head(RESERVATION, name)
 
+    def check_charge(self, attempt: Record, cost: int) -> Record | None:
+        """Refuse a different cost once the matching reservation has already settled."""
+        held = self.hold(attempt)
+        if held is not None and held["payload"]["state"] != "OPEN" and held["payload"]["charged"] != cost:
+            raise ContractError("conflicting_settlement")
+        return held
+
     def close(self, attempt: Record, now: str, stopped: bool = False) -> None:
         """Safe to repeat. What was not measured is reported as unknown, and its hold stays.
 
@@ -154,15 +161,13 @@ class Books:
                 "actions": 1, "cpu_seconds": 0, "tokens": usage["input_tokens"] + usage["output_tokens"],
                 "output_bytes": usage["output_bytes"], "cost_microunits": usage["cost_microunits"],
             })
-        held = self.hold(attempt)
-        if held is None or usage is None:
+        if usage is None:
             return
-        if held["payload"]["state"] == "OPEN":
+        held = self.check_charge(attempt, usage["cost_microunits"])
+        if held is not None and held["payload"]["state"] == "OPEN":
             if self.budget is None or self.budget.name != item["budget"]:
                 raise ContractError("budget_unavailable")
             self.budget.settle(run_name(item["request"]), item["number"], usage["cost_microunits"], now)
-        elif held["payload"]["charged"] != usage["cost_microunits"]:
-            raise ContractError("conflicting_settlement")
 
 
 __all__ = ["ATTEMPT", "NOTHING", "OPEN", "OPERATION", "Attempts", "Books", "run_name", "subject"]

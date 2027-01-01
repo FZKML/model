@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/training_checkpoint-1.0.0.json",
+  "title": "Scripted training checkpoint, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "run",
+    "step",
+    "previous",
+    "batch",
+    "federated_round",
+    "usage",
+    "model_state",
+    "optimizer_state",
+    "rng_state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "batch": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "federated_round": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "usage": {
+      "$ref": "#/$defs/usage"
+    },
+    "model_state": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "optimizer_state": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "rng_state": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens",
+        "device_seconds",
+        "memory_bytes",
+        "storage_bytes",
+        "cost_micros"
+      ],
+      "properties": {
+        "tokens": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "device_seconds": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "memory_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "storage_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    }
+  }
+}

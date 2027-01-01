@@ -303,8 +303,7 @@ class Broker:
             action["subject"] is None
         ):
             raise ContractError("subject_missing")
-        if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
-            raise ContractError("stale_base")
+        self._require_writable_base(scope)
         if action["ceiling"]["actions"] < 1:
             raise ContractError("budget_not_declared")
         used = self.store.db.execute(
@@ -340,8 +339,7 @@ class Broker:
             if self.store.is_revoked(stored["envelope"]["digest"]):
                 raise ContractError("revoked")
             scope = self.require_live(decision["lease"], now)
-            if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
-                raise ContractError("stale_base")
+            self._require_writable_base(scope)
             self.store.spend(stored["envelope"]["digest"])
             if tracked:
                 self.store.db.execute(
@@ -376,8 +374,13 @@ class Broker:
             if self.store.is_revoked(decision):
                 raise ContractError("revoked")
             scope = self.require_live(row["lease"], now)
+            self._require_writable_base(scope)
             self.store.db.execute("UPDATE task_running SET seen_at = ? WHERE decision = ?", (now, decision))
             return scope
+
+    def _require_writable_base(self, scope: dict[str, Any]) -> None:
+        if scope["mode"] == "write" and self.heads(scope["repository"]) != scope["base_sha"]:
+            raise ContractError("stale_base")
 
     def unsettled(self, decision: str) -> bool:
         """True if a tracked executor took this decision and has not reported that it stopped."""
@@ -466,17 +469,12 @@ class Broker:
         ``confirm_stopped`` settles the executors of a lease that already ended, on governance's word alone.
         """
         self._refuse_nested()
-        try:
-            role = str(statement["record"]["envelope"]["actor"]["role"])
-        except (KeyError, TypeError):
-            raise ContractError("schema_violation") from None
-        principal = self.authority.verify(statement, kind=ORDER, role=role, now=now)
+        principal, role = self._order_signer(statement, now)
         wanted = statement["record"]["payload"]
         with self.store.transaction():
             row = self._row(wanted["lease"])
             if wanted["action"] == "release":
-                if role != HOLDER or principal.id != row["agent"]:
-                    raise ContractError("holder_mismatch")
+                self._require_release_holder(row, principal, role)
                 self._end(row["lease"], "RELEASED", "released_by_holder", now)
             else:
                 if role not in _CANCELLERS or principal.plane != "governance":
@@ -486,6 +484,28 @@ class Broker:
                 else:
                     self._end(row["lease"], "CANCELLED", "cancelled_by_governance", now)
             return self._latest(row["lease"])
+
+    def check_release(self, statement: Any, lease: str, now: str) -> None:
+        """Check a release order before work begins, without releasing the lease."""
+        self._refuse_nested()
+        principal, role = self._order_signer(statement, now)
+        wanted = statement["record"]["payload"]
+        if (wanted["action"], wanted["lease"]) != ("release", lease):
+            raise ContractError("holder_mismatch")
+        with self.store.transaction():
+            self._require_release_holder(self._row(lease), principal, role)
+
+    def _order_signer(self, statement: Any, now: str) -> tuple[Principal, str]:
+        try:
+            role = str(statement["record"]["envelope"]["actor"]["role"])
+        except (KeyError, TypeError):
+            raise ContractError("schema_violation") from None
+        return self.authority.verify(statement, kind=ORDER, role=role, now=now), role
+
+    @staticmethod
+    def _require_release_holder(row: sqlite3.Row, principal: Principal, role: str) -> None:
+        if role != HOLDER or principal.id != row["agent"]:
+            raise ContractError("holder_mismatch")
 
     def _confirm(self, row: sqlite3.Row, order: Record, now: str) -> None:
         reason = self._ended(row, now)

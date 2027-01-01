@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/dataset-1.0.0.json",
+  "title": "Specialization dataset, version 1.0.0",
+  "description": "Exact synthetic lineage and quality metadata. A record supplies no training authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "training_authorization",
+    "lineage",
+    "profiles",
+    "preprocessing_code",
+    "preprocessing_config",
+    "deduplication",
+    "withdrawals",
+    "withdrawn_inputs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "training_authorization": {
+      "const": "NOT_OBTAINED"
+    },
+    "lineage": {
+      "$ref": "lineage-1.0.0.json"
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "family",
+          "task",
+          "source_artifact",
+          "rights_decision",
+          "quality"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "family": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "task": {
+            "enum": [
+              "cryptography_explanations",
+              "federated_architecture",
+              "rust_generation_and_debugging",
+              "os_and_kernel",
+              "scientific_claims",
+              "mathematics",
+              "proof_obligations",
+              "evidence_grounded_engineering"
+            ]
+          },
+          "source_artifact": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "rights_decision": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "checker",
+              "example",
+              "passed"
+            ],
+            "properties": {
+              "checker": {
+                "enum": [
+                  "add_counts",
+                  "fits_capacity",
+                  "same_revision"
+                ]
+              },
+              "example": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "passed": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "preprocessing_code": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "preprocessing_config": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "deduplication": {
+      "const": "family_source_lineage_exact_sketch_v1"
+    },
+    "withdrawals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "at",
+          "decision"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "at": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+          },
+          "decision": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          }
+        }
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "withdrawn_inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content",
+        "artifacts"
+      ],
+      "properties": {
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

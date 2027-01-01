@@ -110,3 +110,31 @@ environment manifest (#31) and an approved isolated worker. None of these exists
   be seen here.
 - Predecessor #15 (literature) is not linked yet, because its branch is not in this stack.
 - The private research reference R3-03 was not available. Nothing here is based on it.
+
+## Opaque membership gate (#241)
+
+Registration 1.1.0 pins the membership revision, the commitment to the
+cross-site alias table, and the preprocessing revision. Compare synthetic
+cell snapshots with `problems(registration, membership=ledger, at=...)` or
+`analyse(..., membership=ledger)`. Each cell supplies every declared row and
+binds its site, split, time window and membership commitment. The validation
+split uses the registered holdout window. The same canonical person on two
+splits is shared membership even when the site IDs and whole-cell digests
+differ. A canonical source root follows a sample through preprocessing, so
+derivatives of one root cannot appear in different splits. Repeated rows or
+roots in the same split are reported separately.
+
+Unresolved alias or root, conflicting lineage, missing site coverage, or an
+expired or withdrawn snapshot yields `UNKNOWN`. Previously valid membership
+must be supplied again to `check_claim` with the assessment time. Pass the
+current ledger after any withdrawal and reanalyse when the registration is
+superseded. The sealed overlap record contains the registration digest,
+aggregate cell coverage, expiry and reason codes. The card pins its digest.
+Neither record contains rows, aliases, people, or source roots. The evidence
+says only what the declared synthetic inputs show and grants no use.
+
+Overlap or duplicate rows invalidate interpretation. Unknown membership
+withholds a positive finding while retaining estimates, null results and
+adverse results. Version 1.0.0 records and the original synthetic fixture
+summary remain readable. A historical positive card cannot support a newly
+checked positive claim without the versioned membership evidence.

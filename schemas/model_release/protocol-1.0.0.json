@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model_release/protocol-1.0.0.json",
+  "title": "Model release protocol payload, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "state",
+    "settings",
+    "tool_schema",
+    "budget",
+    "tasks",
+    "domains"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "state": {
+      "const": "proposed"
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "seed",
+        "temperature_milli",
+        "context_tokens",
+        "max_output_tokens",
+        "concurrency",
+        "batch"
+      ],
+      "properties": {
+        "generation": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "seed": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "temperature_milli": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "context_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "batch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        }
+      }
+    },
+    "tool_schema": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ram_bytes",
+        "accelerator_bytes",
+        "deadline_ms",
+        "cost_micros"
+      ],
+      "properties": {
+        "ram_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "accelerator_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "deadline_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "cost_micros": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "family",
+          "domain",
+          "prompt",
+          "numeric_result",
+          "tool_result"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+          },
+          "family": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/code"
+          },
+          "domain": {
+            "enum": [
+              "aggregation",
+              "cryptography",
+              "defensive_security",
+              "encryption",
+              "engineering",
+              "federation",
+              "zero_knowledge"
+            ]
+          },
+          "prompt": {
+            "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+          },
+          "numeric_result": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_result": {
+            "anyOf": [
+              {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "uniqueItems": false
+    },
+    "domains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "aggregation",
+        "cryptography",
+        "defensive_security",
+        "encryption",
+        "engineering",
+        "federation",
+        "zero_knowledge"
+      ],
+      "properties": {
+        "aggregation": {
+          "$ref": "#/$defs/threshold"
+        },
+        "cryptography": {
+          "$ref": "#/$defs/threshold"
+        },
+        "defensive_security": {
+          "$ref": "#/$defs/threshold"
+        },
+        "encryption": {
+          "$ref": "#/$defs/threshold"
+        },
+        "engineering": {
+          "$ref": "#/$defs/threshold"
+        },
+        "federation": {
+          "$ref": "#/$defs/threshold"
+        },
+        "zero_knowledge": {
+          "$ref": "#/$defs/threshold"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "floor_bp",
+        "max_loss_bp",
+        "min_families"
+      ],
+      "properties": {
+        "floor_bp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_loss_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "min_families": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

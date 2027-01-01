@@ -9,7 +9,7 @@ from support import ContractTest, digest
 from trust_support import T0, T1, T2
 
 from fzkml_common import Ledger, Record, canonical, seal, sha256
-from memory import Memory, Worker, lineage
+from memory import Memory, Proposal, Worker, lineage
 
 DAY = "2030-02-01T00:00:00Z"
 
@@ -94,6 +94,28 @@ class IndependenceTest(LineageTest):
         self.lib.register.appoint(self.lib.appointment("reviewer", ("software",)), T0)
         self.nothing_written("reviewer_not_qualified", self.lib.admit, summary, self.alpha, by="reviewer")
 
+    def test_summary_reviewer_covers_every_ancestor_domain(self) -> None:
+        def summarize(text: str, parent: str, domain: str) -> Record:
+            return self.memory.propose(
+                Proposal(text, domain, (), None, (parent,)),
+                author=PEOPLE["author"].id, decision=self.lib.rights("storage", "author", self.alpha), now=T1,
+            )
+
+        mixed = summarize("A software summary of an arithmetic lesson.", self.own, "software")
+        self.lib.register.appoint(self.lib.appointment("rights_expert", ("software",)), T0)
+        self.nothing_written("reviewer_not_qualified", self.lib.admit, mixed, self.alpha, by="rights_expert")
+        self.lib.register.appoint(self.lib.appointment("rights_expert", ("arithmetic", "software")), T0)
+        self.lib.admit(mixed, self.alpha, by="rights_expert")
+        top = summarize("An arithmetic summary of the mixed evidence.", key_of(mixed), "arithmetic")
+        self.nothing_written("reviewer_not_qualified", self.lib.admit, top, self.alpha, by="reviewer")
+        self.lib.admit(top, self.alpha, by="rights_expert")
+        self.assertIn(b"mixed evidence", self.lib.read(key_of(top), self.alpha))
+        copied = self.memory.derive("cache", [key_of(top)], b"cached", T1)
+        self.lib.register.appoint(self.lib.appointment("rights_expert", ("arithmetic",)), T0)
+        for key in (key_of(mixed), key_of(top), copied):
+            self.refused("reviewer_not_independent", self.lib.read, key, self.alpha)
+        self.assertTrue(self.lib.read(self.own, self.alpha))
+
     def test_an_author_nobody_enrolled(self) -> None:
         summary = self.lib.summarize("Both.", (self.own, self.theirs), self.alpha)
         keys = self.lib.authority._keys
@@ -124,7 +146,8 @@ class IndependenceTest(LineageTest):
         def shallow(ledger: Ledger, roots: Any, **limits: Any) -> lineage.Lineage:
             found = whole(ledger, roots, **limits)
             return lineage.Lineage(found.entries, {
-                key: frozenset({entry.record["payload"]["author"]}) for key, entry in found.entries.items()})
+                key: frozenset({entry.record["payload"]["author"]}) for key, entry in found.entries.items()
+            }, found.domains)
 
         with mock.patch.object(lineage, "trace", shallow):
             self.lib.admit(summary, self.alpha, by="reviewer")
@@ -273,10 +296,11 @@ class TraceTest(ContractTest):
         return record
 
     def item(self, *parents: str, key: str | None = None, admitted: bool = True, author: str = "worker:one",
+             domain: str = "arithmetic",
              decision: dict[str, Any] | None = None) -> str:
         self.made += 1
         body = {
-            "schema_version": "1.0.0", "author": author, "domain": "arithmetic",
+            "schema_version": "1.0.0", "author": author, "domain": domain,
             "content_digest": sha256(str(self.made).encode()), "sources": [], "parents": sorted(parents),
             "change": None, "claim": None, "regression": None,
         }
@@ -294,8 +318,8 @@ class TraceTest(ContractTest):
         return lineage.trace(self.ledger, keys, **limits)
 
     def test_ancestors_come_first_and_authors_add_up(self) -> None:
-        a, b = self.item(author="worker:a"), self.item(author="worker:b")
-        left, right = self.item(a, b, author="worker:c"), self.item(b, author="worker:d")
+        a, b = self.item(author="worker:a", domain="privacy"), self.item(author="worker:b")
+        left, right = self.item(a, b, author="worker:c"), self.item(b, author="worker:d", domain="software")
         top = self.item(left, right, author="worker:c")
         found = self.walk(top)
         order = list(found.entries)
@@ -305,6 +329,8 @@ class TraceTest(ContractTest):
                 self.assertLess(order.index(parent), order.index(key))
         self.assertEqual(found.authors[top], {"worker:a", "worker:b", "worker:c", "worker:d"})
         self.assertEqual(found.authors[right], {"worker:b", "worker:d"})
+        self.assertEqual(found.domains[top], {"arithmetic", "privacy", "software"})
+        self.assertEqual(found.domains[right], {"arithmetic", "software"})
         self.assertEqual(self.walk(left, right, left).authors.keys(), {a, b, left, right})
 
     def test_every_item_is_looked_up_once(self) -> None:

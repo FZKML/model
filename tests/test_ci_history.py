@@ -12,7 +12,7 @@ from ci_collector import Journal, PolicySnapshot, Response
 from fzkml_common import ContractError, Ledger, canonical
 from gen.ci_event import CI, COMMIT, CPU
 from gen.ci_receipt import AFTER, BEFORE, END, START, World, policy
-from support import ContractTest, digest
+from support import ContractTest, copy, digest, reseal
 from test_ci_receipt import Collected
 
 RUN = "repos/FZKML/fzkml/actions/runs/101"
@@ -49,7 +49,11 @@ class Reading(Collected):
         return found["state"], found["problems"]
 
     def test_a_retry_that_begins_meanwhile(self) -> None:
-        for change in ({"run_attempt": 2}, {"status": "in_progress"}, {"conclusion": "failure"}, {"head_sha": "c" * 40}):
+        for change in (
+            {"run_attempt": 2}, {"status": "in_progress"}, {"conclusion": "failure"}, {"head_sha": "c" * 40},
+            {"workflow_id": 12}, {"repository": {"id": 2, "full_name": "example/synthetic"}},
+            {"updated_at": AFTER}, {"pull_requests": [{"number": 7}]},
+        ):
             world = Changing(CPU)
             world.after = lambda path, count, answer, change=change: (
                 edited(answer, **change) if path == RUN and count == 2 else answer)
@@ -57,6 +61,14 @@ class Reading(Collected):
         world = Changing(CPU)
         world.after = lambda path, count, answer: Response(502, None) if path == RUN and count == 2 else answer
         self.refused("run_unavailable", world.collect)
+
+    def test_latest_attempt_must_agree_with_the_run_summary(self) -> None:
+        for change in ({"conclusion": "cancelled"}, {"updated_at": AFTER}):
+            world = Changing(CPU)
+            world.attempt()
+            world.after = lambda path, count, answer, change=change: (
+                edited(answer, **change) if path == f"{RUN}/attempts/2" else answer)
+            self.refused("run_changed_while_reading", world.collect)
 
     def test_three_pages(self) -> None:
         world = World(CI)
@@ -97,6 +109,23 @@ class Reading(Collected):
             world.after = differs
             self.assertEqual(self.problems(world), ("CONTRADICTORY", ["job_and_check_differ"]))
 
+    def test_historical_green_check_cannot_replace_the_present_jobs_check(self) -> None:
+        world = Changing(CPU)
+        world.attempt()
+        checks = f"repos/FZKML/fzkml/commits/{COMMIT}/check-runs"
+        check_id = next(job["id"] for job in world.attempts[1]["jobs"] if job["name"] == "required-cpu")
+
+        def without_latest(path, count, answer):
+            if path != checks:
+                return answer
+            found = [item for item in answer.body["check_runs"] if item["id"] != check_id]
+            return edited(answer, check_runs=found, total_count=len(found))
+
+        world.after = without_latest
+        outcome, reasons = self.outcome(world)
+        self.assertEqual(outcome, "NO_DECISION")
+        self.assertIn("context_missing", reasons)
+
     def test_a_result_before_the_end(self) -> None:
         world = World(CPU)
         world.other_checks = [{**world.check(1, "governance", "success"), "status": "in_progress"}]
@@ -120,6 +149,52 @@ class Reading(Collected):
             world = World(CPU)
             world.artifacts = [{**item, "workflow_run": source}]
             self.assertEqual(self.problems(world), ("INCOMPLETE", ["artifact_source_unknown"]))
+
+    def test_retry_artifacts_only_count_when_bound_to_the_attempt(self) -> None:
+        world = World(CPU)
+        world.attempt()
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False, "expires_at": None,
+                "digest": digest("a"), "workflow_run": {"id": 101, "head_sha": COMMIT}}
+        expected = {"synthetic": digest("a")}
+        world.artifacts = [item]
+        first, retry = world.collect()
+        self.assertEqual(retry["payload"]["artifacts"], [])
+        self.assertIn("artifact_attempt", retry["payload"]["unavailable"])
+        outcome, reasons = self.outcome(world, retry, expected_artifacts=expected)
+        self.assertEqual(outcome, "NO_DECISION")
+        self.assertIn("artifact_attempt_unknown", reasons)
+
+        def bound(attempt):
+            return {**item, "workflow_run": {**item["workflow_run"], "run_attempt": attempt, "repository_id": 1}}
+
+        world.artifacts = [bound(1)]
+        first, retry = world.collect()
+        self.assertEqual([row["id"] for row in first["payload"]["artifacts"]], [1])
+        self.assertFalse(retry["payload"]["artifacts"])
+        self.assertIn("artifact_missing", self.outcome(world, retry, expected_artifacts=expected)[1])
+
+        world.artifacts = [bound(2)]
+        first, retry = world.collect()
+        self.assertFalse(first["payload"]["artifacts"])
+        self.assertEqual(self.outcome(world, retry, expected_artifacts=expected)[0], "PASS")
+        old = copy(retry)
+        old["payload"]["collector"]["config"] = first["payload"]["collector"]["config"]
+        outcome, reasons = self.outcome(world, reseal(old), expected_artifacts=expected)
+        self.assertEqual(outcome, "NO_DECISION")
+        self.assertIn("artifact_attempt_unknown", reasons)
+
+        for attempt in (True, 0, 3):
+            world.artifacts = [bound(attempt)]
+            self.assertIn("artifact_attempt_invalid", world.collect()[-1]["payload"]["collection"]["problems"])
+
+    def test_expired_artifact_and_artifact_source_repository(self) -> None:
+        world = World(CPU)
+        item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False, "expires_at": END,
+                "digest": None, "workflow_run": {"id": 101, "head_sha": COMMIT}}
+        world.artifacts = [item]
+        self.assertEqual(self.problems(world), ("INCOMPLETE", ["artifact_expired"]))
+        world.artifacts = [{**item, "expires_at": None, "workflow_run": {**item["workflow_run"], "repository_id": 2}}]
+        self.assertEqual(self.problems(world), ("CONTRADICTORY", ["artifact_from_another_run"]))
 
     def test_incomplete_artifact_metadata(self) -> None:
         item = {"id": 1, "name": "synthetic", "size_in_bytes": 3, "expired": False, "expires_at": None,

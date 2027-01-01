@@ -17,13 +17,13 @@ _INPUTS = {
     "unit": ("contributions_not_bounded",),
     "sampling": ("inconsistent_sampling", "amplification_unsupported"),
     "clipping": ("clipping_not_enforced",),
-    "sensitivity": ("sensitivity_not_derived",),
+    "sensitivity": ("sensitivity_not_derived", "sensitivity_understated"),
     "noise": ("noise_undercalibrated", "noise_support_truncated", "noise_parameters", "noise_adder_claimed", "noise_adder_view_understated"),
     "finite_arithmetic": ("finite_arithmetic_unsupported",),
     "entropy": ("entropy_not_secret", "no_honest_noise", "noise_redrawn", "entropy_reused"),
-    "epsilon_delta": ("claim_without_parameters", "claim_below_spend", "epsilon_below_mechanism"),
-    "composition": ("budget_exceeded", "undercharged", "unaccounted_release", "charged_after_release"),
-    "retry": ("unaccounted_retry",),
+    "epsilon_delta": ("claim_without_parameters", "claim_below_spend", "epsilon_below_mechanism", "invalid_delta"),
+    "composition": ("budget_exceeded", "undercharged", "unaccounted_release", "charged_after_release", "release_class_mismatch"),
+    "retry": ("unaccounted_retry", "retry_order_invalid"),
     "abort": ("aborted_charge_refunded", "data_dependent_abort"),
 }
 
@@ -50,7 +50,8 @@ def _basis(case: Case) -> list[Finding]:
 
 
 def findings(case: Case) -> list[Finding]:
-    validate(case, CASE)
+    version = case.get("schema_version") if isinstance(case, dict) else None
+    validate(case, "observer/case-1.1.0.json" if version == "1.1.0" else CASE)
     broken = sorted(set(views.structure(case)))
     if broken:
         return broken

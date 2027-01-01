@@ -20,7 +20,8 @@ def _falls(baseline: Record, current: Record) -> dict[str, int]:
         if card["envelope"]["kind"] != "scorecard.card":
             raise ContractError("unknown_kind")
     before, after = baseline["payload"], current["payload"]
-    if (before["product"], before["protocol"]) != (after["product"], after["protocol"]):
+    if ((before["product"], before["protocol"]) != (after["product"], after["protocol"])
+            or baseline["envelope"]["created_at"] > current["envelope"]["created_at"]):
         raise ContractError("cards_not_comparable")
     found: dict[str, int] = {}
 
@@ -49,7 +50,7 @@ def _falls(baseline: Record, current: Record) -> dict[str, int]:
     for level, first in (("supervised", 2), ("independent", 3)):
         if _RANK[after["levels"][level]] < _RANK[before["levels"][level]]:
             fell(f"{level}_level_regressed", first)
-    if any(name not in now or now[name]["supervised"] == "NOT_MET" for name in CRITICAL):
+    if any(name not in now or now[name]["supervised"] != "MET" for name in CRITICAL):
         # The assistant of level 1 is held to these gates as well.
         fell("critical_regression", 1)
     return found

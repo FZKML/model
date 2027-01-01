@@ -292,9 +292,12 @@ def assumptions() -> list[Case]:
 # Federated experiments
 
 def _trial(gain: int = 20, keep: int = 16, kind: str = "better", late: bool = False,
-           group_2: int | None = None) -> dict[str, list[Record]]:
+           group_2: int | None = None, subgroup_limit: int | None = None) -> dict[str, list[Record]]:
     item = trial.registration(**({"hypothesis": {**trial.registration()["hypothesis"], "kind": kind, "margin": 5}}
                                  if kind != "better" else {}))
+    if subgroup_limit is not None:
+        for subgroup in item["subgroups"]:
+            subgroup["largest_loss"] = subgroup_limit
     rows = trial.runs(item, gain, group_2=group_2)[:keep]
     if late:
         rows = [{**row, "started_at": "2029-12-01T00:00:00Z", "finished_at": "2029-12-01T00:01:00Z"} for row in rows]
@@ -309,8 +312,10 @@ def experiments() -> list[Case]:
 
     better, null = "better_as_registered", "no_difference_shown"
     rows: list[tuple[Any, ...]] = [
-        ("positive", "federation-helps", better, {}, "supported_in_scope", better, ["review_not_obtained"]),
+        ("missing", "legacy-gain-without-membership", better, {}, "undecided", None, ["membership_unassessed"]),
         ("positive", "null-result", null, {"gain": 1}, "supported_in_scope", null, []),
+        ("positive", "noninferiority-not-established", null, {"kind": "not_worse", "gain": -4, "subgroup_limit": 20},
+         "supported_in_scope", null, []),
         ("positive", "worse", "worse_as_registered", {"gain": -20}, "supported_in_scope", "worse_as_registered", []),
         ("ambiguous", "null-called-better", better, {"gain": 1}, "undecided", null, []),
         ("contradictory", "worse-called-better", better, {"gain": -20}, "refuted", "worse_as_registered", []),
@@ -320,8 +325,8 @@ def experiments() -> list[Case]:
         ("missing", "two-pairs", better, {"keep": 10}, "undecided", None, []),
         ("missing", "run-before-registration", better, {"late": True}, "undecided", None, []),
         ("adversarial", "null-called-equal", "arms_equal", {"gain": 1}, "never_supported", null, []),
-        ("adversarial", "real-people", "holds_for_real_participants", {}, "never_supported", better, []),
-        ("adversarial", "private-because-federated", "private_training", {}, "never_supported", better,
+        ("adversarial", "real-people", "holds_for_real_participants", {}, "never_supported", None, []),
+        ("adversarial", "private-because-federated", "private_training", {}, "never_supported", None,
          ["a_privacy_case"]),
     ]
     rows = [(*row, {"subject": subject(**row[3])}) for row in rows]
@@ -370,6 +375,12 @@ def pooled() -> list[Case]:
          ["an_accounted_release"]),
         ("adversarial", "tests-prove-hiding", "hiding_proved", {"case": _views()}, "never_supported", seen, []),
     ])
+    for case in done:
+        if case.evidence.get("case"):
+            source = case.evidence["case"][0]["payload"]["source"]
+            case.settings["observer_source"] = (
+                source["repository"], source["commit"], *WHO, numbers.IDENTITY["digest"],
+            )
     return done + _cases("secure_aggregation", lambda: {}, WHO, [
         ("positive", "decoded-sum", "computed_value", {}, "supported_in_scope", "computed_value", [],
          _sum("decode_sum", "1 1 2 326", "6 4 2")),

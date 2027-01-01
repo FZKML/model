@@ -18,7 +18,7 @@
         "draft_withheld"
       ]
     },
-    "digest": "sha256:15b7d3673d9aea444e291519b260a1159b921eb2244fc559652a4dd0043efbd4",
+    "digest": "sha256:5200f1c4abe910da40cf69df882a19b3ff50bf958ca33d87cd27886190cb6a7a",
     "inputs": [
       {
         "digest": "sha256:af5924e7163202e38f02aa90eeb10a22ff09b044beecb51f9201f512f682fbc0",
@@ -33,7 +33,7 @@
     "revision": 1,
     "schema_version": "1.0.0",
     "subject": {
-      "digest": "sha256:e17184fc3d938dbd6404e66d74686f5703b4bb5558190b924fdc322cbce40d83",
+      "digest": "sha256:ddb76b25e7a5755f29944d509527d7595b6363a2bed5c1e8a90685f2c3ff9520",
       "id": "finding:af5924e7163202e38f02aa90eeb10a22"
     }
   },
@@ -41,7 +41,7 @@
     "assumptions": [],
     "checkers": [
       {
-        "code": "sha256:411d6b9ae288729e821406fcbaefa6d4879f641721767a86d9645c4c84c69cd8",
+        "code": "sha256:4fbed160e5d80bceb591b36e6117460268a6850a710d1821337fe5cf110dbb2f",
         "name": "privacy",
         "outcome": "NOT_APPLICABLE",
         "reasons": [

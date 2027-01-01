@@ -5,7 +5,7 @@ from typing import Any
 from support import ACTOR
 from trust_support import T0
 
-from fzkml_common import Record, seal
+from fzkml_common import Record, seal, sha256
 from source_identity import git_object_id
 
 REPO, COMMIT = "example.invalid/synthetic/core", "c" * 40
@@ -126,6 +126,20 @@ def unsupported() -> dict[str, Any]:
         links=[link(comparisons=checks), link("link:title", found_by="title_match", comparisons=[])],
         studies=[study()],
     )
+
+
+def pinned_study() -> dict[str, Any]:
+    """Two invented measurement reports with exact edition and result bindings."""
+    original = version("version:preprint", artifact_digest=sha256(b"original edition"))
+    report = rerun(artifact_digest=sha256(b"independent report"), date="2029-10")
+    for item in (original, report):
+        item["results"][0].update(nature="measurement", field="reproducible_experiments")
+    binding = study() | {
+        "original_artifact": original["artifact_digest"],
+        "report_artifact": report["artifact_digest"],
+        "reported_result": "bound",
+    }
+    return payload([original, report], schema_version="1.3.0", links=[link()], studies=[binding])
 
 
 FIELDS = {

@@ -36,7 +36,8 @@ def run(seed: int, per_slice: int) -> dict:
     for tag, scope in (("tuning", TUNING), ("test", EVALUATION)):
         rows = [task for task in tasks if task.category in scope]
         result[tag] = compare(rows, arms, slices=scope, diagnostics=True)
-        result[tag]["pairs"] = len(rows) // 4  # Two cases per pair, each repeated with a misleading note.
+        baseline = next(arm for arm in result[tag]["arms"] if arm["arm"] == "baseline")
+        result[tag]["pairs"] = sum(row["paired"]["input_families"] for row in baseline["slices"])
     return {"seed": seed, "development": True, "independent_acceptance": "NOT_OBTAINED", "splits": result,
             "wall_ms": round(1000 * (time.perf_counter() - start)),
             "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}

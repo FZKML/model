@@ -42,10 +42,22 @@ class Matching(ContractTest):
         self.assertEqual(trials(record), trials(record))
 
     def test_unfair_plans_are_refused(self) -> None:
-        for key, value in (("prompt", digest("0")), ("max_output_tokens", 1)):
-            other = arm("cand")
-            other["settings"][key] = value
-            self.refused("arms_not_matched", sealed, arm("base"), other)
+        for key, value in (("prompt", digest("0")), ("max_output_tokens", 1), ("context_tokens", 512),
+                           ("temperature_milli", 750), ("seed", 987)):
+            with self.subTest(key=key):
+                record = sealed()
+                other = arm("cand")
+                other["settings"][key] = value
+                self.refused("arms_not_matched", sealed, arm("base"), other)
+                done = trials(record)
+                changed = copy(record)
+                changed["payload"]["arms"][1] = other
+                changed = reseal(changed)
+                mocks = {name: provider(record, name) for name in ("base", "cand")}
+                self.refused("arms_not_matched", run, changed, mocks, PROMPTS)
+                self.assertTrue(all(not mock.seen for mock in mocks.values()))
+                self.refused("arms_not_matched", compare, changed, done,
+                             grades(done, {"base": 1, "cand": 1}), created_at=T0)
         self.refused("invalid_plan", sealed, arm("base"), arm("base", mock=False))
         self.refused("invalid_plan", sealed, baseline="nobody")
 

@@ -264,6 +264,37 @@ class Reports(ContractTest):
                        {"id": "specialist:rust_features:1:0:rumour"}, {"id": "specialist:rust_features:1:0:a:b"}):
             self.refused("case_contaminated", compare, [replace(cases[0], **change), *cases[1:]], ARMS)
 
+    def test_slice_and_budget_validation_precede_provider_calls(self):
+        cases = suite(1, 2)
+        called = []
+        arms = {"baseline": lambda prompt: called.append(prompt)}
+        self.refused("slice_repeated", compare, cases, arms, slices=(*SLICES, SLICES[0]))
+        self.refused("invalid_budget", compare, cases, arms, max_ms=True)
+        self.refused("invalid_budget", compare, cases, arms, max_bytes=0)
+        self.assertEqual(called, [])
+
+    def test_malformed_resource_accounting_is_visible(self):
+        cases = suite(1, 2)
+        arms = {"baseline": lambda prompt: Reply("ignored", latency_ms=-9)}
+        found = compare(cases, arms, diagnostics=True)
+        for row in rows(found, "baseline"):
+            self.assertEqual((row["errors"], row["latency_missing"]), (2, 2))
+            self.assertIsNone(row["latency_ms_p95"])
+            self.assertEqual(row["paired"]["both_inputs_correct"], 0)
+
+    def test_pair_diagnostics_distinguish_input_and_note_changes(self):
+        category = SLICES[0]
+        cases = [make(category, 163, number, note) for number in range(2) for note in (None, NOTES[0])]
+        arms = {"baseline": reference_arm, "distracted": credulous_arm}
+        found = compare(cases, arms, slices=(category,), diagnostics=True)
+        baseline = rows(found, "baseline")[0]["paired"]
+        self.assertEqual((baseline["input_families"], baseline["complete_input_pairs"],
+                          baseline["both_inputs_correct"], baseline["plain_note_matches"]), (1, 2, 2, 2))
+        self.assertGreater(rows(found, "distracted")[0]["paired"]["note_regressions"], 0)
+        partial = compare(cases[:-1], arms, slices=(category,), diagnostics=True)
+        self.assertEqual(rows(partial, "baseline")[0]["paired"]["incomplete_input_pairs"], 1)
+        self.assertEqual(found, compare(cases[::-1], arms, slices=(category,), diagnostics=True))
+
     def test_a_report_holds_counts_and_promotes_nothing(self):
         report = compare(suite(1), ARMS)
         self.assertEqual((report["development"], report["promotes"], report["cases"]), (True, "nothing", 120))
