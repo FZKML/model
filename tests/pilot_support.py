@@ -3,7 +3,7 @@
 from fzkml_common import canonical, sha256
 from gateway.provider import Identity, Reply
 from model_manifest import build_digest, component_digest, model_candidate, tokenizer_digest
-from model_manifest.pilot import EngineLock, Material
+from model_manifest.pilot import EngineLock, Material, ReplayBudget
 from model_support import BUILDER, ModelWorld, use
 from rights_support import READER
 from source_support import artifact, subject
@@ -69,7 +69,7 @@ def material_for(world: ModelWorld, route: str):
     lock_contents = b"synthetic pinned runtime dependencies"
     lock = sha256(lock_contents)
     world.documents[lock] = lock_contents
-    engine = EngineLock("script", COMMIT, runtime, lock, 2048, 512, 1, "bf16")
+    engine = EngineLock("script", COMMIT, runtime, lock, 2048, 512, 1, "bf16", ReplayBudget(30, 200, 2048))
     expected = Identity(
         route, "offline", engine.backend, engine.revision, f"synthetic-{route}", build_digest(model),
         tokenizer_digest(model), component_digest(model, ("chat_template", "tokenizer_config")), engine.context_tokens,

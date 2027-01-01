@@ -85,3 +85,21 @@ quarantine one acquisition.
   addresses. That and process isolation are #12 and #21.
 - `now` comes from the caller.
 - A published copy already read by someone cannot be recalled.
+
+### Model custody observation
+
+`verify_custody(acquisition, storage_decision, identity=…, artifact_digest=…, now=…)`
+checks the exact expected artifact, current acquisition state, plan expiry,
+live storage rights and the file on disk. It returns a sealed observation
+with exact plan, transition and rights references. It returns no bytes
+and grants no permission. Recheck custody at each activation boundary
+because revocation, rollback or replacement can invalidate an observation.
+
+Custody and state transitions stream integrity checks in one-MiB chunks.
+A symlink, hard link or non-regular file cannot stand in for quarantined
+bytes, even if a linked target has the expected digest.
+
+Custody hashing checks that the directory entry still describes the same
+regular file with unchanged metadata at the end of the read. A replacement
+during verification requires a fresh check. The receipt describes custody at
+verification time and conveys no durable permission to use the file.

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/model/build_profile-1.0.0.json",
+  "title": "Verified local build metadata, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "authorizes_run",
+    "source",
+    "architecture",
+    "publisher_parameter_count",
+    "context_tokens",
+    "model_license",
+    "weight_format",
+    "build_digest",
+    "weights_digest",
+    "tokenizer_digest",
+    "template_digest",
+    "runtime"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "authorizes_run": {
+      "const": false
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "repository",
+        "revision"
+      ],
+      "properties": {
+        "host": {
+          "const": "huggingface.co"
+        },
+        "repository": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "architecture": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/code"
+    },
+    "publisher_parameter_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "context_tokens": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "model_license": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.+() -]{1,256}$"
+    },
+    "weight_format": {
+      "enum": [
+        "safetensors",
+        "gguf"
+      ]
+    },
+    "build_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "weights_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tokenizer_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "template_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "revision",
+        "dependency_lock",
+        "system",
+        "accelerator",
+        "ram_bytes",
+        "accelerator_bytes",
+        "artifact",
+        "license",
+        "dependencies"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "llama_cpp",
+            "vllm",
+            "pytorch",
+            "onnx_runtime",
+            "rust_native"
+          ]
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "dependency_lock": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "system": {
+          "enum": [
+            "linux",
+            "macos",
+            "windows"
+          ]
+        },
+        "accelerator": {
+          "enum": [
+            "cpu",
+            "cuda",
+            "rocm",
+            "metal"
+          ]
+        },
+        "ram_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "accelerator_bytes": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "artifact": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expression",
+            "evidence_digest"
+          ],
+          "properties": {
+            "expression": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.+() -]{1,256}$"
+            },
+            "evidence_digest": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+            }
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "revision",
+              "digest",
+              "license"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "revision": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+              },
+              "digest": {
+                "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+              },
+              "license": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9.+() -]{1,256}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
