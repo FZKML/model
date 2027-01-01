@@ -75,11 +75,13 @@ def _parse(data: bytes) -> Any:
 
 def read(
     formats: Mapping[str, Callable[[Any], Fields]], format: str, data: bytes, *, created_at: str,
-    run: Mapping[str, Any] | None = None,
+    run: Mapping[str, Any] | None = None, job: str | None = None,
 ) -> Record:
     """Normalize one file. ``run`` is GitHub's metadata of the attempt it is said to come from."""
     if format not in formats:
         raise ContractError("unknown_format")
+    if job is not None and run is None:
+        raise ContractError("malformed_output")
     try:
         body = _parse(data)
         found = {"assertions": [], "files": [], "states": [], **formats[format](body)}
@@ -87,7 +89,7 @@ def read(
         if len(set(ids)) != len(ids):
             same = len({(item["id"], item["outcome"]) for item in found["assertions"]}) == len(set(ids))
             raise ContractError("duplicate_result" if same else "conflicting_result")
-        bound = _bound(found, run) if run is not None else "UNCHECKED"
+        bound = _bound(found, run, job) if run is not None else "UNCHECKED"
     except (AttributeError, KeyError, TypeError):
         raise ContractError("malformed_output") from None
     payload = {
@@ -107,7 +109,7 @@ def read(
     )
 
 
-def _bound(found: Fields, run: Mapping[str, Any]) -> str:
+def _bound(found: Fields, run: Mapping[str, Any], job: str | None) -> str:
     """EXACT, PARTIAL or a refusal. What the file does not say is never filled in from the run."""
     said = [(found.get("run_id"), run["id"]), (found.get("attempt"), run["run_attempt"])]
     if run["event"] in ("push", "schedule", "workflow_dispatch"):
@@ -115,6 +117,12 @@ def _bound(found: Fields, run: Mapping[str, Any]) -> str:
     else:
         # A pull request run tests a merge commit, so only a stated head can be compared.
         said.append((found.get("head_commit"), run["head_sha"]))
+    repository = run.get("repository")
+    if repository is not None:
+        produced = found.get("repository")
+        said.append((produced.lower() if produced is not None else None, repository["full_name"].lower()))
+    if job is not None:
+        said.append((found.get("job"), job))
     if any(ours is not None and ours != theirs for ours, theirs in said):
         raise ContractError("wrong_run")
     return "EXACT" if all(ours is not None for ours, _ in said) else "PARTIAL"

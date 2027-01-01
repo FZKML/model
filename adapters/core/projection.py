@@ -16,6 +16,7 @@ from fzkml_common import ContractError, Record, loads, payload_digest, seal, val
 Contract = dict[str, Any]
 
 SIDECAR = "ci_event/sidecar-1.0.0.json"
+MAX_SIDECAR_BYTES = 64 << 10
 _COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 # Known credential shapes, key blocks, private protocol material, and a marker for tests.
@@ -87,7 +88,7 @@ def expectation(job: Mapping[str, Any], event: str, lanes: Mapping[str, bool] | 
 
 def read_sidecar(data: bytes, contract: Contract, run: Mapping[str, Any]) -> dict[str, Any]:
     """A sidecar that is well formed, for this attempt, and free of contradictions."""
-    if len(data) > contract["max_sidecar_bytes"]:
+    if len(data) > min(MAX_SIDECAR_BYTES, contract["max_sidecar_bytes"]):
         raise ContractError("too_large")
     sidecar = loads(data)
     refuse_secrets(sidecar)

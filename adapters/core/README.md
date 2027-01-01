@@ -6,6 +6,9 @@ Turn one workflow attempt into a sanitized `ci_event.projection`. Core data is h
 A projection never says that something is correct. `scientific_acceptance` can only be
 `NOT_OBTAINED`, and the outcome is always `NO_DECISION`.
 
+The sidecar reader applies the smaller of the contract's byte limit and the 64 KiB
+adapter limit before parsing. Rejected telemetry leaves the source statuses intact.
+
 ## Four statuses that stay apart
 
 | Field | Whose statement | Changes when the sidecar is missing or refused? |

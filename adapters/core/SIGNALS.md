@@ -1,5 +1,25 @@
 # What product CI writes, and what is missing (#25)
 
+The output reader compares any producer repository with the trusted run's
+`repository.full_name` when supplied. A caller that has resolved a specific job
+can also pass `job=` to require that match. Missing requested provenance makes the
+binding partial and a disagreement raises `wrong_run`. Neither value is copied
+from the caller into the producer's output.
+
+## Pinned workflow and producer compatibility
+
+The public Git tree at Core `be58dabcccb14a24127929b767bc0741550e29b1`
+matches the three registered workflow contracts and the four output-reader source
+pins. Six workflow files are outside those contracts.
+
+At OS `cf529ba4f9c3a0a245903584c3d9241c66344af0`, the blobs for
+`os-fuzz.yml` and `os-security.yml` differ from their registered workflow pins.
+`schemas/evidence-v1.json` and `tools/matrix/test_matrix.py` also differ from the
+output-reader source pins. `unsafe-review-advisory.yml` remains outside the
+registered contracts. Revalidate the affected semantics before advancing the
+pins. These observations compare public Git tree metadata. The replay uses
+invented outputs and no product workflow or artifact executed.
+
 Read at Core `43bece7ce2fbd7d86bfeb7ef1dfe7cde32b54e37` and OS `d08dab5e2708404483e1245f33223eed7237a7ba`. The proposals are
 for the owners of those repositories. Nothing here changes a workflow, a permission or a required check.
 
