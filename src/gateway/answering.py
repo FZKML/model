@@ -7,7 +7,7 @@
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 from engineering_query import Engine
@@ -21,6 +21,8 @@ from trust_boundary.labels import Label
 from .adapters import TokenCounter
 from .gateway import REQUEST, Gateway, Result
 from .messages import Message, messages_digest
+from .packing import LIMIT as PASSAGE_LIMIT
+from .packing import EvidencePlan, plan, select
 from .provider import Call
 from .statements import Passage, Statement, read_statements
 
@@ -59,11 +61,8 @@ _USABLE = {
 _ABOUT_CHANGE = {"changes", "gaps", "regression"}
 """Here a stale rule is what was asked for."""
 _NEVER_SHOWN = {"citation_mismatch", "evidence_conflicts", "evidence_stale", "evidence_state_unknown", "stale_answer"}
-_LEAST = ("definition", "claim", "rule", "before", "after")
-"""An answer without the first of these would be about something else."""
 _CLASS = "internal"
 """Everything read from a repository gets this class, whatever its audience."""
-_MOST = 64
 
 
 class Permits(Protocol):
@@ -113,6 +112,8 @@ class _Work:
     stages: dict[str, float] = field(default_factory=dict)
     evidence: Record | None = None
     passages: tuple[Passage, ...] = ()
+    plan: EvidencePlan | None = None
+    absent_from: frozenset[str] = frozenset()
     left_out: int = 0
     result: Result | None = None
     limits: tuple[int, int] = (0, 0)
@@ -180,36 +181,42 @@ class Answerer:
             raise ContractError("evidence_stale")
         if states - _USABLE - _STALE:
             raise ContractError("evidence_state_unknown")
-        work.passages = self._passages(payload)
+        work.plan = self._context_plan(payload, question["query"])
+        work.passages = work.plan.passages
+        if work.plan.incomplete:
+            raise ContractError("evidence_incomplete")
         if not work.passages:
             raise ContractError("nothing_to_quote")
+        work.absent_from = self._absence_sources(session.access, work.plan, now)
 
-    def _passages(self, payload: dict[str, Any]) -> tuple[Passage, ...]:
-        """Each cited place once, with its text read from the pinned blob and not from the answer."""
-        places: dict[bytes, dict[str, Any]] = {}
-        for item in payload["items"]:
-            place = places.setdefault(canonical(item["citation"]), {**item, "roles": [], "states": []})
-            if item["role"] not in place["roles"]:
-                place["roles"].append(item["role"])
-            if item["status"] and item["status"] not in place["states"]:
-                place["states"].append(item["status"])
-        found: list[Passage] = []
-        for item in places.values():
-            text = self._text(item["citation"])
-            if text.strip():
-                found.append(Passage(
-                    f"p{len(found) + 1}", item["citation"], item["source"], tuple(item["roles"]), text,
-                    tuple(item["states"]),
-                ))
-        return tuple(found)
+    def _context_plan(self, payload: dict[str, Any], query: dict[str, Any]) -> EvidencePlan:
+        return plan(payload, query, self._text)
+
+    def _absence_sources(self, access: Access, evidence: EvidencePlan, now: str) -> frozenset[str]:
+        """One-sided comparisons need live readable coverage of the entire opposite revision."""
+        sources = set()
+        for repository, commit in evidence.absence:
+            revision = self.engine.workspace.get(repository, commit)
+            if revision is None or any(entry.path not in revision.identities for entry in revision.source.entries):
+                raise ContractError("evidence_incomplete")
+            sources.update(revision.identities.values())
+        for operation in NEEDS["local_model"] if sources else ():
+            if set(access.permitted(operation, sources, now)) != sources:
+                raise ContractError("evidence_incomplete")
+        return frozenset(sources)
 
     def _text(self, cited: dict[str, Any]) -> str:
         revision = self.engine.workspace.get(cited["repository"], cited["commit"])
         if revision is None:
             raise ContractError("stale_answer")
+        if revision.source.tree != cited["tree"]:
+            raise ContractError("citation_mismatch")
         body = revision.source.blob(cited["blob"])
         first, last = cited["span"]
-        text = "\n".join(split_lines(body.decode("utf-8", "replace"))[first - 1 : last])
+        lines = split_lines(body.decode("utf-8", "replace"))
+        if not 1 <= first <= last <= len(lines):
+            raise ContractError("citation_mismatch")
+        text = "\n".join(lines[first - 1 : last])
         if object_id("blob", body) != cited["blob"] or sha256(text.encode()) != cited["lines"]:
             raise ContractError("citation_mismatch")
         return text
@@ -235,20 +242,16 @@ class Answerer:
         )
 
         def count(messages: Sequence[Message]) -> int:
-            return counter.count(Call(allowed["served_name"], tuple(messages), (), None, most, 0, question["seed"]))
+            tokens = counter.count(Call(allowed["served_name"], tuple(messages), (), None, most, 0, question["seed"]))
+            if type(tokens) is not int or tokens < 0:
+                raise ContractError("token_count_unavailable")
+            return tokens
 
-        messages, kept = list(head), []
-        for passage in work.passages[:_MOST]:
-            more = Message("user", passage.shown(), Label(_CLASS, trusted=False), passage.source)
-            if count([*messages, more]) <= room:
-                messages.append(more)
-                kept.append(passage)
-            elif not kept or set(passage.roles) & set(_LEAST):
-                # Without its main subject the rest would mislead.
-                raise ContractError("evidence_too_large")
+        assert work.plan is not None
+        messages, kept, tokens = select(work.plan, head, count, room, Label(_CLASS, trusted=False))
         work.left_out = len(work.passages) - len(kept)
-        work.passages = tuple(kept)
-        work.limits = count(messages), most
+        work.passages = kept
+        work.limits = tokens, most
         assert work.evidence is not None
         envelope = profile["envelope"]
         request = {
@@ -258,7 +261,7 @@ class Answerer:
             "max_output_tokens": most, "sampling": {"temperature_milli": 0, "seed": question["seed"]},
             "redaction": None, "nonce": question["nonce"],
         }
-        return tuple(messages), request
+        return messages, request
 
     # The model
 
@@ -267,8 +270,10 @@ class Answerer:
     ) -> Result:
         self.watch("infer")
         access, evidence = session.access, work.evidence
-        assert evidence is not None
+        assert evidence is not None and work.plan is not None
         now = self.gateway.clock()
+        if work.plan.absence and self._absence_sources(access, work.plan, now) != work.absent_from:
+            raise ContractError("evidence_incomplete")
         self.gateway.admit_context(evidence, *session.permits.read(evidence), agent=access.principal, now=now)
         allowed = access.permitted("rag", wanted["sources"], now)
         records = {record["envelope"]["digest"]: record for rows in access.held.values() for record in rows}
@@ -301,14 +306,26 @@ class Answerer:
         access, evidence, now = session.access, work.evidence, self.gateway.clock()
         assert evidence is not None
         self.engine.check(access, question["query"], evidence, now)
-        shown = {quote.passage.source for item in statements for quote in item.quotes}
-        shown |= {item.source for item in work.passages} if mode == "retrieval_only" else set()
+        partial = mode == "retrieval_only" and reason in {"evidence_incomplete", "evidence_too_large"}
+        shown = {item.source for item in work.passages}
+        if not partial:
+            shown |= work.absent_from
         with access.hold(NEEDS["local_model"], shown, now):
+            if not partial and work.plan is not None and work.plan.absence:
+                if self._absence_sources(access, work.plan, now) != work.absent_from:
+                    raise ContractError("evidence_incomplete")
             for passage in work.passages:
                 if self._text(dict(passage.citation)) != passage.text:
                     raise ContractError("citation_mismatch")
             record = self._record(question, work, mode, reason, statements, now)
-            return Answer(record, statements, work.passages if mode == "retrieval_only" else (), _findings(evidence))
+            found = _findings(evidence)
+            passages = work.passages if mode == "retrieval_only" else ()
+            if partial:
+                found = (*found, "complete_mandatory_evidence")
+                passages = tuple(replace(passage, states=tuple(
+                    state for state in passage.states if state not in {"added", "deleted"}
+                )) for passage in passages)
+            return Answer(record, statements, passages, found)
 
     def _instead(self, session: Session, question: Any, work: _Work, reason: str) -> Answer:
         """No statement. If the question allows it and the evidence still holds, what was found."""
@@ -318,10 +335,15 @@ class Answerer:
             question = None
         wanted = question is not None and question["fallback"] == "retrieval_only"
         if wanted and work.passages and reason not in _NEVER_SHOWN:
+            work.left_out += max(0, len(work.passages) - PASSAGE_LIMIT)
+            work.passages = work.passages[:PASSAGE_LIMIT]
             try:
                 return self._show(session, question, work, "retrieval_only", reason)
             except ContractError as error:
                 reason = error.code
+        if reason in {"evidence_incomplete", "evidence_too_large"} and work.limits == (0, 0):
+            work.left_out += len(work.passages)
+        work.passages = ()
         return Answer(self._record(question, work, "abstained", reason, (), self.gateway.clock()))
 
     def _record(
