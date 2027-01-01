@@ -113,6 +113,26 @@ with the governance store can call it. A signed statement for it needs a row in 
 most it can have cost, or never begun. `metrics_payload` turns an ended attempt into a report for #40, with
 `missing` for what is unknown.
 
+## Measuring answer overhead (#234)
+
+The gateway reopens each pinned blob in the final render. A request can reuse decoded lines and verified
+spans when those bytes are identical and its principal, purpose, audience, epoch, clock, evidence digest
+and workspace scope still match. The cache is request-local and bounded to 2 MiB of estimated storage,
+eight blobs and 128 spans. It holds no authorization decisions. Every render recomputes engineering evidence
+and checks current grants while holding the policy and ledger locks. A changed scope uses the ordinary reader.
+
+This offline benchmark measures the mock answer path. Use identical seeds and sizes for both readers, and run
+with and without `--cold-views`. Cold here means the workspace views are cleared before each question.
+
+```bash
+PYTHONPATH=src python3 -m gateway.benchmark --queries 100 --symbols 100 --seed 234
+PYTHONPATH=src python3 -m gateway.benchmark --queries 100 --symbols 100 --seed 234 --no-fact-reuse
+PYTHONPATH=src:tests:tools python3 tests/answer_context_parity.py 1000 --seed 234
+```
+
+The JSON report includes p50, p95 and p99 latency by stage, peak RSS, citation fact reuse and output digests.
+Stage durations can overlap. The parity replay compares both readers across policy and evidence changes.
+
 ## From a question to an answer (#158)
 
 `Answerer.answer(session, question)` answers a pinned engineering question (#144), or says why it does not.
