@@ -145,3 +145,23 @@ absolute controls separately. Any failure or missing control keeps the result fr
 Ungraded families remain visible. A threshold of 100% requires a complete population and
 cannot be established by a finite confidence sample. Identities, task text and answers are
 excluded from the returned report. The evaluation does not change readiness or owner decisions.
+
+## Matched capability decisions
+
+`decide(...)` takes the existing sealed binding, protocol and routing trial, an exact private
+task-to-family roster and two `ArmEvidence` inputs from the trusted evaluator. Each arm pins the
+trial digest, component configuration and identical budget. The registered task handles must be
+the same in both arms. A complete fresh adjudication also supplies the bound commitment and evaluator
+run. The adapter keeps task handles, family IDs and answers in evaluator custody.
+
+Every capability metric is counted independently. Missing grades remain open, repeated variants
+count once per family, and a missing critical control leaves the gate unassessed. A reported
+critical failure or an observed family-level regression blocks the gate. The regression rule
+is zero observed losses on matched families, and the reported per-metric bounds describe sampling
+uncertainty. A zero-loss result does not establish population-level equivalence.
+
+The sealed decision carries anonymous counts, bounds and record digests. Mock trials remain practice
+even when an integration labels them fresh. Proposed thresholds, incomplete bindings and thin
+family counts remain unassessed. A statistical gate result still grants nothing and leaves independent
+acceptance at NOT_OBTAINED. S22's source-replay and cross-domain adapters can supply authenticated
+observations through this boundary without transferring evaluator answers.
