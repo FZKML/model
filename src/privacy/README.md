@@ -14,6 +14,10 @@ ledger of rounds, reservations, releases and deliveries. The assessment (`observ
 
 ## What is checked
 
+A verifier that sees a different transcript can have its own observer ID with
+the existing reviewer role. A clean aggregate is an upstream value. Labelling
+the verifier's view of it as post-processing leaves the case refused.
+
 | Area | Refused when |
 |---|---|
 | Observers | A class is absent: client, coordinator, coalition, recipient, operator, network, logging or reviewer |
@@ -28,6 +32,14 @@ ledger of rounds, reservations, releases and deliveries. The assessment (`observ
 The only theorem modelled is discrete Laplace noise on integers, with basic composition:
 `epsilon >= sensitivity * ln(b/a)`, checked against an exact rational upper bound. Core cites it in
 `specs/privacy/mechanism-pilot-a1-v1.json`. Any other family is `theorem_not_modelled`.
+
+For `observer.case` 1.1.0 the declared synthetic clipped L1 integer sum additionally checks the
+worst-case sensitivity against the clipping radius and maximum contributions per privacy unit.
+Add/remove uses one contribution set and replacement uses two. This profile claims no sampling
+amplification and does not model an average or a differently clipped mechanism. The accountant
+refuses non-increasing attempt sequences, vacuous delta, and untyped private or operational values
+presented as accounted releases. A consistent declaration still needs independent validation of
+the clipping, mechanism and transcript.
 
 ## Core's pilot-a1 table
 
