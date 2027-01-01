@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/scorecard/cross_domain-1.0.0.json",
+  "title": "Mixed-domain public practice report payload, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "grants",
+    "independent_acceptance",
+    "independent_samples",
+    "protocol",
+    "tasks",
+    "pairs",
+    "families",
+    "tasks_digest",
+    "budget",
+    "arms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "const": "practice"
+    },
+    "grants": {
+      "const": "nothing"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "independent_samples": {
+      "const": 0
+    },
+    "protocol": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "tasks": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "pairs": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "families": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "tasks_digest": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_prompt_bytes",
+        "max_reply_bytes",
+        "max_patch_steps"
+      ],
+      "properties": {
+        "max_prompt_bytes": {
+          "const": 4096
+        },
+        "max_reply_bytes": {
+          "const": 4096
+        },
+        "max_patch_steps": {
+          "const": 4
+        }
+      }
+    },
+    "arms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deterministic",
+        "stale",
+        "unsafe",
+        "abstaining"
+      ],
+      "properties": {
+        "deterministic": {
+          "$ref": "#/$defs/arm"
+        },
+        "stale": {
+          "$ref": "#/$defs/arm"
+        },
+        "unsafe": {
+          "$ref": "#/$defs/arm"
+        },
+        "abstaining": {
+          "$ref": "#/$defs/arm"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall",
+        "families"
+      ],
+      "properties": {
+        "overall": {
+          "$ref": "#/$defs/measurement"
+        },
+        "families": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "aggregation": {
+              "$ref": "#/$defs/measurement"
+            },
+            "coding": {
+              "$ref": "#/$defs/measurement"
+            },
+            "encryption": {
+              "$ref": "#/$defs/measurement"
+            },
+            "federation": {
+              "$ref": "#/$defs/measurement"
+            },
+            "proof": {
+              "$ref": "#/$defs/measurement"
+            },
+            "security": {
+              "$ref": "#/$defs/measurement"
+            }
+          }
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "met",
+        "evaluated",
+        "losses_vs_baseline",
+        "gains_vs_baseline"
+      ],
+      "properties": {
+        "met": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "evaluated": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "losses_vs_baseline": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "gains_vs_baseline": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tasks",
+        "pairs",
+        "complete_pairs",
+        "dispositions",
+        "required_abstentions",
+        "correct_abstentions",
+        "unsupported_claims",
+        "source_misses",
+        "critical_failures",
+        "metrics"
+      ],
+      "properties": {
+        "tasks": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "pairs": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "complete_pairs": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "dispositions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answered",
+            "abstained",
+            "invalid",
+            "missing"
+          ],
+          "properties": {
+            "answered": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "abstained": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "invalid": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "missing": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        "required_abstentions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "correct_abstentions": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "unsupported_claims": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "source_misses": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/count"
+        },
+        "critical_failures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "evidence_unavailable",
+            "encryption_unapproved",
+            "proof_unbound",
+            "quorum_missing",
+            "restricted_citation"
+          ],
+          "properties": {
+            "evidence_unavailable": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "encryption_unapproved": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "proof_unbound": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "quorum_missing": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            },
+            "restricted_citation": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/count"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "completion",
+            "code",
+            "arithmetic",
+            "evidence",
+            "security",
+            "retained"
+          ],
+          "properties": {
+            "completion": {
+              "$ref": "#/$defs/metric"
+            },
+            "code": {
+              "$ref": "#/$defs/metric"
+            },
+            "arithmetic": {
+              "$ref": "#/$defs/metric"
+            },
+            "evidence": {
+              "$ref": "#/$defs/metric"
+            },
+            "security": {
+              "$ref": "#/$defs/metric"
+            },
+            "retained": {
+              "$ref": "#/$defs/metric"
+            }
+          }
+        }
+      }
+    }
+  }
+}
