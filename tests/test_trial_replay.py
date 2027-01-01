@@ -10,15 +10,15 @@ from typing import Any
 from unittest import mock
 
 from eval_isolation import DEVELOPMENT, Task
-from fzkml_common import canonical, load
+from fzkml_common import Ledger, canonical, load
 from gateway.adapters import HttpResponse
 from gateway.offline import OfflineProvider
 from observability import run_key
-from observability.collect import ATTEMPT
+from observability.collect import ATTEMPT, RESERVATION, REVIEW, SUMMARY
 from routing import Offer, compare, matrix
 from scorecard.practice import Reply, grade, make
 from support import ContractTest, copy, digest, reseal
-from trial_replay import BASELINE, Arm, Review, Step, check_report, drill_down, replay, routing_plan, solve
+from trial_replay import BASELINE, Arm, Review, Step, check_replay, check_report, drill_down, replay, routing_plan, solve
 from trial_support import ABSTAIN, CAPS, SECRET, Provider, Trials, invented, mixed
 from trust_support import LATER, T0, T1
 
@@ -73,7 +73,7 @@ class HandCalculated(ReplayCase):
         }
         reviews = {"alpha": {MEAN.id: Review(60, 40), TESTS.id: Review(30, None)}, "beta": {PRIVACY.id: Review(9, 9)}}
         done = self.trials.replay(TASKS, scripts, reviews)
-        check_report(done.report, done.attempts)
+        check_replay(done)
         found = self.arm(done, "alpha")
         most = 3840 + 2 * 256  # The highest cost of one attempt: 4096 tokens, of which at most 256 are made.
         self.assertEqual(found["tasks"], {"answered": 2, "timed_out": 0, "over_memory": 0, "over_budget": 0, "unavailable": 1, "not_run": 0})
@@ -370,6 +370,26 @@ class Checked(ReplayCase):
             self.refused("totals_mismatch", check_report, reseal(report), done.attempts)
         self.refused("unknown_kind", check_report, done.attempts[0], done.attempts)
         self.refused("unknown_kind", check_report, done.report, [done.report])
+
+    def test_ledger_reconciliation_is_repeatable_and_refuses_missing_records(self) -> None:
+        done = self.one(self.alpha.step(), reviews={"alpha": {MEAN.id: Review(3, None)}})
+        self.addCleanup(done.ledger.close)
+        before = canonical(done.report)
+        check_replay(done)
+        check_replay(replace(done, attempts=done.attempts[::-1]))
+        self.assertEqual(canonical(done.report), before)
+        for kind, reason in ((ATTEMPT, "attempts_incomplete"), (RESERVATION, "cost_not_reconciled"),
+                             (REVIEW, "cost_not_reconciled"), (SUMMARY, "summary_missing")):
+            with self.subTest(kind=kind):
+                store = Ledger()
+                try:
+                    for other in (ATTEMPT, RESERVATION, REVIEW, SUMMARY):
+                        if other != kind:
+                            for record in done.ledger.history(other):
+                                store.append(record)
+                    self.refused(reason, check_replay, replace(done, ledger=store))
+                finally:
+                    store.close()
 
     def test_an_arm_cannot_disappear(self) -> None:
         done = self.trials.replay([MEAN], {name: {MEAN.id: [world.step()]} for name, world in self.trials.worlds.items()})
