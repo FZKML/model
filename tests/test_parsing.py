@@ -304,6 +304,30 @@ class Archives(Documents):
 
 
 class Time(Documents):
+    def test_verification_timeout_then_valid_retry(self) -> None:
+        world = self.world
+        for data, format in ((TEXT, "text"), (MARKDOWN, "markdown"), (JSON, "json"), (stored(MEMBERS), "zip")):
+            with self.subTest(format=format):
+                source = world.document(data)
+                request = world.request(source, format, seconds=1)
+                rights = world.rights(source)
+                output = world.parsing._execute(request["payload"], data)
+
+                def attempt(serial: int) -> Any:
+                    return world.parsing.parse(
+                        request, data, crossing=world.permit(request, serial), rights=rights, now=T1,
+                    )
+
+                # The parser returned valid output. Only the caller's verification clock expires.
+                with mock.patch.object(world.parsing, "_execute", return_value=output), mock.patch.object(
+                    world.parsing, "monotonic", iter((0.0, 0.1, 0.5, 1.0, 1.1)).__next__,
+                ):
+                    late = attempt(0)
+                self.assertEqual((late.run["payload"]["reason"], late.document), ("time_exceeded", None))
+                first, second = attempt(1), attempt(2)
+                self.assertIsNotNone(first.document)
+                self.assertEqual(first.run["payload"]["output"], second.run["payload"]["output"])
+
     def test_timeout_then_valid_retry(self) -> None:
         world = self.world
         source = world.document(TEXT)

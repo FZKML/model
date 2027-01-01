@@ -25,12 +25,18 @@ def hidden_characters(text: str) -> int:
     return len(_HIDDEN.findall(text))
 
 
-def check_document(document: Any, request: dict[str, Any], data: bytes, implementation: str) -> None:
+def check_document(
+    document: Any, request: dict[str, Any], data: bytes, implementation: str, *, meter: Meter | None = None,
+) -> None:
     """Refuse output that says anything the source does not.
 
     Text is derived again and must be equal. A listing is compared with a second reading of the archive that
     unpacks nothing. Where that is impossible, for example with compressed members, the document is refused.
     """
+    limits = request["limits"]
+    if meter is None:
+        meter = Meter(limits["seconds"])
+    meter.tick()
     archive = request["format"] in ARCHIVES
     if archive and isinstance(document, dict) and document.get("schema_version") == "1.0.0":
         # An older listing does not say where a member is, so there is nothing to follow.
@@ -41,23 +47,26 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
         request["source"], request["format"], wanted
     ) or document["source"]["digest"] != sha256(data):
         raise ContractError("unexpected_output", "source")
-    segments, members, limits = document["segments"], document["members"], request["limits"]
+    segments, members = document["segments"], document["members"]
+    meter.tick()
     if len(segments) > limits["segments"] or len(members) > limits["members"]:
         raise ContractError("output_too_large")
     if archive:
         if segments or document["hidden_characters"]:
             raise ContractError("unexpected_output", "segments")
-        if members != read_listing(data, request["format"], limits, Meter(limits["seconds"])):
+        if members != read_listing(data, request["format"], limits, meter):
             raise ContractError("unexpected_output", "members")
+        meter.tick()
         return
     if members:
         raise ContractError("unexpected_output", "members")
     text = decode(data)
     if request["format"] == "json":
-        check_json(text, len(data), limits, Meter(limits["seconds"]))
+        check_json(text, len(data), limits, meter)
     lines = lines_of(text)
     position = 0
     for item in segments:
+        meter.tick()
         start, end = item["start_line"] - 1, item["end_line"]
         if not position <= start < end <= len(lines) or item["text"] != "\n".join(lines[start:end]):
             raise ContractError("unexpected_output", "text")
@@ -71,9 +80,10 @@ def check_document(document: Any, request: dict[str, Any], data: bytes, implemen
     if request["format"] == "json":
         expected = [("data", 1, len(lines))]
     else:
-        found = blocks(data, limits, Meter(limits["seconds"]), request["format"] == "markdown")
+        found = blocks(data, limits, meter, request["format"] == "markdown")
         expected = [(item["kind"], item["start_line"], item["end_line"]) for item in found["segments"]]
     if [(item["kind"], item["start_line"], item["end_line"]) for item in segments] != expected:
         raise ContractError("unexpected_output", "segments")
     if document["hidden_characters"] != hidden_characters(text):
         raise ContractError("unexpected_output", "hidden_characters")
+    meter.tick()
