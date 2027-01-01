@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import claim_graph
 from fzkml_common import ContractError, canonical, sha256
@@ -20,6 +21,9 @@ from repo_index.source import Entry, Source, object_id
 from repo_index.text import split_lines
 from spec_graph import Contract, Graph, Obligation, Rule
 from spec_graph import build as build_spec
+
+if TYPE_CHECKING:
+    from .imports import PinImports
 
 MAIN = "main"
 KEPT_VIEWS = 16
@@ -119,6 +123,10 @@ class View:
     def blobs(self) -> dict[str, str]:
         return {entry.path: entry.oid for entry in self.source.entries}
 
+    @cached_property
+    def modes(self) -> dict[str, str]:
+        return {entry.path: entry.mode for entry in self.source.entries}
+
     def lines(self, path: str) -> list[str]:
         if path not in self._lines:
             if path not in self.blobs:
@@ -141,6 +149,7 @@ class Workspace:
         self._links: dict[tuple[str, ...], dict[str, Any]] = {}
         self._facts = FactCache()
         self._revision = 0
+        self._pin_imports: dict[tuple[str, str, str], PinImports] = {}
         self.built = 0
         """Views built so far. Tests and the benchmark read it."""
 
@@ -151,9 +160,30 @@ class Workspace:
         self._revisions[key] = revision
         self._revision += 1
 
+    def register_imports(self, commit: str, entry: PinImports) -> None:
+        """Attach a producer graph to an exact consumer revision, never to a moving ref."""
+        if self.get(entry.consumer, commit) is None:
+            raise ContractError("unknown_revision")
+        prefix = f"{entry.folder}/upstream/"
+        for repository, revision, folder in self._pin_imports:
+            if (repository, revision) != (entry.consumer, commit) or folder == entry.folder:
+                continue
+            other = f"{folder}/upstream/"
+            if prefix.startswith(other) or other.startswith(prefix):
+                raise ContractError("ambiguous_import_mapping")
+        self._pin_imports[entry.consumer, commit, entry.folder] = deepcopy(entry)
+        self._revision += 1
+
+    def imports(self, view: View) -> tuple[PinImports, ...]:
+        """Registered folders for this exact consumer revision."""
+        return tuple(self._pin_imports[key] for key in sorted(self._pin_imports)
+                     if key[:2] == (view.source.repo_id, view.source.commit))
+
     def withdraw(self, repository: str, commit: str) -> None:
         """Forget a commit and everything computed from it."""
         self._revisions.pop((repository, commit), None)
+        self._pin_imports = {key: entry for key, entry in self._pin_imports.items()
+                             if key[:2] != (repository, commit)}
         self._revision += 1
         self._views = OrderedDict(
             (key, view) for key, view in self._views.items() if key[:2] != (repository, commit)
