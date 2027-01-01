@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/profile-1.0.0.json",
+  "title": "Cryptographic assurance fixture profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "algorithm",
+    "category",
+    "standard",
+    "purpose",
+    "parameters",
+    "assumptions",
+    "implementation",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "algorithm": {
+      "enum": [
+        "aes_256_ctr",
+        "aes_256_gcm",
+        "commitment_fixture",
+        "ed25519",
+        "hkdf_sha256",
+        "ml_dsa_65",
+        "ml_kem_768",
+        "sha_256",
+        "verifier_fixture"
+      ]
+    },
+    "category": {
+      "enum": [
+        "authenticated_encryption",
+        "commitment",
+        "digital_signature",
+        "hashing",
+        "key_derivation",
+        "key_encapsulation",
+        "symmetric_encryption",
+        "zero_knowledge_proof"
+      ]
+    },
+    "standard": {
+      "enum": [
+        "fips180_4_2015",
+        "fips203_2024",
+        "fips204_2024",
+        "fixture_commitment_v1",
+        "fixture_verifier_v1",
+        "rfc5869_2010",
+        "rfc8032_2017",
+        "sp800_38a_2001",
+        "sp800_38d_2007"
+      ]
+    },
+    "purpose": {
+      "enum": [
+        "artifact_authenticity",
+        "artifact_integrity",
+        "legacy_archive",
+        "proof_verification",
+        "protected_payload",
+        "protocol_derivation",
+        "session_establishment",
+        "statement_binding"
+      ]
+    },
+    "parameters": {
+      "$ref": "#/$defs/parameters"
+    },
+    "assumptions": {
+      "$ref": "#/$defs/assumptions"
+    },
+    "implementation": {
+      "$ref": "#/$defs/implementation"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  },
+  "$defs": {
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "ciphertext_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "counter_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "digest_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "format_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "key_bits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "nonce_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "shared_secret_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "signature_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "tag_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "archive_authentication_checked",
+          "associated_data_bound",
+          "commitment_context_bound",
+          "context_label_bound",
+          "input_key_source_approved",
+          "key_origin_known",
+          "nonce_uniqueness_external",
+          "peer_authentication_external",
+          "session_context_bound",
+          "signature_context_bound",
+          "statement_and_key_bound",
+          "trust_anchor_authenticated",
+          "trusted_expected_digest"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "library",
+        "version",
+        "revision",
+        "build",
+        "interface"
+      ],
+      "properties": {
+        "library": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/code"
+        },
+        "version": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "revision": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+        },
+        "build": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "interface": {
+          "const": "recorded_fixture"
+        }
+      }
+    },
+    "handle": {
+      "type": "string",
+      "pattern": "^synthetic:key:[0-9a-f]{64}$"
+    }
+  }
+}

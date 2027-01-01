@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/operation-1.0.0.json",
+  "title": "Typed synthetic cryptographic operation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "algorithm",
+    "category",
+    "standard",
+    "purpose",
+    "profile",
+    "parameters",
+    "assumptions",
+    "implementation",
+    "action",
+    "authentication",
+    "key_handle",
+    "key_head",
+    "vector",
+    "case",
+    "input",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "algorithm": {
+      "enum": [
+        "aes_256_ctr",
+        "aes_256_gcm",
+        "commitment_fixture",
+        "ed25519",
+        "hkdf_sha256",
+        "ml_dsa_65",
+        "ml_kem_768",
+        "sha_256",
+        "verifier_fixture"
+      ]
+    },
+    "category": {
+      "enum": [
+        "authenticated_encryption",
+        "commitment",
+        "digital_signature",
+        "hashing",
+        "key_derivation",
+        "key_encapsulation",
+        "symmetric_encryption",
+        "zero_knowledge_proof"
+      ]
+    },
+    "standard": {
+      "enum": [
+        "fips180_4_2015",
+        "fips203_2024",
+        "fips204_2024",
+        "fixture_commitment_v1",
+        "fixture_verifier_v1",
+        "rfc5869_2010",
+        "rfc8032_2017",
+        "sp800_38a_2001",
+        "sp800_38d_2007"
+      ]
+    },
+    "purpose": {
+      "enum": [
+        "artifact_authenticity",
+        "artifact_integrity",
+        "legacy_archive",
+        "proof_verification",
+        "protected_payload",
+        "protocol_derivation",
+        "session_establishment",
+        "statement_binding"
+      ]
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "parameters": {
+      "$ref": "profile-1.0.0.json#/$defs/parameters"
+    },
+    "assumptions": {
+      "$ref": "profile-1.0.0.json#/$defs/assumptions"
+    },
+    "implementation": {
+      "$ref": "profile-1.0.0.json#/$defs/implementation"
+    },
+    "action": {
+      "enum": [
+        "check_opening",
+        "decapsulate",
+        "decrypt_legacy",
+        "derive_key",
+        "encapsulate",
+        "hash_bytes",
+        "open_payload",
+        "seal_payload",
+        "sign_artifact",
+        "verify_proof",
+        "verify_signature"
+      ]
+    },
+    "authentication": {
+      "enum": [
+        "native_aead",
+        "none",
+        "verified_external"
+      ]
+    },
+    "key_handle": {
+      "anyOf": [
+        {
+          "$ref": "profile-1.0.0.json#/$defs/handle"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "key_head": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vector": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "case": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "input": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}

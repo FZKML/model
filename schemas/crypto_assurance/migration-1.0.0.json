@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/migration-1.0.0.json",
+  "title": "Post-quantum migration research record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "authority",
+    "independent_acceptance",
+    "source",
+    "target",
+    "status",
+    "activation",
+    "required"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "authority": {
+      "const": "NONE"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "source": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "target": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "status": {
+      "enum": [
+        "research_candidate",
+        "incomparable",
+        "insufficient_evidence"
+      ]
+    },
+    "activation": {
+      "const": "NOT_OBTAINED"
+    },
+    "required": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true
+    }
+  }
+}

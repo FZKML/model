@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/crypto_assurance/vector-1.0.0.json",
+  "title": "Redacted recorded known-answer result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "profile",
+    "action",
+    "implementation",
+    "case",
+    "source",
+    "input",
+    "expected",
+    "observed",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "profile": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "action": {
+      "enum": [
+        "check_opening",
+        "decapsulate",
+        "decrypt_legacy",
+        "derive_key",
+        "encapsulate",
+        "hash_bytes",
+        "open_payload",
+        "seal_payload",
+        "sign_artifact",
+        "verify_proof",
+        "verify_signature"
+      ]
+    },
+    "implementation": {
+      "$ref": "profile-1.0.0.json#/$defs/implementation"
+    },
+    "case": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "source": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/identifier"
+    },
+    "input": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "expected": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "observed": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "expires_at": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+    }
+  }
+}
