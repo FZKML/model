@@ -500,7 +500,7 @@ class Memory:
         )
         if not self._apart(reviewer.id, authors):
             raise ContractError("reviewer_not_independent")
-        if not self.qualified_for(reviewer.id, payload["domain"], authors, now):
+        if not self._qualified_for_lineage(reviewer.id, above.domains[key], authors, now):
             raise ContractError("reviewer_not_qualified")
         wanted = request["record"]["payload"]
         if (wanted["action"], wanted["resource"]) != (ADMIT, resource):
@@ -523,6 +523,13 @@ class Memory:
         names, known = list(authors), self.authority.controllers
         return all(known([name]) for name in (reviewer, *names)) and not known(names) & known([reviewer])
 
+    def _qualified_for_lineage(
+        self, reviewer: str, domains: frozenset[str], authors: list[str], now: str,
+    ) -> bool:
+        return bool(domains) and all(
+            self.qualified_for(reviewer, domain, authors, now) for domain in sorted(domains)
+        )
+
     def _stands(self, above: Lineage, entry: Entry, now: str) -> bool:
         """Is the review of a summary still one by an outsider to every lesson in it?
 
@@ -535,7 +542,7 @@ class Memory:
         reviewer, authors = entry.record["payload"]["reviewer"], sorted(above.authors[entry.key])
         moments = (entry.record["envelope"]["created_at"], now)
         return self._apart(reviewer, authors) and any(
-            self.qualified_for(reviewer, entry.candidate["payload"]["domain"], authors, moment)
+            self._qualified_for_lineage(reviewer, above.domains[entry.key], authors, moment)
             for moment in moments
         )
 

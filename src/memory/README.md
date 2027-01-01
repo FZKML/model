@@ -31,6 +31,8 @@ All at the same moment:
 
 For a summary, conditions 1 and 6 apply to every lesson above it, and the texts of those lessons must be there
 unchanged.
+The reviewer must qualify for the summary's domain and every domain in its source lineage.
+This includes intermediate summaries as well as original lessons.
 
 Conditions 1 to 6 are checked before the capability is spent and again in the transaction that admits. A
 change in between costs the capability and admits nothing.
@@ -45,7 +47,7 @@ only exact copies of a text, paragraph or line are caught.
 | Situation | Refused with |
 |---|---|
 | The reviewer shares a controller with any author, now or at any time | `reviewer_not_independent` |
-| A conflict with any author is recorded, or the appointment is missing, over, revoked or for another domain | `reviewer_not_qualified` |
+| A conflict with any author is recorded, or an appointment for any required domain is missing, over or revoked | `reviewer_not_qualified` |
 | An author is not enrolled | `unknown_principal` |
 | A lesson above it is unknown, was never admitted or is withdrawn | `unknown_item`, `parent_not_admitted`, `withdrawn` |
 | The claim of a lesson above it was replaced or has expired | `claim_superseded`, `claim_expired` |
@@ -58,13 +60,13 @@ Nothing is written in any of these cases, and the refusal names nobody.
 
 **Every read asks again** whether the review of each summary above the item stands. So a restored database, a
 replayed ledger, a cached copy and a worker all get the same answer: `reviewer_not_independent` if a shared
-controller or a conflict came to light, or the appointment was revoked. An appointment that simply ended does
-not matter, because the register is asked about the moment of admission. An appointment renewed with a later
-start has to be current instead, so keep the start when renewing.
+controller or a conflict came to light, or the active appointment was revoked or narrowed. All required domains
+must be covered at the same time. The register checks the moment of admission and the current time. An
+appointment renewed with a later start can qualify at the current time.
 
-**Summaries from before this rule** were reviewed against their own author only. Those that fail it cannot be
-read. They are kept, not deleted. `unsupported(now)` lists them, and `admit` with a review by an outsider makes
-one readable again, as a second revision of its decision. Withdraw those nobody will review.
+**Previously admitted summaries** are subject to the same ancestry and domain checks. The store retains records
+that fail those checks and denies reads. `unsupported(now)` lists summaries whose own review fails, and `admit`
+with a qualified outsider's review can make one readable again as a new decision revision.
 
 ## Withdrawal
 
@@ -188,7 +190,6 @@ it, so a wide one is slow to read.
   after a claim is decided again.
 - Who wrote a lesson counts, not who made its evidence. The authors of runs and claims behind it were kept
   apart from the claim's reviewers by the claim graph (#16).
-- The reviewer has to qualify for the domain of the summary. The domains of its lessons are not compared.
 - For a single lesson, a conflict recorded after admission changes nothing. Withdraw its review.
 - Old backups still contain the text until they are deleted. `restore` protects the live store only.
 - `secure_delete` overwrites database pages. It cannot reach file-system snapshots or worn flash blocks.
