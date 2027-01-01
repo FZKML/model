@@ -268,6 +268,19 @@ class Tests(Small):
         [problem] = payload["combinations"][1]["problems"]
         self.assertEqual((problem["kind"], problem["detail"]), ("test_failed", "overwritten_test"))
 
+    def test_runner_integrity_failure_names_the_first_broken_prefix_in_default_mode(self) -> None:
+        broken = self.branch({"tests/test_extra.py": "import unittest\nclass Extra(unittest.TestCase):\n"
+                              "    def test_value(self): self.fail()\n"
+                              "    def test_value(self): self.assertTrue(True)\n"})
+        later = self.branch({"notes.md": "unrelated\n"})
+        final = self.branch({"other.md": "also unrelated\n"})
+        result = self.trusted(broken, later, final, tests=())
+        self.assertEqual(result["last_state"], "incompatible")
+        [introduced] = result["introduced"]
+        self.assertEqual((introduced["position"], introduced["candidate"]), (1, broken))
+        [problem] = result["combinations"][1]["problems"]
+        self.assertEqual((problem["kind"], problem["detail"]), ("test_failed", "overwritten_test"))
+
     def test_test_timeout_is_reported_at_the_prefix(self) -> None:
         branch = self.branch({"tests/test_extra.py": "import time, unittest\nclass Extra(unittest.TestCase):\n"
                               "    def test_value(self): time.sleep(20)\n"})
@@ -287,6 +300,7 @@ class Tests(Small):
             self.assertEqual((bad["position"], bad["kinds"]), (2, ["test_failed"]))
             [problem] = payload["combinations"][2]["problems"]
             self.assertEqual(problem["detail"], "test_small.Small")
+            self.assertEqual(payload["last_state"], "incompatible")
 
     def test_a_test_that_did_not_exist_before(self) -> None:
         new = self.branch({"tests/test_new.py": "import unittest\nclass New(unittest.TestCase):\n    def test_no(self): self.fail()\n"})

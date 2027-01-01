@@ -544,14 +544,16 @@ def _same(item: Problem) -> tuple[Any, ...]:
     return item["kind"], item["path"], item["generator"], item["detail"]
 
 
-def _new(steps: list[Step]) -> list[tuple[Step, list[Problem]]]:
+def _new(steps: list[Step], *, first_test_failure_only: bool = False) -> list[tuple[Step, list[Problem]]]:
     """What each step breaks that the one before it did not. The base comes first."""
-    found, before = [], set()
+    found, before, earlier_tests = [], set(), set()
     for step in steps:
-        fresh = [item for item in step.problems if _same(item) not in before]
+        fresh = [item for item in step.problems if _same(item) not in before | earlier_tests]
         if fresh:
             found.append((step, fresh))
         before = {_same(item) for item in step.problems}
+        if first_test_failure_only:
+            earlier_tests.update(_same(item) for item in step.problems if item["kind"] == "test_failed")
     return found
 
 
@@ -598,8 +600,9 @@ def _failing_tests(checks: Checks, steps: list[Step], names: Sequence[str],
         return
     # Find where each class that fails on the last combination first failed.
     last = usable[-1]
-    left = set(checks.tests(str(last.commit), names))
-    for step in usable:
+    failures = set(checks.tests(str(last.commit), names))
+    left = failures.copy()
+    for step in usable[:-1]:
         if not left:
             break
         folder = checks.rehearsal.checkout(str(step.commit))
@@ -607,9 +610,14 @@ def _failing_tests(checks: Checks, steps: list[Step], names: Sequence[str],
         present = [name for name in sorted(left) if (folder / "tests" / f"{name.split('.')[0]}.py").exists()
                    and (len(parts := name.split(".")) < 2 or re.search(
                        rf"^class {parts[1]}\b", (folder / "tests" / f"{parts[0]}.py").read_text(), re.M))]
-        failing = left if step is last else set(checks.tests(str(step.commit), present)) & left if present else set()
+        # Runner-level failures need the original invocation. They cannot be selected as test classes.
+        if left & {"overwritten_test", "timeout", "unknown"}:
+            failing = set(checks.tests(str(step.commit), names)) & left
+        else:
+            failing = set(checks.tests(str(step.commit), present)) & left if present else set()
         step.problems += [_problem("test_failed", detail=name) for name in sorted(failing)]
         left -= failing
+    last.problems += [_problem("test_failed", detail=name) for name in sorted(failures)]
 
 
 # The report
@@ -710,7 +718,7 @@ def check(repository: Path, base: str, candidates: Sequence[str], *, trusted: bo
             "position": step.position, "candidate": step.candidate,
             "kinds": sorted({item["kind"] for item in problems}), "problems": len(problems),
             "combination": _combination(rehearsal, checks, base, steps, step, problems),
-        } for step, problems in _new(steps)]
+        } for step, problems in _new(steps, first_test_failure_only=tests is not None and not every_prefix)]
         if checks:
             progress(f"{checks.processes} processes, {checks.reused} generator results reused")
         return report(base, steps, introduced, trusted=trusted, tests=tests,
