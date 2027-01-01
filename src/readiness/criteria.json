@@ -49,8 +49,8 @@
     {
       "level": 5, "name": "Continuously improving engineering system", "blocked_by": [],
       "requirements": [
-        {"id": "fresh_task_improvement", "about": "product", "issues": [32, 38, 39], "binds": ["model"]},
-        {"id": "improvement_repeated", "about": "product", "issues": [32], "binds": ["model"]},
+        {"id": "fresh_task_improvement", "about": "product", "issues": [32, 38, 39], "binds": ["hardware", "model"], "paired_rounds": 1, "min_confidence_percent": 95},
+        {"id": "improvement_repeated", "about": "product", "issues": [32], "binds": ["hardware", "model"], "paired_rounds": 2, "min_confidence_percent": 95},
         {"id": "rollback_rehearsal", "about": "model", "issues": [43], "binds": ["hardware", "model"]}
       ]
     }
