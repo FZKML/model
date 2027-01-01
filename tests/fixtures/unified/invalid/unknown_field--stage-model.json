@@ -1,0 +1,169 @@
+{
+  "envelope": {
+    "actor": {
+      "id": "execution:unified-routing",
+      "role": "producer"
+    },
+    "created_at": "2030-01-01T00:01:00Z",
+    "decision": {
+      "invalidated_by": [
+        "profile_changed",
+        "scope_changed"
+      ],
+      "outcome": "NO_DECISION",
+      "reasons": [
+        "synthetic_plan"
+      ]
+    },
+    "digest": "sha256:bde3e30e494ed5b4a22cd3f752a0e1088366c5570d3c5a8fa28dc70208aefb0f",
+    "inputs": [
+      {
+        "digest": "sha256:ced50c49320a24c46f3aaf609196f439fcc2d992b27db28b7b9a73c17b31a1e3",
+        "id": "synthetic:model:copying",
+        "revision": "1",
+        "role": "manifest"
+      },
+      {
+        "digest": "sha256:40e15aebe81bf1ea562ef92be6007633b763cabb3183cb92b419d811cfe9dcbb",
+        "id": "synthetic:profile",
+        "revision": "1",
+        "role": "profile"
+      }
+    ],
+    "kind": "routing.unified_plan",
+    "policy_epoch": 0,
+    "purpose": "evaluation",
+    "revision": 1,
+    "schema_version": "1.0.0",
+    "subject": {
+      "digest": "sha256:c076ce425c940c586ee045c2aeab598ad94b077476a406a4bdc871df8a6317db",
+      "id": "routing:unified:mixed-00"
+    }
+  },
+  "payload": {
+    "budget": {
+      "cost_microunits": 0,
+      "generations": 2,
+      "input_tokens": 200,
+      "output_tokens": 48
+    },
+    "eligible_for_promotion": false,
+    "independent_acceptance": "NOT_OBTAINED",
+    "model": {
+      "backend": "mock",
+      "build": "sha256:e7e5174793c8de3071e95d4d281a1b0ad242248d70281023a10adab6cb16960c",
+      "manifest": "sha256:ced50c49320a24c46f3aaf609196f439fcc2d992b27db28b7b9a73c17b31a1e3",
+      "profile": {
+        "digest": "sha256:40e15aebe81bf1ea562ef92be6007633b763cabb3183cb92b419d811cfe9dcbb",
+        "id": "synthetic:profile"
+      },
+      "served_name": "synthetic/copying",
+      "template": "sha256:81572420d4d3ac8611ec99cd082e0925e4a370c60182f8186ad03e5f1f3e1b51",
+      "tokenizer": "sha256:c9c25afc7c622303b4ccbc3d926c3ba7e0c6260bd226210f1db67bf2526e9ba3"
+    },
+    "schema_version": "1.0.0",
+    "scope": {
+      "evidence": [
+        "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525",
+        "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+      ],
+      "expires_at": "2030-01-01T00:08:00Z",
+      "lease": "lease:b022e6eeed0cfbd134ad0f1b626d7ee71764592d44bd467a5bfd50aa631f5ad3",
+      "principal": "worker:reader",
+      "purpose": "engineering",
+      "sources": [],
+      "tools": [
+        "aggregation_accounting",
+        "api_compatibility",
+        "boot_evidence",
+        "exact_arithmetic",
+        "policy_evidence",
+        "python_inventory",
+        "round_accounting",
+        "rust_inventory",
+        "test_evidence",
+        "verification_evidence"
+      ]
+    },
+    "seed": 7,
+    "specialist_book": "sha256:d568bd66b2b152828fbb32fc06c2f5c385c8b31ff80cc64d7d440eb649a1b12c",
+    "stages": [
+      {
+        "allowance": {
+          "cost_microunits": 0,
+          "input_tokens": 100,
+          "output_tokens": 24
+        },
+        "dependencies": [
+          "left",
+          "right"
+        ],
+        "domain": "software_engineering",
+        "evidence": [
+          "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525",
+          "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+        ],
+        "id": "combine",
+        "model": {
+          "backend": "mock",
+          "build": "sha256:e7e5174793c8de3071e95d4d281a1b0ad242248d70281023a10adab6cb16960c",
+          "manifest": "sha256:ced50c49320a24c46f3aaf609196f439fcc2d992b27db28b7b9a73c17b31a1e3",
+          "profile": {
+            "digest": "sha256:40e15aebe81bf1ea562ef92be6007633b763cabb3183cb92b419d811cfe9dcbb",
+            "id": "synthetic:profile"
+          },
+          "served_name": "synthetic/copying",
+          "template": "sha256:81572420d4d3ac8611ec99cd082e0925e4a370c60182f8186ad03e5f1f3e1b51",
+          "tokenizer": "sha256:c9c25afc7c622303b4ccbc3d926c3ba7e0c6260bd226210f1db67bf2526e9ba3"
+        },
+        "sources": [],
+        "specialist": "regression_diagnosis",
+        "tool": null
+      },
+      {
+        "allowance": null,
+        "dependencies": [],
+        "domain": "software_engineering",
+        "evidence": [
+          "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525"
+        ],
+        "id": "left",
+        "sources": [],
+        "specialist": "regression_diagnosis",
+        "tool": "test_evidence"
+      },
+      {
+        "allowance": {
+          "cost_microunits": 0,
+          "input_tokens": 100,
+          "output_tokens": 24
+        },
+        "dependencies": [
+          "combine"
+        ],
+        "domain": "rust",
+        "evidence": [
+          "sha256:01073a93673a8a398e7e07e4beaad5857106853596153c9701b4ff3dc261c525",
+          "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+        ],
+        "id": "review",
+        "sources": [],
+        "specialist": "rust_engineering",
+        "tool": null
+      },
+      {
+        "allowance": null,
+        "dependencies": [],
+        "domain": "rust",
+        "evidence": [
+          "sha256:b57424cb5da1c4055376680b56e6f22aa3339905b3c215242f0ffec71178d212"
+        ],
+        "id": "right",
+        "sources": [],
+        "specialist": "rust_engineering",
+        "tool": "rust_inventory"
+      }
+    ],
+    "synthetic": true
+  }
+}
