@@ -71,7 +71,7 @@ def supervise(work: Callable[[Step], Any], check: Step, until: float, *, poll: f
             if name == "done":
                 value, error = item
                 thread.join()
-                return Outcome(value, error, ended)
+                return Outcome(value, error, ended or ("time_exceeded" if time.monotonic() >= until else None))
             ended = ended or _reason(check, until)
             item.put(ended)
         if ended and not give_up:
