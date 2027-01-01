@@ -7,10 +7,11 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from fzkml_common import sha256
 from gen.machine import tampered
 from gen.release_link import NEW, OLD, OS_COMMIT, build_graph, core, os_node, parts, upgraded
 from support import NOW, ContractTest, digest, note
-from traceability import CORE_ID, consumed, edge, impact, node
+from traceability import CORE_ID, consumed, edge, impact, node, verify_graph
 from traceability.pin import pinned
 
 
@@ -178,7 +179,9 @@ class Pin(ContractTest):
 
             old = commit(core_git, {"specs/a.json": "1", "specs/b.json": "1"})
             new = commit(core_git, {"specs/b.json": "2"})
-            pin = {"p/PIN": f"# synthetic\ncommit={old}\n", "p/SHA256SUMS": "", "p/upstream/specs/a.json": "1",
+            a = f"{sha256(b'1')[7:]}  upstream/specs/a.json\n"
+            b = f"{sha256(b'1')[7:]}  upstream/specs/b.json\n"
+            pin = {"p/PIN": f"# synthetic\ncommit={old}\n", "p/SHA256SUMS": a + b, "p/upstream/specs/a.json": "1",
                    "p/upstream/specs/b.json": "1"}
             os_commit = commit(os_git, pin)
             before, after, differ = pinned(core_git, os_git, os_commit, "p", new, created_at=NOW)
@@ -186,8 +189,15 @@ class Pin(ContractTest):
             self.assertEqual({item["revision"] for item in consumed(before, "os:p")}, {old})
             self.assertEqual({item["revision"] for item in consumed(after, "os:p")}, {new})
             self.assertEqual({item["status"] for item in consumed(before, "os:p")}, {"MERGED"})
+            nodes = {item["id"]: item for item in verify_graph(before)["nodes"]}
+            self.assertEqual(nodes["os:p/PIN"]["digest"], sha256(pin["p/PIN"].encode()))
+            self.refused("moving_reference", pinned, core_git, os_git, "main", "p", new, created_at=NOW)
+            for checksums in (a, a + b + b, a + b.replace("b.json", "missing.json")):
+                bad = commit(os_git, {**pin, "p/SHA256SUMS": checksums})
+                self.refused("import_inventory_mismatch", pinned, core_git, os_git, bad, "p", new, created_at=NOW)
             # The two commits swapped: the pin is then not part of the later history.
-            backwards = commit(os_git, {"p/PIN": f"commit={new}\n", "p/upstream/specs/b.json": "2"})
+            backwards = commit(os_git, {"p/PIN": f"commit={new}\n", "p/upstream/specs/b.json": "2",
+                                        "p/SHA256SUMS": a + f"{sha256(b'2')[7:]}  upstream/specs/b.json\n"})
             found, _, _ = pinned(core_git, os_git, backwards, "p", old, created_at=NOW)
             self.assertEqual({item["status"] for item in consumed(found, "os:p")}, {"UNKNOWN"})
             forged = commit(os_git, {"p/upstream/specs/b.json": "3"})
