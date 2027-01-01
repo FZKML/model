@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/specialization/training_report-1.0.0.json",
+  "title": "Scripted training report, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "authority",
+    "training_authorization",
+    "independent_acceptance",
+    "run",
+    "status",
+    "reasons",
+    "checkpoint",
+    "committed_steps",
+    "planned_steps",
+    "usage",
+    "route",
+    "baseline"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "authority": {
+      "const": "NONE"
+    },
+    "training_authorization": {
+      "const": "NOT_OBTAINED"
+    },
+    "independent_acceptance": {
+      "const": "NOT_OBTAINED"
+    },
+    "run": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "interrupted",
+        "failed",
+        "stopped"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 12,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      },
+      "uniqueItems": true
+    },
+    "checkpoint": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "committed_steps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 128
+    },
+    "planned_steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "usage": {
+      "$ref": "training_checkpoint-1.0.0.json#/$defs/usage"
+    },
+    "route": {
+      "const": "frozen_baseline"
+    },
+    "baseline": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    }
+  }
+}
