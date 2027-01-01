@@ -7,6 +7,28 @@ There is one provider per gateway, one attempt per request, and no second choice
 real backends build and read bytes, and the only transport raises `network_disabled`. Nothing here can
 download a model. No backend was started or measured, and mock answers show nothing about quality.
 
+## Synthetic single-model session (#268)
+
+`LocalServing` requires explicit `enable_synthetic=True`, a sealed
+`inference.local_session` produced as `NO_DECISION`, and exact in-memory recorded
+responses. The session pins one model, tokenizer, template, artifact, runtime,
+host, signed profile, request and broker decision. Synthetic startup reports
+required and available bytes. Unknown capacity or a requirement beyond the
+bound stops the session before counting.
+
+The gateway checks the session and still spends its normal broker decision.
+Expiry and revocation are checked before startup and at the supervised call
+boundaries. The session accepts only public synthetic requests for a loopback
+profile. Its typed engineering, exact arithmetic, verification-record,
+federation and Rust/OS calls are inert proposals. An approved signed profile
+selects the shapes it offers.
+
+Run `python3 tools/run_tests.py test_gateway_local_serving` for the offline
+rehearsal. A future real adapter requires a separately approved runtime lock,
+measured host, exact artifact custody and a signed activation decision. For
+rollback, stop new sessions, revoke affected bindings, reconcile outstanding
+attempts and return to retrieval-only operation.
+
 ## Order of checks
 
 1. The profile is a current record signed by a governance policy owner, and the request names it exactly.
