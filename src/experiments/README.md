@@ -138,3 +138,44 @@ withholds a positive finding while retaining estimates, null results and
 adverse results. Version 1.0.0 records and the original synthetic fixture
 summary remain readable. A historical positive card cannot support a newly
 checked positive claim without the versioned membership evidence.
+
+## Matched learning workloads (#32)
+
+```bash
+PYTHONPATH=src python3 -m experiments.federated --check
+PYTHONPATH=src python3 -m experiments.federated --scenario partial_participation
+```
+
+This second runner compares pooled centralized descent, local-only descent,
+row-weighted FedAvg and FedProx on an invented two-weight classifier. It
+pairs each run by seed, uses the same fixed number of rounds and steps, and
+visits the same available training rows under the same dropout and straggler
+schedule. The balanced, heterogeneous, partial-participation and blackout
+scenarios separate changes to available clients from changes to the chosen
+algorithm. Each registration pins the generator, train and holdout inputs,
+model initialization, learning rate, proximal penalty, subgroup thresholds,
+fixed stopping rule, membership evidence and analysis seed.
+
+Every pair has a versioned card. The report retains round accuracy, subgroup
+and site utility, squared loss, example visits, participation, bytes and all
+failed attempts. Byte accounting includes one centralized upload per site,
+local-only zero transmission, and an upload and download of two weights per
+participating federated client. Bytes cover modeled payloads and time is a
+round budget. The seeded regression report pins complete output digests and
+preserves null, adverse and unestimable findings.
+
+Each nonempty FedAvg or FedProx batch digest commits the scenario, seed, round,
+algorithm, parent weights and ordered synthetic site updates with their integer
+weights. Empty rounds and non-aggregation arms retain null entries. The digest
+covers fixture identity and grants no validation or release authority.
+
+For a later approved PyTorch trial, freeze the device, runtime image and
+package lock, dataset rights and split receipts, model initialization,
+seeds, dtype, deterministic operator policy, learning rate, local and server
+steps, client schedule, retry and stopping rules, thresholds, and withheld
+subgroups before execution. Use the same gradient evaluations and available
+examples for matched modes. Record actual transferred bytes, wall time and
+failed attempts separately. The independent reviewer must approve the fresh
+holdout, privacy constraints and reproduction protocol. This project has no
+PyTorch dependency or authorization to run that trial. Scope any proposals
+using [#28](https://github.com/FZKML/model/issues/28) and [#171](https://github.com/FZKML/model/issues/171).

@@ -1,0 +1,38 @@
+{
+  "balanced": {
+    "findings": {
+      "centralized/fedavg": "not_shown",
+      "centralized/local_only": "not_shown",
+      "fedavg/fedprox": "not_shown",
+      "local_only/fedavg": "not_shown"
+    },
+    "report": "sha256:1e373fc20585baedca3cb1c75d849c43f4f9fac06382e74ee56d9b51ef7d0816"
+  },
+  "heterogeneous": {
+    "findings": {
+      "centralized/fedavg": "not_shown",
+      "centralized/local_only": "supported",
+      "fedavg/fedprox": "not_shown",
+      "local_only/fedavg": "worse"
+    },
+    "report": "sha256:a019933948d63d495d2e143508ad27d095ce7f8acfdb4daf13da609bfd78d4ec"
+  },
+  "no_participation": {
+    "findings": {
+      "centralized/fedavg": "not_estimable",
+      "centralized/local_only": "not_estimable",
+      "fedavg/fedprox": "not_estimable",
+      "local_only/fedavg": "not_estimable"
+    },
+    "report": "sha256:052dee8770fa9e41b1e49f0ca07f04feea411dfca6db8cadeed351759023a412"
+  },
+  "partial_participation": {
+    "findings": {
+      "centralized/fedavg": "not_shown",
+      "centralized/local_only": "supported",
+      "fedavg/fedprox": "not_shown",
+      "local_only/fedavg": "worse"
+    },
+    "report": "sha256:f3e122f616eda3e00ba6b4be6948997b544bbeedb1786c174fbe9c1df6fb11f8"
+  }
+}
