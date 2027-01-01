@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/overlap-1.0.0.json",
+  "title": "Synthetic membership overlap assessment, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "authorizes_use",
+    "registration",
+    "status",
+    "reasons",
+    "expected_cells",
+    "checked_cells",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "authorizes_use": {
+      "const": false
+    },
+    "registration": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+    },
+    "status": {
+      "enum": [
+        "DISJOINT",
+        "OVERLAP",
+        "DUPLICATE",
+        "UNKNOWN"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "../common/defs-1.0.0.json#/$defs/code"
+      }
+    },
+    "expected_cells": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "checked_cells": {
+      "$ref": "../common/defs-1.0.0.json#/$defs/count"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "$ref": "../common/defs-1.0.0.json#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

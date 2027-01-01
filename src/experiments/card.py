@@ -11,7 +11,8 @@ from fzkml_common import (
     ContractError, Record, parse_time, payload_digest, reference, seal, validate, verify,
 )
 
-from .registration import amendments, problems
+from .overlap import Membership, assess
+from .registration import amendments, design_problems
 from .statistics import interval
 
 Payload = dict[str, Any]
@@ -112,14 +113,34 @@ def analyse(
     successor: Payload | None = None,
     assessment: Payload | None = None,
     delta: Payload | None = None,
+    membership: Membership | None = None,
 ) -> Payload:
     """The payload of an ``experiment.card``.
 
     ``replaced`` is the registration that this one supersedes, with its runs. ``successor`` is one
     that supersedes this. ``assessment`` comes from #28 and ``delta`` from #31.
     """
-    broken = set(problems(item))
+    overlap = assess(item, membership, at=at) if isinstance(item, dict) and "membership" in item else None
+    return _analyse(
+        item, runs, at=at, withdrawals=withdrawals, replaced=replaced, successor=successor,
+        assessment=assessment, delta=delta, overlap=overlap,
+    )
+
+
+def _analyse(
+    item: Payload, runs: Sequence[Payload], *, at: str, withdrawals: Sequence[Payload] = (),
+    replaced: tuple[Payload, Sequence[Payload]] | None = None, successor: Payload | None = None,
+    assessment: Payload | None = None, delta: Payload | None = None, overlap: Record | None = None,
+) -> Payload:
+    broken = set(design_problems(item))
     this, notes = payload_digest(item), set()
+    membership_status = overlap["payload"]["status"] if overlap is not None else "LEGACY"
+    if overlap is not None:
+        if membership_status in ("OVERLAP", "DUPLICATE"):
+            broken.update(overlap["payload"]["reasons"])
+        elif membership_status == "UNKNOWN":
+            notes.update(overlap["payload"]["reasons"])
+            notes.add("membership_unassessed")
     scopes = _scopes(item)
     arms = {arm["role"]: arm["id"] for arm in item["arms"]}
     seeds, limit = item["analysis"]["seeds"], item["analysis"]["maximum_attempts"]
@@ -276,6 +297,8 @@ def analyse(
     # Gaps and removals can hide a loss as well as make a gain. A loss that still shows is kept.
     if main["finding"] in ("supported", "not_shown") and (gone or notes & SELECTIVE):
         main["finding"] = "incomplete"
+    if main["finding"] == "supported" and membership_status not in ("LEGACY", "DISJOINT"):
+        main["finding"] = "incomplete"
 
     privacy = "no_claim"
     if item["privacy"]["claim"] != "none":
@@ -303,8 +326,11 @@ def analyse(
         }.get(state, "incomplete")
 
     chosen = [arms["baseline"], arms["treatment"]]
+    fields = {} if overlap is None else {"membership": {
+        "status": membership_status, "evidence": overlap["envelope"]["digest"], "basis": payload_digest(overlap["payload"]),
+    }}
     return {
-        "schema_version": "1.0.0", "synthetic": True, "registration": this,
+        "schema_version": "1.1.0" if overlap is not None else "1.0.0", "synthetic": True, "registration": this,
         "runs": sorted(payload_digest(run) for run in runs),
         "status": status, "standing": "exploratory" if exploratory else "confirmatory",
         # The estimates stay visible. Only a sound, current registration gets a finding.
@@ -325,27 +351,32 @@ def analyse(
         "ledger": ledger, "privacy": privacy, "reproduction": reproduction,
         "learning_validity_review": "NOT_OBTAINED",
         "problems": sorted(broken | notes), "limitations": item["limitations"],
+        **fields,
     }
 
 
 def seal_card(
-    registration: Record, runs: Sequence[Record], *, actor: dict[str, str], created_at: str, **options: Any
+    registration: Record, runs: Sequence[Record], *, actor: dict[str, str], created_at: str,
+    membership: Membership | None = None, **options: Any,
 ) -> Record:
     """Always NO_DECISION. A null, adverse or invalid result is sealed like any other."""
     if verify(registration)["envelope"]["kind"] != "experiment.registration" or any(
         verify(run)["envelope"]["kind"] != "experiment.run" for run in runs
     ):
         raise ContractError("wrong_kind")
-    payload = analyse(registration["payload"], [run["payload"] for run in runs], at=created_at, **options)
+    item, epoch = registration["payload"], registration["envelope"]["policy_epoch"]
+    overlap = assess(item, membership, at=created_at, policy_epoch=epoch) if "membership" in item else None
+    payload = _analyse(item, [run["payload"] for run in runs], at=created_at, overlap=overlap, **options)
     return seal(
         kind="experiment.card",
         subject_id=f"{registration['envelope']['subject']['id']}#card",
         payload=payload,
         purpose="evaluation",
         actor=actor,
-        policy_epoch=registration["envelope"]["policy_epoch"],
+        policy_epoch=epoch,
         created_at=created_at,
-        inputs=[reference("registration", registration), *(reference("run", run) for run in runs)],
+        inputs=[reference("registration", registration), *(reference("run", run) for run in runs),
+                *([reference("membership", overlap)] if overlap is not None else [])],
         outcome="NO_DECISION",
         reasons=sorted({f"finding_{payload['finding']}", f"status_{payload['status']}", payload["standing"], "review_not_obtained", *payload["problems"]}),
         invalidated_by=["input_changed", "registration_superseded", "run_withdrawn"],

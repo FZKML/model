@@ -94,7 +94,7 @@ PYTHONPATH=src:tests python3 tests/domain_support.py
 | `finite_field_arithmetic` | 17 of 17 | 4 | 2 | 4 | 1 | 6 |
 | `proof_obligation` | 13 of 13 | 3 | 2 | 4 | 1 | 3 |
 | `cryptographic_assumption` | 11 of 11 | 3 | 1 | 2 | 1 | 4 |
-| `federated_experiment` | 12 of 12 | 3 | 2 | 3 | 1 | 3 |
+| `federated_experiment` | 13 of 13 | 3 | 2 | 4 | 1 | 3 |
 | `secure_aggregation` | 13 of 13 | 3 | 2 | 3 | 1 | 4 |
 | `differential_privacy` | 14 of 14 | 3 | 3 | 3 | 1 | 4 |
 | `rust_safety` | 12 of 12 | 3 | 2 | 3 | 1 | 3 |

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/experiment/card-1.1.0.json",
+  "title": "Experiment run card payload, version 1.1.0",
+  "description": "What a paired experiment showed, with its denominators, failures and open review. A null result is a result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "synthetic",
+    "registration",
+    "runs",
+    "status",
+    "standing",
+    "finding",
+    "estimates",
+    "pairs",
+    "clients",
+    "cost",
+    "ledger",
+    "privacy",
+    "reproduction",
+    "learning_validity_review",
+    "problems",
+    "limitations",
+    "membership"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "synthetic": {
+      "$ref": "card-1.0.0.json#/properties/synthetic"
+    },
+    "registration": {
+      "$ref": "card-1.0.0.json#/properties/registration"
+    },
+    "runs": {
+      "$ref": "card-1.0.0.json#/properties/runs"
+    },
+    "status": {
+      "$ref": "card-1.0.0.json#/properties/status"
+    },
+    "standing": {
+      "$ref": "card-1.0.0.json#/properties/standing"
+    },
+    "finding": {
+      "$ref": "card-1.0.0.json#/properties/finding"
+    },
+    "estimates": {
+      "$ref": "card-1.0.0.json#/properties/estimates"
+    },
+    "pairs": {
+      "$ref": "card-1.0.0.json#/properties/pairs"
+    },
+    "clients": {
+      "$ref": "card-1.0.0.json#/properties/clients"
+    },
+    "cost": {
+      "$ref": "card-1.0.0.json#/properties/cost"
+    },
+    "ledger": {
+      "$ref": "card-1.0.0.json#/properties/ledger"
+    },
+    "privacy": {
+      "$ref": "card-1.0.0.json#/properties/privacy"
+    },
+    "reproduction": {
+      "$ref": "card-1.0.0.json#/properties/reproduction"
+    },
+    "learning_validity_review": {
+      "$ref": "card-1.0.0.json#/properties/learning_validity_review"
+    },
+    "problems": {
+      "$ref": "card-1.0.0.json#/properties/problems"
+    },
+    "limitations": {
+      "$ref": "card-1.0.0.json#/properties/limitations"
+    },
+    "membership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "evidence",
+        "basis"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "DISJOINT",
+            "OVERLAP",
+            "DUPLICATE",
+            "UNKNOWN"
+          ]
+        },
+        "evidence": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        },
+        "basis": {
+          "$ref": "../common/defs-1.0.0.json#/$defs/digest"
+        }
+      }
+    }
+  }
+}
