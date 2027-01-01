@@ -39,13 +39,18 @@ class Lifecycle:
 
     def apply(self, event: Mapping[str, Any]) -> None:
         """Take one event in full or not at all."""
-        if set(event) != {"event", "body"}:
+        if not isinstance(event, Mapping) or set(event) != {"event", "body"}:
             raise ContractError("unknown_event")
         kind, body = event["event"], event["body"]
         steps = {"items": self._add_items, "split": self._add_split, "study": self._add_study, "adapter": self._add_adapter,
                  "compose": self._compose, "retire": self._retire, "withdraw": self._withdraw}
         if not isinstance(kind, str) or kind not in steps:
             raise ContractError("unknown_event")
+        if kind == "items":
+            if not isinstance(body, list) or any(not isinstance(item, Mapping) for item in body):
+                raise ContractError("invalid_lifecycle_body")
+        elif not isinstance(body, Mapping):
+            raise ContractError("invalid_lifecycle_body")
         stored = copy.deepcopy(dict(event))
         head = sha256(canonical([self.head, stored]))
         steps[kind](copy.deepcopy(body))
@@ -164,7 +169,11 @@ class Lifecycle:
 
     def _withdraw(self, body: Mapping[str, Any]) -> None:
         """Take back sources. Everything that holds or saw one of their items falls, in every manifest."""
-        sources = set(body["sources"])
+        values = body.get("sources")
+        if (set(body) != {"sources"} or not isinstance(values, list)
+                or any(not isinstance(source, str) for source in values)):
+            raise ContractError("invalid_withdrawal")
+        sources = set(values)
         known = {item["source"] for items in self._items.values() for item in items.values()}
         if not sources or not sources <= known:
             raise ContractError("unknown_source")

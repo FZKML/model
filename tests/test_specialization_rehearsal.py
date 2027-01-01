@@ -224,6 +224,20 @@ class Protocol(ContractTest):
 
 
 class Registry(ContractTest):
+    def test_bad_event_shape_refuses_without_mutating_the_registry(self):
+        state = Lifecycle.replay(history())
+        snapshot = state.head, state.standing(), list(state.events)
+        for value, code in (
+            (None, "unknown_event"),
+            ({"event": "adapter", "body": []}, "invalid_lifecycle_body"),
+            ({"event": "items", "body": [None]}, "invalid_lifecycle_body"),
+            ({"event": "withdraw", "body": {}}, "invalid_withdrawal"),
+            ({"event": "withdraw", "body": {"sources": [[]]}}, "invalid_withdrawal"),
+        ):
+            with self.subTest(code=code):
+                self.refused(code, state.apply, value)
+                self.assertEqual((state.head, state.standing(), state.events), snapshot)
+
     @staticmethod
     def compose(*components: str) -> Mapping:
         return event("compose", {"schema_version": "1.0.0", "synthetic": True, "name": "adapter:composed",
