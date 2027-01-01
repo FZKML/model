@@ -16,8 +16,14 @@ _PIN = re.compile(rb"(?m)^commit=(.*)$")
 _REPOSITORY = re.compile(rb"(?m)^repository=(.*)$")
 
 
+def _git_result(repository: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        ["git", "--no-replace-objects", "-C", str(repository), *arguments], capture_output=True, check=False,
+    )
+
+
 def _git(repository: Path, *arguments: str) -> bytes:
-    done = subprocess.run(["git", "-C", str(repository), *arguments], capture_output=True, check=False)
+    done = _git_result(repository, *arguments)
     if done.returncode:
         raise ContractError("source_unavailable")
     return done.stdout
@@ -68,8 +74,7 @@ def pinned(
         listed = _git(core, "ls-tree", "-z", "--name-only", candidate, "--", path)
         if listed:
             after[path] = _git(core, "show", f"{candidate}:{path}")
-    merged = subprocess.run(["git", "-C", str(core), "merge-base", "--is-ancestor", pin, candidate],
-                            capture_output=True, check=False).returncode == 0
+    merged = _git_result(core, "merge-base", "--is-ancestor", pin, candidate).returncode == 0
     name = f"os:{folder.rsplit('/', 1)[-1]}"
     consumer = node(name, "fixture", "os", repository_id=OS_ID, revision=os_commit, status="UNKNOWN",
                     digest=sha256(checksums))

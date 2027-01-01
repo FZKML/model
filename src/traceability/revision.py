@@ -4,7 +4,6 @@
 """
 
 import re
-import subprocess
 import sys
 import tomllib
 from collections.abc import Iterable, Mapping
@@ -14,7 +13,7 @@ from typing import Any
 from fzkml_common import ContractError, Record, sha256
 
 from . import CORE_ID, OS_ID, edge, graph, impact, node, outdated, trace
-from .pin import _check_import_inventory, _git, _pinned_commit
+from .pin import _check_import_inventory, _git, _git_result, _pinned_commit
 
 NOW = "1970-01-01T00:00:00Z"  # fixed, so the digests can be replayed
 KERNEL, VECTORS = "os:kernel-source", "os:pilot-a1"
@@ -36,8 +35,7 @@ class _Side:
     def __init__(self, git: Path, side: str, repository_id: int, commit: str, main: str) -> None:
         if not _COMMIT.match(commit) or not _COMMIT.match(main):
             raise ContractError("moving_reference")
-        merged = subprocess.run(["git", "-C", str(git), "merge-base", "--is-ancestor", commit, main],
-                                capture_output=True, check=False).returncode
+        merged = _git_result(git, "merge-base", "--is-ancestor", commit, main).returncode
         if merged not in (0, 1):
             raise ContractError("source_unavailable")
         self.git, self.side, self.repository_id, self.commit = git, side, repository_id, commit

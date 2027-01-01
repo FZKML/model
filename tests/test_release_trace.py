@@ -6,11 +6,12 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from fzkml_common import sha256
+from fzkml_common import Record, sha256
 from gen.machine import tampered
 from gen.release_link import NEW, OLD, OS_COMMIT, build_graph, complete, core, os_node, parts, released
 from support import NOW, ContractTest, digest, note
 from traceability import edge, impact, outdated, trace
+from traceability.pin import pinned
 from traceability.revision import KERNEL, VECTORS, snapshot
 
 
@@ -217,6 +218,19 @@ class RealObjects(ContractTest):
         self.assertEqual({kernel["standing"], vectors["standing"]}, {"DEVELOPMENT"})
         kinds = {item["id"]: item["kind"] for item in vectors["inputs"]}
         self.assertEqual((kinds["core:specs/a.json"], kinds["core:specs/vectors/v.json"]), ("spec", "fixture"))
+
+    def test_local_replacement_cannot_change_exact_commit_evidence(self) -> None:
+        candidate = commit(self.core, {"specs/a.json": "2"})
+
+        def replay() -> tuple[Record, Record, list[str]]:
+            return pinned(self.core, self.system, self.first, "fixtures/pilot-a1", candidate, created_at=NOW)
+
+        expected, expected_imports = self.at(self.first), replay()
+        replacement = commit(self.system, {"kernel/src/main.rs": "different", "fixtures/pilot-a1/PIN": "commit=main\n"})
+        subprocess.run(["git", "-C", str(self.system), "replace", self.first, replacement], check=True)
+        subprocess.run(["git", "-C", str(self.core), "replace", self.pin, candidate], check=True)
+        self.assertEqual(self.at(self.first), expected)
+        self.assertEqual(replay(), expected_imports)
 
     def test_kernel_changes(self) -> None:
         for path, reasons in {
