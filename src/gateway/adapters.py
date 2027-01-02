@@ -82,13 +82,15 @@ class Adapter:
             }}
         return body
 
-    def completion(self, call: Call) -> HttpRequest:
+    def completion(self, call: Call, *, streaming: bool = False) -> HttpRequest:
         if call.response is not None and not self.structured:
             raise ContractError("structured_output_unsupported")
         body = {
-            **self._prompt(call), "stream": False, "seed": call.seed,
+            **self._prompt(call), "stream": streaming, "seed": call.seed,
             "temperature": call.temperature_milli / 1000, self.limit_field: call.max_output_tokens,
         }
+        if streaming:
+            body["stream_options"] = {"include_usage": True}
         return HttpRequest("POST", "/v1/chat/completions", _encode(body))
 
     def counting(self, call: Call) -> HttpRequest:

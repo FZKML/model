@@ -1,5 +1,6 @@
 """Rehearse disabled local serving and closed tool proposals with recorded responses."""
 
+import threading
 import unittest
 from dataclasses import replace
 
@@ -11,6 +12,7 @@ from gateway.offline import ScriptedTransport
 from gateway_support import PUBLIC, SECRET, GatewayWorld, verify_model_once
 from support import digest
 from test_gateway_offline import ADDRESS, answer, call
+from test_gateway_streamed import USAGE, frame, sse
 from trust_support import LATER, T0, T1, T2
 
 MESSAGES = (Message("user", SECRET, PUBLIC),)
@@ -192,6 +194,67 @@ class LocalServingTest(unittest.TestCase):
         provider.transport = ScriptedTransport([COUNT, answer()])
         self.assertEqual(self.infer(documents, provider).reason, "network_disabled")
         self.assertEqual(provider.transport.sent, [])
+
+    def test_streamed_tool_proposal_uses_the_existing_gateway_checks(self) -> None:
+        documents = self.documents(["exact_add"])
+        model = self.world.identity.served_name
+        body = sse(
+            frame({"tool_calls": [{"index": 0, "id": "call", "function": {
+                "name": "exact_add", "arguments": '{"left":2,',
+            }}]}, model=model),
+            frame({"tool_calls": [{"index": 0, "function": {"arguments": '"right":3}'}}]}, model=model),
+            frame(finish="tool_calls", model=model), {**USAGE, "model": model}, b"[DONE]",
+        )
+        provider = self.provider(self.binding(documents), [COUNT, HttpResponse(200, ADDRESS, body)], streaming=True)
+        result = self.infer(documents, provider)
+        self.assertEqual(result.state, "COMPLETED")
+        self.assertEqual(result.tools[0].arguments, {"left": 2, "right": 3})
+        self.assertEqual(result.attempt["payload"]["usage"]["output_tokens"], 2)
+        sent = provider.transport.sent[1].body
+        self.assertIn(b'"stream": true', sent)
+        self.assertIn(b'"include_usage": true', sent)
+
+    def test_revocation_between_stream_frames_discards_partial_output(self) -> None:
+        from unittest.mock import patch
+
+        from gateway.local_serving import read_stream
+
+        documents = self.documents()
+        model = self.world.identity.served_name
+        body = sse(
+            frame({"content": SECRET}, model=model), frame({"content": " tail"}, model=model),
+            frame(finish="stop", model=model), {**USAGE, "model": model}, b"[DONE]",
+        )
+        provider = self.provider(self.binding(documents), [COUNT, HttpResponse(200, ADDRESS, body)], streaming=True)
+        gateway = self.world.gateway(provider=provider)
+        received = threading.Event()
+
+        def watched(adapter, wire, identity, step):
+            frames = 0
+
+            def boundary():
+                nonlocal frames
+                frames += 1
+                if frames == 2:
+                    received.set()
+                step()
+
+            return read_stream(adapter, wire, identity, boundary)
+
+        def clock():
+            if received.is_set():
+                self.world.store.revoke(OBSERVED.artifact)
+                received.clear()
+            return self.world.now
+
+        gateway.clock = clock
+        request, profile, decision = documents
+        with patch("gateway.local_serving.read_stream", side_effect=watched):
+            result = gateway.infer(request, MESSAGES, profile=profile, decision=decision, model=self.world.proof)
+        self.assertEqual((result.reason, result.state, result.text), ("revoked", "CANCELLED", None))
+        self.assertEqual(result.tools, ())
+        self.assertIsNone(result.attempt["payload"]["usage"])
+        self.assertNotIn(SECRET.encode(), canonical(result.record) + canonical(result.attempt))
 
     def test_evidence_reference_cannot_be_a_path(self) -> None:
         documents = self.documents(["inspect_rust_os_source"])
