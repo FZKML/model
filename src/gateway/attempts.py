@@ -137,10 +137,21 @@ class Books:
         name = f"budget:{item['budget']}:{run_name(item['request'])}/{item['number']}"
         return self.broker.store.records.head(RESERVATION, name)
 
-    def check_charge(self, attempt: Record, cost: int) -> Record | None:
-        """Refuse a different cost once the matching reservation has already settled."""
+    def check_charge(self, attempt: Record, cost: int | None) -> Record | None:
+        """Check the durable hold and any prior charge against this attempt."""
+        item = attempt["payload"]
         held = self.hold(attempt)
-        if held is not None and held["payload"]["state"] != "OPEN" and held["payload"]["charged"] != cost:
+        if held is None:
+            if item["budget"] is not None and self.redeemed(item["decision"]):
+                raise ContractError("unknown_reservation")
+            return None
+        entry = held["payload"]
+        ceiling = item["reserved"]["cost_microunits"]
+        if entry["ceiling"] != ceiling or (
+            entry["state"] == "OPEN" and entry["charged"] != ceiling
+        ) or (
+            entry["state"] != "OPEN" and cost is not None and entry["charged"] != cost
+        ):
             raise ContractError("conflicting_settlement")
         return held
 
@@ -153,6 +164,11 @@ class Books:
         if item["state"] in OPEN:
             raise ContractError("attempt_state")
         usage, decision = item["usage"], item["decision"]
+        cost = None if usage is None else usage["cost_microunits"]
+        held = self.check_charge(attempt, cost)
+        charge = cost is not None and held is not None and held["payload"]["state"] == "OPEN"
+        if charge and (self.budget is None or self.budget.name != item["budget"]):
+            raise ContractError("budget_unavailable")
         if (item["provider_stopped"] or stopped) and self.broker.unsettled(decision):
             outcome = {"SETTLED": "failed", "CANCELLED": "cancelled", "INDETERMINATE": "interrupted"}[item["state"]]
             if item["reason"] == "reply_accepted":
@@ -161,13 +177,8 @@ class Books:
                 "actions": 1, "cpu_seconds": 0, "tokens": usage["input_tokens"] + usage["output_tokens"],
                 "output_bytes": usage["output_bytes"], "cost_microunits": usage["cost_microunits"],
             })
-        if usage is None:
-            return
-        held = self.check_charge(attempt, usage["cost_microunits"])
-        if held is not None and held["payload"]["state"] == "OPEN":
-            if self.budget is None or self.budget.name != item["budget"]:
-                raise ContractError("budget_unavailable")
-            self.budget.settle(run_name(item["request"]), item["number"], usage["cost_microunits"], now)
+        if charge:
+            self.budget.settle(run_name(item["request"]), item["number"], cost, now)
 
 
 __all__ = ["ATTEMPT", "NOTHING", "OPEN", "OPERATION", "Attempts", "Books", "run_name", "subject"]
