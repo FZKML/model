@@ -140,6 +140,11 @@ license and dependency approval, and authorization still require their
 respective owners. Converted models need separate manifests for their
 new weights and base provenance.
 
+The profile verifies the template bytes. A standalone template must decode
+as nonempty UTF-8. An embedded template must be a nonempty string in the
+digest-checked tokenizer settings. If both are present their text must agree
+exactly. A settings file with no template cannot stand in for one.
+
 Original-build profiles also check the exact config for quantization or
 compression metadata. An explicitly converted build needs its own verified
 conversion lineage and profile, even if the published container is safetensors.
