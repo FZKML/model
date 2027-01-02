@@ -64,13 +64,22 @@ def source_report(
     expected: Mapping[str, int],
     listed: Iterable[str] = (),
     seen: Mapping[str, str] | None = None,
+    *,
+    namespace: str | None = None,
 ) -> dict[str, Any]:
     """Counts of what is there, what is missing and what rests on it. Holds no name, key or digest.
 
     ``expected`` has the rows for each table that an earlier audit reported, ``listed`` the digests of all
     packages that should exist. ``seen`` says what a look at the store found for a package. A package nobody
     looked at counts as ``not_checked``, never as present.
+    Pass ``namespace`` when the expected rows belong to one project. Package
+    coverage still describes the full inventory used for the audit.
     """
+    if namespace is not None and (not isinstance(namespace, str) or not namespace or namespace.strip() != namespace):
+        raise ContractError("invalid_namespace")
+    if any(not isinstance(table, str) or not table.strip() or type(count) is not int or count < 0
+           for table, count in expected.items()):
+        raise ContractError("invalid_expected_rows")
     seen = dict(seen or {})
     packages = set(listed) | {package for source in history.sources.values() for package in source["packages"]}
     if not all(DIGEST.fullmatch(digest) for digest in packages | set(seen)):
@@ -80,7 +89,7 @@ def source_report(
     state = {digest: seen.get(digest, "not_checked") for digest in packages}
     absorbed = {package for source in history.sources.values() for package in source["packages"]}
     live = history.live()
-    rows = standing(history)
+    rows = {at: how for at, how in standing(history).items() if namespace is None or at[0] == namespace}
     good = {
         digest for digest in live
         if any(state[package] == "present" and package not in history.refused for package in history.sources[digest]["packages"])
@@ -105,7 +114,10 @@ def source_report(
         "rows_contested": counts["contested"],
         "rows_unsupported": counts["unsupported"],
         "rows_not_recorded": counts["not_recorded"],
-        "aliases_across_projects": sum(row["code"] == "cross_project_alias" for row in history.conflicts),
+        "aliases_across_projects": sum(
+            row["code"] == "cross_project_alias" and (namespace is None or row["namespace"] == namespace)
+            for row in history.conflicts
+        ),
         "tables_short": short,
         "tables_over": over,
         "nothing_expected": int(not expected),
