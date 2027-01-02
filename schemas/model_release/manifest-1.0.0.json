@@ -89,13 +89,15 @@
     "source_precision": {
       "enum": [
         "bf16",
-        "fp16"
+        "fp16",
+        "fp32"
       ]
     },
     "precision": {
       "enum": [
         "bf16",
         "fp16",
+        "fp32",
         "int8",
         "int4"
       ]

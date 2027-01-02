@@ -12,9 +12,15 @@ The runner reads an existing public synthetic manifest and writes a JSON report
 with separate CPU and GPU cells. Each cell grades the same 14 task identities,
 with two fixture families in each of seven domains and one cold and warm row per
 task. The CPU cell rehearses llama.cpp. The GPU cell rehearses llama.cpp and vLLM
-on the same declared host. The fixture records FP16, BF16, INT8 and INT4. These
+on the same declared host. The fixture records FP32, FP16, BF16, INT8 and INT4. These
 are trial configurations, with no inference engine installation, device probing,
 weight acquisition, or invocation of a converter.
+
+The FP32 arm pins a separate conversion and tests residency at twice the
+fixture's BF16 weight size. It exceeds the declared fixture memory ceiling,
+even with passing quality rows. Its source is still BF16. A real FP32 control
+requires evidence of an original FP32 checkpoint or an explicitly recorded
+conversion, plus a compatibility decision for the exact engine and host.
 
 ## Release identity
 

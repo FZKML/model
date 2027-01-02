@@ -23,7 +23,8 @@ BUILT = "2030-01-03T00:00:00Z"
 OBSERVED = "2030-01-04T00:00:00Z"
 EXPIRES = "2030-02-01T00:00:00Z"
 ACTOR = {"id": "synthetic:builder", "role": "model_builder"}
-SIZES = {"bf16": 2_000_000_000, "fp16": 2_000_000_000, "int8": 1_000_000_000, "int4": 500_000_000}
+SIZES = {"bf16": 2_000_000_000, "fp16": 2_000_000_000, "int8": 1_000_000_000, "int4": 500_000_000,
+         "fp32": 4_000_000_000}
 
 
 def pin(value):
@@ -123,6 +124,7 @@ def observation(release, rules):
             "accelerator_bytes": 0 if device == "cpu" else 4_000_000_000, "shared_bytes": None,
             "measured_at": OBSERVED, "expires_at": EXPIRES}
     index = tuple(SIZES).index(precision)
+    elapsed, cost = (120, 55) if precision == "fp32" else (90 - index * 12, 40 - 5 * index)
     rows = []
     for number, task in enumerate(rules["payload"]["tasks"]):
         for phase in ("cold", "warm"):
@@ -134,8 +136,8 @@ def observation(release, rules):
                 "input_tokens": len(tokens), "output_tokens": 11,
                 "tool_schema": rules["payload"]["tool_schema"], "tool_result": task["tool_result"],
                 "numeric_result": task["numeric_result"], "shape_valid": True, "grade": "verified" if correct else "incorrect",
-                "critical_failures": 0 if correct else 1, "elapsed_ms": 90 - index * 12 + (30 if phase == "cold" else 0),
-                "cost_micros": 40 - 5 * index, "peak_ram_bytes": SIZES[precision] + 300_000_000 if device == "cpu" else 600_000_000,
+                "critical_failures": 0 if correct else 1, "elapsed_ms": elapsed + (30 if phase == "cold" else 0),
+                "cost_micros": cost, "peak_ram_bytes": SIZES[precision] + 300_000_000 if device == "cpu" else 600_000_000,
                 "peak_accelerator_bytes": 0 if device == "cpu" else SIZES[precision] + 120_000_000,
             })
     return observe(release, rules, host=host, rows=rows, created_at=OBSERVED, policy_epoch=0)
