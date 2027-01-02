@@ -101,6 +101,17 @@ on completion, cancellation or the end of the mock lease. It uses no broker: rea
 images, fragmentation, and cache paged out to disk. Such a setup needs a new layout version, not a guess in an existing field.
 No host has been measured, so every number so far is invented.
 
+### Runtime-specific workload cells
+
+`plan_workload` accepts a `RuntimeLimits` observation keyed to one host and
+layout digest. The layout already pins the build and runtime. It limits input,
+output, combined context tokens, batch tokens and active sequences independently.
+A timed estimate includes the measured startup allowance. A total deadline
+uses `total_budget_ms` and `elapsed_ms` from the arrival clock. Throughput used
+for a non-synthetic host must be measured for exactly the multiset of prompt
+and output reservations in that batch. Missing, stale or incompatible evidence
+stays unassessed. The original memory sweep remains an offline estimate.
+
 ## When telemetry fails
 
 `Metrics.emit` never raises. It returns False and counts the loss in `dropped`, so running work keeps its own outcome.
