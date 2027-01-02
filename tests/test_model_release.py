@@ -23,7 +23,7 @@ class ModelReleaseTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.plan, cls.baseline, cls.releases, cls.observations, cls.evidence = cell("cpu")
-        cls.by_precision = dict(zip(("bf16", "fp16", "int8", "int4"), cls.releases, strict=True))
+        cls.by_precision = {item["payload"]["precision"]: item for item in cls.releases}
         cls.current = cls.by_precision["int8"]
 
     def args(self):
@@ -71,6 +71,19 @@ class ModelReleaseTest(unittest.TestCase):
         self.assertTrue(all(result == {"met": 4, "of": 4} for result in stats["domains"].values()))
         self.assertEqual(stats["cost_per_verified_micros"], 30)
         self.assertIn("critical_failure", self.candidate(record, self.by_precision["int4"])["reasons"])
+
+    def test_fp32_storage_arm_requires_conversion_and_its_own_memory(self):
+        release = self.by_precision["fp32"]
+        row = self.candidate(self.run_cell(), release)
+        body = release["payload"]
+        self.assertEqual((body["source_precision"], body["precision"], body["conversion"][-1]["operation"]),
+                         ("bf16", "fp32", "convert"))
+        self.assertEqual(row["metrics"]["weight_bytes"], 4_000_000_000)
+        self.assertEqual((row["state"], row["reasons"]), ("blocked", ["memory_overflow"]))
+        args = self.args()
+        args.update(precision="fp32")
+        with self.assertRaisesRegex(ContractError, "^release_precision_mismatch$"):
+            package(**args)
 
     def test_gpu_rehearses_both_runtime_families_under_one_pinned_host(self):
         rules, base, releases, observations, pins = cell("gpu")
@@ -131,6 +144,7 @@ class ModelReleaseTest(unittest.TestCase):
             ("custom loader", "schema_violation", lambda a: changed(a, "loads_repository_code", True)),
             ("expired at creation", "release_expiration", lambda a: a.update(expires_at=BUILT)),
             ("unknown precision", "schema_violation", lambda a: a.update(precision="fp8")),
+            ("quantized source dtype", "release_tokenization_identity", lambda a: a.update(source_precision="int8")),
             ("changed precision", "release_quantization_lineage", lambda a: a.update(precision="int4")),
             ("missing conversion", "release_conversion_lineage", lambda a: a.update(conversion=[])),
             ("wrong conversion input", "release_conversion_lineage", lambda a: a["conversion"][0].update(input=pin("swap"))),
