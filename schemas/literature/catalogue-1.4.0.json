@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/literature/catalogue-1.4.0.json",
+  "title": "Literature catalogue payload, version 1.4.0",
+  "description": "Retains pinned studies and supports typed equation and algorithm locations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "works",
+    "versions",
+    "notices",
+    "studies",
+    "links"
+  ],
+  "properties": {
+    "works": {
+      "$ref": "catalogue-1.3.0.json#/properties/works"
+    },
+    "notices": {
+      "$ref": "catalogue-1.3.0.json#/properties/notices"
+    },
+    "links": {
+      "$ref": "catalogue-1.3.0.json#/properties/links"
+    },
+    "studies": {
+      "$ref": "catalogue-1.3.0.json#/properties/studies"
+    },
+    "schema_version": {
+      "const": "1.4.0"
+    },
+    "versions": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/version"
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "anyOf": [
+        {
+          "$ref": "catalogue-1.3.0.json#/$defs/field"
+        },
+        {
+          "enum": [
+            "mathematics",
+            "distributed_computing",
+            "rust_systems"
+          ]
+        }
+      ]
+    },
+    "at": {
+      "anyOf": [
+        {
+          "$ref": "catalogue-1.2.0.json#/$defs/source"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "section",
+            "page",
+            "label",
+            "anchor_kind"
+          ],
+          "properties": {
+            "section": {
+              "$ref": "catalogue-1.2.0.json#/$defs/source/properties/section"
+            },
+            "page": {
+              "$ref": "catalogue-1.2.0.json#/$defs/source/properties/page"
+            },
+            "label": {
+              "$ref": "../common/defs-1.0.0.json#/$defs/text",
+              "pattern": "\\S"
+            },
+            "anchor_kind": {
+              "enum": [
+                "equation",
+                "algorithm"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "work",
+        "sequence",
+        "source_class",
+        "title",
+        "authors",
+        "venue",
+        "review_statement",
+        "date",
+        "doi",
+        "url",
+        "artifact_digest",
+        "identity",
+        "access",
+        "method",
+        "assumptions",
+        "assumptions_complete",
+        "limitations",
+        "results",
+        "cites"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/id"
+        },
+        "work": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/work"
+        },
+        "sequence": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/sequence"
+        },
+        "title": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/title"
+        },
+        "authors": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/authors"
+        },
+        "venue": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/venue"
+        },
+        "review_statement": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/review_statement"
+        },
+        "date": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/date"
+        },
+        "doi": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/doi"
+        },
+        "url": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/url"
+        },
+        "artifact_digest": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/artifact_digest"
+        },
+        "identity": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/identity"
+        },
+        "access": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/access"
+        },
+        "method": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/method"
+        },
+        "assumptions": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/assumptions"
+        },
+        "assumptions_complete": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/assumptions_complete"
+        },
+        "limitations": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/limitations"
+        },
+        "cites": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/cites"
+        },
+        "source_class": {
+          "$ref": "catalogue-1.3.0.json#/$defs/version/properties/source_class"
+        },
+        "results": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text",
+              "at",
+              "assumptions",
+              "nature",
+              "field"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "catalogue-1.3.0.json#/$defs/version/properties/results/items/properties/id"
+              },
+              "text": {
+                "$ref": "catalogue-1.3.0.json#/$defs/version/properties/results/items/properties/text"
+              },
+              "assumptions": {
+                "$ref": "catalogue-1.3.0.json#/$defs/version/properties/results/items/properties/assumptions"
+              },
+              "nature": {
+                "$ref": "catalogue-1.3.0.json#/$defs/version/properties/results/items/properties/nature"
+              },
+              "at": {
+                "$ref": "#/$defs/at"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

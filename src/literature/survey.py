@@ -1,5 +1,8 @@
 """What a catalogue holds for each field, with proved, measured, repeated and asserted kept apart."""
 
+import re
+from collections import Counter
+from collections.abc import Sequence
 from typing import Any
 
 from fzkml_common import ContractError, Record, verify
@@ -55,36 +58,88 @@ def survey(catalogue: Catalogue) -> dict[str, Any]:
     return {"results": rows, "bridges": bridges}
 
 
-def find_results(record: Record, field: str, *, versions: frozenset[str]) -> list[dict[str, Any]]:
-    """Return exact edition pins from a caller-authorized catalogue, without excerpt text."""
+def _catalogue(record: Record) -> Catalogue:
     checked = verify(record)
     if checked["envelope"]["kind"] != "literature.catalogue":
         raise ContractError("wrong_kind")
-    catalogue = Catalogue(checked["payload"])
+    return Catalogue(checked["payload"])
+
+
+def find_results(record: Record, field: str, *, versions: frozenset[str]) -> list[dict[str, Any]]:
+    """Return exact edition pins from a caller-authorized catalogue, without excerpt text."""
+    catalogue = _catalogue(record)
     found = []
-    for row in survey(catalogue)["results"]:
-        edition = row["version"]
-        if row["field"] != field or edition not in versions:
-            continue
+    for edition in sorted(versions & catalogue.versions.keys()):
         version = catalogue.versions[edition]
-        result = catalogue.result(edition, row["result"])
-        assert result is not None
-        location = dict(result["at"])
-        problems = set(row["standing"])
-        if not any(value is not None for value in location.values()):
-            problems.add("location_not_given")
-        artifact = version["artifact_digest"]
-        if artifact is None:
-            problems.add("edition_not_pinned")
-        found.append({
-            "catalogue": checked["envelope"]["digest"],
-            "version": edition,
-            "result": row["result"],
-            "source_class": row["source_class"],
-            "reported_nature": result["nature"],
-            "artifact": artifact,
-            "at": location,
-            "standing": sorted(problems),
-            "repeated": row["repeated"],
-        })
+        for result in sorted(version["results"], key=lambda item: item["id"]):
+            if result.get("field") != field:
+                continue
+            location = dict(result["at"])
+            problems = set(standing(catalogue, edition, result["id"]))
+            if not any(value is not None for value in location.values()):
+                problems.add("location_not_given")
+            artifact = version["artifact_digest"]
+            if artifact is None:
+                problems.add("edition_not_pinned")
+            found.append({
+                "catalogue": record["envelope"]["digest"],
+                "version": edition,
+                "result": result["id"],
+                "source_class": version["source_class"],
+                "reported_nature": result["nature"],
+                "artifact": artifact,
+                "at": location,
+                "standing": sorted(problems),
+                "repeated": replication(catalogue, edition, result["id"]),
+            })
     return found
+
+
+def coverage(record: Record, fields: Sequence[str], *, versions: frozenset[str]) -> dict[str, Any]:
+    """Aggregate a caller-authorized catalogue for explicitly permitted editions.
+
+    Counts describe only that view. No document identifiers, anchors, or excerpts are returned.
+    """
+    catalogue = _catalogue(record)
+    if (not 0 < len(fields) <= 64
+            or any(not isinstance(field, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", field) for field in fields)
+            or len(set(fields)) != len(fields)):
+        raise ContractError("invalid_coverage_fields")
+    cells: dict[str, Counter[str]] = {field: Counter() for field in sorted(fields)}
+    by_class: dict[str, Counter[str]] = {field: Counter() for field in cells}
+    unclassified = 0
+    for edition in sorted(versions & catalogue.versions.keys()):
+        version = catalogue.versions[edition]
+        for result in version["results"]:
+            field = result.get("field")
+            if field is None:
+                unclassified += 1
+            if field not in cells:
+                continue
+            counts = cells[field]
+            counts["results"] += 1
+            by_class[field][version["source_class"]] += 1
+            if not version["artifact_digest"]:
+                counts["unversioned"] += 1
+            if not version["identity"]:
+                counts["identity_missing"] += 1
+            if not any(value is not None for value in result["at"].values()):
+                counts["location_missing"] += 1
+            if standing(catalogue, edition, result["id"]):
+                counts["cautions"] += 1
+            repeated = replication(catalogue, edition, result["id"])
+            for kind in ("replication", "reproduction"):
+                if repeated[kind] == "confirmed":
+                    counts[f"{kind}_reported"] += 1
+    keys = ("results", "unversioned", "identity_missing", "location_missing", "cautions",
+            "replication_reported", "reproduction_reported")
+    return {
+        "fields": [{
+            "field": name,
+            "status": "recorded" if counts["results"] else "not_observed",
+            **{key: counts[key] for key in keys},
+            "source_classes": dict(sorted(by_class[name].items())),
+        } for name, counts in cells.items()],
+        "unclassified_results": unclassified,
+        "independent_acceptance": "NOT_OBTAINED",
+    }

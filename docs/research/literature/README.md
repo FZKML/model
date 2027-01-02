@@ -133,3 +133,20 @@ what relies on it, other versions of the same work, and results whose replicatio
 - `check_citations` compares records. It does not check that a paper says what is recorded.
 - Nothing is fetched. DOIs and URLs are recorded, not resolved.
 - No private research register was read for this work.
+
+Catalogue 1.4 adds mathematics, distributed computing and Rust systems fields.
+An equation or algorithm location records its typed label in the existing
+section, page and label reference. It stays bound to the exact edition and
+artifact. A typed location labels the evidence, with no executable algorithm
+or proof verdict implied. Transfer 1.3 preserves these fields and the older
+catalogue and transfer versions remain readable.
+
+`coverage(record, fields, versions=...)` reports counts by requested field,
+source class, missing identity, edition pin and location, current cautions, and
+recorded reproductions or replications. Supply only a legitimately accessed
+catalogue and its current authorized edition roster. Missing fields mean
+unobserved in that scope. Older unclassified records surface as a separate
+count. The output contains no titles, excerpts, paths or document identifiers.
+Keep private corpus counts inside the approved environment until reviewed.
+For retrieval, use exact edition, source identity and occurrence pins and
+revalidate live rights before accessing or releasing content.
