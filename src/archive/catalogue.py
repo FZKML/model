@@ -126,7 +126,12 @@ class _Walk:
             self.gap("walk_limit", scope, container)
             return
         token, seen = None, set()
+        objects: set[str] = set()
         while True:
+            self.visits += 1
+            if self.visits > MAX_VISITS:
+                self.gap("walk_limit", scope, container)
+                return
             if not self.allowed(scope, container, "listing"):
                 self.gap("access_denied", scope, container)
                 return
@@ -140,6 +145,13 @@ class _Walk:
                 self.gap("page_unreadable" if token else code, scope, container)
                 return
             for item in page.items:
+                self.visits += 1
+                if self.visits > MAX_VISITS:
+                    self.gap("walk_limit", scope, container)
+                    return
+                if item.object in objects:
+                    self.gap("pagination_lost", scope, container)
+                objects.add(item.object)
                 self.entry(scope, container, item, above, route)
             if not page.complete:
                 self.gap("pagination_lost", scope, container)

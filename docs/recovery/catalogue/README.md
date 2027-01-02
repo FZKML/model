@@ -131,3 +131,26 @@ MIME separately. A versioned manifest with stable bytes can be listed as a
 file and checked against its declared digest. A rendition is pending when its
 source revision is missing, stale or ambiguous in the same scope. An observed
 revision in a different scope cannot settle it.
+
+## Recorded Drive boundary
+
+`archive.rehearse_drive` projects synthetic Drive v3 folder, file, native
+document, spreadsheet and shortcut responses into the existing walker. The
+recorded read is keyed by object and exact version. The walker checks the
+supplied operation-specific authorization before and after provider reads,
+keeps denied data out of the result, and reports incomplete pagination.
+Repeating a sealed observation leaves the inventory unchanged. A later
+provider version produces a new occurrence. The aggregate summary omits
+identifiers. The rehearsal accepts only synthetic fixture identifiers.
+
+A live provider requires an owner-confirmed inventory of roots and an
+approved read-only credential held outside Git. Approve metadata, listing,
+version-pinned binary reads and native exports separately by principal,
+purpose and expiry. The reviewed transport must pin each requested object's
+version to the returned bytes and bind native exports to the exact source
+version. It must bound page and response sizes and return a gap on partial
+listing, permission change, failed integrity check or missing version.
+Keep the provider journal and unredacted catalogue in private approved
+storage. Only aggregate counts go to public review. The register still
+requires its own signed identity and access scope. This interface grants
+no access, ingestion, training or register-write authority.
