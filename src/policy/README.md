@@ -120,3 +120,10 @@ old as soon as they arrive, so the action itself still needs `using`.
 A source tombstone can identify an immutable source subject or its exact registry
 record digest. Both reach dependent sources and existing decisions on the next
 live check, even before an epoch has advanced.
+
+Grant admission and decision creation authenticate under the governance lock
+used to publish the record. A concurrent key revocation is therefore seen
+before admission or serialized after it. A newly submitted active permit
+must name the current governance epoch. Reviewers can still record signed
+withdrawals and prohibitions while fencing older permission. Storage,
+inference, training and export remain separate operations.

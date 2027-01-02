@@ -63,25 +63,27 @@ class RightsEngine:
 
     def record_grant(self, statement: Any, now: str) -> Record:
         """Admit a grant, change or withdrawal authenticated by a governance rights reviewer."""
-        reviewer = self.authority.verify(statement, kind=GRANT, role="rights_reviewer", now=now)
-        if reviewer.plane != "governance":
-            raise ContractError("reviewer_outside_governance")
-        record: Record = statement["record"]
-        grant = record["payload"]
-        if grant["effect"] == "permit" and grant["status"] == "active":
-            # An unenrolled grantee has no known controller, so independence cannot be shown.
-            for grantee in grant["principals"]:
-                self.authority.principal(grantee)
-            if self._related(reviewer.id, grant["principals"]):
-                raise ContractError("reviewer_not_independent")
-        if grant["verification"] == "VERIFIED" and grant["proof_digest"] is None:
-            raise ContractError("proof_missing")
-        if parse_time(grant["not_before"]) >= parse_time(grant["expires_at"]):
-            raise ContractError("invalid_period")
         # A caller's rollback must not be able to undo a withdrawal.
         self.store.refuse_nested()
         records = self.store.records
         with self.store.transaction():
+            reviewer = self.authority.verify(statement, kind=GRANT, role="rights_reviewer", now=now)
+            if reviewer.plane != "governance":
+                raise ContractError("reviewer_outside_governance")
+            record: Record = statement["record"]
+            grant = record["payload"]
+            if grant["effect"] == "permit" and grant["status"] == "active":
+                if record["envelope"]["policy_epoch"] != self.store.epoch:
+                    raise ContractError("stale_policy_epoch")
+                # An unenrolled grantee has no known controller, so independence cannot be shown.
+                for grantee in grant["principals"]:
+                    self.authority.principal(grantee)
+                if self._related(reviewer.id, grant["principals"]):
+                    raise ContractError("reviewer_not_independent")
+            if grant["verification"] == "VERIFIED" and grant["proof_digest"] is None:
+                raise ContractError("proof_missing")
+            if parse_time(grant["not_before"]) >= parse_time(grant["expires_at"]):
+                raise ContractError("invalid_period")
             identity = records.head("source.identity", grant["identity"])
             if identity is None:
                 raise ContractError("unknown_identity")
@@ -104,14 +106,14 @@ class RightsEngine:
 
     def decide(self, statement: Any, now: str, ttl_seconds: int = MAX_TTL_SECONDS) -> Record:
         """Decide one authenticated request and record the outcome, allowed or denied."""
-        principal = self.authority.verify(
-            statement, kind=REQUEST, role="rights_requester", now=now
-        )
         if not 0 < ttl_seconds <= MAX_TTL_SECONDS:
             raise ContractError("lifetime_exceeded")
-        record = statement["record"]
-        request = record["payload"]
         with self._locked():
+            principal = self.authority.verify(
+                statement, kind=REQUEST, role="rights_requester", now=now
+            )
+            record = statement["record"]
+            request = record["payload"]
             self._require_open(record["envelope"]["policy_epoch"])
             permission: _Permission | None = None
             try:
