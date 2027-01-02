@@ -112,3 +112,30 @@ manifest, attestation, profile and lease again. The time of a real model would c
 budget charge, and rebuilds the pinned summaries from the retained metrics and reviews. It leaves the
 original ledger and report intact. A missing review, observation, reservation, or summary fails the audit.
 The audit uses the current metrics schema, which groups terminal outcomes into the existing coarse states.
+
+## Arrival-relative scheduling
+
+`deadline_service(plan, replay, layouts, host, load, now=..., run_secret=...)` produces a sealed
+synthetic companion to the original `service()` report. Use the same opaque-run secret
+as the original replay. Each run uses its retained
+attempt durations. An unknown duration ends that simulated task as unknown.
+Retries and admissions keep the original deadline, measured from arrival.
+The trace is identified by its digest and contains input ordinals only. A
+completed attempt at the exact deadline wins. Otherwise cancellation precedes
+deadline and lease expiry, and all releases precede admission. After a deadline,
+soft mode can record a late completion and hard mode stops service. Queue
+expiry, lease expiry, explicit cancellation, overload and missing work have
+separate reasons. A refusal before a deadline is counted as a refusal.
+
+`Schedule` supports FIFO, earliest deadline first and priority, with a stable
+arrival/ordinal tie-break. FIFO remains the default. Each dispatch reserves
+both cache bytes and batch tokens until release. A bounded collection window
+can gather a batch when the host is idle. A contention curve sets per-sequence
+service rates in integer thousandths, recalculated whenever occupancy changes.
+Fixed duration is the one-rate control.
+
+Run `PYTHONPATH=src python3 -m trial_replay.benchmark_deadlines --arrivals 10000 --seed 240`
+for both runs of each policy at 1, 2, 4 and 8 slots. The report includes simulated
+latency, peaks, throughput and deadline misses, plus Python CPU and process RSS.
+It checks for one terminal event per request and one release per dispatched attempt.
+The scheduling rates are assumptions. This report grants no authorization.
