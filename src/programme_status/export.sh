@@ -17,10 +17,11 @@ pages() { # name, query, jq filter for one item
   done
 }
 pages issues '{number, state, is_pull: has("pull_request")}'
-# Only the numbers after the first "Refs", "Closes" and so on are kept.
+# Keep the numbers from a terminal title suffix and the first explicit reference line.
 pages pulls '{number, state, merged: (.merged_at != null), base: .base.ref, head: .head.sha, merge_commit: .merge_commit_sha,
-  links: ([(.body // "") | match("(?i)\\b(refs?|closes|fixes|resolves|part of)\\b[^\\n#]{0,12}#[0-9][^\\n]*").string
-    | gsub("(?<a>[0-9])\\. .*"; .a) | scan("#([0-9]+)")[0] | tonumber] | unique)}'
+  links: (([(.title // "") | scan("\\(#([0-9]+)\\)$")[0] | tonumber] +
+    [(.body // "") | match("(?i)\\b(refs?|closes|fixes|resolves|part of)\\b[^\\n#]{0,12}#[0-9][^\\n]*").string
+    | gsub("(?<a>[0-9])\\. .*"; .a) | scan("#([0-9]+)")[0] | tonumber]) | unique)}'
 
 checks() {
   gh api "repos/$repo/commits/$1/check-runs?per_page=100" -q "{commit: \"$1\", conclusions: [.check_runs[].conclusion]}"

@@ -52,6 +52,9 @@ The check repeats every proof about the history from the clone. It ends with 0 i
 | Controls | The two matrices of #27. What only the switched-off code passed is listed apart and does not count |
 | Level | `readiness.status` records of #43, if there are any |
 
+For the `b1d0323` capture, supply `docs/verification/ci/matrix-e9d0771.json` and
+`docs/verification/ci/evidence-e9d0771.json`. The report records whether that collector evidence is current at the chosen base.
+
 ## What must not be taken for something else
 
 An issue can be in several of these. Only the last one is a qualification.
@@ -100,7 +103,8 @@ appointed is a question for the register of #6, at the moment of use. A claim is
 ## Limits
 
 - GitHub's answers are trusted as exported. The export is not signed.
-- An issue is linked by the numbers after the first "Refs", "Closes" or similar in the pull request's text. A pull request without one is listed.
+- Issue links come from a terminal `(#123)` title suffix and the first "Refs", "Closes" or similar line in the pull request
+  body. A pull request with neither is listed. No title or body is retained.
 - A replacement that was adapted, or that replaces a pull request which was never merged, stays `UNKNOWN`. A person has to look.
 - A squash that was edited while merging proves nothing about the branch, so what was merged into that branch stays `NOT_ON_BASE`.
 - An export made before the base commit existed is refused (`captured_before_base`), and a plan written before it is
