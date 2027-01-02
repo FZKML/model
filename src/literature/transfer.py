@@ -121,7 +121,9 @@ def decide(
     assert result is not None
     kinds = {key: result[key] for key in ("nature", "field") if key in result}
     schema = "1.1.0" if kinds else "1.0.0"
-    if catalogue.payload["schema_version"] == "1.3.0":
+    if catalogue.payload["schema_version"] == "1.4.0":
+        schema = "1.3.0"
+    elif catalogue.payload["schema_version"] == "1.3.0":
         schema = "1.2.0"
     return seal(
         kind="literature.transfer",

@@ -12,8 +12,8 @@ Item = dict[str, Any]
 _FATAL = {"retraction": "source_withdrawn", "withdrawal": "source_withdrawn"}
 _NOTICES = {**_FATAL, "correction": "source_corrected", "expression_of_concern": "source_contested",
             "superseded": "source_superseded"}
-NEWEST = "1.3.0"
-_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0", "1.2.0", NEWEST)}
+NEWEST = "1.4.0"
+_SCHEMAS = {v: f"literature/catalogue-{v}.json" for v in ("1.0.0", "1.1.0", "1.2.0", "1.3.0", NEWEST)}
 _NON_STUDY_SOURCES = {"generated_explanation", "technical_specification", "vendor_claim"}
 
 
@@ -289,7 +289,7 @@ def replication(catalogue: Catalogue, version: str, result: str) -> dict[str, st
                 outcomes.add(study["outcome"])
         if outcomes:
             state[kind] = outcomes.pop() if len(outcomes) == 1 else "mixed"
-        elif unavailable and catalogue.payload["schema_version"] == "1.3.0":
+        elif unavailable and catalogue.payload["schema_version"] in ("1.3.0", "1.4.0"):
             state[kind] = "unavailable"
         elif unavailable or related:
             state[kind] = "not_independent"

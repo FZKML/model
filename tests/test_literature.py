@@ -14,7 +14,7 @@ from trust_support import T1
 
 from fzkml_common import sha256
 from literature import (
-    Catalogue, check_citations, checklist, compare, decide, find_results, reading, replication, standing, survey,
+    Catalogue, check_citations, checklist, compare, coverage, decide, find_results, reading, replication, standing, survey,
 )
 
 PRE = "version:preprint"
@@ -422,6 +422,42 @@ class KindTest(ContractTest):
         version["results"][0]["at"] = {"section": None, "page": None, "label": None}
         [found] = find_results(sealed(body), "formal_verification", versions=frozenset({key}))
         self.assertEqual(found["standing"], ["edition_not_pinned", "location_not_given", "proof_artifact_missing"])
+
+    def test_scoped_coverage_exposes_counts_and_missing_fields_only(self) -> None:
+        body = lit.pinned_study()
+        original, _ = body["versions"]
+        record = sealed(body)
+        definitions = ["reproducible_experiments", "rust_systems"]
+        result = coverage(record, definitions, versions=frozenset({original["id"]}))
+        rows = {row["field"]: row for row in result["fields"]}
+        self.assertEqual(rows["reproducible_experiments"]["results"], 1)
+        self.assertEqual(rows["reproducible_experiments"]["replication_reported"], 1)
+        self.assertEqual(rows["rust_systems"]["status"], "not_observed")
+        for item in body["versions"]:
+            self.assertNotIn(item["id"], str(result))
+            self.assertNotIn(item["results"][0]["text"], str(result))
+        self.assertEqual(coverage(record, list(reversed(definitions)), versions=frozenset({original["id"]})), result)
+        self.refused("invalid_coverage_fields", coverage, record, definitions * 2, versions=frozenset())
+        legacy = coverage(sealed(payload()), ["rust_systems"], versions=frozenset({PRE}))
+        self.assertEqual(legacy["unclassified_results"], 1)
+
+    def test_typed_scientific_anchors_are_bound_to_the_exact_edition(self) -> None:
+        for field, kind in (("mathematics", "equation"), ("distributed_computing", "algorithm"),
+                            ("rust_systems", "algorithm")):
+            with self.subTest(field=field):
+                body = lit.pinned_study()
+                body["schema_version"] = "1.4.0"
+                item = body["versions"][0]["results"][0]
+                item.update(field=field, at={"section": "2", "page": 3, "label": "4", "anchor_kind": kind})
+                record = sealed(body)
+                [result] = find_results(record, field, versions=frozenset({PRE}))
+                self.assertEqual(result["at"], item["at"])
+                self.assertEqual(result["repeated"]["replication"], "confirmed")
+                transfer = decide(Catalogue(body), "link:noise", lit.read, record=record, now=T1, actor=ACTOR,
+                                  policy_epoch=0)
+                self.assertEqual((transfer["payload"]["schema_version"], transfer["payload"]["field"]), ("1.3.0", field))
+                item["at"]["label"] = None
+                self.refused("schema_violation", sealed, body)
 
     def test_new_research_fields_are_distinct_and_survive_transfer(self) -> None:
         for field in ("multiparty_computation", "commitments", "machine_learning"):
