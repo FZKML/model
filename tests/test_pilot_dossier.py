@@ -17,9 +17,31 @@ from trust_support import T1
 ROOT = Path(__file__).resolve().parents[1]
 DOSSIER = ROOT / "docs/models/pilot"
 BUNDLE = runpy.run_path(str(DOSSIER / "build.py"))
+OPERATOR = runpy.run_path(str(DOSSIER / "rehearse.py"))
 
 
 class PilotDossier(ContractTest):
+    def test_operator_rehearsal_preserves_candidate_and_measurement_boundaries(self):
+        with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
+            report = OPERATOR["rehearse"]()
+            coding = OPERATOR["rehearse"]("coding")
+        network.assert_not_called()
+        bundle = load((DOSSIER / "bundle.json").read_bytes())
+        self.assertEqual(report["bundle_digest"], bundle["envelope"]["digest"])
+        self.assertEqual(report["pending_owner_decisions"], bundle["payload"]["owner_decisions"])
+        self.assertEqual(report["live_status"], "UNASSESSED")
+        self.assertFalse(report["authorizes_run"])
+        self.assertTrue(report["synthetic"])
+        self.assertEqual([result["route"] for result in report["routes"]], ["generalist", "coding"])
+        self.assertEqual(coding["routes"], report["routes"][1:])
+        for route in report["routes"]:
+            self.assertTrue(all(value is None for value in route["live_measurements"].values()))
+            self.assertEqual(route["recorded"]["cold"]["status"], "REHEARSED")
+            self.assertEqual(route["recorded"]["warm"]["durations_ms"]["warmup"], 7)
+            self.assertEqual(route["recorded"]["cancellation"]["status"], "CANCELLED")
+            self.assertTrue(all(run["teardown_verified"] for run in route["recorded"].values()))
+        self.assertNotIn(b"synthetic_private_chunk", canonical(report))
+
     def test_seal_rebuilds_and_pins_exact_inputs(self):
         bundled = load((DOSSIER / "bundle.json").read_bytes())
         self.assertEqual(canonical(BUNDLE["build"]()) + b"\n", (DOSSIER / "bundle.json").read_bytes())
@@ -73,3 +95,57 @@ class PilotDossier(ContractTest):
         self.assertEqual({row["queue"]["status"] for row in measured["payload"]["arms"]}, {"SIMULATED", "NOT_APPLICABLE"})
         for row in observed.report["payload"]["arms"]:
             self.assertIsNone(row["cost_per_accepted"]["value"])
+
+    def test_approval_request_pins_exact_files_and_proposes_bounds(self):
+        make_request = runpy.run_path(str(DOSSIER / "approval.py"))["approval_request"]
+        bundle = load((DOSSIER / "bundle.json").read_bytes())
+        sources = [load(path.read_bytes()) for path in sorted((DOSSIER.parent / "candidates").glob("*.json"))]
+        with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
+            report = make_request(bundle, sources)
+            self.assertEqual(canonical(report), canonical(make_request(bundle, list(reversed(sources)))))
+        network.assert_not_called()
+        self.assertEqual(report["status"], "APPROVAL_REQUIRED")
+        self.assertFalse(report["authorizes_run"])
+        self.assertFalse(report["authorizes_acquisition"])
+        self.assertIsNone(report["selected_checkpoint"])
+        self.assertIsNone(report["proposed_bounds"]["host"]["measured_identity"])
+        self.assertEqual({row["route"] for row in report["models"]}, {"coding", "generalist"})
+        total = 0
+        for model in report["models"]:
+            roles = {file["role"] for file in model["files"]}
+            self.assertTrue({"weights", "weights_index", "config", "license", "tokenizer", "tokenizer_config"} <= roles)
+            self.assertTrue(all(file["sha256"] or file["git_blob"] for file in model["files"]))
+            self.assertIsNone(model["effective_template_digest"])
+            self.assertIn("training_data_unknown", model["catalogue_gaps"])
+            total += sum(file["size"] for file in model["files"])
+        self.assertEqual(report["proposed_bounds"]["model_storage"]["minimum_bytes_for_two_copies"], 2 * total)
+        pin = next(item for item in bundle["envelope"]["inputs"] if item["role"] == "candidate")
+        self.refused("candidate_mismatch", make_request, bundle,
+                     [item for item in sources if item["envelope"]["subject"]["id"] != pin["id"]])
+
+    def test_single_checkpoint_comparison_runs_every_domain_on_each_arm(self):
+        with patch("socket.socket", side_effect=AssertionError("unexpected network")) as network:
+            compare = runpy.run_path(str(DOSSIER / "compare.py"))["comparison"]
+            report = compare()
+            self.assertEqual(canonical(report), canonical(compare()))
+        network.assert_not_called()
+        self.assertEqual((report["status"], report["selected"], report["authorizes_run"]), ("UNASSESSED", None, False))
+        self.assertEqual(report["protocol"]["context_tokens"], 8192)
+        self.assertEqual(set(report["domains"]), {
+            "rust", "python", "scientific_reasoning", "mathematics", "cryptographic_conformance",
+        })
+        candidates = {candidate["route"]: candidate for candidate in report["candidates"]}
+        self.assertLess(candidates["generalist"]["stated_weight_bytes"], candidates["coding"]["stated_weight_bytes"])
+        self.assertGreater(candidates["generalist"]["estimated_kv_bytes_at_matched_context"],
+                           candidates["coding"]["estimated_kv_bytes_at_matched_context"])
+        self.assertEqual({candidate["host_fit"] for candidate in candidates.values()}, {"UNASSESSED"})
+        for pair in report["domains"].values():
+            plan = pair["plan"]["payload"]
+            self.assertEqual(plan["protocol"], sha256(canonical(report["protocol"])))
+            self.assertEqual(plan["baseline"], "retrieval_only")
+            self.assertEqual([arm["id"] for arm in plan["arms"]], ["retrieval_only", "generalist", "coding"])
+            self.assertEqual(len({canonical(arm["settings"]) for arm in plan["arms"]}), 1)
+            self.assertTrue(all(arm["mock"] for arm in plan["arms"]))
+            result = pair["result"]["payload"]
+            self.assertEqual(result["independent_acceptance"], "NOT_OBTAINED")
+            self.assertEqual({item["finding"] for item in result["pairs"]}, {"UNASSESSED"})
