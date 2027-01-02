@@ -4,7 +4,8 @@ from dataclasses import replace
 
 from fzkml_common import canonical, sha256
 from model_manifest import model_candidate
-from model_manifest.build_profile import RuntimePin, _architecture, describe_build
+from model_manifest.verify import Evidence
+from model_manifest.build_profile import RuntimePin, _architecture, _check_template, describe_build
 from model_support import BUILDER, ModelWorld, ref
 from source_support import artifact, subject
 from support import ContractTest, copy, digest
@@ -16,6 +17,40 @@ FORMAT = {
     "config.json": ("config", "json"), "chat_template.jinja": ("chat_template", "text"),
     "model.safetensors": ("weights", "safetensors"), "tokenizer.json": ("tokenizer", "json"),
 }
+
+
+class Templates(ContractTest):
+    def ingredients(self, **by_role):
+        documents = {}
+        roles = {}
+        for role, data in by_role.items():
+            digest = sha256(data)
+            documents[digest] = data
+            roles[role] = {"artifact_digest": digest}
+        return roles, Evidence(documents=documents)
+
+    def test_exact_standalone_and_embedded_templates(self):
+        template = "synthetic {{ messages }}"
+        settings = canonical({"chat_template": template})
+        for case in (
+            {"chat_template": template.encode()},
+            {"tokenizer_config": settings},
+            {"tokenizer_config": settings, "chat_template": template.encode()},
+        ):
+            with self.subTest(roles=list(case)):
+                _check_template(*self.ingredients(**case))
+
+    def test_missing_ambiguous_and_invalid_templates(self):
+        for reason, case in (
+            ("template_missing", {"tokenizer_config": b"{}"}),
+            ("template_invalid", {"tokenizer_config": b'{"chat_template":["many"]}'}),
+            ("template_invalid", {"tokenizer_config": b'{"chat_template":"x","chat_template":"y"}'}),
+            ("template_invalid", {"chat_template": b"\xff"}),
+            ("template_invalid", {"chat_template": b"\n"}),
+            ("template_mismatch", {"tokenizer_config": b'{"chat_template":"x"}', "chat_template": b"y"}),
+        ):
+            with self.subTest(reason=reason, roles=list(case)):
+                self.refused(reason, _check_template, *self.ingredients(**case))
 
 
 class BuildProfile(ContractTest):
@@ -58,6 +93,11 @@ class BuildProfile(ContractTest):
         self.dependencies = [{"name": "fixture/engine-lib", "revision": "1.0.1", "digest": digest("b"), "license": "MIT"}]
         lock = self.lock(self.dependencies)
         self.runtime = RuntimePin("vllm", runtime_revision, lock, "linux", "cuda", 4096, 2048)
+
+    def test_profile_requires_the_template_bytes(self):
+        template = next(row for row in self.payload["components"] if row["role"] == "chat_template")
+        del self.world.documents[template["artifact_digest"]]
+        self.refused("candidate_bytes_missing", self.profile)
 
     def lock(self, rows):
         data = canonical(rows)

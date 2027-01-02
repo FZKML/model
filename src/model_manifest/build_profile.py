@@ -8,7 +8,7 @@ from fzkml_common import ContractError, Record, loads, reference, seal, verify
 
 from . import candidate
 from .digests import build_digest, component_digest, tokenizer_digest, weights_digest
-from .verify import Verifier
+from .verify import Evidence, Verifier
 
 KIND = "model.build_profile"
 TEMPLATE_ROLES = ("chat_template", "tokenizer_config")
@@ -61,8 +61,7 @@ def describe_build(
 
     roles = {part["role"]: part for part in body["components"]}
     architecture, context = _architecture(verifier.evidence.document(roles["config"]["artifact_digest"], "config_missing"))
-    if not any(role in roles for role in TEMPLATE_ROLES):
-        raise ContractError("template_missing")
+    _check_template(roles, verifier.evidence)
     engine = roles["runtime"]
     if verifier.engine.registry.require(engine["identity"])["payload"]["revision"] != runtime.revision:
         raise ContractError("runtime_revision_mismatch")
@@ -96,23 +95,58 @@ def describe_build(
     return result
 
 
-def _architecture(data: bytes) -> tuple[str, int]:
-    """Read only the fields needed from digest-checked config JSON, which may contain floats."""
+def _check_template(roles: dict[str, Any], evidence: Evidence) -> None:
+    """Check template bytes without interpreting them or changing the build fingerprint."""
+    embedded: str | None = None
+    if "tokenizer_config" in roles:
+        data = evidence.document(roles["tokenizer_config"]["artifact_digest"], "candidate_bytes_missing")
+        embedded = _json_object(data, "template_invalid").get("chat_template")
+        if embedded is not None and (not isinstance(embedded, str) or not embedded.strip()):
+            raise ContractError("template_invalid")
+
+    if "chat_template" not in roles:
+        if embedded is None:
+            raise ContractError("template_missing")
+        return
+
+    data = evidence.document(roles["chat_template"]["artifact_digest"], "candidate_bytes_missing")
     if len(data) > 1 << 20:
-        raise ContractError("config_invalid")
+        raise ContractError("template_invalid")
+    try:
+        standalone = data.decode("utf-8")
+    except UnicodeError:
+        raise ContractError("template_invalid") from None
+    if not standalone.strip():
+        raise ContractError("template_invalid")
+    if embedded is not None and standalone != embedded:
+        raise ContractError("template_mismatch")
+
+
+def _json_object(data: bytes, reason: str) -> dict[str, Any]:
+    """Read bounded publisher JSON, which may contain floats, without duplicate keys."""
+    if len(data) > 1 << 20:
+        raise ContractError(reason)
 
     def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         values = dict(pairs)
         if len(values) != len(pairs):
-            raise ContractError("config_invalid")
+            raise ContractError(reason)
         return values
 
     try:
         config = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
-        architecture = config["model_type"]
-        context = config["max_position_embeddings"]
-    except (ValueError, KeyError, TypeError, RecursionError):
-        raise ContractError("config_invalid") from None
+    except (ValueError, RecursionError):
+        raise ContractError(reason) from None
+    if not isinstance(config, dict):
+        raise ContractError(reason)
+    return config
+
+
+def _architecture(data: bytes) -> tuple[str, int]:
+    """Read only the fields needed from digest-checked config JSON."""
+    config = _json_object(data, "config_invalid")
+    architecture = config.get("model_type")
+    context = config.get("max_position_embeddings")
     if not isinstance(architecture, str) or type(context) is not int or context < 1:
         raise ContractError("config_invalid")
     if config.get("auto_map"):
