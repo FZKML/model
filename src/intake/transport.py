@@ -83,6 +83,7 @@ def download(
     url = plan["origin"]
     for _ in range(plan["max_redirects"] + 1):
         check_url(url, plan["allowed_hosts"])
+        still_allowed()
         response = _open(transport, url, remaining())
         if response.status not in (301, 302, 303, 307, 308):
             break

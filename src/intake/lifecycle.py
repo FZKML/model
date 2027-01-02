@@ -170,14 +170,25 @@ class Acquisitions:
             raise ContractError(passed.reason)
 
         started = self.monotonic()
+        start_time = parse_time(now)
+
+        def transfer_time() -> str:
+            elapsed = timedelta(seconds=math.ceil(self.monotonic() - started))
+            return (start_time + elapsed).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        def transfer_allowed() -> None:
+            allowed()
+            current = transfer_time()
+            with self._rights(acquisition, needed, decisions, current):
+                self._require_live(acquisition, current)
+
         partial = Path(tempfile.mkdtemp(prefix="partial-", dir=self.directory)) / "bytes"
         try:
             download(
-                transport, plan, partial, monotonic=self.monotonic, still_allowed=allowed
+                transport, plan, partial, monotonic=self.monotonic, still_allowed=transfer_allowed
             )
             # Decisions and the plan may have run out while bytes were arriving.
-            elapsed = timedelta(seconds=math.ceil(self.monotonic() - started))
-            now = (parse_time(now) + elapsed).strftime("%Y-%m-%dT%H:%M:%SZ")
+            now = transfer_time()
             with self._rights(acquisition, needed, decisions, now):
                 allowed()
                 os.chmod(partial, 0o400)
