@@ -38,7 +38,10 @@ Exit code 0: no problem found. 1: at least one combination has a problem. 2: ref
 
 ## Reading the answer
 
-Each entry is a step that broke something the step before it did not. `needs` lists the candidates that are all needed
+Each entry is a step that broke something the step before it did not. In last-combination test mode the final
+combination retains every observed failure and each failure is attributed only at its earliest verified prefix.
+Runner-level failures, such as overwritten test definitions, use the original test invocation for attribution.
+`needs` lists the candidates that are all needed
 for it. One commit alone means that this candidate is broken by itself. None means that the base already was.
 
 | Kind | Meaning |
