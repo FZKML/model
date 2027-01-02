@@ -9,7 +9,7 @@ from unittest.mock import patch
 from fzkml_common import canonical, load, seal, sha256
 from recovery import History, read_batch, withdraw
 from recovery.batches import row_digest
-from register import BoundPage, Rehearsal, layout_digest, read_confirmed_register, retraction, retraction_report
+from register import BoundPage, ReadLimits, Rehearsal, layout_digest, read_confirmed_register, retraction, retraction_report
 from register_support import NAMESPACE, confirmed, pages, plan, profile, register, staging
 from support import ACTOR, NOW, ContractTest
 from test_register import Interrupted, stop_at
@@ -162,9 +162,9 @@ class Connector(ContractTest):
         self.profile["owner_confirmation"] = {"confirmed": True, "statement": record["envelope"]["digest"]}
         self.requests = []
 
-    def read(self, provider, authorize=lambda *_: True):
+    def read(self, provider, authorize=lambda *_: True, **more):
         return read_confirmed_register(self.profile, self.world.authority, self.statement, provider,
-                                       authorize=authorize, clock=lambda: T1)
+                                       authorize=authorize, clock=lambda: T1, **more)
 
     def provider(self, extra=lambda page: page, change=lambda: None):
         class Provider:
@@ -194,3 +194,26 @@ class Connector(ContractTest):
             self.world.store.revoke(self.statement["record"]["envelope"]["digest"])
 
         self.refused("revoked", self.read, self.provider(change=revoke))
+
+    def test_bad_pages_and_each_read_budget_abort_without_a_partial_snapshot(self):
+        for limits in (ReadLimits(pages=1), ReadLimits(cells=1), ReadLimits(utf8_bytes=1)):
+            with self.subTest(limits=limits):
+                self.refused("snapshot_limit", self.read, self.provider(), limits=limits)
+        larger = self.provider(lambda bound: replace(
+            bound, page=replace(bound.page, total=2, rows=(("cell",), ("other",))),
+        ))
+        self.refused("snapshot_limit", self.read, larger, limits=ReadLimits(rows=1))
+        self.refused("invalid_read_limits", self.read, self.provider(), limits=ReadLimits(pages=True))
+        for changes in ({"start": True}, {"total": -1}, {"rows": [["unsealed cell"]]}):
+            with self.subTest(changes=changes):
+                self.refused("invalid_snapshot_page", self.read,
+                             self.provider(lambda bound: replace(bound, page=replace(bound.page, **changes))))
+
+    def test_duplicate_provider_pages_consume_read_budget(self):
+        class Endless:
+            def pages(_, register_id, version, tabs):
+                page = next(iter(pages()))
+                while True:
+                    yield BoundPage(register_id, page)
+
+        self.refused("snapshot_limit", self.read, Endless(), limits=ReadLimits(pages=3))

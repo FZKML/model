@@ -128,3 +128,11 @@ and authorized ranges, suppress evaluator-only content, and keep opaque IDs,
 credentials and the checkpoint out of this repository. The interface contains no
 provider write operation. The real identity and owner's confirmation remain
 `BLOCKED`; every run here uses an invented register.
+
+The confirmed reader accepts a `ReadLimits` ceiling for pages, rows, cells
+and UTF-8 bytes. Every received page counts, including repeats. A page outside
+the confirmed version or tab set, an impossible range, or an exhausted
+budget aborts the read before planning. The reader rechecks authorization
+before releasing the assembled snapshot. The approved provider still owns
+transport-level byte limits, request timeouts, revision checks, and read-only
+credentials.
