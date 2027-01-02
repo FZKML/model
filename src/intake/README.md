@@ -52,8 +52,8 @@ is stopped. After a rollback, a used review does not count again, including the 
 
 The plan fixes digest, size, largest size, exact hosts, number of redirects and total time. Every
 redirect is checked before it is followed. The download is hashed as it arrives and stops at the first
-excess byte. Rights, plan expiry and state are checked again after the last byte, using the time that has
-passed.
+excess byte. Live rights, plan expiry and acquisition state are checked before each transport open, before
+writing each chunk, and again before committing custody.
 
 ## Interruption
 
@@ -79,8 +79,8 @@ quarantine one acquisition.
 
 ## Limits
 
-- Withdrawn rights are noticed when a transfer ends, not at each chunk. Revoking the acquisition or
-  stopping the system ends it at the next chunk.
+- The synchronous mock transport must return from an in-flight call before acquisition can observe
+  a withdrawal, revocation or stop. No live client is enabled.
 - Checking host names does not defend against DNS changes. A real transport must also refuse private
   addresses. That and process isolation are #12 and #21.
 - `now` comes from the caller.

@@ -262,6 +262,34 @@ class Transfer(Intake):
         assert grant
         self.fails("rights_withdrawn", self.during(lambda: world.withdraw(self.source, grant)))
 
+    def test_withdrawal_stops_consuming_transfer(self) -> None:
+        grant = self.world.store.records.head("rights.grant", "rights:grant:bundle")
+        assert grant
+
+        def chunks() -> Any:
+            yield CONTENT[:100]
+            self.world.withdraw(self.source, grant)
+            yield CONTENT[100:200]
+            self.fail("consumed another chunk after rights withdrawal")
+
+        self.fails("rights_withdrawn", Response(200, chunks()))
+
+    def test_withdrawal_prevents_opening_redirect(self) -> None:
+        grant = self.world.store.records.head("rights.grant", "rights:grant:bundle")
+        assert grant
+        transport = MockTransport(Response(302, location="https://cdn.invalid/bundle"))
+        open_response = transport.open
+
+        def withdraw_on_response(url: str, timeout_seconds: float) -> Response:
+            response = open_response(url, timeout_seconds)
+            self.world.withdraw(self.source, grant)
+            return response
+
+        with mock.patch.object(transport, "open", side_effect=withdraw_on_response):
+            self.refused("rights_withdrawn", self.world.fetch, self.id, transport)
+        self.assertEqual(transport.urls, [ORIGIN])
+        self.assertEqual((self.state(), self.files()), ("APPROVED", []))
+
     def test_conflict_reported_during_transfer(self) -> None:
         swapped = artifact(b"replacement")
         self.fails("rights_conflicting", self.during(lambda: self.world.add(swapped)))
