@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FZKML/model/schemas/admission/withdrawal_drill-1.0.0.json",
+  "title": "Synthetic withdrawal drill receipt, version 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "scope", "independent_acceptance", "event", "grants", "holders"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "source": {"type": "string", "pattern": "^source:[a-z_]{1,32}:[0-9a-f]{64}$"},
+    "scope": {"enum": ["source", "operation"]},
+    "independent_acceptance": {"const": "NOT_OBTAINED"},
+    "event": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"},
+    "grants": {
+      "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["operation", "digest"],
+        "properties": {
+          "operation": {"$ref": "../common/defs-1.0.0.json#/$defs/operation"},
+          "digest": {"$ref": "../common/defs-1.0.0.json#/$defs/digest"}
+        }
+      }
+    },
+    "holders": {
+      "type": "array", "minItems": 7, "maxItems": 7, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "read_before", "read_after", "state", "observed_bytes"],
+        "properties": {
+          "name": {"enum": ["lexical", "semantic_vectors", "context_handles", "memory", "memory_replica", "exported_references", "adapter_lineage"]},
+          "read_before": {"const": true},
+          "read_after": {"type": "boolean"},
+          "state": {"enum": ["denied", "pending_purge", "purged", "unaffected", "unknown"]},
+          "observed_bytes": {"anyOf": [{"$ref": "../common/defs-1.0.0.json#/$defs/count"}, {"type": "null"}]}
+        }
+      }
+    }
+  }
+}
