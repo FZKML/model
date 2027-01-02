@@ -1,5 +1,8 @@
 """A durable source tombstone and an operation-specific grant have different scopes."""
 
+from contextlib import contextmanager
+from unittest.mock import patch
+
 from fzkml_common import ContractError, canonical
 from rights_support import READER, RightsWorld
 from source_support import git, repository, subject
@@ -17,6 +20,36 @@ class DurableRights(ContractTest):
 
     def decision(self, *sources, operation="retrieval", **changes):
         return self.engine.decide(self.world.ask(*sources, operation=operation, **changes), T1)
+
+    def test_stale_signed_permit_cannot_be_admitted_after_epoch_change(self):
+        source = self.world.source()
+        old = self.world.grant_statement(source)
+        store = self.world.store
+        store.advance_epoch(self.world.ledger, "synthetic_epoch")
+        self.refused("stale_policy_epoch", self.engine.record_grant, old, T1)
+        self.assertEqual(self.decision(source)["payload"]["reason"], "rights_unknown")
+        self.world.grant(source)
+        self.assertTrue(self.decision(source)["payload"]["allowed"])
+
+    def test_revocation_before_the_admission_lock_refuses_both_statement_kinds(self):
+        source = self.world.source()
+        store = self.world.store
+        for key, statement, admit, ledger, kind in (
+            ("rights", self.world.grant_statement(source), self.engine.record_grant, store.records, "rights.grant"),
+            ("reader", self.world.ask(source), self.engine.decide, self.world.ledger, "rights.decision"),
+        ):
+            original = store.transaction
+
+            @contextmanager
+            def at_boundary():
+                # The key withdrawal won the lock before the pending statement did.
+                store.revoke(f"key:{key}")
+                with original():
+                    yield
+
+            with self.subTest(kind=kind), patch.object(store, "transaction", at_boundary):
+                self.refused("revoked", admit, statement, T1)
+            self.assertEqual(ledger.count(kind), 0)
 
     def test_scoped_rights_recheck_training_export_and_audience(self):
         source = self.world.source(b"invented protected marker")
