@@ -29,6 +29,49 @@ measured host, exact artifact custody and a signed activation decision. For
 rollback, stop new sessions, revoke affected bindings, reconcile outstanding
 attempts and return to retrieval-only operation.
 
+## Operator rehearsal and activation handoff
+
+The operator command exercises one synthetic local model with a signed
+synthetic profile and broker decision. It uses the same gateway and attempt
+journal as an ordinary call. It emits a redacted report with the binding,
+identity, receipt, usage and attempt digests. It takes no checkpoint, prompt,
+host or runtime path. An omitted synthetic opt-in refuses the command.
+
+```bash
+PYTHONPATH=src python3 -m gateway local-rehearsal --enable-synthetic --backend vllm
+PYTHONPATH=src python3 -m gateway local-rehearsal --enable-synthetic --backend llama_cpp
+```
+
+The vLLM arm rehearses the separate tokenization and completion endpoints for
+the runtime nominated in #236. The llama.cpp arm rehearses its chat-token
+count and completion endpoints. A GGUF conversion would need a separate
+manifest and evaluation under #11 and #236. Recorded counts establish packet
+compatibility only. The runtime owner still needs exact count-versus-usage
+evidence from the chosen image and chat template before activation.
+
+A later activation decision needs all of the following references on the
+same scoped order.
+
+| Owner | Evidence and authorized limit |
+| --- | --- |
+| Artifact and model owners (#10, #11, #162, #236) | One verified checkpoint, complete lineage, weight and tokenizer digests, effective template digest, and current rights and custody. |
+| Runtime and host owners (#19, #22, #161) | One reviewed runtime image and dependency lock, independently measured isolated host, a fixed loopback destination, reviewed count and completion routes, and measured memory and admission ceilings. |
+| Evaluation and governance reviewers (#6, #43, #172) | Independent qualification, exact request purpose and data class, expiry and cancellation authority, and explicit limits on time, output bytes, tokens, cost and permitted tool proposal types. |
+| Operator | Approved local supervisor identity, revocation handle, stop and teardown evidence, and a named rollback owner. |
+
+The approved launcher must verify artifact and runtime pins before bringing
+up the isolated endpoint. It must constrain routes to tokenization and
+completion, refuse redirects, keep outbound networking disabled, and use
+the same binding for both calls. A scoped activation order is separate from
+the synthetic session record. Tool proposals still require the broker.
+Neither a passing rehearsal nor a published checklist grants a live order.
+
+To roll back, stop admissions, revoke the exact session, cancel the request
+under its approved supervisor and obtain evidence that its executor stopped.
+Reconcile the affected attempt before considering any retry. Keep an
+unconfirmed outcome and its accounting reservation in the journal. Return
+to retrieval-only operation and record the rollback under #236.
+
 ## Order of checks
 
 1. The profile is a current record signed by a governance policy owner, and the request names it exactly.

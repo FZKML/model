@@ -2,6 +2,7 @@
 
     ask FILE        one question; statements with quotes, or the reason why there are none
     demo            questions over two revisions of both, and what happens if something changes in between
+    local-rehearsal one explicitly enabled synthetic local-runtime attempt
 """
 
 import argparse
@@ -17,6 +18,7 @@ from fzkml_common import ContractError, loads
 
 from .answering import Answer
 from .desk import Desk
+from .operator import BACKENDS, rehearse
 from .statements import Passage
 
 SHOWN = (0, 1, 2, 3, 7, 8, 10, 13)
@@ -114,11 +116,19 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("ask").add_argument("question", type=Path)
     commands.add_parser("demo")
+    local = commands.add_parser("local-rehearsal")
+    local.add_argument("--backend", choices=BACKENDS, default="vllm")
+    local.add_argument("--enable-synthetic", action="store_true")
     options = parser.parse_args()
     if options.command == "demo":
         print(json.dumps(demo(), indent=2))
         return 0
     try:
+        if options.command == "local-rehearsal":
+            with offline_desk() as desk:
+                result = rehearse(desk, options.backend, enabled=options.enable_synthetic)
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result["state"] == "COMPLETED" else 3
         question = loads(options.question.read_bytes())
         with offline_desk() as desk:
             answer = desk.answerer.answer(desk.session(), question)
