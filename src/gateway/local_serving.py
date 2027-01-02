@@ -10,7 +10,8 @@ from fzkml_common import ContractError, Record, canonical, load, parse_time, ref
 
 from .adapters import HttpResponse
 from .offline import OfflineProvider, ScriptedTransport
-from .provider import Identity
+from .provider import Call, Identity, Reply
+from .streamed import read_stream
 
 LOCAL_SESSION = "inference.local_session"
 _TOOLS = {
@@ -53,9 +54,9 @@ class LocalServing(OfflineProvider):
 
     def __init__(
         self, binding: Record, identity: Identity, observation: LocalObservation,
-        transport: ScriptedTransport, *, enable_synthetic: bool = False,
+        transport: ScriptedTransport, *, enable_synthetic: bool = False, streaming: bool = False,
     ) -> None:
-        if enable_synthetic is not True:
+        if enable_synthetic is not True or type(streaming) is not bool:
             raise ContractError("execution_disabled")
         if (
             identity.route != "local" or identity.backend not in ("llama_cpp", "vllm")
@@ -73,6 +74,7 @@ class LocalServing(OfflineProvider):
         ):
             raise ContractError("unexpected_destination")
         super().__init__(identity, transport)
+        self._streaming = streaming
         self._startup_transport = transport
         self._startup_adapter = self.adapter
         self._transport()
@@ -98,6 +100,13 @@ class LocalServing(OfflineProvider):
         if self.adapter is not self._startup_adapter or identity_digest(self.identity) != self._binding["payload"]["identity"]:
             raise ContractError("identity_mismatch")
         return super().describe()
+
+    def complete(self, call: Call, step: Callable[[], None]) -> Reply:
+        if not self._streaming:
+            return super().complete(call, step)
+        identity = self._checked_call(call)
+        body = self._send(self._adapter.completion(call, streaming=True), step)
+        return read_stream(self._adapter, body, identity, step)
 
     def _transport(self) -> ScriptedTransport:
         if self.transport is not self._startup_transport or any(type(item) is not HttpResponse for item in self.transport.script):
