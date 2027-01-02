@@ -115,6 +115,25 @@ class RuntimeReplay(ContractTest):
                                ("rust_native", Target("gguf", "linux", "cpu"))):
             self.assertEqual(compatibility(family, target), "recorded_profile_supported")
 
+    def test_recorded_work_ends_strictly_before_preflight_expiry(self):
+        engine = replace(self.engine, budget=replace(self.engine.budget, max_wall_ms=1500))
+        material = replace(self.material, engine=engine, expires_at="2030-01-01T00:01:01Z")
+        assessment = preflight(self.nomination, route="generalist", now=T1, policy_epoch=0, material=material)
+        workload = replace(self.workload, deadline_ms=1400)
+
+        for finish_ms, status, reason in (
+            (962, "REHEARSED", "recorded_completion"),
+            (963, "REFUSED", "preflight_expired"),
+        ):
+            with self.subTest(finish_ms=finish_ms):
+                end = replace(self.script.end, frame=replace(self.script.end.frame, elapsed_ms=finish_ms))
+                result = self.run_script(
+                    engine=engine, assessment=assessment, workload=workload,
+                    recording=replace(self.script, end=end),
+                )
+                self.assertEqual((result["status"], result["reason"]), (status, reason))
+                self.assertTrue(result["teardown_verified"])
+
     def test_explicit_custody_cannot_fall_back_to_synthetic_evidence(self):
         def check(intake):
             material = replace(self.material, custody=Custody(intake, {}))
