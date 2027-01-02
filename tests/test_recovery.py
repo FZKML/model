@@ -327,10 +327,24 @@ class SourceReport(ContractTest):
     def test_an_empty_history_without_expectations_is_a_gap(self):
         self.assertEqual(source_report(History(), {})["gaps"], [{"code": "nothing_expected", "count": 1}])
 
+    def test_another_projects_rows_cannot_complete_the_expected_history(self):
+        history = History()
+        history.absorb(read_batch("another-project", tables()), package=package("a"))
+        seen = {package("a"): "present"}
+        self.assertEqual(source_report(history, self.EXPECTED, seen=seen)["status"], "complete")
+        scoped = source_report(history, self.EXPECTED, seen=seen, namespace=SPACE)
+        self.assertEqual(scoped["status"], "gaps")
+        self.assertEqual(scoped["rows"]["checkable_now"], 0)
+        self.assertEqual(scoped["gaps"], [{"code": "tables_short", "count": 2}])
+        self.assertEqual(scoped["packages"]["present"], 1)
+
     def test_bad_input(self):
         self.refused("invalid_digest", source_report, self.one(), {}, ["secret-name.zip"])
         self.refused("invalid_digest", source_report, self.one(), {}, [], {"secret-name.zip": "present"})
         self.refused("unknown_state", source_report, self.one(), {}, [], {package("a"): "fine"})
+        for expected in ({"sources": -1}, {"sources": True}, {"sources": "2"}, {" ": 0}):
+            self.refused("invalid_expected_rows", source_report, self.one(), expected)
+        self.refused("invalid_namespace", source_report, self.one(), self.EXPECTED, namespace=" ")
 
 
 class Package(ContractTest):

@@ -108,3 +108,10 @@ independent coordinator decision remain required.
 
 Replay validates batch routes, the batch digest and the row and package digest
 formats before recording any history. Retain the exact source bytes for verification.
+
+Use `source_report(history, expected, listed, seen, namespace=...)` from the
+private reconciliation when the expected row roster belongs to one project.
+Table counts and row standing stay within that exact namespace, even if another
+project uses the same table names. The package counts still describe the full
+archive inventory supplied to the audit. The report emits counts and gap codes
+only. A report for an unobserved project leaves its expected rows unresolved.
