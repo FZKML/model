@@ -7,8 +7,8 @@ The current answer is in [`docs/programme/status.md`](../../docs/programme/statu
 
 ## Take a new snapshot
 
-Needs a full clone, `gh`, `jq`, and the results of #27 for the last two files. Only the first two commands use the network, and only
-to read. The first one gets the commits of open pull requests. Without them, those are reported as `commit_not_in_clone`.
+Needs a full clone, `gh`, `jq`, and the results of #27 for the last two files. Fetches and the export use the network to read GitHub. All capture, verification and object inventory work is offline.
+PR heads can omit historical merges from deleted staging branches. After the export, inspect which exact objects the clone lacks.
 
 ```bash
 git fetch origin main '+refs/pull/*/head:refs/remotes/pull/*'
@@ -17,6 +17,21 @@ git fetch origin main '+refs/pull/*/head:refs/remotes/pull/*'
 ```bash
 bash src/programme_status/export.sh fzkml/model "$(git rev-parse origin/main)" /tmp/export
 ```
+
+```bash
+PYTHONPATH=src python3 -m programme_status missing-objects --exports /tmp/export --base "$(git rev-parse origin/main)"
+```
+
+Each missing object lists the base or PR roles that need it and the exact `git fetch` arguments. For example, the
+off-main merge of #123 can be fetched by content ID:
+
+```bash
+git fetch --no-tags origin 7408e004f8ad568416ed69bb175c8d8f2f4882b7:refs/audit/programme/7408e004f8ad568416ed69bb175c8d8f2f4882b7
+```
+
+These fetches update local audit refs only. Rerun the inventory before capture. When the server cannot provide an
+object, capture still records missing evidence. A replacement needs the exact historical merge and a matching
+patch proof. Open PR merge previews are outside the object inventory.
 
 ```bash
 PYTHONPATH=src python3 -m programme_status capture --exports /tmp/export --base "$(git rev-parse origin/main)" --at "$(date -u +%FT%TZ)" --controls docs/verification/ci/matrix-93f0d20.json docs/verification/ci/evidence-93f0d20.json
