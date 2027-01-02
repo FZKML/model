@@ -3,6 +3,7 @@
 import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
+from datetime import timedelta
 
 from fzkml_common import ContractError, Record, canonical, parse_time, sha256, verify
 from gateway.provider import Identity
@@ -120,6 +121,8 @@ def run_recording(
         elapsed += frame.elapsed_ms
         if elapsed > workload.deadline_ms:
             raise ContractError("recorded_timeout")
+        if timedelta(milliseconds=elapsed) >= remaining:
+            raise ContractError("preflight_expired")
         if elapsed + durations["teardown"] > limits.max_wall_ms:
             raise ContractError("deadline_limit_exceeded")
         durations[stage] = durations.get(stage, 0) + frame.elapsed_ms
@@ -129,8 +132,11 @@ def run_recording(
             raise ContractError("preflight_incomplete")
         if envelope["policy_epoch"] != policy_epoch:
             raise ContractError("stale_policy_epoch")
-        if not parse_time(envelope["created_at"]) <= parse_time(now) < parse_time(payload["expires_at"]):
+        started = parse_time(now)
+        expires = parse_time(payload["expires_at"])
+        if not parse_time(envelope["created_at"]) <= started < expires:
             raise ContractError("preflight_expired")
+        remaining = expires - started
         if payload["identity_digest"] != sha256(canonical(asdict(identity))) or identity.destination != "offline":
             raise ContractError("identity_changed")
         if payload["engine_digest"] != engine_digest(engine):
