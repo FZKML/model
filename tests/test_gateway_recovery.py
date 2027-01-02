@@ -505,6 +505,35 @@ class ReconcileTest(RecoveryCase):
         self.assertEqual(world.contacts(), contacts)
         self.assertEqual(recovery.recover(AFTER).ended, ())
 
+    def test_stop_confirmation_is_scoped_to_one_attempt(self) -> None:
+        world = self.world
+        first_request, first_decision, first_name = self.cut_off()
+        second_request, second_decision, second_name = self.cut_off()
+        recovery = world.recovery()
+        contacts = world.contacts()
+
+        self.assertEqual(self.code(lambda: recovery.recover(T1, stopped=True, stopped_attempt=first_name)),
+                         "invalid_stop_scope")
+        self.assertEqual(self.code(lambda: recovery.recover(T1, stopped_attempt="unknown")), "unknown_attempt")
+        result = recovery.recover(T1, stopped_attempt=first_name)
+        self.assertEqual((len(result.ended), result.waiting), (1, (second_name,)))
+        self.assertEqual(self.attempts(first_request)[0]["state"], "INDETERMINATE")
+        self.assertEqual(self.attempts(second_request)[0]["state"], "GENERATING")
+        self.assertFalse(world.broker.unsettled(first_decision["envelope"]["digest"]))
+        self.assertTrue(world.broker.unsettled(second_decision["envelope"]["digest"]))
+
+        overdue = recovery.recover(AFTER, stopped_attempt=first_name)
+        self.assertEqual(overdue.waiting, (second_name,))
+        self.assertFalse(overdue.ended[0]["payload"]["provider_stopped"])
+        self.assertTrue(world.broker.unsettled(second_decision["envelope"]["digest"]))
+        self.assertEqual(self.code(lambda: recovery.reconcile(second_name, self.USAGE, digest("e"), AFTER)),
+                         "provider_stop_unconfirmed")
+        self.assertEqual(recovery.recover(AFTER, stopped_attempt=second_name).waiting, ())
+        before = world.dump()
+        self.assertEqual(recovery.recover(AFTER, stopped_attempt=second_name).ended, ())
+        self.assertEqual((world.dump(), world.contacts()), (before, contacts))
+        self.assertEqual([self.held(index)["state"] for index in (0, 1)], ["OPEN", "OPEN"])
+
     def test_an_explicit_reconciliation(self) -> None:
         world = self.world
         request, _, name = self.cut_off()

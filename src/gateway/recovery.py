@@ -29,35 +29,44 @@ class Recovery:
         self.books: Books = gateway.books
         self.broker = gateway.broker
 
-    def recover(self, now: str, *, stopped: bool = False) -> Recovered:
+    def recover(self, now: str, *, stopped: bool = False, stopped_attempt: str | None = None) -> Recovered:
         """Safe to repeat, and to run next to a working gateway.
 
         An attempt is left alone until its deadline, because its process may still be running. After that
         the gateway accepts no answer for it. Pass ``stopped`` only if the earlier process is known to have
-        ended. If that is wrong, its answer is still refused, because its attempt has moved on.
+        ended. Use ``stopped_attempt`` when only one executor's exit is confirmed. Other attempts
+        still need their own stop confirmation, including after their deadlines.
         """
         parse_time(now)
         self.broker.store.refuse_nested()
+        if stopped_attempt is not None:
+            if stopped:
+                raise ContractError("invalid_stop_scope")
+            if self.attempts.ledger.head(ATTEMPT, stopped_attempt) is None:
+                raise ContractError("unknown_attempt")
         ended: list[Record] = []
         waiting: list[str] = []
         failed: dict[str, str] = {}
         for attempt in self.attempts.latest(OPEN):
-            if stopped or now >= attempt["payload"]["deadline"]:
+            name = attempt["envelope"]["subject"]["id"]
+            confirmed = stopped or name == stopped_attempt
+            if confirmed or now >= attempt["payload"]["deadline"]:
                 try:
-                    ended.append(self._end(attempt, now, stopped=stopped))
+                    ended.append(self._end(attempt, now, stopped=confirmed))
                 except ContractError as error:
                     if error.code != "attempt_superseded":  # Its own process was faster.
                         raise
             else:
-                waiting.append(attempt["envelope"]["subject"]["id"])
+                waiting.append(name)
         for attempt in self._unclosed():
             name = attempt["envelope"]["subject"]["id"]
+            confirmed = stopped or name == stopped_attempt
             item = attempt["payload"]
-            if not item["provider_stopped"] and not stopped and self.broker.unsettled(item["decision"]):
+            if not item["provider_stopped"] and not confirmed and self.broker.unsettled(item["decision"]):
                 # The call was given up on. Nobody can say that it stopped before its process did.
                 waiting.append(name)
             try:
-                self.books.close(attempt, now, stopped=stopped)
+                self.books.close(attempt, now, stopped=confirmed)
             except ContractError as error:
                 failed[name] = error.code
         return Recovered(tuple(ended), tuple(dict.fromkeys(waiting)), failed)
