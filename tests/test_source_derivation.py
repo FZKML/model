@@ -1,6 +1,6 @@
 """Synthetic observations and live provenance receipts (#8)."""
 
-from fzkml_common import canonical, load, sha256
+from fzkml_common import canonical, load, seal, sha256
 from source_identity import Registry, record_derivation, verify_derivation
 from source_support import OBSERVER, T0, artifact, identity, subject
 from support import ContractTest
@@ -87,3 +87,24 @@ class DerivedProvenance(ContractTest):
         self.store.revoke(subject(self.first))
         for receipt in [original, *receipts]:
             self.refused("source_withdrawn", verify_derivation, self.registry, receipt, now=T0)
+
+    def test_receipt_requires_the_registered_occurrence_to_pin_its_parent(self):
+        child = identity("archive_member", {"container": subject(self.original), "path": "fixture.txt"},
+                         sha256(b"same evidence"), b"derived input")
+        observed = self.observe(child, "member")
+        envelope, payload = observed["envelope"], observed["payload"]
+        forged = seal(kind="source.occurrence", subject_id="source:occurrence:" + "1" * 64, payload=payload,
+                      purpose=envelope["purpose"], actor=OBSERVER, policy_epoch=0, created_at=T0,
+                      inputs=[link for link in envelope["inputs"] if link["role"] != "container"])
+        self.store.records.append(forged)
+        self.refused("occurrence_identity_mismatch", self.derive, [subject(forged)])
+        self.assertEqual(self.derive([subject(observed)])["envelope"]["decision"]["outcome"], "NO_DECISION")
+
+    def test_additional_domains_round_trip_without_changing_original_receipts(self):
+        source = [subject(self.first)]
+        for domain in ("mathematics", "privacy", "secure_aggregation", "machine_learning"):
+            with self.subTest(domain=domain):
+                record = self.derive(source, research_domain=domain)
+                self.assertEqual(record["payload"]["schema_version"], "1.2.0")
+                self.assertEqual(verify_derivation(self.registry, load(canonical(record)), now=T0), record)
+        self.assertEqual(self.derive(source, research_domain="cryptography")["payload"]["schema_version"], "1.1.0")
