@@ -127,3 +127,57 @@ Vendor pages, seen only as search summaries:
   [RTX PRO 6000](https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-family/)
 - Nested virtualization on Apple silicon: [Hypervisor updates](https://developer.apple.com/documentation/updates/hypervisor),
   [UTM issue 6700](https://github.com/utmapp/UTM/issues/6700)
+
+## Native inference evidence
+
+The optional [native inference packet](inference.py) supplements the existing
+isolation packet. It keeps both the earlier isolation judgement and the exact
+build, input set, runtime image, dependency lock, host kernel, execution kernel,
+CPU features, firmware and accelerator driver in scope. It records 30 paired
+cold/warm runs, output token counts and peak host, accelerator and runtime
+buffer memory for one exact context, batch and concurrency cell. The reported
+warm token rate is end to end. Declare deadlines, capacities and reserves before measurement. A cell cannot
+pass if it exhausts capacity, records any failed run, or uses another device.
+The reviewer must be independent of the measurer and review the exact log.
+
+| Profile | Native inference evidence considered | Current status |
+| --- | --- | --- |
+| Dedicated Linux machine | CPU or an explicitly reviewed CUDA device with exact driver and device identity. A unified CUDA host declares its physical pool and device quota. | `NO_DECISION` |
+| Bare-metal Linux KVM guest | CPU using its own execution kernel and approved image | `NO_DECISION` |
+| Linux guest on a separate Mac | CPU using the recorded guest image | `NO_DECISION` |
+| Dedicated arm64 Mac | A Metal profile requires an independently reviewed whole-machine isolation packet, matching kernel and firmware, and one shared memory limit. | `NO_DECISION` |
+
+GPU passthrough remains outside these reviewed guest profiles. A dedicated GPU
+packet does not admit a shared GPU server or authorize exposing a GPU to a worker.
+
+```bash
+PYTHONPATH=src python3 docs/infra/isolation/inference.py template > inference.json
+PYTHONPATH=src python3 docs/infra/isolation/inference.py inference.json isolation.json --at 2030-01-31T00:00:00Z
+python3 tools/run_tests.py test_isolation_inference test_isolation_qualification
+```
+
+For unified memory, report mutually exclusive CPU and device resident bytes
+sampled at the same instant for each run. Each pair should be taken at the peak
+combined residency. The accelerator also has its own quota after its reserve.
+Runtime buffers are a subset of residency and are checked against their own
+predeclared budget. Measure separate physical pools independently on a
+discrete device. Use a fresh process for cold samples and the same loaded
+process for warm samples. Count completion tokens under the pinned template
+and report failed samples alongside the measurements.
+
+The command reads two local files and starts no work. Keep raw logs with the
+reviewer. An eligible report can go to the owners of the original isolation
+decision and the [capacity plan](https://github.com/FZKML/model/issues/161).
+Synthetic input produces rehearsal evidence only. A change to the host,
+components, device, model, workload, or review invalidates the relevant result.
+If a future authorized trial exceeds a declared limit, stop admission and revert
+that route under the existing host rollback procedure above.
+
+Before any physical trial, the owners must name one device and host boundary,
+one scoped operator, one independent reviewer and one locked runtime/checkpoint
+pair. Approve access, isolation and egress evidence, the synthetic workload
+and its limits, an exact start and expiry, a cost ceiling and stop authority.
+Record the maximum approved RAM, VRAM and buffer bytes, context, batch,
+concurrency and wall time in the decision. Revoke the scope and retain
+unconfirmed holds through rollback. Qualification needs independent review of
+the exact measurements and grants no serving authority on its own.
