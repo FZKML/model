@@ -109,3 +109,9 @@ preserves `NO_DECISION`. Calls that omit the declaration still produce and
 verify the original 1.0.0 receipt with its original subject identity. The
 research domain is producer-supplied classification. Technical verification
 and live access decisions require their own evidence.
+
+Derivation version 1.2 adds declared mathematics, privacy, secure aggregation
+and machine-learning domains. Existing inputs still produce their original
+record versions. When using a receipt, check the exact repository, container
+and within-revision references of each occurrence against the registry.
+The domain is descriptive metadata. Verify source-use rights separately.

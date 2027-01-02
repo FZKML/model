@@ -10,6 +10,8 @@ from .registry import IDENTITY, OCCURRENCE, Registry
 
 KIND = "source.derivation"
 MAX_MATERIALS = 64
+_ADDITIONAL_DOMAINS = ("mathematics", "privacy", "secure_aggregation", "machine_learning")
+_PARENT_ROLES = ("container", "repository", "within")
 
 
 def _observed(registry: Registry, occurrence_id: str, at: str) -> Record:
@@ -28,6 +30,10 @@ def _observed(registry: Registry, occurrence_id: str, at: str) -> Record:
     ) or not source["artifact"]:
         raise ContractError("occurrence_identity_mismatch")
     if reference("identity", identity) not in envelope["inputs"]:
+        raise ContractError("occurrence_identity_mismatch")
+    parents = registry._parents(source, body["within"])
+    reported = [link for link in envelope["inputs"] if link["role"] in _PARENT_ROLES]
+    if sorted(reported, key=lambda link: link["role"]) != sorted(parents, key=lambda link: link["role"]):
         raise ContractError("occurrence_identity_mismatch")
     if registry.store is None:
         raise ContractError("governance_required")
@@ -77,7 +83,8 @@ def record_derivation(
             "material": len(used), "transform_code": transform_code, "transform_config": transform_config,
         }
         if research_domain is not None:
-            payload.update(schema_version="1.1.0", research_domain=research_domain)
+            version = "1.2.0" if research_domain in _ADDITIONAL_DOMAINS else "1.1.0"
+            payload.update(schema_version=version, research_domain=research_domain)
         links = [reference("output", found), *(reference("material", row) for row in used)]
         digest = sha256(canonical([payload, links]))
         subject = "source:derivation:" + digest[7:]
